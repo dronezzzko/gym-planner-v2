@@ -1,18 +1,16 @@
-Thanks, that's all clear. The planner has now set working weights from your first week for nearly every exercise. Before I show you the full list, I need your answer on two things, plus one optional tidy-up.
+Thanks, that's all recorded. The planner has now gone through your first week. For most exercises, week 1 was **calibration** (finding the right working weight), and it has set weights from what you logged. Two things need your answer before I can show you the full preview:
 
-**1. Logged reps, Back Extension (Hyperextension) in A and C.** Some of those sets were logged with exactly the grey numbers Hevy fills in. That happens when you tick a set without typing the reps. Were those the reps you actually did?
-- a) Real reps (recommended): you did them, so they count as normal.
-- b) Just ticked: you ticked the sets without checking the reps, so those sets are left out.
+**1. Logged reps: Back Extension (Hyperextension), in A - Full Body and C - Full Body**
+Some of its sets were logged with exactly the grey placeholder numbers Hevy fills in, with no effort rating. Ticking a set without typing anything logs those numbers. Were those the reps you really did?
+- a. Real reps: Recommended: you really did them, so they count normally.
+- b. Just ticked: you ticked without typing, so the planner leaves those sets out.
 
-**2. Seated Shoulder Press (Machine), session B.** The plan now has it at 15 kg for 8 to 15 reps (the range used to be 8 to 12). Every set is already at the top of that range, 15 reps. The next weight on this machine is 20 kg, which is a big jump from 15 kg. That's why its new note says "a big step, so recalculate-plan asks first". This is that question.
-- a) Take the jump (recommended): 20 kg from your next B session. The range becomes 5 to 15 reps and you start again at 5. The low end matches what you can likely do at the heavier weight, and the high end leaves room to add reps before the next jump. If your reps drop below the range for several sessions in a row, the planner lowers the weight again.
-- b) Not now: it stays at 15 kg for now, and I'll ask again at the next update.
-- c) No thanks: it stays at 15 kg, and you won't be asked again until its weight changes.
+**2. Seated Shoulder Press (Machine), in B - Full Body: a big step**
+You reached 15 reps on every set at 15 kg, the top of its range. The range is now 8-15 (it was 8-12). The next weight on this machine is 20 kg, which is a big jump from 15 kg, so the planner asks before taking it.
+- a. Take the jump: Recommended: 20 kg from your next session, with a new range of 5-15, starting at 5 reps. The planner expects only about 5 reps at that weight at first, and you add reps from there. If your reps drop below the range in several sessions in a row, the planner brings the weight back down.
+- b. Not now: stay at 15 kg with your reps at the top of the range. I'll ask again at the next update.
+- c. No thanks: stay at 15 kg. The planner won't offer this jump again until the exercise's weight changes.
 
-Two other options aren't available right now. Swapping to a similar exercise with smaller weight steps (Overhead Press on the Smith machine) or adding a third set would both make session B longer than the planner allows for it.
+The planner also considered swapping to a similar exercise or adding a set. Either would take session B past the time the planner plans for it, so they aren't options.
 
-**3. Notes.** The tips in one exercise's note (the technique cue and the suggested swap) are written in an older version of the planner's wording. Do you want them refreshed?
-- a) Refresh notes: update them to the current wording.
-- b) Keep them: leave them as they are.
-
-You can reply like this: "1: a, 2: a, 3: a".
+You can reply like **"1: a, 2: a"**.

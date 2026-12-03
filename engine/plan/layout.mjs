@@ -483,18 +483,50 @@ export function describedRampCount(R, capMin) {
  *   entries are not a list, or the taxonomy is missing; RULES_INVALID when `warmup.ramp.default` is not a list
  */
 export function describedRampSets(ctx, entries, written = null) {
+  const { sets, places } = warmupOf(ctx, entries, 'describedRampSets');
+  const at = new Set(places);
+  const own = (i) => (Array.isArray(written) && Number.isInteger(written[i]) && written[i] > 0 ? written[i] : 0);
+  return entries.map((_, i) => (at.has(i) ? Math.max(0, sets - own(i)) : 0));
+}
+
+/**
+ * The warm-up the routine note describes for one session (DESIGN.md 8.5, 10.3; D-062 as amended by D-074; Stage 6
+ * P1L-01, P1F-04, P4L-01): the ramp sets per region it states (`sets`, `describedRampCount` at the plan's cap) and the
+ * exercises it names as taking them (`places`, their indexes in the order given: the first loaded compound of each
+ * region, `rampsInOrder`'s places, at most one upper and one lower). These are the numbers and places
+ * `describedRampSets` gives every session estimate, from the same reading of the same arguments, so the routine note's
+ * warm-up line (`notes/render.mjs` `renderRoutineNote`) names exactly the lifts the estimate times ramp sets before and
+ * states exactly the number it counts; a session with no loaded compound has no place, and its note asks for none. A
+ * place stays named when its exercise writes ramp sets of its own (a ramp adopted from the app): the note's number is
+ * the region's whole ramp, and the estimate counts the sets the routine does not write (`max(0, sets - written)`).
+ * When the routine writes its ramp sets (`warmupSets` true) nothing is described: `{sets: 0, places: []}`.
+ * @param {{warmupSets?: boolean | null, R: Rules, ix?: object, taxonomy?: object, capMin?: number | null,
+ *   sessionCapMin?: number | null, profile?: object}} ctx as `describedRampSets`
+ * @param {(object | null | undefined)[]} entries each exercise's database entry, in session order (as
+ *   `describedRampSets`)
+ * @returns {{sets: number, places: number[]}}
+ * @throws {import('../util/errors.mjs').EngineError} as `describedRampSets`
+ */
+export function describedWarmup(ctx, entries) {
+  return warmupOf(ctx, entries, 'describedWarmup');
+}
+
+function warmupOf(ctx, entries, caller) {
   const given = ctx?.warmupSets;
   if (given !== undefined && given !== null && typeof given !== 'boolean') {
-    fail('INPUT_INVALID', `describedRampSets needs warmupSets as true or false (profile.warmupSets === true), not ${JSON.stringify(given)}.`, { field: 'warmupSets' });
+    fail('INPUT_INVALID', `${caller} needs warmupSets as true or false (profile.warmupSets === true), not ${JSON.stringify(given)}.`, { field: 'warmupSets' });
   }
-  if (!Array.isArray(entries)) fail('INPUT_INVALID', 'describedRampSets needs the list of a session\'s database entries in session order.', { field: 'entries' });
-  if (given === true) return entries.map(() => 0);
+  if (!Array.isArray(entries)) fail('INPUT_INVALID', `${caller} needs the list of a session's database entries in session order.`, { field: 'entries' });
+  if (given === true) return { sets: 0, places: [] };
   const ix = ctx?.ix?.patterns instanceof Map ? ctx.ix : ctx?.taxonomy ? indexTaxonomy(ctx.taxonomy) : null;
-  if (ix === null) fail('INPUT_INVALID', 'describedRampSets needs the taxonomy (ix or taxonomy) to find each region\'s first loaded compound.', { field: 'taxonomy' });
+  if (ix === null) fail('INPUT_INVALID', `${caller} needs the taxonomy (ix or taxonomy) to find each region's first loaded compound.`, { field: 'taxonomy' });
   const capMin = Number.isFinite(ctx.capMin) ? ctx.capMin : Number.isFinite(ctx.sessionCapMin) ? ctx.sessionCapMin : planCapMin(ctx.profile);
-  const n = describedRampCount(ctx.R, capMin);
-  const own = (i) => (Array.isArray(written) && Number.isInteger(written[i]) && written[i] > 0 ? written[i] : 0);
-  return rampPlaces(ix, entries).map((place, i) => (place ? Math.max(0, n - own(i)) : 0));
+  const sets = describedRampCount(ctx.R, capMin);
+  const places = [];
+  rampPlaces(ix, entries).forEach((place, i) => {
+    if (place) places.push(i);
+  });
+  return { sets, places };
 }
 
 // generator.md 2.10 step 3 (DESIGN.md 8.5, 8.1 change 137): which exercises of a session, in the order given, stand

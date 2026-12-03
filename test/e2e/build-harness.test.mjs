@@ -92,16 +92,60 @@ export function effortPhrase(effort, short = false) {
   return fill(short ? NOTE.effortRangeShort : NOTE.effortRange, { rir });
 }
 
-/** The routine-level note of DESIGN 10.3. */
-export function routineNoteText({ planName, noteVersion, fullBody, warmupSets }) {
+/**
+ * The routine-level note of DESIGN 10.3. `warmup` is the session's described warm-up line (`warmupLine`), which the
+ * note gives when the ramp sets are not written into the routine (`warmupSets` false).
+ */
+export function routineNoteText({ planName, noteVersion, fullBody, warmupSets, warmup }) {
   const n = EXPECTED.routineNote;
+  if (!warmupSets && typeof warmup !== 'string') throw new TypeError('oracle: the routine note needs the session\'s warm-up line');
   return [
     fill(n.title, { planName, noteVersion }),
-    warmupSets ? n.warmupSets : n.warmup,
+    warmupSets ? n.warmupSets : warmup,
     fullBody ? n.missedFullBody : n.missedSplit,
     n.pain,
     n.disclaimer,
   ].join('\n');
+}
+
+const ROUTINE_PHRASES = readRepoJson('data/notes/en.json').phrases;
+const RAMP = readRepoJson('data/rules.json').parameters['warmup.ramp'].value.default;
+const SHORT_CAP_MIN = 30;
+const UPPER_SIDES = new Set(['push', 'pull']);
+const LOWER_SIDES = new Set(['knee', 'hip']);
+const RAMP_TYPES = new Set(['weight_reps', 'bodyweight_weighted']);
+
+/**
+ * The warm-up line of a session's routine note when its ramp sets are described, not written (DESIGN 8.5, 10.3; D-062,
+ * D-074; Stage 6 P1L-01, P1F-04, P4L-01): the ramp sets go before the first loaded compound of each region (upper: a
+ * push or pull side pattern; lower: a knee or hip side pattern; loaded: a `weight_reps` or `bodyweight_weighted`
+ * entry, so an unloaded compound before it takes none), read over the session's slots in their Hevy order, each named
+ * by its Hevy title, in that order; 2 ramp sets (`warmup.ramp.default`'s length), or 1 at a session cap of 30 minutes or
+ * less; a session with no loaded compound gets the easy warm-up alone.
+ * @param {object} session the plan session
+ * @param {object} plan the plan (its profile gives the cap)
+ * @param {object} ctx `oracleContext`
+ */
+export function warmupLine(session, plan, ctx) {
+  const patterns = new Map(ctx.taxonomy.patterns.map((p) => [p.id, p]));
+  const done = new Set();
+  const names = [];
+  for (const slot of session.slots) {
+    const entry = ctx.entries.get(slot.entryId);
+    const pattern = patterns.get(entry?.movementPattern);
+    if (pattern?.kind !== 'compound') continue;
+    const region = UPPER_SIDES.has(pattern.side) ? 'upper' : LOWER_SIDES.has(pattern.side) ? 'lower' : null;
+    if (region === null || done.has(region) || !RAMP_TYPES.has(entry.hevy.type)) continue;
+    done.add(region);
+    names.push(resolvedTemplate(entry, ctx)?.title ?? entry.hevy.title);
+  }
+  if (names.length === 0) return ROUTINE_PHRASES['routine.warmupEasy'];
+  const override = plan.profile.acceptedDecisions.find((d) => d.code === 'CAP_OVERRIDE' && Number.isFinite(d.value));
+  const cap = override ? override.value : plan.profile.sessionCapMin;
+  const sets = cap <= SHORT_CAP_MIN ? Math.min(1, RAMP.length) : RAMP.length;
+  if (sets !== 1 && sets !== 2) unsupported(`a described warm-up of ${sets} ramp sets`);
+  const lifts = names.length === 1 ? names[0] : fill(ROUTINE_PHRASES['routine.warmupLifts'], { first: names[0], second: names[1] });
+  return fill(ROUTINE_PHRASES[sets === 1 ? 'routine.warmupOne' : 'routine.warmup'], { lifts });
 }
 
 function gridValues(grid) {
@@ -446,7 +490,7 @@ export function expectedRoutineBody(plan, sessionKey, ctx, { folderId, draftLoad
   const groups = new Map();
   const fullBody = plan.prescription.sessions.filter((s) => s.status === 'active').every((s) => s.kind === 'FB');
   const routineNote = [
-    routineNoteText({ planName: plan.name, noteVersion: plan.header.noteVersion, fullBody, warmupSets: plan.profile.warmupSets }),
+    routineNoteText({ planName: plan.name, noteVersion: plan.header.noteVersion, fullBody, warmupSets: plan.profile.warmupSets, warmup: plan.profile.warmupSets ? undefined : warmupLine(session, plan, ctx) }),
     ...session.userRoutineLines,
   ].join('\n');
   return {
@@ -722,7 +766,7 @@ if (isMain) {
   });
 
   test(`oracle: the 10.3 routine note for "Full Body 3x" at version 2 measures ${ex.routineNoteLength} characters`, () => {
-    const text = routineNoteText({ planName: ex.routineNotePlanName, noteVersion: ex.routineNoteVersion, fullBody: true, warmupSets: false });
+    const text = routineNoteText({ planName: ex.routineNotePlanName, noteVersion: ex.routineNoteVersion, fullBody: true, warmupSets: false, warmup: EXPECTED.routineNote.warmup });
     assert.equal(noteLength(text), ex.routineNoteLength);
     assert.equal(text.split('\n')[0], 'Full Body 3x v2.');
   });

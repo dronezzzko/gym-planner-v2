@@ -67,7 +67,7 @@ Routine note:
 
 ```text
 Home Dumbbell 3x v3.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 1 light ramp set before Bulgarian Split Squat (Dumbbell) and before Dumbbell Row.
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -125,7 +125,7 @@ Routine note:
 
 ```text
 Home Dumbbell 3x v3.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 1 light ramp set before Squat (Dumbbell) and before Shoulder Press (Dumbbell).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -136,7 +136,7 @@ General guidance, not medical advice.
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Romanian Deadlift (Dumbbell) | 2 x 8-13 | 13 | 45 lb each | 1-2 RIR | off | pair 1 |
-| 2 | Incline Bench Press (Dumbbell) | 2 x 8-15 | 15 (heaviest weight) | 50 lb each | 1-2 RIR | 1 min 35 s | pair 1 |
+| 2 | Incline Bench Press (Dumbbell) | 3 x 8-15 | 15 | 50 lb each | 1-2 RIR | 1 min 35 s | pair 1 |
 | 3 | Lateral Lunge | 2 x 8-15 | 11 | bodyweight | 1-2 RIR | off | pair 2 |
 | 4 | Dumbbell Row | 2 x 8-15 | 15 (heaviest weight) | 50 lb | 1-2 RIR | 1 min | pair 2 |
 
@@ -155,7 +155,7 @@ STOP: sharp, rising or lingering pain -> stop and swap.
 **Incline Bench Press (Dumbbell)**
 
 ```text
-DO: 2 x 8-15 (aim for 15), stop 1-2 reps before failure. Rest 1 min 35 s.
+DO: 3 x 8-15 (aim for 15), stop 1-2 reps before failure. Rest 1 min 35 s.
 HOW: Bench at 30-45 degrees, blades back. Lower toward the upper chest. Slow, controlled stretch. Press up and together.
 PROGRESS: all sets at 15 -> heaviest weight, so stay there; recalculate-plan looks for a next step.
 SWAP: Floor Press (Dumbbell)
@@ -183,7 +183,7 @@ Routine note:
 
 ```text
 Home Dumbbell 3x v3.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 1 light ramp set before Romanian Deadlift (Dumbbell) and before Incline Bench Press (Dumbbell).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -207,14 +207,14 @@ Fractional sets a week (a direct set counts 1, an indirect one its share) agains
 
 | Muscle | Sets a week | Direct sets | Floor | Ceiling |
 | --- | --- | --- | --- | --- |
-| Chest | 4 | 4 | 10 | 20 |
-| Front delts | 4 | 2 | - | - |
+| Chest | 5 | 5 | 10 | 20 |
+| Front delts | 4.5 | 2 | - | - |
 | Side delts | 1 | 0 | 10 | 20 |
 | Rear delts | 3 | 0 | 10 | 20 |
 | Lats | 6 | 6 | 10 | 20 |
 | Upper back | 6 | 6 | 10 | 20 |
 | Biceps (elbow flexors) | 3 | 0 | 10 | 20 |
-| Triceps | 3 | 0 | 10 | 20 |
+| Triceps | 3.5 | 0 | 10 | 20 |
 | Abs (abdominal wall) | 0 | 0 | - | - |
 | Spinal erectors | 2 | 0 | - | - |
 | Glutes | 11 | 10 | 10 | 20 |
@@ -231,7 +231,7 @@ Push and pull: pass. Knee and hip: pass.
 
 - A - Full Body: about 27 min
 - B - Full Body: about 26 min
-- C - Full Body: about 24 min
+- C - Full Body: about 26 min
 
 ## Trade-offs and accepted decisions
 
@@ -251,7 +251,6 @@ Push and pull: pass. Knee and hip: pass.
 
 ## Open proposals
 
-- Incline Bench Press (Dumbbell) in C - Full Body: you have outgrown the heaviest weight available; suggested: change the number of sets.
 - Dumbbell Row: you have outgrown the heaviest weight available; suggested: swap to a similar exercise.
 - Incline Bench Press (Dumbbell) in A - Full Body: you have outgrown the heaviest weight available; suggested: swap to a similar exercise.
 
@@ -262,11 +261,12 @@ You choose on these the next time you run recalculate-plan.
 - C - Full Body: Bench Press (Dumbbell) swapped for Incline Bench Press (Dumbbell). Why: your change in the app, kept.
 - Incline Bench Press (Dumbbell) in C - Full Body: weight set to 50 lb each, rep range 8-10 -> 8-15, safety cautions in its note updated, no extra reps in reserve. Why: targets for the exercise you put in the app, from what you logged.
 - Incline Bench Press (Dumbbell) in C - Full Body: target reps 8 -> 15. Why: every set reached the top of the rep range.
-- Incline Bench Press (Dumbbell) in C - Full Body: new suggestion: you have outgrown the heaviest weight available.
+- Incline Bench Press (Dumbbell) in C - Full Body: new suggestion: you have outgrown what this exercise can offer.
 - Chest Supported Incline Row (Dumbbell): target reps 12 -> 13. Why: you reached the rep target.
 - Bulgarian Split Squat (Dumbbell): target reps 12 -> 13. Why: you reached the rep target.
 - Squat (Dumbbell): weight set to 45 lb each, rep range 8-10 -> 8-13, target reps 8 -> 11. Why: a working weight found from your sessions.
 - Lateral Lunge: target reps 9 -> 11. Why: you reached the rep target.
+- Incline Bench Press (Dumbbell) in C - Full Body: sets 2 -> 3. Why: you have outgrown what this exercise can offer; you chose to change the number of sets.
 
 ## How to roll back
 

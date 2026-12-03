@@ -1,38 +1,42 @@
-The preview is ready. One clarification first: this run had only one "take the jump" choice, the Seated Shoulder Press. The Rear Delt Reverse Fly and the Lateral Raise also have a big next step, but you haven't reached the top of their ranges yet. The planner will ask about each one when you do.
+That's everything the planner needed. One note on "take the jump for both": only the **Seated Shoulder Press** had a jump to offer this time, so that's the one I recorded. Lateral Raise and Rear Delt Reverse Fly have big steps coming too, and the planner will ask about each one when you reach the top of its range. I've also added the note refresh you asked for.
 
-Every change below comes from your first week. Wherever an exercise had no weight in the plan, the planner has now set your working weight from what you logged. "Aim for" is the rep target: it shows on the note's first line ("DO"), and Hevy's set rows keep the full range. Effort stays the same everywhere: stop each set 2 reps short of failure.
+Here's the preview. Week 1 was for finding your weights, so most exercises now get a working weight set from what you logged (before, they had none). Nice work topping out the shoulder press range, and your back extension reps went up.
 
 **A - Full Body**
-- Single Leg Press (Machine): 75 kg, 8–12 per leg, aim for 9 (was 8). Working weight set.
-- Back Extension (Hyperextension): 10–15, aim for 11 (was 10). Your reps went up, so the new target is one more than your weakest set.
-- Chest Press (Machine): 35 kg, range 8–12 → 8–14, aim for 12 (was 8). The next step on this machine (+5 kg) is a big jump at 35 kg, so you get more room before it.
-- Seated Row (Machine): 35 kg, range 8–12 → 8–14, aim for 12 (was 8). Same reason as the chest press.
-- Rear Delt Reverse Fly (Machine): 15 kg, range 12–20 → 12–25, aim for 19 (was 12). +5 kg is a big step at 15 kg, so the range goes higher first. The planner asks before that jump.
+- Single Leg Press (Machine): no weight → **75 kg**, 2 × 8-12, aim for 9. Working weight set from week 1.
+- Back Extension (Hyperextension): aim 10 → **11** (range 10-15). Your reps went up, so the new aim is one more than your weakest set.
+- Chest Press (Machine): no weight → **35 kg**, 3 sets, range 8-12 → **8-14**, aim for 12.
+- Seated Row (Machine): no weight → **35 kg**, range 8-12 → **8-14**, aim for 12.
+- Rear Delt Reverse Fly (Machine): no weight → **15 kg**, range 12-20 → **12-25**, aim for 19.
 - Unchanged: Reverse Crunch.
 
 **B - Full Body**
-- Seated Shoulder Press (Machine): 8–12 → **20 kg, range 5–15, start at 5 reps**. This is the jump you chose. If your reps drop below 5 for several sessions in a row, the planner lowers the weight again.
-- Leg Press (Machine): 75 kg, 8–12, aim for 9 (was 8). Working weight set. Its technique tip (the "HOW" line) gains "Press through whole foot." (the notes refresh you asked for).
-- Calf Press (Machine): 45 kg, 12–20, aim for 14 (was 12).
-- Back Extension (Weighted Hyperextension): no extra weight for now ("0 kg added"), 8–12, aim for 8. Once all sets reach 12, add 1.25 kg.
-- Lat Pulldown (Cable): 35 kg, range 8–12 → 8–14, aim for 12 (was 8). The next step is a big jump at this weight.
+- Leg Press (Machine): no weight → **75 kg**, 8-12, aim for 9.
+- Calf Press (Machine): no weight → **45 kg**, 12-20, aim for 14.
+- Back Extension (Weighted Hyperextension): set at **0 kg added** (your bodyweight only for now), 8-12.
+- Seated Shoulder Press (Machine): no weight → **20 kg**, range 8-12 → **5-15**, starting at 5 reps. This is the jump you chose.
+- Lat Pulldown (Cable): no weight → **35 kg**, range 8-12 → **8-14**, aim for 12.
 - Unchanged: Crunch.
 
 **C - Full Body**
-- Single Leg Press (Machine): 75 kg, 8–12 per leg, aim for 9 (was 8).
-- Back Extension (Hyperextension): aim for 11 (was 10), same as in A.
-- Lateral Raise (Dumbbell): 5 kg per dumbbell, range 12–20 → 12–30, aim for 29 (was 12). The next dumbbell (+2.5 kg each) is a big jump at 5 kg, so the range goes higher first. The planner asks before that jump.
-- Chest Press (Machine): 35 kg, range 8–12 → 8–14, aim for 12 (was 8).
-- Seated Row (Machine): 35 kg, range 8–12 → 8–14, aim for 12 (was 8).
-- Standing Calf Raise (Machine): 45 kg, 12–20, aim for 14 (was 12).
+- Single Leg Press (Machine): **75 kg**, aim for 9 (same as in A).
+- Back Extension (Hyperextension): aim 10 → **11** (same as in A).
+- Lateral Raise (Dumbbell): no weight → **5 kg per dumbbell**, range 12-20 → **12-30**, aim for 29.
+- Chest Press (Machine): no weight → **35 kg**, 2 sets, range 8-12 → **8-14**, aim for 12.
+- Seated Row (Machine): **35 kg**, range 8-12 → **8-14**, aim for 12 (same as in A).
+- Standing Calf Raise (Machine): no weight → **45 kg**, 12-20, aim for 14.
 
-**Notes:** In every exercise with a new weight, the "Start light: find a weight…" line is gone. The DO line now shows your aim, and the PROGRESS line names the actual weight step to add (for example "all sets at 14 → add 5 kg, restart at 8").
+**Why some ranges got wider:** for these weights, the next step on the machine or dumbbell rack is a big jump. A higher top gives you room to add reps before taking it. For Lateral Raise and Rear Delt Reverse Fly, the note says "a big step, so recalculate-plan asks first". That means once every set reaches the top, the next update asks you about the jump, as it did for the shoulder press today.
 
-**What gets written:** the three existing routines A, B and C get updated, along with your local plan. Nothing new is created in Hevy and nothing is deleted. All checks passed, and nothing in the preview contradicts itself.
+**The aim** goes on each exercise's note (for example "DO: 3 x 8-14 (aim for 12)"). Hevy's set rows keep showing the range.
+
+**Notes:** the "Start light: find a weight…" lines are gone now that your weights are set. DO and PROGRESS lines are updated to match, and PROGRESS now names the actual next step (for example "add 5 kg"). From the refresh, Leg Press's HOW line adds: "Press through whole foot."
+
+**What gets written:** your three existing routines in Hevy (A, B and C - Full Body) are updated. No new routines or folders are created, so nothing here is permanent.
 
 **Apply these changes?**
-- a) Change something: tell me what to change and I'll preview again.
-- b) Apply changes: update routines A, B and C in Hevy and save the local plan.
-- c) Not now: nothing is sent or saved, and next time we start again from this week's workouts.
+- a. Change something: go back and change an answer.
+- b. Apply changes: update the three routines in Hevy and save the plan locally.
+- c. Not now: send and save nothing; your workouts stay for the next run.
 
-Please reply with your choice.
+Please type your choice.

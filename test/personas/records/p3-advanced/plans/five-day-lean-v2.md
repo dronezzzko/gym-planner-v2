@@ -66,7 +66,7 @@ Routine note:
 
 ```text
 Five Day Lean v2.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Bench Press (Barbell).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -134,7 +134,7 @@ Routine note:
 
 ```text
 Five Day Lean v2.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Barbell).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -192,7 +192,7 @@ Routine note:
 
 ```text
 Five Day Lean v2.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Incline Bench Press (Dumbbell).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -260,7 +260,7 @@ Routine note:
 
 ```text
 Five Day Lean v2.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Seated Cable Row - V Grip (Cable).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -308,7 +308,7 @@ Routine note:
 
 ```text
 Five Day Lean v2.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Dumbbell).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.

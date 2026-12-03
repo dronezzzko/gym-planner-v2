@@ -29,7 +29,10 @@ const ID_DIGITS = 4;
  * their load follows the rendered top set by the e1RM relation [PRO 2.9]; exercises, rep range, duration, distance
  * and frequency unchanged), plus what the notes read
  * (DESIGN.md 4.18 RenderedRx): `next` [PRO 4.8] from the base, `grid`, `base` for a carry (with `ctx.entry`), and
- * `lighter` and the covering `overlays` ids under an overlay. Never changes its inputs. `ctx.medical` (decide's
+ * under an overlay `lighter`, the covering `overlays` ids, `baseLoad` (the base's load, `rx.load`, or null: what the
+ * rendered `load` is compared with, so a note says "lighter" only when the overlay lowered it) and `overlayKinds` (the
+ * covering overlays' kinds, sorted and unique: a pain hold has no end date, so its note says "for now", not "this
+ * week"; review finding p3-advanced/last/N9). Never changes its inputs. `ctx.medical` (decide's
  * DecideContext field, DESIGN.md 8.12 `medicalPrescription`) keeps a coarse jump's restart in `next` at the medical
  * floor or higher, as the COARSE_STEP proposal's jump is; `ctx.localOnly` (a local-only plan, `hevy.mode`
  * "local-only") restarts it at the shown range's floor, the step the lifter takes alone (`nextStep`; Stage 6 finding
@@ -84,6 +87,8 @@ export function renderTrack(track, overlays, R, ctx = {}) {
   }
   out.lighter = true;
   out.overlays = list.map((o, i) => o.id ?? `#${i}`).sort();
+  out.baseLoad = rx.load ?? null;
+  out.overlayKinds = [...new Set(list.map((o) => o.kind))].sort();
   return out;
 }
 
@@ -105,15 +110,31 @@ export function owedReserve(track) {
 }
 
 /**
- * Whether an overlay covers a track: plan scope covers every track; track scope its listed tracks.
+ * Whether an overlay covers a track: plan scope covers every track but those its reason spares
+ * (`reason.params.spared`: a plan easy week leaves out a track whose own easy week is in force or ended within
+ * `easyWeek.minGapDays`, which keeps or returns to its base; Stage 6 finding p2-intermediate N1); track scope its listed
+ * tracks.
  * @param {Overlay} overlay
  * @param {string} trackId
  * @returns {boolean}
  */
 export function coversTrack(overlay, trackId) {
   if (!isObject(overlay)) return false;
-  if (overlay.scope === 'plan') return true;
+  if (overlay.scope === 'plan') return !sparedTracks(overlay).includes(trackId);
   return isObject(overlay.scope) && Array.isArray(overlay.scope.tracks) && overlay.scope.tracks.includes(trackId);
+}
+
+/**
+ * The tracks a plan-scope overlay leaves out (`reason.params.spared`, sorted track ids): a plan easy week spares each
+ * track whose own easy week is in force or ended within `easyWeek.minGapDays` when it starts, so no exercise has two
+ * lighter weeks back to back (Stage 6 finding p2-intermediate N1; [PRO 2.14]). Empty for any other overlay.
+ * @param {Overlay} overlay
+ * @returns {string[]}
+ */
+export function sparedTracks(overlay) {
+  if (!isObject(overlay) || overlay.scope !== 'plan') return [];
+  const spared = overlay.reason?.params?.spared;
+  return Array.isArray(spared) ? spared.filter((id) => typeof id === 'string') : [];
 }
 
 /**

@@ -5259,7 +5259,7 @@
             "exercise_template_id": "422B08F1",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "DO: 2 x 12-23, stop 2-4 reps before failure. Rest 0 s, go straight to the superset partner. Lighter this week.\nHOW: Thumbs up, arms a bit forward. Dumbbells at sides, elbows soft. Lead with the elbows. Lower slowly.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
+            "notes": "DO: 2 x 12-23, stop 2-4 reps before failure. Rest 0 s, go straight to the superset partner. Easier this week.\nHOW: Thumbs up, arms a bit forward. Dumbbells at sides, elbows soft. Lead with the elbows. Lower slowly.\nPROGRESS: while easier, hold steady: no step up yet.\nSWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
             "sets": [
               {
                 "type": "normal",
@@ -5291,7 +5291,7 @@
             "exercise_template_id": "7952B5CD",
             "superset_id": 1,
             "rest_seconds": 60,
-            "notes": "DO: 2 x 10-20, stop 3-4 reps before failure. Rest 1 min. Lighter this week.\nHOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "notes": "DO: 2 x 10-20, stop 3-4 reps before failure. Rest 1 min. Easier this week.\nHOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: while easier, hold steady: no step up yet.\nSWAP: none as gentle here; if pain says stop, skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -5353,11 +5353,11 @@
             "exercise_template_id": "D04AC939",
             "superset_id": null,
             "rest_seconds": 180,
-            "notes": "DO: 1 x 3-5 top set, then 1 x 5-6 lighter, stop 3-4 reps before failure. Rest 3 min. Lighter this week.\nHOW: Wider grip on the bar. Bar on upper back, safeties set. Brace before each rep. Knees track over toes. Drive up through midfoot.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Leg Press (Machine) / Box Squat (Barbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 1 x 3-5 (aim for 4) top set, then 3 x 5-6 lighter, stop 1-2 reps before failure. Rest 3 min.\nHOW: Wider grip on the bar. Bar on upper back, safeties set. Brace before each rep. Knees track over toes. Drive up through midfoot.\nPROGRESS: top set at 5 with 1+ left -> add 2.5 kg.\nSWAP: Leg Press (Machine) / Box Squat (Barbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
             "sets": [
               {
                 "type": "warmup",
-                "weight_kg": 37.5,
+                "weight_kg": 42.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -5369,7 +5369,7 @@
               },
               {
                 "type": "warmup",
-                "weight_kg": 52.5,
+                "weight_kg": 60,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -5381,7 +5381,7 @@
               },
               {
                 "type": "warmup",
-                "weight_kg": 65,
+                "weight_kg": 72.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -5393,7 +5393,7 @@
               },
               {
                 "type": "normal",
-                "weight_kg": 77.5,
+                "weight_kg": 87.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -5405,7 +5405,31 @@
               },
               {
                 "type": "normal",
-                "weight_kg": 70,
+                "weight_kg": 80,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 5,
+                  "end": 6
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 80,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 5,
+                  "end": 6
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 80,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -5485,7 +5509,7 @@
             "exercise_template_id": "DCF3B31B",
             "superset_id": null,
             "rest_seconds": 60,
-            "notes": "DO: 2 x 12-30, stop 3-4 reps before failure. Rest 1 min. Lighter this week.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Reverse Crunch",
+            "notes": "DO: 2 x 12-30, stop 3-4 reps before failure. Rest 1 min. Easier this week.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: while easier, hold steady: no step up yet.\nSWAP: Reverse Crunch",
             "sets": [
               {
                 "type": "normal",
@@ -5797,11 +5821,11 @@
             "exercise_template_id": "D04AC939",
             "superset_id": null,
             "rest_seconds": 180,
-            "notes": "DO: 1 x 3-5 top set, then 1 x 5-6 lighter, stop 3-4 reps before failure. Rest 3 min. Lighter this week.\nHOW: Wider grip on the bar. Bar on upper back, safeties set. Brace before each rep. Knees track over toes. Drive up through midfoot.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Leg Press (Machine) / Box Squat (Barbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 1 x 3-5 (aim for 4) top set, then 3 x 5-6 lighter, stop 1-2 reps before failure. Rest 3 min.\nHOW: Wider grip on the bar. Bar on upper back, safeties set. Brace before each rep. Knees track over toes. Drive up through midfoot.\nPROGRESS: top set at 5 with 1+ left -> add 2.5 kg.\nSWAP: Leg Press (Machine) / Box Squat (Barbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
             "sets": [
               {
                 "type": "warmup",
-                "weight_kg": 37.5,
+                "weight_kg": 42.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -5813,7 +5837,7 @@
               },
               {
                 "type": "warmup",
-                "weight_kg": 52.5,
+                "weight_kg": 60,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -5825,7 +5849,7 @@
               },
               {
                 "type": "warmup",
-                "weight_kg": 65,
+                "weight_kg": 72.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -5837,7 +5861,7 @@
               },
               {
                 "type": "normal",
-                "weight_kg": 77.5,
+                "weight_kg": 87.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -5849,7 +5873,31 @@
               },
               {
                 "type": "normal",
-                "weight_kg": 70,
+                "weight_kg": 80,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 5,
+                  "end": 6
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 80,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 5,
+                  "end": 6
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 80,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -5973,7 +6021,7 @@
             "exercise_template_id": "D928C232",
             "superset_id": null,
             "rest_seconds": 60,
-            "notes": "DO: 2 x 10-15, stop 3-4 reps before failure. Rest 1 min. Lighter this week.\nHOW: On back, weight held on the chest. Curl shoulder blades up. Weight stays on chest. Lower slowly.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Crunch / Reverse Crunch",
+            "notes": "DO: 2 x 10-15, stop 3-4 reps before failure. Rest 1 min. Easier this week.\nHOW: On back, weight held on the chest. Curl shoulder blades up. Weight stays on chest. Lower slowly.\nPROGRESS: while easier, hold steady: no step up yet.\nSWAP: Crunch / Reverse Crunch",
             "sets": [
               {
                 "type": "normal",
@@ -6547,7 +6595,7 @@
               },
               {
                 "type": "warmup",
-                "weight_kg": 60,
+                "weight_kg": 57.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -6559,7 +6607,7 @@
               },
               {
                 "type": "warmup",
-                "weight_kg": 72.5,
+                "weight_kg": 70,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -6571,7 +6619,7 @@
               },
               {
                 "type": "normal",
-                "weight_kg": 87.5,
+                "weight_kg": 85,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -6583,7 +6631,7 @@
               },
               {
                 "type": "normal",
-                "weight_kg": 80,
+                "weight_kg": 77.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -6595,7 +6643,7 @@
               },
               {
                 "type": "normal",
-                "weight_kg": 80,
+                "weight_kg": 77.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -6607,7 +6655,7 @@
               },
               {
                 "type": "normal",
-                "weight_kg": 80,
+                "weight_kg": 77.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -7207,7 +7255,7 @@
               },
               {
                 "type": "warmup",
-                "weight_kg": 60,
+                "weight_kg": 57.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -7219,7 +7267,7 @@
               },
               {
                 "type": "warmup",
-                "weight_kg": 72.5,
+                "weight_kg": 70,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -7231,7 +7279,7 @@
               },
               {
                 "type": "normal",
-                "weight_kg": 87.5,
+                "weight_kg": 85,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -7243,7 +7291,7 @@
               },
               {
                 "type": "normal",
-                "weight_kg": 80,
+                "weight_kg": 77.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -7255,7 +7303,7 @@
               },
               {
                 "type": "normal",
-                "weight_kg": 80,
+                "weight_kg": 77.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -7267,7 +7315,7 @@
               },
               {
                 "type": "normal",
-                "weight_kg": 80,
+                "weight_kg": 77.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -7565,7 +7613,7 @@
     "method": "GET",
     "path": "/v1/workouts/events",
     "query": {
-      "since": "2027-07-30T18:10:22Z",
+      "since": "2027-07-30T18:17:25Z",
       "page": "1",
       "pageSize": "10"
     },
@@ -7577,7 +7625,7 @@
     "method": "GET",
     "path": "/v1/workouts/events",
     "query": {
-      "since": "2027-07-30T18:10:22Z",
+      "since": "2027-07-30T18:17:25Z",
       "page": "1",
       "pageSize": "10"
     },

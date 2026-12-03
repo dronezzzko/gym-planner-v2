@@ -363,8 +363,8 @@
         "routineId": "0d8251ea-fabc-4bf2-8564-f87d7d185d31",
         "workoutId": "bb4dbf4e-7966-4356-84db-35a2e20d3501",
         "startTime": "2027-05-06T17:45:18Z",
-        "endTime": "2027-05-06T18:36:23Z",
-        "minutes": 51.08,
+        "endTime": "2027-05-06T18:36:38Z",
+        "minutes": 51.33,
         "overCap": false,
         "ticked": false,
         "structure": "keep"
@@ -391,8 +391,8 @@
         "routineId": "0d8251ea-fabc-4bf2-8564-f87d7d185d31",
         "workoutId": "fbe9219d-7a8b-4cd1-8dd3-a9624f305c75",
         "startTime": "2027-05-13T17:44:37Z",
-        "endTime": "2027-05-13T18:35:42Z",
-        "minutes": 51.08,
+        "endTime": "2027-05-13T18:35:57Z",
+        "minutes": 51.33,
         "overCap": false,
         "ticked": false,
         "structure": "keep"
@@ -419,8 +419,8 @@
         "routineId": "0d8251ea-fabc-4bf2-8564-f87d7d185d31",
         "workoutId": "077bf9d7-ee7b-4042-ae4a-715fb611484c",
         "startTime": "2027-05-20T17:34:02Z",
-        "endTime": "2027-05-20T18:25:07Z",
-        "minutes": 51.08,
+        "endTime": "2027-05-20T18:25:22Z",
+        "minutes": 51.33,
         "overCap": false,
         "ticked": false,
         "structure": "keep"
@@ -447,8 +447,8 @@
         "routineId": "0d8251ea-fabc-4bf2-8564-f87d7d185d31",
         "workoutId": "dcabe77d-5a97-4929-bef4-b685a977db0a",
         "startTime": "2027-05-27T17:29:31Z",
-        "endTime": "2027-05-27T18:20:36Z",
-        "minutes": 51.08,
+        "endTime": "2027-05-27T18:20:51Z",
+        "minutes": 51.33,
         "overCap": false,
         "ticked": false,
         "structure": "keep"

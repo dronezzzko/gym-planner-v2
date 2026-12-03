@@ -22,6 +22,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { indexTaxonomy } from '../../engine/db/load.mjs';
 
 const NOTES_FILES = ['render', 'merge', 'phrasebook'];
 const api = {};
@@ -85,7 +86,15 @@ const isPlainObject = (value) => value !== null && typeof value === 'object' && 
 // The run's profile is the toy draft's (a German knee report); its markers read the phrasebook under validation.
 const draftMarkers = (pb) => personalMarkers(toyDraft().profile, TAXONOMY, isPlainObject(pb) ? pb : null);
 const validatePhrasebook = (pb, requests, markers = draftMarkers(pb)) => exported('validatePhrasebook')(pb, requests, { R, markers });
-const renderRoutineNote = (session, ctx) => exported('renderRoutineNote')(session, { phrasebook: EN(), R, ...ctx });
+// The warm-up line names the lifts the ramp sets go before (DESIGN.md 10.3, Stage 6 P1L-01): it reads each slot's
+// entry from the database and its pattern from data/taxonomy.json (`ix`; the toy taxonomy below has no patterns and
+// still gives the markers).
+let realIx = null;
+const REAL_IX = () => {
+  if (realIx === null) realIx = indexTaxonomy(JSON.parse(readFileSync(new URL('../../data/taxonomy.json', import.meta.url), 'utf8')));
+  return realIx;
+};
+const renderRoutineNote = (session, ctx) => exported('renderRoutineNote')(session, { phrasebook: EN(), R, db: toyDb(), ix: REAL_IX(), ...ctx });
 const problemList = (problems) => problems.map((p) => [p.code, p.key]);
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -997,9 +1006,10 @@ describe('the routine note after a later report (DESIGN.md 10.3, 10.7, 16.4 #16)
   function session() {
     return { key: 'A', title: 'A - Upper', kind: 'U', status: 'active', agreedCount: 1, userRoutineLines: [], slots: [toySlot('A0', BENCH)] };
   }
-  // The warm-up line as review finding P5R-07 rewords it ("of each half" became the two lifts it means).
+  // The warm-up line names the lift the ramp sets go before (review findings P5R-07 and Stage 6 P1L-01): the session's
+  // only lift, the bench press, at the profile's 60-minute cap.
   const tail = [
-    'Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.',
+    'Warm-up: 5 min easy, then 2 light ramp sets before Bench Press (Barbell).',
     'Missed a day? Do the next session in order.',
     'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.',
     'General guidance, not medical advice.',
@@ -1049,7 +1059,10 @@ describe('the routine note after a later report (DESIGN.md 10.3, 10.7, 16.4 #16)
     const withDb = renderRoutineNote(session(), { ...ctx, db: toyDb() });
     assert.deepEqual(withDb.lines, ['Pinched Blades 3x v5.', ...tail]);
     assert.deepEqual(withDb, renderRoutineNote(session(), { ...ctx, markers: personalMarkers(profile, TAXONOMY, null, toyDb()) }));
-    assert.deepEqual(renderRoutineNote(session(), ctx).lines, ['Plan v5.', ...tail]);
+    // Without the database the warm-up line cannot name its lifts (Stage 6 P1L-01), so the call without it writes ramp
+    // sets into the routine, whose line needs no database; the name check is the same either way.
+    assert.equal(renderRoutineNote(session(), { ...ctx, warmupSets: true, db: undefined }).lines[0], 'Plan v5.');
+    assert.throws(() => renderRoutineNote(session(), { ...ctx, db: undefined }), TypeError, 'described ramp sets need the database');
   });
 });
 

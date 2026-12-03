@@ -671,9 +671,14 @@ describe('a restructure that splits a shared track or reorders a session (Stage 
     const kept = candidate.plan.prescription.tracks[BENCH];
     assert.notEqual(slotB.trackId, BENCH, 'B has its own bench track');
     assert.equal(kept.rx.load, 6000, 'this run\'s bench decision: 60 kg');
-    const state = (t) => [t.rx.load, t.rx.target, t.state, t.lastExposureAt, t.blockBest, t.counters, t.e1rmRecent, t.base.repRange];
+    const state = (t) => [t.rx.load, t.rx.target, t.state, t.lastExposureAt, t.e1rmRecent, t.base.repRange];
     assert.deepEqual(state(split), state(kept), 'the bench track\'s progression state after this run\'s decision, not the layout\'s fresh track');
     assert.deepEqual([split.rx.sets, kept.rx.sets, split.pending], [2, 3, null], 'each side takes the layout\'s sets');
+    // Stage 6 finding P5L-01 ([PRO 2.11]): the block best is a total over the prescribed sets, so the side whose count
+    // changes (3 -> 2) starts a new block, while the side that keeps its 3 sets keeps its best.
+    assert.notEqual(kept.blockBest, null, 'the premise: the kept side has a block best');
+    assert.deepEqual([split.blockBest, split.counters.noProgress, split.counters.noProgressSince], [null, 0, null], 'the 2-set side starts a new block');
+    assert.deepEqual([kept.counters.resets, kept.counters.loadDowns], [split.counters.resets, split.counters.loadDowns], 'the counters a new block keeps stay');
     assert.deepEqual(candidate.plan.prescription.tracks[BENCH].slots, ['A0']);
     const items = candidate.changelog.filter((c) => c.rule === 'progression.restructure_shorter.slot' && c.scope.session === 'B');
     assert.deepEqual(items.map((c) => [c.scope.slot, c.from, c.to]), [['B1', { sets: 3 }, { sets: 2 }]], 'one continuing exercise, not removed and added');
@@ -751,6 +756,70 @@ describe('a restructure that splits a shared track or reorders a session (Stage 
   });
 });
 
+// Stage 6 finding P5L-01 ([PRO 2.11]: the block best is a total over the prescribed sets): RETURN_TO_LEVEL cut a rear-delt
+// fly from 4 sets to 2 and the track kept its 4-set block best, so three 2-set sessions with rising reps read as no
+// progress, a STALL opened, and the user swapped away an exercise that was progressing. Every change of a continuing
+// track's working-set count starts a new block. Here Lat Pulldown (Cable) is 4 x 8-12 at 55 kg with a block best of
+// 4 x 10 (40 reps); after the cut the lifter does 9-9, 10-10 and 11-11 at 55 kg over 14 days.
+describe('a changed working-set count starts a new block, so rising reps after a cut are progress (Stage 6 finding P5L-01)', () => {
+  const PULL = 'tr-6A6C31A5-1';
+  const profile = { schedule: { days: 2, reliable: true }, sessionCapMin: 60 };
+  const SESSIONS = [
+    { key: 'A', slots: [{ name: 'pull', templateId: '6A6C31A5', entryId: 'lat_pulldown_cable', grid: GRID.STACK, load: 5500, sets: 4, target: 10, track: { blockBest: { load: 5500, sum: 40 } } }] },
+    { key: 'B', slots: [{ name: 'squat', templateId: 'D04AC939', entryId: 'squat_barbell', load: 10000, target: 10 }] },
+  ];
+  const SIX = [[13, 'A'], [11, 'B'], [8, 'A'], [6, 'B'], [3, 'A'], [1, 'B']]
+    .map(([d, k], i) => [`w-c${i + 1}`, d, k, k === 'A' ? { pull: at(55, 10, 10, 10, 10) } : { squat: at(100, 10, 10, 10) }]);
+  const rising = (startDay) => [[9, 9], [10, 10], [11, 11]].map((reps, i) => makeExposure({
+    id: `w-r${i + 1}`, slot: 'A0', trackId: PULL, at: new Date(Date.parse(RUN_AT) + (startDay + 7 * i) * DAY + 8 * 3600000).toISOString(), sets: at(55, ...reps),
+  }));
+  // A stall this run opens may wait behind a reactive easy week (two tracks, one stalled: MANY_STALLS), so it is read
+  // from the stored proposals and the track's state, not from the proposals shown.
+  const stallOf = (candidate) => {
+    const stored = Object.values(candidate.plan.runtime.proposals).find((p) => p.kind === 'STALL' && p.scope?.trackId === PULL && p.status === 'open') ?? null;
+    return stored ?? (candidate.plan.prescription.tracks[PULL].state === 'STALLED' ? 'STALLED' : null);
+  };
+
+  test('a restructure that cuts the pulldown from 4 sets to 2 starts its block again, and three 2-set sessions with rising reps open no STALL', () => {
+    const built = planWith({ sessions: SESSIONS, workouts: SIX, profile, durations: [70, 70, 70, 70, 70, 70] });
+    const fewer = (args) => {
+      const out = structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+      Object.assign(out.tracks[PULL].rx, { sets: 2 });
+      out.tracks[PULL].base.sets = 2;
+      return out;
+    };
+    const generator = () => recordingGenerator({ restructure: (args) => ({ options: [{ id: 'FEWER_SETS', prescription: fewer(args), validatorOk: true }], recommended: 'FEWER_SETS' }) });
+    const offered = planShown(recalc(built, { generator: generator() })).find((p) => p.kind === 'RESTRUCTURE_SHORTER');
+    assert.ok(offered, 'the premise: sessions run past the cap');
+    const cut = recalc(built, { generator: generator(), decisions: { [offered.proposalId]: { action: 'accept', option: 'FEWER_SETS' } } });
+    const track = cut.plan.prescription.tracks[PULL];
+    assert.deepEqual([track.rx.sets, track.blockBest, track.counters.noProgress], [2, null, 0], 'the cut starts a new block');
+    assert.deepEqual(cut.plan.prescription.tracks['tr-D04AC939-1'].blockBest, { load: 10000, sum: 30 }, 'the squat keeps its 3 sets, so the block best this run\'s decision gave it stays');
+    const later = runRecalc({ plan: commit(cut), exposures: rising(3), runAt: new Date(Date.parse(RUN_AT) + 20 * DAY).toISOString(), taxonomy: TAXONOMY });
+    assert.equal(stallOf(later), null, 'no STALL: the reps rose every session');
+    const after = later.plan.prescription.tracks[PULL];
+    assert.deepEqual([after.counters.noProgress, after.blockBest], [0, { load: 5500, sum: 22 }]);
+  });
+
+  test('a set count the sync adopted from an app edit (4 -> 2) starts a new block too: the same three sessions open no STALL', () => {
+    const { plan: head } = planWith({ sessions: SESSIONS, workouts: SIX.slice(0, 5), open: 0, profile, activeFrom: daysBefore(60) });
+    const rebasedPlan = structuredClone(head);
+    const pull = rebasedPlan.prescription.tracks[PULL];
+    pull.rx.sets = 2;
+    pull.base.sets = 2;
+    const adopted = [{
+      kind: 'sets', scope: { session: 'A', slot: 'A0', trackId: PULL }, paths: ['/sessions/A/slots/A0', '/sessions/0/slots/0', `/tracks/${PULL}/rx`, `/tracks/${PULL}/base`],
+      from: { sets: 4 }, to: { sets: 2 }, reason: { code: 'APP_EDIT', params: { items: [], classes: [] } }, items: ['setRemoved:6A6C31A5#0:s3', 'setRemoved:6A6C31A5#0:s2'],
+    }];
+    const candidate = runRecalc({
+      plan: head, rebased: { plan: rebasedPlan, adopted }, exposures: rising(-20), runAt: RUN_AT, taxonomy: TAXONOMY,
+    });
+    assert.equal(candidate.plan.prescription.tracks[PULL].rx.sets, 2, 'the premise: the app\'s 2 sets are adopted');
+    assert.equal(stallOf(candidate), null, 'no STALL: the reps rose every session');
+    assert.deepEqual(candidate.plan.prescription.tracks[PULL].blockBest, { load: 5500, sum: 22 });
+  });
+});
+
 // Stage 6 finding p3-advanced/final/N8 ([PRO 2.13] row 2; §9 "propose restructuring to fit real life"; DESIGN.md section
 // 9: recalculation compares the estimate with logged durations and reports both): sessions that run long are restructured
 // to the lifter's logged pace, holding the volume. Sessions A and B: Chest Press (Machine) and Seated Cable Row 3 x 8-12
@@ -817,5 +886,63 @@ describe('RESTRUCTURE_SHORTER at the lifter\'s logged pace, holding the volume (
     const p = shorter(recalc(built(), { generator: layouts({ SUPERSETS: { A: 24, B: 24 }, FEWER_EXERCISES: { A: 25, B: 25 } }) }));
     assert.deepEqual(p.options.map((o) => [o.id, o.effect.paced.fits]), [['SUPERSETS', false], ['FEWER_EXERCISES', false]]);
     assert.equal(p.recommended, 'SUPERSETS', 'its longest session, 38.4 minutes at the pace, comes closest to the 37');
+  });
+
+  // Stage 6 finding p3-advanced/last/N16: sessions ran long at 1.4 to 1.5 times the estimate, no layout fitted, and the
+  // closest one, fewer exercises, was recommended although it took arms below their floor and dropped both hinges,
+  // over the supersets the user had allowed when time is short, which keep every set. When nothing fits, the floor
+  // rules still come first: the closest of the layouts that need no trade-off and lower no muscle.
+  test('when no layout fits at the pace, a floor-breaking layout is never recommended over one that keeps every floor, however close it comes (N16)', () => {
+    const floorBreaking = recordingGenerator({
+      restructure: (args) => {
+        const same = structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+        const fewer = structuredClone(same);
+        for (const s of fewer.sessions) s.slots = s.slots.filter((x) => x.entryId !== 'cable_row_v');
+        delete fewer.tracks['tr-0393F233-1'];
+        return {
+          options: [
+            { id: 'FEWER_EXERCISES', prescription: fewer, validatorOk: true, effect: { minutes: { A: 24, B: 24 }, decisions: [{ code: 'VOLUME_BELOW_FLOOR', scope: { muscle: 'lats' } }] } },
+            { id: 'SUPERSETS', prescription: same, validatorOk: true, effect: { minutes: { A: 30, B: 30 } } },
+          ],
+          recommended: 'FEWER_EXERCISES',
+        };
+      },
+    });
+    const p = shorter(recalc(built(), { generator: floorBreaking }));
+    const effect = (id) => p.options.find((o) => o.id === id).effect;
+    assert.deepEqual(effect('FEWER_EXERCISES').paced, { pace: 1.6, minutes: { A: 38.4, B: 38.4 }, fits: false }, 'the premise: it comes closest, and does not fit');
+    assert.deepEqual(effect('SUPERSETS').paced, { pace: 1.6, minutes: { A: 48, B: 48 }, fits: false });
+    assert.ok(effect('FEWER_EXERCISES').volume.lowered.length > 0, 'the premise: it lowers a muscle\'s sets');
+    assert.equal(p.recommended, 'SUPERSETS');
+  });
+
+  test('when no layout fits, one that lowers a muscle\'s sets is not recommended over one that lowers none, though it comes closer (N16)', () => {
+    const p = shorter(recalc(built(), { generator: layouts({ SUPERSETS: { A: 30, B: 30 }, FEWER_EXERCISES: { A: 24, B: 24 } }) }));
+    assert.deepEqual(p.options.map((o) => [o.id, o.effect.paced.fits]), [['SUPERSETS', false], ['FEWER_EXERCISES', false]]);
+    assert.equal(p.recommended, 'SUPERSETS');
+  });
+
+  test('when no layout fits and every one lowers a muscle, the closest is recommended (N16)', () => {
+    const lowering = recordingGenerator({
+      restructure: (args) => {
+        const same = structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+        const fewerRows = structuredClone(same);
+        for (const s of fewerRows.sessions) s.slots = s.slots.filter((x) => x.entryId !== 'cable_row_v');
+        delete fewerRows.tracks['tr-0393F233-1'];
+        const fewerPresses = structuredClone(same);
+        for (const s of fewerPresses.sessions) s.slots = s.slots.filter((x) => x.entryId !== 'chest_press_machine');
+        delete fewerPresses.tracks['tr-7EB3F7C3-1'];
+        return {
+          options: [
+            { id: 'FEWER_SETS', prescription: fewerPresses, validatorOk: true, effect: { minutes: { A: 27, B: 27 } } },
+            { id: 'FEWER_EXERCISES', prescription: fewerRows, validatorOk: true, effect: { minutes: { A: 25, B: 25 } } },
+          ],
+          recommended: 'FEWER_SETS',
+        };
+      },
+    });
+    const p = shorter(recalc(built(), { generator: lowering }));
+    assert.ok(p.options.every((o) => o.effect.volume.lowered.length > 0 && o.effect.paced.fits === false), 'the premise');
+    assert.equal(p.recommended, 'FEWER_EXERCISES', '40 minutes at the pace comes closer than 43.2');
   });
 });

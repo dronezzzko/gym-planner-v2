@@ -110,7 +110,7 @@ Routine note to paste:
 
 ```text
 Home Start 3x v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Dumbbell) and before Floor Press (Dumbbell).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -219,7 +219,7 @@ Routine note to paste:
 
 ```text
 Home Start 3x v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Goblet Squat and before Shoulder Press (Dumbbell).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -328,7 +328,7 @@ Routine note to paste:
 
 ```text
 Home Start 3x v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Dumbbell) and before Floor Press (Dumbbell).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.

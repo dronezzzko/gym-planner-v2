@@ -281,7 +281,8 @@ No key, no Hevy Pro, Hevy unreachable, or you would rather not connect? Choose l
   `recalculate-plan` works as usual from then on. If you already typed the routines in by hand, that would make a second
   copy, so the skill asks first.
 - Until then, `recalculate-plan` on a local-only plan takes check-in changes only (pain, an easy week, swaps, schedule
-  or equipment changes), because it cannot read your workouts.
+  or equipment changes), because it cannot read your workouts. You take each step the notes' PROGRESS lines give
+  yourself, a big weight step included: its line says the reps to restart at and when to step back.
 
 ## Hevy's official MCP server
 

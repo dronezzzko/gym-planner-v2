@@ -730,7 +730,11 @@ function noteStep(x) {
   const safetyLabels = listOf(R.get('notes.safetyLabels'));
   const created = new Set(listOf(rebased?.adoptedSlots));
   const instructions = new Map(listOf(x.draftLoads).filter((l) => isObject(l) && typeof l.slot === 'string' && isObject(l.instruction)).map((l) => [l.slot, l.instruction]));
-  const env = { I, R, ix, pool, pb, overlays, bodyweightKg, profile, mode: x.mode, refreshNotes: x.refreshNotes === true, instructions };
+  // A local-only plan (`hevy.mode` "local-only") gives recalculate-plan no logged sets, so it never asks about a big
+  // step: its PROGRESS line restarts at the shown range's floor with the down rule (`renderTrack` and
+  // `renderExerciseNote` `localOnly`), as plan-show renders it (Stage 6 finding p7-local-only/final/FR-02).
+  const localOnly = plan.hevy?.mode === 'local-only';
+  const env = { I, R, ix, pool, pb, overlays, bodyweightKg, profile, mode: x.mode, refreshNotes: x.refreshNotes === true, instructions, localOnly };
   const out = { userOwned: {}, written: {}, lines: {}, refreshable: {}, sessions: {}, notesOutdated: 0, unmerged: new Set(), phrasebook: pb, names: {}, stored: {} };
 
   for (const session of activeSessions(plan)) {
@@ -787,7 +791,7 @@ function noteStep(x) {
       if (!usableTrack(track)) continue;
       let rx;
       try {
-        rx = renderTrack(track, overlays, R, { entry: it.entry, bodyweightC: bodyweightC(env, track.unit) });
+        rx = renderTrack(track, overlays, R, { entry: it.entry, bodyweightC: bodyweightC(env, track.unit), localOnly: env.localOnly });
       } catch (error) {
         if (error instanceof EngineError || error instanceof TypeError || error instanceof RangeError) continue;
         throw error;
@@ -879,6 +883,7 @@ function noteContext(env, session, it, track, rx, owned, pushed, head) {
     stressByRegion: entry === null ? {} : (env.pool.mods.get(entry.id)?.stressByRegion ?? injuryModification(entry, env.pool.injuries, env.R, env.ix).stressByRegion),
     safetyLine: false,
     breathing: breathingRule(env.profile),
+    localOnly: env.localOnly,
     carried: carriedOf(env, it, pushed),
     userOwned: owned.filter((label) => label === 'HOW' || label === 'SWAP'),
     phrasebook: env.pb,
@@ -1667,6 +1672,8 @@ function optionView(o, show, swapTo) {
     ...(effect.generated === true && isObject(effect.volume) ? { volume: structuredClone(effect.volume) } : {}),
     ...(effect.generated === true && isObject(effect.minutes) ? { minutes: structuredClone(effect.minutes) } : {}),
     ...(effect.generated === true && listOf(effect.reordered).length > 0 ? { reordered: structuredClone(effect.reordered) } : {}),
+    ...(effect.generated === true && isObject(effect.paced) ? { paced: structuredClone(effect.paced) } : {}),
+    ...(effect.generated === true && Array.isArray(effect.removed) ? { removed: structuredClone(effect.removed) } : {}),
   };
 }
 
@@ -1715,9 +1722,14 @@ function sessionTitle(plan, head, key) {
  * best pool entry for a slot by [GEN 2.5]'s key, same pattern first, then a shared primary muscle) and `restructure`
  * (`generatePlan` on the given profile with the continuing managed slots pinned, assembled with starting loads by
  * `assembleDraft`, which validates each layout; for `SKIP`, `DROP_AND_REDISTRIBUTE` bans the track's exercise and
- * `MOVE` pins it to each other session in turn; `RESTRUCTURE_FEWER_DAYS` takes `days`, `RESTRUCTURE_SHORTER` one
- * exercise fewer per session). Each laid-out option carries `instructions`, the week-one note instructions of its
- * starting loads by slot key ([STR K3], `draft.loads`).
+ * `MOVE` pins it to each other session in turn; `RESTRUCTURE_FEWER_DAYS` takes `days`; `RESTRUCTURE_SHORTER` lays out
+ * "Supersets" (when the profile allows them if needed) and then "Fewer exercises" (one exercise fewer per session as
+ * the count), §6's time-budget order, each with the continuing exercises pinned and with the restructure modes
+ * recalculation gives (`x.restructure`, `{holdVolume, pace}`: each pinned exercise keeps its current working-set
+ * count, and the layout is fitted to the lifter's logged pace; Stage 6 findings p3-advanced/last/N8 and N16), and a
+ * layout that leaves every session as it is, or that an earlier option already gives, is not offered). Each laid-out
+ * option carries `instructions`, the week-one note instructions of its starting loads by slot key ([STR K3],
+ * `draft.loads`), and `effect.removed`, the exercises it takes out of a session (`withRemoved`).
  *
  * With `x.profileEffects` (the caller applies an option's `effect.profile`, dropping an accepted `CAP_OVERRIDE` when
  * it sets `sessionCapMin` (section 9, C5), and records its `effect.decisions` in `acceptedDecisions` when it takes the
@@ -1758,21 +1770,93 @@ function selectForSlot(I, x) {
 
 function restructure(I, S, x) {
   const decide = x.profileEffects === true && x.kind !== 'SKIP';
+  const modes = restructureModes(x);
   const options = [];
+  const current = x.kind === 'RESTRUCTURE_SHORTER' ? layoutKey({ prescription: x.plan?.prescription }) : null;
+  const offer = (option) => {
+    if (options.some((o) => sameLayout(o, option))) return;
+    if (current !== null && layoutKey(option) === current) return;
+    options.push(withRemoved(I, x.plan, option));
+  };
   for (const variant of layoutVariants(x)) {
-    const laid = tryLayout(I, S, variant, x.runAt, decide);
-    options.push(laid.option);
+    const laid = tryLayout(I, S, variant, x.runAt, decide, modes);
+    offer(laid.option);
     if (!decide || variant.priced !== true) continue;
     const priced = pricedVariant(variant, laid.priced, laid.option.blockedBy === 'INFEASIBLE');
-    if (priced && !options.some((o) => o.id === priced.id)) options.push(tryLayout(I, S, priced, x.runAt, priced.decide).option);
+    if (priced && !options.some((o) => o.id === priced.id)) offer(tryLayout(I, S, priced, x.runAt, priced.decide, modes).option);
   }
   const recommended = options.find((o) => o.validatorOk === true)?.id ?? options[0]?.id ?? null;
   return { options, recommended };
 }
 
-function tryLayout(I, S, variant, runAt, decide) {
+// Stage 6 finding p3-advanced/last/N16 (§9: the user sees what an option changes before choosing): each laid-out
+// option names the exercises it takes out of a session (`effect.removed`, `[{session, entryId, name}]`): every
+// database exercise a managed slot of an active session of the plan holds that the option's session of that key does
+// not (a session the option no longer has loses all of them), in the plan's session and slot order, `name` its Hevy
+// title, so the skill names each one before the user chooses. Empty when the option keeps every exercise where it was.
+function withRemoved(I, plan, option) {
+  if (!isObject(option.prescription) || listOf(option.prescription.sessions).length === 0) return option;
+  const removed = [];
+  for (const session of activeSessions(plan)) {
+    const next = listOf(option.prescription.sessions).find((s) => isObject(s) && s.key === session.key && s.status !== 'retired');
+    const kept = new Set(listOf(next?.slots).map((slot) => slot?.entryId).filter((id) => typeof id === 'string'));
+    const seen = new Set();
+    for (const slot of listOf(session.slots)) {
+      const id = slot?.entryId;
+      if (slot?.managed === false || typeof id !== 'string' || kept.has(id) || seen.has(id)) continue;
+      seen.add(id);
+      removed.push({ session: session.key, entryId: id, name: entryTitle(I, I.db.entries.get(id)) ?? id });
+    }
+  }
+  return { ...option, effect: { ...(isObject(option.effect) ? option.effect : {}), removed } };
+}
+
+// Two laid-out options that would give the plan the same sessions (each session's exercises with their working sets,
+// rep ranges, rests and superset groups, in order) and change the same profile fields offer the user one choice under
+// two names, so only the first in the variants' order is offered (Stage 6 finding p3-advanced/last/N16: a layout
+// fitted to the lifter's pace can come out the same with supersets preferred and with one exercise fewer). A layout
+// offered because sessions run long (RESTRUCTURE_SHORTER) that gives the plan its current sessions shortens nothing,
+// so it is not offered either. An option with no layout (blocked before the generator laid one out) is never the same
+// as another.
+function sameLayout(a, b) {
+  const key = layoutKey(a);
+  return key !== null && key === layoutKey(b);
+}
+
+// The layout an option gives, as `sameLayout` compares it: per active session its managed exercises in order, each with
+// its working sets, base rep range (the range a layout prescribes, not the one a load shows), rest and superset partner
+// (the position of the first exercise of its pair, so group numbers do not matter), plus the profile fields it changes.
+function layoutKey(option) {
+  const sessions = listOf(option?.prescription?.sessions);
+  if (sessions.length === 0) return null;
+  const tracks = isObject(option.prescription.tracks) ? option.prescription.tracks : {};
+  return canonicalJson({
+    profile: isObject(option.effect?.profile) ? option.effect.profile : null,
+    sessions: sessions.filter((s) => isObject(s) && s.status !== 'retired').map((s) => {
+      const slots = listOf(s.slots).filter((slot) => isObject(slot) && slot.managed !== false);
+      const pairOf = (slot) => (Number.isInteger(slot.supersetGroup) ? slots.findIndex((y) => y.supersetGroup === slot.supersetGroup) : null);
+      return {
+        key: s.key,
+        slots: slots.map((slot) => {
+          const track = tracks[slot.trackId];
+          return [slot.entryId ?? slot.templateId ?? null, track?.rx?.sets ?? null, track?.base?.repRange ?? track?.rx?.repRange ?? null, slot.restSeconds ?? null, pairOf(slot)];
+        }),
+      };
+    }),
+  });
+}
+
+// The restructure modes recalculation asks the layouts for (`x.restructure`, DESIGN.md 4.15 GeneratorApi; the
+// generator input's `restructure`, generator.md 4.1): RESTRUCTURE_SHORTER's `{holdVolume: true, pace}` when sessions
+// run long, so a shorter layout keeps the current sets and fits the cap at the lifter's logged pace (Stage 6 finding
+// p3-advanced/last/N8); null for every other restructure, which lays the plan out as a build does.
+function restructureModes(x) {
+  return isObject(x.restructure) ? structuredClone(x.restructure) : null;
+}
+
+function tryLayout(I, S, variant, runAt, decide, modes = null) {
   try {
-    const { priced, ...laid } = layoutOf(I, S, variant.profile, runAt, decide);
+    const { priced, ...laid } = layoutOf(I, S, variant.profile, runAt, decide, modes);
     const decisions = [...listOf(variant.effect?.decisions), ...listOf(laid.effect?.decisions)];
     const effect = { ...(variant.effect ?? {}), ...laid.effect, ...(decisions.length > 0 ? { decisions } : {}) };
     return { option: { id: variant.id, ...laid, effect }, priced };
@@ -1848,17 +1932,26 @@ function decisionOf(d, at) {
   return record === null ? null : { code: record.code, scope: record.scope, ...(Number.isFinite(record.value) ? { value: record.value } : {}) };
 }
 
+// The profiles the generator lays each option out under: the plan's profile with the continuing managed slots pinned
+// (`x.pinned`, [GEN 2.14] route 1), and the variant's change. A restructure that holds the volume
+// (`x.restructure.holdVolume`, RESTRUCTURE_SHORTER) also pins each pinned exercise's current working-set count
+// (`overrides.setsDelta`, the plan's own count, the track's base `rx.sets`, which an app edit the run adopted has
+// already set), the counts the generator then keeps (generator.md 4.1 `restructure`; Stage 6 finding
+// p3-advanced/last/N8: without them a superset layout refilled the time it freed, from 92 to 99 weekly sets).
 function layoutVariants(x) {
   const base = structuredClone(x.profile);
   base.overrides = { ban: [], pin: [], setsDelta: [], forcePair: [], forbidPair: [], ...(isObject(base.overrides) ? base.overrides : {}) };
   const pins = listOf(x.pinned).filter((p) => typeof p?.session === 'string' && typeof p?.entryId === 'string');
+  const holdVolume = x.restructure?.holdVolume === true;
   const withPins = (profile, list, bans = []) => {
     const out = structuredClone(profile);
     const days = Number.isInteger(out.schedule?.days) ? out.schedule.days : 7;
     const keys = new Set(Array.from({ length: days }, (_, i) => String.fromCharCode(65 + i)));
     const seen = new Set();
-    out.overrides.pin = [...listOf(out.overrides.pin), ...list].filter((p) => keys.has(p.session) && !seen.has(`${p.session}|${p.entryId}`) && seen.add(`${p.session}|${p.entryId}`)).map((p) => ({ session: p.session, entryId: p.entryId }));
+    const kept = [...listOf(out.overrides.pin), ...list].filter((p) => keys.has(p.session) && !seen.has(`${p.session}|${p.entryId}`) && seen.add(`${p.session}|${p.entryId}`));
+    out.overrides.pin = kept.map((p) => ({ session: p.session, entryId: p.entryId }));
     out.overrides.ban = [...new Set([...listOf(out.overrides.ban), ...bans])].sort();
+    if (holdVolume) out.overrides.setsDelta = heldSetCounts(x.plan, out.overrides.setsDelta, kept);
     return out;
   };
   if (x.kind === 'SKIP') {
@@ -1881,11 +1974,27 @@ function layoutVariants(x) {
     const counts = activeSessions(x.plan).map((s) => listOf(s.slots).filter((slot) => slot?.managed !== false).length);
     const fewer = Math.max(1, Math.min(...counts, Number.MAX_SAFE_INTEGER) - 1);
     const out = [];
-    if (Number.isFinite(fewer) && counts.length > 0) out.push({ id: 'FEWER_EXERCISES', profile: withPins({ ...base, exercisesPerSession: fewer }, []) });
     if (base.supersets === 'if_needed') out.push({ id: 'SUPERSETS', profile: withPins({ ...base, supersets: 'preferred' }, pins) });
+    if (Number.isFinite(fewer) && counts.length > 0) out.push({ id: 'FEWER_EXERCISES', profile: withPins({ ...base, exercisesPerSession: fewer }, pins) });
     return out;
   }
   return [{ id: 'GENERATED', profile: withPins(base, pins), priced: true }];
+}
+
+// `overrides.setsDelta` with each pinned exercise's current working-set count in its session: the count of the track
+// its pinned slot holds (`rx.sets`, the base prescription, never an overlay's rendered count), in place of a count the
+// profile already pins for that exercise there; a pin without a slot of the plan keeps the profile's own entries.
+function heldSetCounts(plan, given, pins) {
+  const counts = new Map();
+  for (const p of pins) {
+    const key = `${p.session}|${p.entryId}`;
+    if (typeof p.slot !== 'string' || counts.has(key)) continue;
+    const slot = listOf(activeSessions(plan).find((s) => s.key === p.session)?.slots).find((y) => y?.key === p.slot && y.entryId === p.entryId);
+    const sets = plan?.prescription?.tracks?.[slot?.trackId]?.rx?.sets;
+    if (Number.isInteger(sets) && sets >= 1) counts.set(key, { session: p.session, entryId: p.entryId, sets });
+  }
+  const kept = listOf(given).filter((o) => isObject(o) && !counts.has(`${o.session}|${o.entryId}`));
+  return [...kept, ...counts.values()];
 }
 
 function trackSlots(plan, trackId) {
@@ -1901,8 +2010,9 @@ const MAX_DECISION_ROUNDS = 4;
 // section 9's `decisionFor` gives, with the amount it accepts as `value`) and runs the generator again (11.3 step 6),
 // until it passes or a round adds nothing; `effect.decisions` then lists the accepted decisions the passing layout
 // relies on, each with the amount it has there, so an amount the profile accepted earlier and this layout deepens is
-// listed again (Stage 6 finding P5-06). `priced` is the first round's [GEN 2.12] options.
-function layoutOf(I, S, profile, runAt, decide = false) {
+// listed again (Stage 6 finding P5-06). `priced` is the first round's [GEN 2.12] options. `modes`, the restructure
+// modes (`restructureModes`), go into every round's generator input.
+function layoutOf(I, S, profile, runAt, decide = false, modes = null) {
   const asOf = String(runAt).slice(0, 10);
   let current = profile;
   let added = [];
@@ -1914,6 +2024,7 @@ function layoutOf(I, S, profile, runAt, decide = false) {
       resolution: I.resolution,
       history: S.history ?? null,
       versions: { database: I.db.version, rules: I.R.version, taxonomy: I.taxonomy.taxonomyVersion },
+      ...(modes === null ? {} : { restructure: modes }),
     });
     const baseline = generatePlan(input, I.db, I.R, I.taxonomy);
     priced ??= listOf(baseline.options);

@@ -2180,6 +2180,9 @@ function checkRoutineNote(V, s, sink) {
       markers: markersOf(V),
       profile: V.profile,
       taxonomy: V.taxonomy,
+      ix: V.ix,
+      db: V.db,
+      resolution: V.resolution,
     });
   } catch (error) {
     if (!(error instanceof TypeError || error instanceof RangeError || error instanceof EngineError)) throw error;

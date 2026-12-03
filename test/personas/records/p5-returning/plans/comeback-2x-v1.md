@@ -22,7 +22,7 @@ Plan type: balanced.
 | 2 | Lateral Raise (Dumbbell) | 3 x 12-30 | week 1: see note | 5 kg each | 1-3 RIR | 1 min | pair 1 |
 | 3 | Bench Press (Barbell) | 3 x 6-10 | week 1: see note | 45 kg | 2-3 RIR | 2 min | - |
 | 4 | Bent Over Row (Barbell) | 2 x 6-10 | week 1: see note | 42.5 kg | 2-3 RIR | 2 min | - |
-| 5 | Back Extension (Hyperextension) | 3 x 10-15 | week 1: see note | bodyweight | 2-3 RIR | off | pair 2 |
+| 5 | Back Extension (Hyperextension) | 3 x 10-15 | 10 | bodyweight | 2-3 RIR | off | pair 2 |
 | 6 | Bicep Curl (Dumbbell) | 3 x 10-24 | week 1: see note | 7.5 kg each | 1-3 RIR | 1 min | pair 2 |
 | 7 | Standing Calf Raise (Machine) | 4 x 12-20 | week 1: see note | 45 kg | 1-3 RIR | 1 min | - |
 | 8 | Hanging Leg Raise | 2 x 10-15 | week 1: see note | bodyweight | 2-3 RIR | 1 min | - |
@@ -106,7 +106,7 @@ Routine note:
 
 ```text
 Comeback 2x v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Leg Press (Machine) and before Bench Press (Barbell).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -204,7 +204,7 @@ Routine note:
 
 ```text
 Comeback 2x v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Overhead Press (Barbell) and before Single Leg Press (Machine).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.

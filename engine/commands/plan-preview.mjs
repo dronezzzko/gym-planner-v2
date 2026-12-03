@@ -113,7 +113,7 @@ async function preview(ctx, x) {
 
   const staged = stagedPlan({ job, head, profile, phrasebook, mode, createdAt, runCounter, R, db, taxonomy, planId });
   const instructions = new Map(job.draftLoads.map((l) => [l.slot, l.instruction ?? null]));
-  const step = renderNotes(staged, { db, R, taxonomy, resolution, profile, phrasebook, instructions });
+  const step = renderNotes(staged, { db, R, taxonomy, resolution, profile, phrasebook, instructions, localOnly: mode === 'local-only' });
   const replace = job.kind === 'replace' && mode === 'hevy';
   const merged = replace ? mergeStep(staged, head, step, reads, R) : null;
   const written = merged === null ? null : merged.written;
@@ -525,13 +525,16 @@ function stageRunPhrasebook(paths, planId, runId, phrasebook) {
  * Every managed note of the staged plan rendered as `assembleDraft` renders it (DESIGN.md 8.16, 10.1): without and
  * with the STOP line, from the rendered track, the pool-safe swaps, the slot's cautions, the joint stress at the
  * reported regions and the draft's week-one note instruction; and the inputs each HOW and SWAP line is rendered from
- * (10.6 `generatedInputs`).
+ * (10.6 `generatedInputs`). A plan saved locally only (`c.localOnly`: `--local-only`) gives recalculate-plan no logged
+ * sets, so no big step is ever asked about: its PROGRESS line restarts at the shown range's floor with the down rule
+ * (`renderTrack` and `renderExerciseNote` `localOnly`; Stage 6 finding p7-local-only/final/FR-02).
  */
 function renderNotes(plan, c) {
   const { db, R, profile } = c;
   const pool = analysePool({ profile, db, rules: R, taxonomy: c.taxonomy, resolution: c.resolution });
   const bodyweightKg = Number.isFinite(profile?.bodyweight?.kg) ? profile.bodyweight.kg : null;
   const overlays = plan.prescription.overlays ?? {};
+  const localOnly = c.localOnly === true;
   const out = new Map();
   for (const s of listOf(plan.prescription.sessions)) {
     if (s.status === 'retired') continue;
@@ -552,7 +555,7 @@ function renderNotes(plan, c) {
       const bodyweightC = bodyweightKg === null ? null : kgToC(bodyweightKg, track.unit, R);
       const nctx = {
         entry,
-        rx: renderTrack(track, overlays, R, { entry, bodyweightC }),
+        rx: renderTrack(track, overlays, R, { entry, bodyweightC, localOnly }),
         unit: track.unit,
         swaps: swapIds.map((id) => ({ entryId: id, title: entryTitle(db.entries.get(id), c.resolution, id) })),
         instruction: c.instructions.get(slot.key) ?? null,
@@ -560,6 +563,7 @@ function renderNotes(plan, c) {
         stressByRegion: entry === null ? {} : (pool.mods.get(entry.id)?.stressByRegion ?? {}),
         safetyLine: false,
         breathing: breathingRule(profile),
+        localOnly,
         carried: {},
         userOwned: [],
         phrasebook: c.phrasebook,

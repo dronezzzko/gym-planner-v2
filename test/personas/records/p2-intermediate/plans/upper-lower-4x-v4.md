@@ -72,18 +72,18 @@ SWAP: Bicep Curl (Cable) / Hammer Curl (Dumbbell)
 **Lateral Raise (Dumbbell)**
 
 ```text
-DO: 2 x 12-23, stop 2-4 reps before failure. Rest 0 s, go straight to the superset partner. Lighter this week.
+DO: 2 x 12-23, stop 2-4 reps before failure. Rest 0 s, go straight to the superset partner. Easier this week.
 HOW: Thumbs up, arms a bit forward. Dumbbells at sides, elbows soft. Lead with the elbows. Lower slowly.
-PROGRESS: while lighter, hold steady: no step up yet.
+PROGRESS: while easier, hold steady: no step up yet.
 SWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)
 ```
 
 **Reverse Crunch**
 
 ```text
-DO: 2 x 10-20, stop 3-4 reps before failure. Rest 1 min. Lighter this week.
+DO: 2 x 10-20, stop 3-4 reps before failure. Rest 1 min. Easier this week.
 HOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.
-PROGRESS: while lighter, hold steady: no step up yet.
+PROGRESS: while easier, hold steady: no step up yet.
 SWAP: none as gentle here; if pain says stop, skip it today.
 ```
 
@@ -101,23 +101,23 @@ General guidance, not medical advice.
 
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Squat (Barbell) | 1 x 3-5 + 1 x 5-6 | 3 (top set) | 77.5 kg / 70 kg (lighter this week) | 3-4 RIR | 3 min | - |
+| 1 | Squat (Barbell) | 1 x 3-5 + 3 x 5-6 | 4 (top set) | 87.5 kg / 80 kg | 1-2 RIR | 3 min | - |
 | 2 | Deadlift (Barbell) | 1 x 3-5 + 1 x 5 | 3 (top set) | 85 kg / 77.5 kg (lighter this week) | 3-4 RIR | 3 min | - |
 | 3 | Single Leg Standing Calf Raise (Dumbbell) | 2 x 12-20 | 12 | 17.5 kg (lighter this week) | 2-4 RIR | 1 min | - |
 | 4 | Crunch | 2 x 12-30 | 12 | bodyweight (easier this week) | 3-4 RIR | 1 min | - |
 
 Ramp sets before the working sets:
 
-- Squat (Barbell): 8 at 37.5 kg, 5 at 52.5 kg, 3 at 65 kg
+- Squat (Barbell): 8 at 42.5 kg, 5 at 60 kg, 3 at 72.5 kg
 
 Exercise notes, as written to Hevy:
 
 **Squat (Barbell)**
 
 ```text
-DO: 1 x 3-5 top set, then 1 x 5-6 lighter, stop 3-4 reps before failure. Rest 3 min. Lighter this week.
+DO: 1 x 3-5 (aim for 4) top set, then 3 x 5-6 lighter, stop 1-2 reps before failure. Rest 3 min.
 HOW: Wider grip on the bar. Bar on upper back, safeties set. Brace before each rep. Knees track over toes. Drive up through midfoot.
-PROGRESS: while lighter, hold steady: no step up yet.
+PROGRESS: top set at 5 with 1+ left -> add 2.5 kg.
 SWAP: Leg Press (Machine) / Box Squat (Barbell)
 STOP: sharp, rising or lingering pain -> stop and swap.
 ```
@@ -143,9 +143,9 @@ SWAP: Single Leg Standing Calf Raise / Standing Calf Raise
 **Crunch**
 
 ```text
-DO: 2 x 12-30, stop 3-4 reps before failure. Rest 1 min. Lighter this week.
+DO: 2 x 12-30, stop 3-4 reps before failure. Rest 1 min. Easier this week.
 HOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.
-PROGRESS: while lighter, hold steady: no step up yet.
+PROGRESS: while easier, hold steady: no step up yet.
 SWAP: Reverse Crunch
 ```
 
@@ -235,7 +235,7 @@ General guidance, not medical advice.
 
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Squat (Barbell) | 1 x 3-5 + 1 x 5-6 | 3 (top set) | 77.5 kg / 70 kg (lighter this week) | 3-4 RIR | 3 min | - |
+| 1 | Squat (Barbell) | 1 x 3-5 + 3 x 5-6 | 4 (top set) | 87.5 kg / 80 kg | 1-2 RIR | 3 min | - |
 | 2 | Romanian Deadlift (Barbell) | 3 x 6-10 | 6 | 77.5 kg (lighter this week) | 3-4 RIR | 2 min | - |
 | 3 | Lying Leg Curl (Machine) | 1 x 10-15 | 10 | 40 kg (lighter this week) | 2-4 RIR | 1 min 30 s | - |
 | 4 | Calf Press (Machine) | 3 x 12-20 | 12 | 60 kg (lighter this week) | 2-4 RIR | 1 min | - |
@@ -243,16 +243,16 @@ General guidance, not medical advice.
 
 Ramp sets before the working sets:
 
-- Squat (Barbell): 8 at 37.5 kg, 5 at 52.5 kg, 3 at 65 kg
+- Squat (Barbell): 8 at 42.5 kg, 5 at 60 kg, 3 at 72.5 kg
 
 Exercise notes, as written to Hevy:
 
 **Squat (Barbell)**
 
 ```text
-DO: 1 x 3-5 top set, then 1 x 5-6 lighter, stop 3-4 reps before failure. Rest 3 min. Lighter this week.
+DO: 1 x 3-5 (aim for 4) top set, then 3 x 5-6 lighter, stop 1-2 reps before failure. Rest 3 min.
 HOW: Wider grip on the bar. Bar on upper back, safeties set. Brace before each rep. Knees track over toes. Drive up through midfoot.
-PROGRESS: while lighter, hold steady: no step up yet.
+PROGRESS: top set at 5 with 1+ left -> add 2.5 kg.
 SWAP: Leg Press (Machine) / Box Squat (Barbell)
 STOP: sharp, rising or lingering pain -> stop and swap.
 ```
@@ -287,9 +287,9 @@ SWAP: Standing Calf Raise / Seated Calf Raise
 **Crunch (Weighted)**
 
 ```text
-DO: 2 x 10-15, stop 3-4 reps before failure. Rest 1 min. Lighter this week.
+DO: 2 x 10-15, stop 3-4 reps before failure. Rest 1 min. Easier this week.
 HOW: On back, weight held on the chest. Curl shoulder blades up. Weight stays on chest. Lower slowly.
-PROGRESS: while lighter, hold steady: no step up yet.
+PROGRESS: while easier, hold steady: no step up yet.
 SWAP: Crunch / Reverse Crunch
 ```
 
@@ -343,9 +343,9 @@ An easy week is under way. "Sets a week" and "Direct sets" are the plan's usual 
 | Forearms and grip | 2 | 0 | 1 | - | - |
 | Abs (abdominal wall) | 10 | 10 | 6 | 10 | 20 |
 | Spinal erectors | 4.5 | 0 | 2.5 | - | - |
-| Glutes | 17 | 17 | 9 | 10 | 20 |
-| Hip adductors | 8.5 | 0 | 4.5 | - | - |
-| Quadriceps | 10 | 8 | 5 | 10 | 20 |
+| Glutes | 17 | 17 | 13 | 10 | 20 |
+| Hip adductors | 8.5 | 0 | 6.5 | - | - |
+| Quadriceps | 10 | 8 | 9 | 10 | 20 |
 | Hamstrings | 11 | 11 | 6 | 10 | 20 |
 | Calves | 9 | 9 | 5 | 10 | 20 |
 

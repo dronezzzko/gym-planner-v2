@@ -108,7 +108,7 @@
       "routine": {
         "title": "A - Full Body",
         "folder_id": 1000001,
-        "notes": "Home Dumbbell 3x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Home Dumbbell 3x v1.\nWarm-up: 5 min easy, then 1 light ramp set before Bulgarian Split Squat (Dumbbell) and before Dumbbell Row.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "B5D3A742",
@@ -259,7 +259,7 @@
       "routine": {
         "title": "B - Full Body",
         "folder_id": 1000001,
-        "notes": "Home Dumbbell 3x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Home Dumbbell 3x v1.\nWarm-up: 5 min easy, then 1 light ramp set before Goblet Squat and before Shoulder Press (Dumbbell).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3D0C7C75",
@@ -410,7 +410,7 @@
       "routine": {
         "title": "C - Full Body",
         "folder_id": 1000001,
-        "notes": "Home Dumbbell 3x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Home Dumbbell 3x v1.\nWarm-up: 5 min easy, then 1 light ramp set before Romanian Deadlift (Dumbbell) and before Bench Press (Dumbbell).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "72CFFAD5",
@@ -739,13 +739,13 @@
       "routine": {
         "title": "A - Full Body",
         "folder_id": 1000001,
-        "notes": "Home Dumbbell 3x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Home Dumbbell 3x v2.\nWarm-up: 5 min easy, then 1 light ramp set before Bulgarian Split Squat (Dumbbell) and before Dumbbell Row.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "B5D3A742",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 2 x 8-13 (aim for 12) per side, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: Rear foot on bench, laces down. Back knee straight down. Weight on the front foot.\nPROGRESS: all sets at 13 -> add 5 lb per dumbbell, restart at 8.\nSWAP: Reverse Lunge / Split Squat (Dumbbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 2 x 8-13 (aim for 12) per side, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: Rear foot on bench, laces down. Back knee straight down. Weight on the front foot. Drive through front heel.\nPROGRESS: all sets at 13 -> add 5 lb per dumbbell, restart at 8.\nSWAP: Reverse Lunge / Split Squat (Dumbbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
             "sets": [
               {
                 "type": "normal",
@@ -897,7 +897,7 @@
       "routine": {
         "title": "B - Full Body",
         "folder_id": 1000001,
-        "notes": "Home Dumbbell 3x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Home Dumbbell 3x v2.\nWarm-up: 5 min easy, then 1 light ramp set before Squat (Dumbbell) and before Shoulder Press (Dumbbell).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "DCFF3E9F",
@@ -1055,13 +1055,13 @@
       "routine": {
         "title": "C - Full Body",
         "folder_id": 1000001,
-        "notes": "Home Dumbbell 3x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Home Dumbbell 3x v2.\nWarm-up: 5 min easy, then 1 light ramp set before Romanian Deadlift (Dumbbell) and before Bench Press (Dumbbell).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "72CFFAD5",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 2 x 8-13 (aim for 13), stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close.\nPROGRESS: all sets at 13 -> add 5 lb per dumbbell, restart at 8.\nSWAP: Single Leg Glute Bridge / Glute Bridge\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 2 x 8-13 (aim for 13), stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close. Stop at a big stretch.\nPROGRESS: all sets at 13 -> add 5 lb per dumbbell, restart at 8.\nSWAP: Single Leg Glute Bridge / Glute Bridge\nSTOP: sharp, rising or lingering pain -> stop and swap.",
             "sets": [
               {
                 "type": "normal",
@@ -1314,21 +1314,21 @@
     "apiKey": "present"
   },
   {
-    "turn": "s3t2",
+    "turn": "s3t3",
     "method": "GET",
     "path": "/v1/routines/25000322-1ee7-40d9-b389-17d168b16805",
     "at": "2026-12-31T09:00:00.000Z",
     "apiKey": "present"
   },
   {
-    "turn": "s3t2",
+    "turn": "s3t3",
     "method": "GET",
     "path": "/v1/routines/4a47b1f5-0dfe-40a8-84aa-1da82ea887f2",
     "at": "2026-12-31T09:00:00.000Z",
     "apiKey": "present"
   },
   {
-    "turn": "s3t2",
+    "turn": "s3t3",
     "method": "GET",
     "path": "/v1/routines/5386341c-f5b2-41f1-9eab-077a2d48f285",
     "at": "2026-12-31T09:00:00.000Z",
@@ -1351,7 +1351,7 @@
       "routine": {
         "title": "A - Full Body",
         "folder_id": 1000001,
-        "notes": "Home Dumbbell 3x v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Home Dumbbell 3x v3.\nWarm-up: 5 min easy, then 1 light ramp set before Bulgarian Split Squat (Dumbbell) and before Dumbbell Row.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "B5D3A742",
@@ -1509,7 +1509,7 @@
       "routine": {
         "title": "B - Full Body",
         "folder_id": 1000001,
-        "notes": "Home Dumbbell 3x v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Home Dumbbell 3x v3.\nWarm-up: 5 min easy, then 1 light ramp set before Squat (Dumbbell) and before Shoulder Press (Dumbbell).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "DCFF3E9F",
@@ -1667,7 +1667,7 @@
       "routine": {
         "title": "C - Full Body",
         "folder_id": 1000001,
-        "notes": "Home Dumbbell 3x v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Home Dumbbell 3x v3.\nWarm-up: 5 min easy, then 1 light ramp set before Romanian Deadlift (Dumbbell) and before Incline Bench Press (Dumbbell).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "72CFFAD5",
@@ -1705,8 +1705,20 @@
             "exercise_template_id": "07B38369",
             "superset_id": 0,
             "rest_seconds": 95,
-            "notes": "DO: 2 x 8-15 (aim for 15), stop 1-2 reps before failure. Rest 1 min 35 s.\nHOW: Bench at 30-45 degrees, blades back. Lower toward the upper chest. Slow, controlled stretch. Press up and together.\nPROGRESS: all sets at 15 -> heaviest weight, so stay there; recalculate-plan looks for a next step.\nSWAP: Floor Press (Dumbbell)",
+            "notes": "DO: 3 x 8-15 (aim for 15), stop 1-2 reps before failure. Rest 1 min 35 s.\nHOW: Bench at 30-45 degrees, blades back. Lower toward the upper chest. Slow, controlled stretch. Press up and together.\nPROGRESS: all sets at 15 -> heaviest weight, so stay there; recalculate-plan looks for a next step.\nSWAP: Floor Press (Dumbbell)",
             "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 22.67964547178199,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 15
+                }
+              },
               {
                 "type": "normal",
                 "weight_kg": 22.67964547178199,
@@ -2040,7 +2052,7 @@
       "routine": {
         "title": "A - Full Body",
         "folder_id": 1000001,
-        "notes": "Home Dumbbell 3x v4.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Home Dumbbell 3x v4.\nWarm-up: 5 min easy, then 1 light ramp set before Bulgarian Split Squat (Dumbbell) and before Dumbbell Row.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "B5D3A742",
@@ -2150,7 +2162,7 @@
       "routine": {
         "title": "B - Full Body",
         "folder_id": 1000001,
-        "notes": "Home Dumbbell 3x v4.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Home Dumbbell 3x v4.\nWarm-up: 5 min easy, then 1 light ramp set before Squat (Dumbbell) and before Shoulder Press (Dumbbell).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "DCFF3E9F",
@@ -2260,7 +2272,7 @@
       "routine": {
         "title": "C - Full Body",
         "folder_id": 1000001,
-        "notes": "Home Dumbbell 3x v4.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Home Dumbbell 3x v4.\nWarm-up: 5 min easy, then 1 light ramp set before Romanian Deadlift (Dumbbell) and before Incline Bench Press (Dumbbell).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "72CFFAD5",
@@ -2318,7 +2330,7 @@
             "exercise_template_id": "F2A37357",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "DO: 1 x 8-15 per side, stop 3-4 reps before failure. Rest 0 s, go straight to the superset partner. Lighter this week.\nHOW: Feet together, hands at the chest. Step wide, sit back. Other leg straight. Push back to the start.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Wall Sit / Squat (Bodyweight)",
+            "notes": "DO: 1 x 8-15 per side, stop 3-4 reps before failure. Rest 0 s, go straight to the superset partner. Easier this week.\nHOW: Feet together, hands at the chest. Step wide, sit back. Other leg straight. Push back to the start.\nPROGRESS: while easier, hold steady: no step up yet.\nSWAP: Wall Sit / Squat (Bodyweight)",
             "sets": [
               {
                 "type": "normal",
@@ -2395,7 +2407,7 @@
     "method": "GET",
     "path": "/v1/workouts/events",
     "query": {
-      "since": "2027-01-20T17:32:13Z",
+      "since": "2027-01-20T17:34:30Z",
       "page": "1",
       "pageSize": "10"
     },
@@ -2407,7 +2419,7 @@
     "method": "GET",
     "path": "/v1/workouts/events",
     "query": {
-      "since": "2027-01-20T17:32:13Z",
+      "since": "2027-01-20T17:34:30Z",
       "page": "1",
       "pageSize": "10"
     },

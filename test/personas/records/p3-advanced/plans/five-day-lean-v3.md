@@ -38,7 +38,7 @@ STOP: sharp, rising or lingering pain -> stop and swap.
 **Bent Over Row (Barbell)**
 
 ```text
-DO: 5 x 6-10, stop 3-4 reps before failure. Rest 2 min 30 s. Lighter this week.
+DO: 5 x 6-10, stop 3-4 reps before failure. Rest 2 min 30 s. Lighter for now.
 HOW: Torso higher, back braced. Torso still. Bar to lower ribs. Lower with control.
 PROGRESS: while lighter, hold steady: no step up yet.
 SWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row
@@ -66,7 +66,7 @@ Routine note:
 
 ```text
 Five Day Lean v3.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Bench Press (Barbell).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -87,7 +87,7 @@ Exercise notes, as written to Hevy:
 **Romanian Deadlift (Barbell)**
 
 ```text
-DO: 5 x 6-10, stop 3-4 reps before failure. Rest 2 min 30 s. Lighter this week.
+DO: 5 x 6-10, stop 3-4 reps before failure. Rest 2 min 30 s. Lighter for now.
 HOW: Stop before your back rounds. Soft knees, bar against the thighs. Push the hips back. Back flat, bar close.
 PROGRESS: while lighter, hold steady: no step up yet.
 SWAP: Romanian Deadlift (Dumbbell) / Back Extension (Hyperextension)
@@ -134,7 +134,7 @@ Routine note:
 
 ```text
 Five Day Lean v3.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Barbell).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -182,7 +182,7 @@ SWAP: Overhead Triceps Extension (Cable) / Triceps Kickback (Dumbbell)
 **Cable Crunch**
 
 ```text
-DO: 5 x 10-16, stop 3-4 reps before failure. Rest 1 min. Lighter this week.
+DO: 5 x 10-16, stop 3-4 reps before failure. Rest 1 min. Lighter for now.
 HOW: Shorter curl; lighter if it aches. Kneel, rope beside the head. Ribs down to the pelvis. Hips stay still.
 PROGRESS: while lighter, hold steady: no step up yet.
 SWAP: Crunch / Reverse Crunch
@@ -192,7 +192,7 @@ Routine note:
 
 ```text
 Five Day Lean v3.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Incline Bench Press (Dumbbell).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -260,7 +260,7 @@ Routine note:
 
 ```text
 Five Day Lean v3.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Seated Cable Row - V Grip (Cable).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -279,7 +279,7 @@ Exercise notes, as written to Hevy:
 **Romanian Deadlift (Dumbbell)**
 
 ```text
-DO: 5 x 8-12, stop 3-4 reps before failure. Rest 2 min 30 s. Lighter this week.
+DO: 5 x 8-12, stop 3-4 reps before failure. Rest 2 min 30 s. Lighter for now.
 HOW: Stop before your back rounds. Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close.
 PROGRESS: while lighter, hold steady: no step up yet.
 SWAP: Back Extension (Hyperextension) / Cable Pull Through
@@ -308,7 +308,7 @@ Routine note:
 
 ```text
 Five Day Lean v3.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Dumbbell).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.

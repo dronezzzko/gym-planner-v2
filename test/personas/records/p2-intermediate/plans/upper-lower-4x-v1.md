@@ -23,7 +23,7 @@ Plan type: upper lower.
 | 3 | Chest Press (Machine) | 2 x 8-10 | week 1: see note | empty | 1-2 RIR | off | pair 1 |
 | 4 | Bicep Curl (Dumbbell) | 4 x 10-20 | week 1: see note | 10 kg each | 0-2 RIR | 1 min | pair 1 |
 | 5 | Lateral Raise (Dumbbell) | 3 x 12-26 | week 1: see note | 7.5 kg each | 0-2 RIR | off | pair 2 |
-| 6 | Reverse Crunch | 3 x 10-20 | week 1: see note | bodyweight | 1-2 RIR | 1 min | pair 2 |
+| 6 | Reverse Crunch | 3 x 10-20 | 10 | bodyweight | 1-2 RIR | 1 min | pair 2 |
 
 Ramp sets before the working sets:
 

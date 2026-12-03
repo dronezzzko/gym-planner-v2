@@ -84,7 +84,9 @@ export function experienceForLoading(x, R) {
  * Starting loads [STR 2.9 to 2.13, 4.2]: one result per prescription, in input order, each with its `key`.
  *
  * A result is `{key, templateId, status, strength, start}`, plus `needs` (`bodyweight` or `dumbbell_convention`) and
- * `fallback` (the `find_working_weight` instruction for an unanswered question) when the status is `needs_input`.
+ * `fallback` (the week-one instruction for an unanswered question: `find_working_weight`, or null on the capacity path,
+ * which has no weight to find) when the status is `needs_input`; a capacity start without an estimate (`no_history`,
+ * `no_load_model`) has no `noteInstruction` either (review finding P5L-02).
  * `status` is `ok`, `no_history`, `needs_input`, `no_load_model`, `not_applicable`, `excluded_type` or `unsupported`;
  * the last three have `strength` and `start` null. `strength` describes the estimate and its basis (`kind` `load`,
  * `capacity`, `hold`, `carry` or `nominal`; `source` `own_history`, `variant`, `related`, `reported` or null when
@@ -646,7 +648,7 @@ function resultFor(rx, kind, ctx, R) {
   if (kind.status !== undefined) return { ...base, status: kind.status, strength: null, start: null };
   const info = targetInfo(rx, R);
   if (kind.needsFraction === true && kind.row.bodyweightFraction === null) {
-    return { ...base, status: 'no_load_model', strength: null, start: emptyStart(info, ctx, null, findInstruction(info), []) };
+    return { ...base, status: 'no_load_model', strength: null, start: emptyStart(info, ctx, null, weekOneWithoutEstimate(kind.path, info), []) };
   }
   switch (kind.path) {
     case 'nominal':
@@ -1245,11 +1247,23 @@ function nominalConfidence(est) {
 // or the dumbbell convention (`blocked` holds what the rejected sources and lifts lacked), else no_history.
 function noEstimate(base, kindName, own, info, ctx, display, unitFlags, blocked = new Set()) {
   const needs = uniqueSorted([...(lacksInput(own) ? own.collected.needs : []), ...blocked]);
-  const find = findInstruction(info);
+  const weekOne = weekOneWithoutEstimate(kindName, info);
   const strength = emptyStrength(kindName, own, ctx);
-  const start = emptyStart(info, ctx, display, find, unitFlags);
-  if (needs.length > 0) return { ...base, status: 'needs_input', needs: needs[0], fallback: find, strength, start };
+  const start = emptyStart(info, ctx, display, weekOne, unitFlags);
+  if (needs.length > 0) return { ...base, status: 'needs_input', needs: needs[0], fallback: weekOne, strength, start };
   return { ...base, status: 'no_history', strength, start };
+}
+
+// [STR K3] for a start without an estimate (no history, an unanswered question, no load model). A path with a weight
+// leaves it empty, so the lifter finds it: `find_working_weight` at the range's middle. The capacity path (`reps_only`)
+// has no weight to find and its note never says to find one (10.1), so it gets no instruction (review finding
+// p5-returning P5L-02: "find your working weight" on a body-weight back extension, in the build explanation and the
+// preview but not in the note). Nor does it get a rep calibration: this module sees only the prescribed range, while a
+// body-weight double track shows its reps up to the rep cap ([lo, cap], [PRO 2.2]), so "set 1 over 15 -> ask for a
+// harder variation" would contradict a DO line of 12-30; the track's own rules move it either way (reps up to the cap,
+// then a harder variation; reps below the range, an easier one).
+function weekOneWithoutEstimate(pathName, info) {
+  return pathName === 'capacity' ? null : findInstruction(info);
 }
 
 function emptyStrength(kindName, own, ctx) {

@@ -15,6 +15,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { OPENERS } from '../../../engine/commands/doctor.mjs';
 import { createFakeClock, startFakeHevy } from '../../fake-hevy/server.mjs';
 import { runCli } from '../../helpers/run-cli.mjs';
 import { REPO_ROOT, makeTempState } from '../../helpers/temp-state.mjs';
@@ -195,6 +196,7 @@ export class PersonaRun {
    */
   async readFirst() {
     const doctor = await this.cli(['doctor']);
+    assert.deepEqual(doctor.data.opener, { ...OPENERS }, 'doctor: the openers the skills\' first messages begin with (D-063, P8-F03)');
     assert.equal(doctor.data.data.database.ok, true, 'doctor: the database loads');
     assert.equal(doctor.data.data.rules.ok, true, 'doctor: the rules file loads');
     if (this.script.localOnly) {

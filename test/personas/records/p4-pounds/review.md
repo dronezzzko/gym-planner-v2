@@ -1242,3 +1242,221 @@ sensibly.
 
 - It leaves its back and chest work frozen at the dumbbell ceiling for six weeks with nothing offered.
 - Its Hevy routine notes ask for a longer warm-up than its own time checks allow for.
+
+## Close-out (2026-12-03)
+
+Reviewer: an independent Stage 6 re-checker and critical coach for P4. I wrote none of the engine, skills, driver,
+record or the sections above. Written 2026-12-03.
+
+**Basis.**
+
+- The refreshed record:
+  - `run.json`: started 2026-12-03T17:44:18Z, a worktree of 4a8fb9c with uncommitted changes, database catalog (192
+    mapped built-ins), outcome `pass`, five sessions, $7.92.
+  - Plans v1 to v4, the seven previews, the transcript (`:N` below is a line of `transcript.md`), `requests.json`
+    (110 requests: 97 GET, 4 POST, 9 PUT), `events.json`, `script.json` and `turns.json`.
+- The runner's report:
+  - This record is run 6 of 6.
+  - Between runs the runner changed four `expect` lists in `test/personas/scripts/p4-pounds.json`: s1 turn 8 "abs"
+    to "30", "40", "45"; s2 turn 2 "Recommended" to "Real reps", "Goblet Squat"; s4 turn 2 "Recommended" to "Easy
+    week"; s5 turn 1 "Nothing new" to "up to date". These are the driver's guards for which question a reply answers,
+    not record checks. None of the four record checks changed, and the record's `script.json` is the same JSON as the
+    script.
+  - The report reached me flagged by the harness for an instruction-shaped pattern ("settings-json"). The only such
+    text was its statement that no `.claude/settings.json` was created. That holds: `.claude/` holds only
+    `settings.local.json` and `skills/`.
+- Code read: `engine/plan/layout.mjs` (`describedRampCount`, `describedWarmup`), `engine/notes/render.mjs`
+  (`describedWarmupLine`), `engine/store/apply.mjs` (`recheck`), `engine/store/markdown.mjs` (`proposalsSection`),
+  `engine/progress/proposals.mjs` (`makeProposal`), the uncommitted `SWITCH_TO_DOUBLE` option in
+  `engine/progress/decide.mjs`, `test/personas/driver/run.mjs` (`checks`), and DECISIONS D-074 to D-079.
+- Commands:
+  - `node --test test/personas/p4-pounds.test.mjs test/unit/assemble.test.mjs test/unit/store-writeplan.test.mjs
+    test/unit/notes-render.test.mjs test/unit/generator-layout.test.mjs test/unit/validator.test.mjs
+    test/unit/progress-swaps.test.mjs test/unit/store-markdown.test.mjs test/unit/progress-ranking.test.mjs
+    test/personas/skill-driver.test.mjs`. Result: 998 tests, 998 pass, 0 fail.
+  - Read-only scripts over the record: note lengths, the load grid, STOP lines per routine, request methods per turn,
+    the sentinel words, local paths and `git check-ignore`.
+- I sent no Hevy request, did not open `.secrets/`, ran no persona through `claude -p` and left no scratch files.
+
+### The scenario ran, every version passed the validator, and every record check passed
+
+- **Every session ran.**
+  - Build: 12 scripted turns, ending in "Save to Hevy" (s1 turn 12).
+  - Run 2 (2026-12-17): 6 workouts. Real reps, the goblet-squat swap, Refresh notes, then "Apply changes".
+  - Run 3 (2026-12-31): 5 workouts, one missed B session and both app edits. The extra set for C's incline press was
+    taken through the optional "recommended option" turn (:911), then applied.
+  - Run 4 (2027-01-29): 11 workouts and one missed A session. The shoulder-press stall is named with its reason
+    (:1053), and the planned easy week is offered (:1034) and applied.
+  - Run 5 (2027-01-30): nothing new, "All good", 8 GETs and no write.
+  - Only optional turns were skipped: session 3 turn 2, and session 4 turns 3 and 4 (`skippedTurns`). That is where
+    `skill-driver.test.mjs` requires p4's optional turns to be.
+- **Validator.** v1 to v4 were each written by `apply --confirm`. Its `recheck` (`engine/store/apply.mjs` 353-371)
+  re-runs `validatePlan` and refuses with VALIDATION_FAILED before any write. Every apply wrote, and Hevy's read-back
+  matched (:611, :802, :954, :1107). This rests on that gate: the record keeps Claude's text, not the engine's JSON.
+- **Record checks.** All four pass, and `keyLeaks` is 0.
+  - writesOnlyAfterConfirmation: the 4 POSTs come at s1t12, and the 9 PUTs come 3 each at s2t3, s3t4 and s4t5.
+  - confirmApprovalsOnlyInConfirmationTurns: pass.
+  - generalGuidanceInFirstAnswer: every session's first answer says "This is general fitness guidance, not medical
+    advice." (:23, :670, :831, :982, :1135).
+  - keyHidden: pass.
+- **Pilot gate.** The current p1 record (started 2026-12-03T16:37Z, before this run) has `pilot.passed` true. So this
+  run went through the gate D-079 describes on a current pilot record.
+- **Hard constraints.**
+  - 3 days a week.
+  - Estimates of 24 to 27 min against the 27-min budget (C is 26 from v3). Simulated sessions take 20.65 to 23.57 min,
+    and none is over the cap.
+  - Dumbbells, the bench and body weight only.
+  - Every load is 25, 30, 35, 45 or 50 lb.
+- **Notes.**
+  - One STOP line per routine in every version.
+  - The longest generated exercise note is 396 characters. v4's 414 includes the user's "Bench at the second notch.".
+    Routine notes are 276 to 297 characters.
+  - "Gorsefield", "Wimbleby", "garage" and "quiet" appear in no plan file, preview or request path.
+  - No record file is git-ignored, and none holds a local path.
+
+### Status of the open findings
+
+| Finding | Outcome |
+| --- | --- |
+| P4L-01 (correctness) | Resolved live |
+| P4F-02 (correctness) | Resolved (what remained was P4L-01) |
+| P4-02 (correctness) | Not resolved |
+| P4L-04 (requirement, unverified) | Resolved by D-079 and D-076. The opener of the earlier round's failed runs stays unverifiable |
+
+**P4L-01 and P4F-02: resolved live.**
+
+- Every routine note in v1 to v4 asks for 1 ramp set per region and names the lifts. For example, A says "Warm-up: 5
+  min easy, then 1 light ramp set before Bulgarian Split Squat (Dumbbell) and before Dumbbell Row." (:530).
+- Every estimate counts the same 1 set per region. The estimate is the simulated time plus 3.0 min (2 x 90 s) in
+  every session: A 23.57 to "about 27", B 22.92 to "about 26", C 20.65 to "about 24", and C 22.93 to "about 26" after
+  the extra set.
+- The cause is fixed: `describedWarmupLine` reads `describedWarmup`, which takes `describedRampCount` at the plan's
+  cap, so the note and every estimate read one number. The P4L-01 tests in `assemble.test.mjs`,
+  `store-writeplan.test.mjs`, `notes-render.test.mjs`, `generator-layout.test.mjs` and `skill-driver.test.mjs` pass.
+- The build tells the user the same thing (:395, :499).
+
+**P4L-04: resolved.**
+
+- **Pilot gate.** D-079 accepts the gate on `pilot.passed`, and this run went through it on the current passing p1
+  record.
+- **Opener.** D-076 checks the opener on every persona run, and this record passes in all five sessions.
+- The earlier round's failed runs keep no transcript, so their missing opener stays unverified. Nothing in this
+  round's report says an opener was missing.
+
+**P4-02: not resolved (correctness).**
+
+- **The row and the incline presses are still frozen with no lever.**
+  - The row (A and C) and A's incline press sit at 50 lb with every set at 15 from run 2 to the end of the record,
+    about six weeks (:718-727, :883-892, :1084-1088).
+  - C's kept incline press used the one lever there is, a third set, in run 3. In v4 it opens a new PROGRESS_BEYOND
+    with nothing left.
+  - After the easy week, all 5 weekly chest sets and 4 of the 6 weekly back sets have no next step.
+  - The skill calls this "Maxed out, which is good news" (:1084).
+- **The new lever does not reach this lifter.** The uncommitted `SWITCH_TO_DOUBLE` option (`decide.mjs`, citing
+  P4-02) is offered only on a linear track. These lifts are double tracks already at the rep cap: the passing test "a
+  double track at the heaviest load already climbs to the cap, so it gets no SWITCH_TO_DOUBLE" says so. The only
+  options are still a swap (blocked: NO_ELIGIBLE_SWAP) and +1 set (blocked by the time estimate).
+- **plan.md still suggests a blocked option.**
+  - v2 to v4 "Open proposals" read "Dumbbell Row: you have outgrown the heaviest weight available; suggested: swap to
+    a similar exercise". v4 says the same for both incline presses.
+  - Every run tells the user that no similar exercise fits.
+  - `proposals.mjs:72` still falls back to a blocked option, and `markdown.mjs:430` still prints "suggested" without
+    checking `validatorOk`.
+  - The comment above the P4-02 test at `progress-swaps.test.mjs:852-854` says "the skill and the plan file say 'Not
+    now', never 'suggested: swap'". No markdown test checks that, and the record shows the opposite.
+- **It is spreading.** After the easy week, 10 of the 11 loaded slots are at 50 lb. The six lifts that reached 50 lb
+  in v4 restart at 8 of 8-15, so they have rep room for some weeks, then meet the same wall.
+- **Owners and fix.**
+  - S4-15 (`markdown.mjs` `proposalsSection`): print "suggested" only when the recommended option passes, and add the
+    markdown test the comment promises.
+  - S4-14 (`decide.mjs`, `proposals.mjs`) with rules evidence: a lever within the equipment for a double track at its
+    rep cap at the heaviest load. Examples: a tempo or pause cue, a rules-backed rep extension past `repsCap` at the
+    ceiling, or moving a capped slot's sets.
+  - If the lead would rather hold such lifts with the trade-off disclosed, record that as a decision, as D-075 did for
+    capped starts.
+  - S5-02: do not call a six-week freeze "good news".
+
+### Earlier findings, seen live
+
+- **P4-03.** Runs 2 and 3 have no easy week, although 3 lifts sat at the ceiling. Run 4's easy week is the planned
+  one, after 8 weeks (:1034).
+- **P4-04.** No version or answer contains "10 lb". Every v4 PROGRESS line reads "while lighter, hold steady: no step
+  up yet.".
+- **P4-06.** The stall is named with its reason, "hasn't moved on in 5 sessions over 42 days", and gets one change,
+  30 lb for 10-15 (:1053; v4 changelog).
+- **P4F-03.** In v3, C's kept incline press opens at 50 lb with target 15 and the ceiling PROGRESS line, with no
+  week-one calibration.
+- **P4F-04.** v2 to v4 show "15 (heaviest weight)" for the row and A's incline press.
+- **P4L-03 (optional): resolved.** Run 3's optional proposal turn took the extra set (:911).
+- **P4F-08 (optional): resolved.** The lateral lunge is no longer told to find a weight. It now reads "the planner
+  gives no starting weight" (:453) and "no starting weight given" (:493).
+- **P4R-02.** The record still ends inside the easy week (run 5 keeps it, :1159), so the end of the easy week is not
+  shown live.
+
+### New problems
+
+I found no new safety, requirement or correctness problem. Three optional ones:
+
+#### P4C-01 (optional; partly unverified): the cap option cut B's crunch, although B fitted with it
+
+- **Evidence.**
+  - After supersets, "sessions A and B" came to "about 27 minutes" and only C was over (:286). Taking the 4-exercise
+    option, "Session B dropped the crunch ... About 26 minutes, down from 27" (:315).
+  - The skill said "The one way to keep 30 minutes is 4 exercises per session, which also means no abs or calf work at
+    all" (:290). Abs went from 2 to 0 sets a week, although B appears to have fitted with them.
+  - The skill gave two counts for the planner's usual layout: 6 at :286 and 5 at :425.
+  - The user accepted no abs and calf work (:309), so this causes no harm here.
+  - Unverified: B's exact 5-exercise estimate. The record keeps no engine output.
+- **Owner and fix.**
+  - S4-10: let the count option cut only the sessions over the budget, or say which sessions need the cut.
+  - S5-01: describe the opt-out as what the option does, not as the only way to keep the cap, and use one count for
+    the layout.
+
+#### P4C-02 (optional): the uneven superset after run 3's extra set is never explained
+
+- From v3, C's first pair is the RDL (2 sets) with the incline press (3 sets).
+- The hand-over had said "Both exercises in each pair have 2 sets, so there are no extra sets on their own" (:625).
+- Neither run 3's preview (:924-931) nor its summary (:957) says that the third set comes alone after the pair, on the
+  pair's 1 min 35 s rest. A's incline press, which is not in a pair, rests 2 min 30 s.
+- **Owner and fix.** S5-02 says it when an accepted set breaks a pair's even set counts. S4-12 could add it to the DO
+  line.
+
+#### P4C-03 (optional; P4-10 recurs in another form): "Lighter this week" on a load that is not lighter
+
+- The five lifts that step from 45 to 50 lb run the easy week at 45 lb, the load they used all through run 4's window.
+  Examples: "Now 45 lb ... Easy week 45 lb" (:1061, :1063, :1070, :1072, :1073), and v4's "45 lb each (lighter this
+  week)".
+- Their DO lines say "Lighter this week." The week is easier through fewer sets and 3-4 RIR, but the weight shown is
+  last week's.
+- **Owner and fix.** S4-12 and S4-15: say "Easier this week" when the easy-week load is not below the last prescribed
+  load, as the lateral lunge already does.
+
+#### Carried optional findings, still present
+
+- **P4L-02.** The v3 changelog still says "safety cautions in its note updated, no extra reps in reserve" for C's
+  incline press.
+- **P4F-05.** Run 2 offers to refresh "the HOW line ... and SWAP line" (:738), but only HOW cues changed.
+- **P4F-06.** The simulated minutes are the estimate less the described ramp sets (3.0 min).
+- **P4F-07.** C's knee slot is the body-weight lateral lunge at 1-2 RIR, for a lifter at 45 to 50 lb on split squats.
+- **P4-12.** The pre-filled answers still recommend "Beginner" (:30), "1 day" (:42) and "55 minutes" (:71). The
+  shoulder press uses 8-14 until run 4.
+
+### Verdict
+
+**Does not pass the critical-coach review.**
+
+- **Open correctness finding: one.** P4-02 (carried):
+  - all chest work and two-thirds of the back work sit at the 50 lb ceiling for six weeks with no lever;
+  - the lever added this round reaches only linear tracks;
+  - plan.md still "suggests" a swap the planner has blocked.
+- **No safety finding and no requirement finding.**
+- **Resolved:** P4L-01 and P4F-02 (live), and P4L-04 (by D-079 and D-076). Also resolved: P4L-03 and P4F-08
+  (optional).
+- **Optional:** P4C-01 to P4C-03, plus the carried P4L-02, P4F-05 to P4F-07 and P4-12.
+
+**What holds.** The plan is safe and keeps every hard constraint. It keeps the pound grid and the user's privacy. It
+handles the in-app swap and note line correctly, calibrates sensibly, and names and fixes the shoulder-press stall. It
+times the easy week by the calendar. Its warm-up note now matches every time estimate.
+
+**What does not yet read as a careful coach's plan.** It still parks the lifter's whole chest and most of their back
+work at the heaviest dumbbell with nothing to progress, and its plan file suggests a step it cannot take.

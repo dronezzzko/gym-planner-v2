@@ -76,6 +76,28 @@ describe('proposal options carry their own numbers (P9R-03, P5-05)', () => {
       decisions: [{ code: 'VOLUME_BELOW_FLOOR', scope: { muscle: 'biceps' } }], minutes: { A: 64 },
     });
   });
+
+  // Stage 6 findings p3-advanced/last/N8 and N16 (§1 the cap is a hard constraint; §9 the user sees what an option
+  // changes): a layout offered because sessions run long says how long its sessions take at the lifter's logged pace
+  // and whether that fits the cap (`paced`), and names the exercises it takes out of a session (`removed`), so the skill
+  // can say that no option fits and name what goes before the user chooses.
+  test('a layout for sessions that run long gives its sessions at the logged pace and the exercises it removes', () => {
+    const { head } = plan();
+    const paced = { pace: 1.4, minutes: { A: 74.2, B: 98.7 }, fits: false };
+    const removed = [{ session: 'A', entryId: 'face_pull', name: 'Face Pull' }, { session: 'B', entryId: 'rope_pushdown', name: 'Triceps Rope Pushdown' }];
+    const [view] = proposalsOf([{
+      proposalId: 'pr-000000000003', kind: 'RESTRUCTURE_SHORTER', scope: {}, reason: { code: 'OVER_TIME_CAP', params: { share: 1, pace: 1.4 } },
+      options: [
+        { id: 'SUPERSETS', validatorOk: true, effect: { generated: true, minutes: { A: 53, B: 70.5 }, paced, removed } },
+        { id: 'FEWER_EXERCISES', validatorOk: true, effect: { generated: true, minutes: { A: 50, B: 52 }, paced: { pace: 1.4, minutes: { A: 70, B: 72.8 }, fits: true }, removed: [] } },
+      ],
+      recommended: 'FEWER_EXERCISES',
+    }], head, I, []);
+    const [supersets, fewer] = view.options;
+    assert.deepEqual(supersets, { id: 'SUPERSETS', label: 'Supersets', validatorOk: true, minutes: { A: 53, B: 70.5 }, paced, removed });
+    assert.deepEqual(fewer.paced, { pace: 1.4, minutes: { A: 70, B: 72.8 }, fits: true });
+    assert.deepEqual(fewer.removed, [], 'a layout that keeps every exercise says so');
+  });
 });
 
 // The exact Hevy title of a database entry the toy catalog resolves (DESIGN.md 10.1: the title the user sees in Hevy).

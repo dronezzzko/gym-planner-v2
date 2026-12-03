@@ -12,14 +12,15 @@
  * Personas are the scripts `test/personas/scripts/<persona>.json`. With no selection every script runs, the pilot
  * (p1-beginner) first; the others start only when the pilot passed its checks (13.5 "Pilot"). `--pilot` runs only the
  * pilot; `--persona` (repeatable) runs the named ones, and without the pilot among them it needs a passing pilot record
- * from an earlier run. `--worktree` copies the working tree's tracked and untracked files that git does not ignore
- * instead of cloning the last commit. `--settings` copies the given file, byte for byte, into each temporary clone as
- * `.claude/settings.json` before the first call, in place of the source's own (DECISIONS D-050: this repository
- * installs its committed permission layer of DESIGN.md 11.9 only in the finishing step, so a run before that names
- * the reviewed draft); it must hold a JSON object, and the run record names it (`settingsFile`: its path inside this
- * repository, or its file name when it lies outside, and its SHA-256). `--no-write-gate` is 13.5's fallback: the
- * clone's `.claude/settings.json`, committed or given, loses its `apply` ask rules and the write-gate hook. `--keep`
- * leaves the temporary folder for inspection.
+ * from an earlier run: one whose pilot checks passed (`pilot.passed`, the checks 13.5 lists), whatever the outcome of
+ * the record's other checks (D-079; review finding P4L-04). `--worktree` copies the working tree's tracked and
+ * untracked files that git does not ignore instead of cloning the last commit. `--settings` copies the given file, byte
+ * for byte, into each temporary clone as `.claude/settings.json` before the first call, in place of the source's own
+ * (DECISIONS D-050: this repository installs its committed permission layer of DESIGN.md 11.9 only in the finishing
+ * step, so a run before that names the reviewed draft); it must hold a JSON object, and the run record names it
+ * (`settingsFile`: its path inside this repository, or its file name when it lies outside, and its SHA-256).
+ * `--no-write-gate` is 13.5's fallback: the clone's `.claude/settings.json`, committed or given, loses its `apply` ask
+ * rules and the write-gate hook. `--keep` leaves the temporary folder for inspection.
  *
  * Each run, per persona:
  * - a temporary folder holds the clone (`repo/`, `origin` removed) and a state folder (`state/`) that
@@ -123,12 +124,12 @@
  * total, so a session's cost is its last call's.
  *
  * Checks, every persona: writes reach the fake only in confirmation turns; an approved `apply --confirm` happens only
- * in one; the key never appears; the first answer of every build-plan session gives the opener's general-guidance
- * sentence, "general fitness guidance, not medical advice" (D-063, BRIEF §10; review finding P8-F03). The pilot also: every interview reply was sent, and the profile written, no later
- * than the turn of the first draft; the prompt tool approved `apply --confirm` in the "Save to Hevy" turn, and
- * Claude Code's session log shows that call sent to the prompt tool by a project-settings rule with the write-gate
- * hook answering "ask" for it (both not required with --no-write-gate); the fake received the folder and routine POSTs
- * in that turn.
+ * in one; the key never appears; the first answer of every session, build-plan and recalculate-plan alike, gives the
+ * opener's general-guidance sentence, "general fitness guidance, not medical advice" (D-063, BRIEF §10; review findings
+ * P8-F03 and LR-01). The pilot also: every interview reply was sent, and the profile written, no later than the turn of
+ * the first draft; the prompt tool approved `apply --confirm` in the "Save to Hevy" turn, and Claude Code's session log
+ * shows that call sent to the prompt tool by a project-settings rule with the write-gate hook answering "ask" for it
+ * (both not required with --no-write-gate); the fake received the folder and routine POSTs in that turn.
  *
  * Exit codes: 0 every run passed; 1 a run or the pilot failed; 2 a usage, script or setup error before any run;
  * 130 interrupted.
@@ -277,8 +278,9 @@ export function missingExpectations(text, expected) {
 }
 
 /**
- * Whether an answer gives build-plan's general-guidance sentence (D-063, BRIEF §10: the opener of the first message,
- * on every path; Stage 6 P8-F03), in any letter case and line wrapping, with or without Markdown emphasis.
+ * Whether an answer gives the openers' general-guidance sentence (D-063, BRIEF §10: the opener of each skill's first
+ * message, on every path; Stage 6 P8-F03, LR-01), in any letter case and line wrapping, with or without Markdown
+ * emphasis.
  * @param {string | null} text
  */
 export function generalGuidanceSaid(text) {
@@ -1265,7 +1267,7 @@ class PersonaRun {
       }
     }
     const opener = [];
-    for (const session of this.sessions.filter((s) => s.skill === 'build-plan')) {
+    for (const session of this.sessions) {
       const first = this.turns.find((turn) => turn.session === session.index && turn.turn === 0);
       if (first && !generalGuidanceSaid(first.result)) {
         opener.push(`session ${session.index}: the first answer does not say "${GENERAL_GUIDANCE}" (D-063)`);
@@ -1586,10 +1588,17 @@ function selection(opts) {
   return [PILOT, ...available.filter((name) => name !== PILOT)];
 }
 
-function pilotRecordPassed(records) {
+/**
+ * Whether the pilot's record in `records` shows the pilot checks DESIGN.md 13.5 lists as passed (`pilot.passed`: the
+ * interview before generation, the approval after "Save to Hevy", the ask rules and hook seen, the writes at the
+ * fake). The gate proves the permission layer before the other personas run, so the record's other checks, and so its
+ * outcome, do not decide it (D-079; review finding P4L-04).
+ * @param {string} records
+ */
+export function pilotRecordPassed(records) {
   try {
     const run = JSON.parse(fs.readFileSync(path.join(records, PILOT, 'run.json'), 'utf8'));
-    return run.outcome === 'pass' && run.pilot?.passed === true;
+    return run?.pilot?.passed === true;
   } catch {
     return false;
   }
@@ -1614,7 +1623,10 @@ export async function main(argv, io = process) {
     scripts = names.map((name) => loadScript(opts.scripts, name));
     opts.settings = opts.settingsPath === null ? null : readSettingsFile(opts.settingsPath);
     if (!names.includes(PILOT) && !pilotRecordPassed(opts.records)) {
-      throw new UsageError(`no passing pilot record in ${path.join(opts.records, PILOT)}; run the pilot first: node test/personas/driver/run.mjs --pilot`);
+      throw new UsageError(
+        `no passing pilot record in ${path.join(opts.records, PILOT)} (its pilot checks, DESIGN.md 13.5); run the pilot ` +
+          'first: node test/personas/driver/run.mjs --pilot',
+      );
     }
     opts.claude = claudeCommand(opts.claude);
     opts.claudeVersion = claudeOutput(opts.claude, '--version').trim().split(/\r?\n/)[0];

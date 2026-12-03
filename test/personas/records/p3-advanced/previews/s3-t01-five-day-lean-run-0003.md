@@ -1,59 +1,53 @@
-Thanks, that's everything I need. A mild, steady ache that isn't getting worse is fine to train around, and the updated plan does that.
+Thanks, that covers the check-in. I've recorded your answers and run the recalculation as a preview, so nothing has been sent to Hevy yet. It came back with a few choices for you.
 
-**The pain rule:** Pain-free or mild, non-worsening discomfort is fine. Sharp, increasing or lingering pain means stop that exercise and use its swap. If its note names no swap, or the swap hurts too, skip that exercise for today, carry on with the rest of the session under the same rule, and report the pain the next time you run recalculate-plan.
+**Your lower back.** I've saved it in your local plan as a new, mild ache with no movement singled out. In Hevy, the exercise notes will only say "Lighter for now." and never why. The planner has put the four exercises that load your lower back on a *pain hold*. That means lighter weights and 3-4 RIR (reps in reserve: how many more reps you could still do), with no step up until your back is better.
 
-**Red flags to watch for:**
-- **Stop now** if you get back pain with numbness around the groin, new bladder or bowel problems, or weakness or numbness in both legs. The same goes for chest pain or pressure, fainting, feeling faint or dizzy, breathlessness out of proportion to the effort, or palpitations. If it is happening now, call your local emergency number; otherwise see a doctor promptly, before you train again.
-- **See a doctor or physio before you train that area again** if you get numbness, tingling or weakness spreading into a limb, pain that wakes you at night or keeps getting worse, or sudden sharp joint pain with swelling, locking or giving way.
+The pain rule: Pain-free or mild, non-worsening discomfort is fine. Sharp, increasing or lingering pain means stop that exercise and use its swap. If its note names no swap, or the swap hurts too, skip that exercise for today, carry on with the rest of the session under the same rule, and report the pain the next time you run recalculate-plan.
 
-**What changes for your back.** You couldn't name a movement that sets it off, so the planner protects the exercises that load the lower back:
-- **Lighter for now:** Bent Over Row, both Romanian Deadlifts and Cable Crunch get lighter weights, and you stop 3–4 reps before failure on them. (RIR, reps in reserve, is how many more reps you could still have done.)
-- **Added caution in the notes:** Crunch, Reverse Crunch and Seated Cable Row.
+Signs that need a professional instead:
+- Back pain with numbness around the groin, new bladder or bowel problems, or weakness or numbness in both legs. Also chest pain or pressure, fainting, feeling faint or dizzy, breathlessness out of proportion to the effort, or palpitations. For any of these: **stop now. If it is happening now, call your local emergency number; otherwise see a doctor promptly, before you train again.**
+- Numbness, tingling or weakness spreading into an arm or leg. Sudden sharp pain with swelling, locking or giving way. Pain that wakes you at night or keeps getting worse. For any of these, **a doctor or physio needs to look at it before you train that area again.**
 
-Once your back is better, these weights build back up a step at a time. The rest of the update brings more reps on Incline Bench Press, Seated Cable Row, Seated Calf Raise and Lateral Raise (Cable). I'll show the full list before anything is saved.
+**Choices for the lower-back exercises.** For each one the planner recommends "Keep reduced". That makes the lighter weight the plan's own setting instead of a temporary hold, and your lower back stays in your profile with its cautions. A swap brings in an exercise the planner has checked is no harder on your lower back.
 
-**A few choices.** In questions 1 to 3, the planner suggests keeping each pain-held exercise at its lighter weight. It also offers a swap it rates no harsher on your lower back. Dropping these exercises isn't offered because it would take a muscle below its weekly minimum. Any question you leave out keeps the lighter weight in place, and I'll ask about it again next time.
+1. **Bent Over Row (Barbell)**, A - Upper: on hold at 50 kg (was 62.5 kg)
+   - a) Keep reduced. *Recommended:* stays at 50 kg with more reps in reserve, as the plan's own setting.
+   - b) Swap: Chest Supported Incline Row (Dumbbell) takes its place.
+2. **Romanian Deadlift (Barbell)**, B - Lower: on hold at 60 kg (was 77.5 kg)
+   - a) Keep reduced. *Recommended:* stays at 60 kg, as the plan's own setting.
+   - b) Swap: Romanian Deadlift (Dumbbell) takes its place.
+3. **Romanian Deadlift (Dumbbell)**, E - Legs: on hold at 20 kg per dumbbell (was 25 kg per dumbbell)
+   - a) Keep reduced. *Recommended:* stays at 20 kg per dumbbell, as the plan's own setting.
+   - b) Swap: Back Extension (Hyperextension) takes its place.
+4. **Cable Crunch**, C - Push: the planner worked out its weight from your logged sets and has it at a lighter 25 kg for now. Only one option fits here. Swapping to Crunch would run past the time the planner plans for that session, and dropping it doesn't pass the plan's checks.
+   - a) Keep reduced. *Recommended:* stays at 25 kg, as the plan's own setting.
 
-**1. Bent Over Row (Barbell), in A - Upper** (62.5 kg → 50 kg this week)
-- a. Keep reduced. Recommended: the lighter 50 kg becomes this exercise's normal weight and keeps going up from there.
-- b. Swap: Chest Supported Incline Row (Dumbbell) takes its place.
+If you skip any of 1-4, that exercise stays on the lighter-for-now hold, and I'll ask how your back is next time.
 
-**2. Romanian Deadlift (Barbell), in B - Lower** (77.5 kg → 60 kg this week)
-- a. Keep reduced. Recommended: the lighter 60 kg becomes this exercise's normal weight and keeps going up from there.
-- b. Swap: Romanian Deadlift (Dumbbell) takes its place. E - Legs already has this exercise.
+**5. Session length.** In about two thirds of your recent sessions you went past your 60-minute limit. Here is each session's typical logged time against the planner's estimate:
 
-**3. Romanian Deadlift (Dumbbell), in E - Legs** (25 → 20 kg per dumbbell this week)
-- a. Keep reduced. Recommended: the lighter 20 kg per dumbbell becomes this exercise's normal weight and keeps going up from there.
-- b. Swap: Back Extension (Hyperextension) takes its place.
-
-**Cable Crunch, in C - Push:** there's nothing to decide here. Only the lighter weight fits, 25 kg this week. Swapping it for Crunch would take C - Push past the time the planner plans for it, and dropping it would put a muscle below its weekly minimum.
-
-**4. Sessions running long.** Your sessions take about 1.33 times as long as the planner estimates. Two in three recent sessions went past your 60-minute limit:
-
-| Session | Your time (minutes) | Planner's estimate (minutes) |
+| Session | Your time | Planner's estimate |
 | --- | --- | --- |
-| A - Upper | 73.6 | 55.9 |
-| B - Lower | 76.5 | 56.2 |
-| C - Push | 74 | 55.5 |
-| D - Pull | 67.1 | 55.3 |
-| E - Legs | 50.9 | 56.9 |
+| A - Upper | 73.6 min | 55.9 min |
+| B - Lower | 76.5 min | 56.2 min |
+| C - Push | 74 min | 55.5 min |
+| D - Pull | 67.1 min | 55.3 min |
+| E - Legs | 50.9 min | 56.9 min |
 
-The idea is to fit the plan to the time you really have. The minutes in the options below are the planner's estimates, not timed at your pace.
+Overall your sessions take about 1.33 times the planner's estimate. Let's fit the plan to the time you really have. The planner offers one layout, **Supersets**: two exercises done back to back, resting after the pair. You said earlier that supersets were fine if needed.
 
-- **a. Fewer exercises.** Recommended.
-  - Estimated minutes: A 49, B 47, C 48, D 48, E 48.
-  - Weekly sets go from 92 to 75. Biceps (12 → 5) and triceps (10 → 5) fall below their usual weekly minimum.
-  - Adductors (5), lower-back muscles (5) and forearms (3) go to 0 sets a week. Abs, hamstrings, lats and upper back get smaller cuts.
-  - Sessions hold fewer exercises than the planner usually needs.
-  - In E - Legs, Single Leg Standing Calf Raise moves ahead of Single Leg Extensions.
-  - The next preview names which exercises go.
-- **b. Supersets.** Pairs of exercises done back to back with less rest. This matches your "supersets if needed" setting.
-  - Estimated minutes: A 56, B 54, C 51, D 56, E 51.
-  - Weekly sets go from 92 to 99: chest 10 → 13, hamstrings 12 → 14, front delts 5 → 6.5, and small gains for abs, biceps, lats and upper back. No muscle loses sets.
-  - The exercise order changes in A - Upper, B - Lower and D - Pull.
-- **c. Not now.** The plan stays as it is, and I'll ask again at the next update.
-- **d. No thanks.** I won't ask again for a few weeks, unless sessions run longer still.
+- **Fits your limit:** at your pace, every session fits in 60 minutes. A - Upper 57.2, B - Lower 54.5, C - Push 55.9, D - Pull 57.2, E - Legs 41.2.
+- **What it costs:** weekly working sets drop from 92 to 77. Calves, quads and side delts each go from 10 to 5 sets a week and get trained only once a week, which is below their usual minimum.
+- **Exercises that leave:** Lateral Raise (Dumbbell) leaves A - Upper, Seated Calf Raise leaves B - Lower, and Single Leg Extensions leaves E - Legs.
+- **New order:**
+  - C - Push: Incline Bench Press (Dumbbell), Cable Crunch, Lateral Raise (Cable), Triceps Extension (Dumbbell).
+  - D - Pull: Lat Pulldown (Cable), Seated Cable Row - V Grip (Cable), Reverse Crunch, Bicep Curl (Cable), Face Pull.
 
-A longer time limit is also your call. You can tell me at any point if 60 minutes has changed.
+Your choices:
+   - a) Supersets. *Recommended:* the layout above.
+   - b) Not now: the plan stays as it is, and I'll ask again at the next update.
+   - c) No thanks: I won't offer it again for a few weeks, unless the overruns get worse.
 
-Your answers are applied one at a time. If one stops fitting after another, the next preview says so. Please reply with a letter for each question, like this: "1: _, 2: _, 3: _, 4: _".
+A longer session limit is another way out, but that's your call. Tell me if you'd like to change it. If you choose supersets and a swap together, the planner applies them one at a time, and anything that no longer fits comes back with the reason. You'll see the full preview again before anything is saved.
+
+Reply like this: "1: _, 2: _, 3: _, 4: _, 5: _"

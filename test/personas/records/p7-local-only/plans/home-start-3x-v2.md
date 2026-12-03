@@ -22,7 +22,7 @@ Plan type: full body.
 | 3 | Floor Press (Dumbbell) | 2 x 8-12 | week 1: see note | empty | 2 RIR | off | pair 1 |
 | 4 | Chest Supported Reverse Fly (Dumbbell) | 2 x 12-20 | week 1: see note | empty | 2 RIR | 1 min | pair 1 |
 | 5 | Chest Supported Incline Row (Dumbbell) | 2 x 8-12 | week 1: see note | empty | 2 RIR | 2 min | - |
-| 6 | Reverse Crunch | 2 x 10-20 | week 1: see note | bodyweight | 2 RIR | 1 min | - |
+| 6 | Reverse Crunch | 2 x 10-20 | 10 | bodyweight | 2 RIR | 1 min | - |
 
 Exercise notes, as written to Hevy:
 
@@ -85,7 +85,7 @@ Routine note:
 
 ```text
 Home Start 3x v2.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Dumbbell) and before Floor Press (Dumbbell).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -96,10 +96,10 @@ General guidance, not medical advice.
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Goblet Squat | 2 x 8-15 | 8 | 10 kg | 3 RIR | off | pair 1 |
-| 2 | Standing Calf Raise | 2 x 15-30 | week 1: see note | bodyweight | 2 RIR | 1 min | pair 1 |
+| 2 | Standing Calf Raise | 2 x 15-30 | 15 | bodyweight | 2 RIR | 1 min | pair 1 |
 | 3 | Shoulder Press (Dumbbell) | 2 x 8-12 | week 1: see note | empty | 2 RIR | 2 min | - |
 | 4 | Negative Pull Up | 2 x 5-8 | week 1: see note | empty | 2 RIR | off | pair 2 |
-| 5 | Crunch | 2 x 12-30 | week 1: see note | bodyweight | 2 RIR | 1 min | pair 2 |
+| 5 | Crunch | 2 x 12-30 | 12 | bodyweight | 2 RIR | 1 min | pair 2 |
 | 6 | Single Leg Romanian Deadlift (Dumbbell) | 2 x 8-12 | week 1: see note | empty | 2 RIR | 2 min | - |
 
 Exercise notes, as written to Hevy:
@@ -109,7 +109,7 @@ Exercise notes, as written to Hevy:
 ```text
 DO: 2 x 8-15, 3 reps short. Rest 0 s.
 HOW: Squat to a box, pain-free depth. Dumbbell at the chest, toes out. Chest up, weight close. Drive through whole foot.
-PROGRESS: all sets at 15 -> add 2.5 kg, restart at 5; big step, ask first.
+PROGRESS: all sets at 15 -> add 2.5 kg, restart at 8; under 8 twice -> back.
 SWAP: Squat (Bodyweight) / Split Squat (Dumbbell)
 STOP: sharp, rising or lingering pain -> stop and swap.
 ```
@@ -163,7 +163,7 @@ Routine note:
 
 ```text
 Home Start 3x v2.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Goblet Squat and before Shoulder Press (Dumbbell).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -231,7 +231,7 @@ Routine note:
 
 ```text
 Home Start 3x v2.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Dumbbell) and before Floor Press (Dumbbell).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.

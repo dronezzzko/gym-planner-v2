@@ -1263,3 +1263,140 @@ To close:
   opener repeated where step 1 composes the first reply.
 - S4-14: fix P5L-01. S4-06 and S4-15: fix P5L-02.
 - Re-run P5 and check that session 1 opens with the opener and that no STALL follows v3's set-count changes.
+
+## Close-out (2026-12-03)
+
+Reviewer: an independent re-checker and critical coach that wrote none of the engine, skills, driver, record or the
+sections above. Written 2026-12-03.
+
+**Basis.**
+
+- **The record.** Run 1 (of at most 6) of the close-out runner, 2026-12-03 16:37:56 to 16:58:45 UTC, from a dirty
+  worktree of `4a8fb9c`, Claude Code 2.1.335, the database catalog (192 mapped built-ins). Outcome: **pass**, on all
+  four driver checks. No engine, skill, data, schema, driver or fake-Hevy file changed after the run started (`find`
+  with `-newermt '2026-12-03 16:37:00 UTC'` over those folders lists nothing), and `script.json` is byte-identical to
+  `test/personas/scripts/p5-returning.json`, so the record shows the current code.
+- **What I read.** `run.json`, the whole transcript, all six plan versions (each diffed against the one before), the
+  nine preview files, `events.json`, `requests.json` with its bodies, `turns.json`, `permissions.jsonl`, the script,
+  the three open findings in `.tmp/stage6/last-findings.json`, and the code and tests their fixes changed. All of it is
+  synthetic.
+- **What I ran.**
+
+  | Command | Result |
+  | --- | --- |
+  | `node --test test/unit/progress-plan.test.mjs test/unit/strength-paths.test.mjs test/unit/store-markdown.test.mjs test/unit/cli-doctor.test.mjs test/skills/opener.test.mjs test/personas/p5-returning.test.mjs test/personas/skill-driver.test.mjs` | 282 pass, 0 fail |
+  | `npm test` | exit 1: 9709 tests, 9696 pass, 1 fail, 12 skipped. The fail is the expected `.claude/settings.json` test and the skips are its 12 dependents (D-050) |
+  | `node engine/cli.mjs taxonomy-terms --kind items` (read-only) | 62 items, each `{id, label, group}`; none carries `status` |
+  | `node -e` summaries of `requests.json`, `turns.json`, `events.json` and `permissions.jsonl` | 135 requests: 122 GET, 3 POST (session 1, turn 10), 10 PUT (two in turn 3 of each of sessions 2 to 6); session 7 sent 8 GETs only. 7 approvals: the dry-run `apply` in session 1, turn 9, and six `apply --confirm`, each in its confirmation turn. 31 turns, 0 denials, 0 errors. `apiKey` is "present" in every request. "Hollowbrook" and "Quenby" appear 0 times in the requests. Longest exercise note sent: 395 characters; routine note: 285. Titles: "Comeback 2x", "A - Full Body", "B - Full Body". 22 simulated sessions of 49.2 to 51.3 minutes, none over the cap. |
+  | `run.json` of every persona record | the five build-plan sessions re-run this round (p1 to p5) all pass `generalGuidanceInFirstAnswer` |
+
+**Validator, sessions and record checks.**
+
+- Every version passed the plan validator: v1 to v6 each record "Read-back: verified", "Push and pull: pass. Knee and
+  hip: pass." and weekly sets "the validator checked ... before saving", and `apply` checks the plan again before any
+  write (`engine/store/apply.mjs` line 367, `VALIDATION_FAILED`). Estimates are 56 to 58 minutes against the 60-minute
+  cap.
+- The scenario ran every session: sessions 1 to 7 with 11, 3, 4, 4, 3, 4 and 2 turns (31 in all), giving v1 to v6.
+  Two optional turns were skipped because the skill did not ask them: session 2, turn 2 (logged reps) and session 5,
+  turn 2 (proposal; Hanging Leg Raise's options were all blocked by time, so there was nothing to choose). Both are
+  optional under D-076, and neither is a confirmation. The nothing-new re-run sent only GETs and changed nothing.
+- All four record checks pass: writes only after confirmation, approvals only in confirmation turns, the opener in the
+  first answer of every session, and the key hidden (0 leaks). The opener is at transcript line 23 (build) and lines
+  593, 718, 907, 1059, 1179 and 1328 (recalculations).
+
+### The last round's findings
+
+| Id | Status |
+| --- | --- |
+| P8-F03 (recurring in P5), requirement | **Resolved.** The opener now has a structural carrier. `doctor`, the first command on every path, prints `data.opener` (`engine/commands/doctor.mjs` `OPENERS`, also on a failed check). `build-plan/SKILL.md` "The opener" and `interview.md` batch (a) begin the first message with it. `cli-doctor.test.mjs`, `test/skills/opener.test.mjs` and the frontmatter test cover it, and the D-076 driver check stays. Session 1's first answer begins with the opener word for word, and so does every first answer of the five build-plan sessions re-run this round. The hand-over does not repeat the sentence, which BRIEF §10's "say so once" allows. |
+| P5L-01, correctness | **Resolved.** `continuedTrack` starts a new block when a restructure changes a track's working-set count, and `newBlocksForSetCounts` does the same for a count adopted from an app edit. Design 2.11 lists the event. Two tests in `progress-plan.test.mjs` (a 4-to-2 restructure and an adopted 4-to-2 app edit, each followed by three 2-set sessions with rising reps) open no STALL, and the split-track test checks that the side whose count changes starts a new block. In the record, v3 again cut Rear Delt Reverse Fly (Machine) from 4 to 2 sets. Its aim rose 14 → 17 → 19 with no STALL, and v6 moved it to 30 kg when every set reached 21. |
+| P5L-02, correctness | **Resolved.** `start.mjs` gives a capacity (`reps_only`) start without an estimate no week-one instruction (`weekOneWithoutEstimate`), and `markdown.mjs` prints "week 1: see note" only when the note carries a week-one line (`weekOneOnNote`). Four tests in `strength-paths.test.mjs` and the `store-markdown.test.mjs` block cover it. In the record, build turn 7 lists the back extension under "Body weight, nothing in your history to go on", the preview says "3 × 10-15 at body weight", and the v1 table's target cell is "10". |
+
+### Version by version
+
+| Version | What changed | Coach's view |
+| --- | --- | --- |
+| v1, build (2027-03-01) | Two full-body sessions of 8 exercises, the returning band (6-10, target 6), six muscles accepted below 6 for time. Loads come from the user's own sessions with the gap discount; four exercises find their weight. | A safe, disclosed comeback start. The opener, the pain rule and the red flags are all there. |
+| v2 (03-15) | The app's bench-first order kept. Working weights set from week 1, Single Leg Press and Rear Delt Reverse Fly one step heavier, plank 35 s. | Correct. |
+| v3 (03-29) | RETURN_TO_LEVEL taken: 1-2 RIR on compounds, last set to failure on five isolations, both sessions reordered (the app order replaced and said so), Rear Delt Reverse Fly 4 → 2 sets, weighted back extension in B 2 → 3 sets. | Disclosed in full, including the 12 muscles still below the normal level's floor. Its change list hit the engine's 40-item cap (P5C-02). |
+| v4 (04-26) | After weeks 6 and 7 were missed: eight lifts heavier, from the two sessions after the gap. A's back extension becomes the weighted one at 0 kg added. Hanging Leg Raise holds at 15, with every option blocked by time. | Progression rests on post-gap sessions. No fewer-days proposal after one contiguous gap, as P5-13's resolution intends. |
+| v5 (05-03) | One week: four lifts heavier, aims up elsewhere. Rear Delt Reverse Fly aim 17 → 19 with no STALL. | Correct; P5L-01 does not recur. |
+| v6 (05-31) | The scripted Leg Press stall (102.5 kg, 4 sessions over 21 days) found; Leg Press swapped for Squat (Smith Machine) with a find-a-weight week one. Ten lifts heavier, plank 50 s. | The stall is real and the answer follows the rules. The swap-in needs a Smith machine, which the interview had framed as an extra the user said they lacked (P5C-01). |
+| Run 7 (05-31) | Nothing new. | Correct: GETs only, no change. |
+
+### Earlier optional findings still open
+
+These stay optional and unchanged in this record:
+
+- P5F-07: A's weighted back extension started at 0 kg added beside B's 2.5 kg, and is still two steps behind in v6.
+- P5F-08: from v4 to v6, `plan.md` says "suggested: swap to a similar exercise" for a Hanging Leg Raise swap that time
+  blocks. `markdown.mjs` line 430 prints `p.recommended` without checking the option's `validatorOk`, against design
+  2.12 ("When nothing passes": "the plan file names no suggestion"). The fix is small.
+- P5F-09: session 4 does not mention the two missed weeks.
+- P5F-10 residuals: RIR on the plank in the `plan.md` tables and in session 3's preview; Hanging Leg Raise's week one
+  "set 1 over 12" against a shown 10-15.
+- P5-10: the lateral raise is at 5 kg (aim 22 by v6). P5-12: no direct triceps work (3.5 sets a week). CR-02: Overhead
+  Press is 6th of 8 in B from v3. RC-03: "3 days: Recommended" with no basis.
+- P5L-04: session 6 promised "its starting weight" for a swap-in that had none.
+
+P5L-03 is superseded by P5C-01. D-065 and D-066 stay the owner's.
+
+### New findings
+
+| Id | Severity | Owner |
+| --- | --- | --- |
+| P5C-01 | correctness | S5-01 (`build-plan/reference/interview.md`, commercial-gym inventory); S4-16 (`engine/commands/taxonomy-terms.mjs`) |
+| P5C-02 | optional | S4-16 (`engine/commands/recalc-preview.mjs` change list cap); S5-02 (`recalculate-plan/reference/preview-apply.md`) |
+
+**P5C-01 (correctness): the interview frames a Smith machine as an extra, the user says "no extras", the profile
+assumes one, and a stall swap then prescribes a Smith machine squat without asking.**
+
+- Evidence:
+  - Session 1, turn 3 (transcript line 162): "I'll assume your gym has those plus the usual kit. Is anything usual
+    missing, or does it have extras (for example a hack squat, a hip thrust machine or a Smith machine)?" The user:
+    "nothing missing and no extras". The confirmed summary (line 229) says the same.
+  - `data/taxonomy.json` marks `smith_machine` `standard` (part of the assumed commercial kit) and the hack squat and
+    hip thrust machines `varies`. So the profile assumes a Smith machine that the user, by the question's own wording,
+    said the gym lacks. Their history ("the same gym as in Hevy") shows no Smith machine use.
+  - Session 6 recommended and applied Squat (Smith Machine) as A's first exercise (lines 1227, 1232, 1254; v6 row 1).
+    Neither the proposal nor the preview the user confirmed asks whether the gym has one. The last round's record
+    carried "If your gym has no Smith machine, pick another option"; this one does not. The note's SWAP line then
+    offers Squat (Barbell), a moderate-skill lift, or the Leg Press that had just stalled.
+- Why it matters: equipment is a hard constraint (BRIEF §1 priority 2; §7 question 9), and the answer the user gave is
+  recorded as its opposite. This holds for any commercial-gym user to whom the skill names a standard item as an
+  extra, not only for P5.
+- Cause: `interview.md` tells the skill to ask whether the gym "lacks anything usual or has any extras" but not which
+  items are assumed, and `taxonomy-terms --kind items` returns `{id, label, group}` with no `status`, so the skill
+  cannot tell a standard item from one that varies. It improvised the examples.
+- Fix:
+  - S4-16: give each item its `status` in `taxonomy-terms --kind items` (or list the commercial preset's assumed
+    items), with a test.
+  - S5-01: in `interview.md`'s commercial-gym inventory, name only `varies` items as examples of extras, and when
+    asking what is missing, name the standard machines a lifter might not assume (the Smith machine among them).
+    Add a `test/skills` check on that text.
+  - Re-run P5 and check that the interview no longer calls a standard item an extra.
+
+**P5C-02 (optional): a restructure preview reached the engine's 40-item cap on changes.**
+
+- Evidence: session 3, turn 2: "the planner prints at most 40 changes, and it left one line out this time." I checked
+  every exercise line of that preview against v3, and none was wrong or missing, so nothing material was hidden here.
+- Risk: two 8-exercise sessions re-planned with an effort change produce about 40 items by themselves (v3's changelog
+  has 36 lines), so a confirmation preview of a larger plan could leave out a real change.
+- Fix: do not cap `changes` in the preview the user confirms (`docs/skills/engine.md` section 2 lists the cap), or
+  have the skill show `plan.md`'s changelog when `truncated` is set.
+
+### Verdict
+
+**Does not pass the close-out review: one new correctness finding, P5C-01.**
+
+- The last round's three findings are resolved: P8-F03 (requirement), P5L-01 and P5L-02 (correctness). Each fix has
+  tests that pass, and this record shows each one working.
+- No safety or requirement finding is open.
+- Every version passed the validator. Every write followed an explicit confirmation in its own turn, the key stayed
+  hidden, and the nothing-new re-run changed nothing.
+
+To close:
+
+- S4-16 and S5-01: fix P5C-01 as above.
+- Re-run P5 and check that session 1 names no standard item as an extra. Also check that any later swap-in uses only
+  equipment the profile holds as the user stated it.

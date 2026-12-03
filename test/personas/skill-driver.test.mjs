@@ -12,13 +12,16 @@ import readline from 'node:readline';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { OPENERS } from '../../engine/commands/doctor.mjs';
 import { READ_ONLY_SUBCOMMANDS } from '../../engine/guard/write-gate-hook.mjs';
 import { createFakeClock, DEFAULT_FAKE_KEY, loadSeed, startFakeHevy } from '../fake-hevy/server.mjs';
 import { simulate } from '../sim/simulate.mjs';
 import { decide, handleMessage, parseApplyCommand, PROMPT_TOOL, requestContext } from './driver/approve-server.mjs';
+import { checkExerciseNote, overlaysOn, renderTrack, routineNote, warmupLine } from './driver/design.mjs';
 import {
   allowedTools, checkScript, childEnv, claudeArgs, claudeProjectsDir, commandNames, databaseEntryTemplates, databaseTemplates, editContext, lifterInputs,
-  parseResult, pathMasker, permissionTrail, resolveEdit, resolveSimulationEdits, todayPrompt, utcDate, withoutWriteGate,
+  parseResult, pathMasker, permissionTrail, pilotRecordPassed, resolveEdit, resolveSimulationEdits, todayPrompt, utcDate,
+  withoutWriteGate,
 } from './driver/run.mjs';
 
 const DRIVER = fileURLToPath(new URL('./driver/', import.meta.url));
@@ -43,6 +46,9 @@ const SETTINGS = {
 };
 
 const OPENER = 'Here is how this works: I ask you some questions, build your plan and explain it, then show you a preview of what will be saved. Nothing reaches Hevy until you say so. This is general fitness guidance, not medical advice.';
+// recalculate-plan's opener, as `doctor` prints it: every recalculate-plan session's first answer gives its
+// general-guidance sentence too (finding LR-01).
+const RECALC_OPENER = OPENERS['recalculate-plan'];
 
 const PILOT_SCRIPT = {
   persona: 'p1-beginner',
@@ -439,6 +445,82 @@ describe('persona skill driver (DESIGN.md 13.5) with a fake claude', () => {
     assert.match(run.failure, /generalGuidanceInFirstAnswer: session 2/);
   });
 
+  test('a recalculate-plan session whose first answer skips the general-guidance opener fails the run too (finding LR-01)', () => {
+    const dir = path.join(tmp, 'recalc-opener');
+    const records = path.join(dir, 'records');
+    writeJson(path.join(records, 'p1-beginner', 'run.json'), { outcome: 'pass', pilot: { passed: true } });
+    writeJson(path.join(dir, 'scripts', 'p9-app-edits.json'), {
+      persona: 'p9-app-edits',
+      fake: { seed: 'user-kg', clock: '2026-11-21T09:00:00Z', catalog: 'seed' },
+      sessions: [
+        { skill: 'build-plan', prompt: 'first plan', turns: [], final: { expect: ['connected'] } },
+        { skill: 'recalculate-plan', prompt: 'week one', before: { clock: '2026-11-28T09:00:00Z' }, turns: [], final: { expect: ['up to date'] } },
+        { skill: 'recalculate-plan', prompt: 'week two', before: { clock: '2026-12-05T09:00:00Z' }, turns: [], final: { expect: ['up to date'] } },
+      ],
+    });
+    writeJson(path.join(dir, 'scenario.json'), {
+      answers: {
+        '/build-plan first plan': { result: `${OPENER}\nYour account is connected.` },
+        '/recalculate-plan week one': { result: `${RECALC_OPENER.replace('not medical advice', '_not medical advice_')}\nNothing new since your last run; your plan is up to date.` },
+        '/recalculate-plan week two': { result: 'Nothing new since your last run; your plan is up to date.' },
+      },
+    });
+    const out = runDriver(['--scripts', path.join(dir, 'scripts'), '--records', records, '--source', source, '--persona', 'p9-app-edits'], {
+      scenario: path.join(dir, 'scenario.json'), log: path.join(dir, 'calls.jsonl'),
+    });
+    assert.equal(out.code, 1, out.stderr);
+    const run = readJson(path.join(records, 'p9-app-edits', 'run.json'));
+    assert.equal(run.outcome, 'fail');
+    assert.deepEqual(run.sessions.map((s) => s.skill), ['build-plan', 'recalculate-plan', 'recalculate-plan']);
+    assert.deepEqual(run.checks.generalGuidanceInFirstAnswer, {
+      pass: false,
+      problems: ['session 3: the first answer does not say "general fitness guidance, not medical advice" (D-063)'],
+    }, 'every session of either skill is checked; only the recalculate-plan session without the sentence fails');
+    assert.match(run.failure, /generalGuidanceInFirstAnswer: session 3/);
+  });
+
+  describe('the pilot gate reads the pilot checks of DESIGN.md 13.5, not the record\'s outcome (D-079, finding P4L-04)', () => {
+    const record = (dir, value) => {
+      const file = path.join(dir, 'p1-beginner', 'run.json');
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, typeof value === 'string' ? value : `${JSON.stringify(value)}\n`);
+      return dir;
+    };
+
+    test('pilotRecordPassed: pilot.passed decides; the outcome of the record\'s other checks does not', () => {
+      const base = path.join(tmp, 'gate-records');
+      assert.equal(pilotRecordPassed(record(path.join(base, 'a'), { outcome: 'fail', pilot: { passed: true } })), true, 'a failed other check');
+      assert.equal(pilotRecordPassed(record(path.join(base, 'b'), { outcome: 'pass', pilot: { passed: true } })), true);
+      assert.equal(pilotRecordPassed(record(path.join(base, 'c'), { outcome: 'pass', pilot: { passed: false } })), false, 'failed pilot checks');
+      assert.equal(pilotRecordPassed(record(path.join(base, 'd'), { outcome: 'pass', pilot: null })), false, 'a record without pilot checks');
+      assert.equal(pilotRecordPassed(record(path.join(base, 'e'), { outcome: 'pass', pilot: { passed: 'yes' } })), false, 'only true passes');
+      assert.equal(pilotRecordPassed(record(path.join(base, 'f'), '{"outcome": ')), false, 'an unreadable record');
+      assert.equal(pilotRecordPassed(path.join(base, 'none')), false, 'no record');
+    });
+
+    test('another persona runs on a pilot record whose pilot checks passed though its outcome is fail, and not on the reverse', () => {
+      const dir = path.join(tmp, 'gate-pilot-checks');
+      writeJson(path.join(dir, 'scripts', 'p4-pounds.json'), {
+        persona: 'p4-pounds',
+        fake: { seed: 'user-kg', clock: '2026-11-21T09:00:00Z', catalog: 'seed' },
+        sessions: [{ skill: 'build-plan', prompt: 'pounds', turns: [], final: { expect: ['connected'] } }],
+      });
+      writeJson(path.join(dir, 'scenario.json'), { answers: { '/build-plan pounds': { result: `${OPENER}\nYour account is connected.` } } });
+      const args = (records) => ['--scripts', path.join(dir, 'scripts'), '--records', records, '--source', source, '--persona', 'p4-pounds'];
+
+      const passedChecks = record(path.join(dir, 'records-a'), { outcome: 'fail', failure: 'generalGuidanceInFirstAnswer: session 1', pilot: { passed: true } });
+      const out = runDriver(args(passedChecks), { scenario: path.join(dir, 'scenario.json'), log: path.join(dir, 'calls-a.jsonl') });
+      assert.equal(out.code, 0, out.stderr);
+      assert.equal(readJson(path.join(passedChecks, 'p4-pounds', 'run.json')).outcome, 'pass');
+
+      const failedChecks = record(path.join(dir, 'records-b'), { outcome: 'pass', pilot: { passed: false } });
+      const refused = runDriver(args(failedChecks), { scenario: path.join(dir, 'scenario.json'), log: path.join(dir, 'calls-b.jsonl') });
+      assert.equal(refused.code, 2);
+      assert.match(refused.stderr, /no passing pilot record .*pilot checks.*--pilot/);
+      assert.equal(fs.existsSync(path.join(dir, 'calls-b.jsonl')), false, 'claude was never called');
+    });
+  });
+
   test('an optional turn is sent when the answer before asks it and skipped when it does not; the confirmation never is (finding P4F-01)', () => {
     const dir = path.join(tmp, 'optional');
     const records = path.join(dir, 'records');
@@ -460,7 +542,7 @@ describe('persona skill driver (DESIGN.md 13.5) with a fake claude', () => {
     });
     writeJson(path.join(dir, 'scenario.json'), {
       answers: {
-        '/recalculate-plan': { result: 'Logged reps: were these the reps you did?\n1. Real reps\n2. Use the targets' },
+        '/recalculate-plan': { result: `${RECALC_OPENER}\nLogged reps: were these the reps you did?\n1. Real reps\n2. Use the targets` },
         'Real reps': { result: 'Here is what would change.\nOne question first:\na. Refresh notes. Recommended.\nb. Keep them' },
         'Refresh notes': { result: 'Here is what would change.\n1. Apply changes\n2. Change something\n3. Not now' },
         'Not now': { result: 'Nothing changed in Hevy.' },
@@ -497,7 +579,7 @@ describe('persona skill driver (DESIGN.md 13.5) with a fake claude', () => {
       answers: {
         '/recalculate-plan': {
           actions: [{ write: preview, content: { question: 'TICKED_DEFAULTS' } }],
-          result: '7. Logged reps: were these the reps you did?\n1. Use the targets\n2. Enter my reps',
+          result: `${RECALC_OPENER}\n7. Logged reps: were these the reps you did?\n1. Use the targets\n2. Enter my reps`,
         },
         'Use the targets': {
           actions: [{ write: preview, content: { changes: [{ slot: 'A1' }] } }],
@@ -1328,3 +1410,142 @@ async function talk(args, messages) {
   await new Promise((resolve) => child.on('close', resolve));
   return answers;
 }
+
+// The persona harness's reading of the design (test/personas/driver/design.mjs), which every persona run checks the
+// engine's routine bodies against: the routine note's warm-up line (DESIGN.md 8.5, 10.3; Stage 6 P1L-01, P1F-04,
+// P4L-01) and the overlay phrases of DO and PROGRESS (10.1; p3-advanced N9), with spared tracks (p2-intermediate N1).
+describe('persona design reading (driver/design.mjs)', () => {
+  const profileOf = (extra = {}) => ({
+    warmupSets: false, sessionCapMin: 45, acceptedDecisions: [], health: { flag: false }, conservative: { reasons: [] },
+    equipment: { dumbbellConvention: 'per_implement' }, ...extra,
+  });
+  const planWith = (entryIds, profile = profileOf(), kind = 'FB') => {
+    const session = { key: 'A', kind, title: 'A - Full Body', slots: entryIds.map((entryId, i) => ({ key: `A${i + 1}`, entryId })) };
+    return { plan: { name: 'Full Body 3x', profile, prescription: { sessions: [session], tracks: {}, overlays: {} }, hevy: { bindings: {} } }, session };
+  };
+  const line = (entryIds, profile) => {
+    const { plan, session } = planWith(entryIds, profile);
+    return warmupLine(plan, session);
+  };
+
+  describe('the routine note\'s warm-up line names the lifts the described ramp sets go before (8.5, 10.3)', () => {
+    test('an isolation lift before the first upper compound takes no ramp (P1L-01: session C)', () => {
+      const ids = ['single_leg_press', 'back_extension', 'dumbbell_lateral_raise', 'machine_chest_press', 'dumbbell_curl'];
+      assert.equal(line(ids), 'Warm-up: 5 min easy, then 2 light ramp sets before Single Leg Press (Machine) and before Chest Press (Machine).');
+      const { plan, session } = planWith(ids);
+      assert.equal(routineNote(plan, session, 2).split('\n')[1], line(ids), 'the routine note carries the session\'s line');
+    });
+
+    test('an unloaded compound first leaves its region open for the first loaded one (P1F-04: the reordered session A)', () => {
+      assert.equal(line(['back_extension', 'crunch', 'single_leg_press', 'pull_up', 'machine_chest_press']),
+        'Warm-up: 5 min easy, then 2 light ramp sets before Single Leg Press (Machine) and before Chest Press (Machine).');
+      assert.equal(line(['negative_pull_up', 'barbell_romanian_deadlift']),
+        'Warm-up: 5 min easy, then 2 light ramp sets before Negative Pull Up and before Romanian Deadlift (Barbell).', 'a bodyweight_weighted compound takes ramp sets');
+    });
+
+    test('the session\'s own order, one lift per region, and an exercise outside the database is no compound', () => {
+      assert.equal(line([null, 'barbell_bench_press', 'machine_chest_press', 'goblet_squat', 'single_leg_press']),
+        'Warm-up: 5 min easy, then 2 light ramp sets before Bench Press (Barbell) and before Goblet Squat.');
+    });
+
+    test('a session with one region names one lift; one with no loaded compound asks for no ramp set', () => {
+      assert.equal(line(['barbell_bench_press', 'dumbbell_lateral_raise']), 'Warm-up: 5 min easy, then 2 light ramp sets before Bench Press (Barbell).');
+      assert.equal(line(['back_extension', 'crunch', 'dumbbell_curl', 'plank']), 'Warm-up: 5 min easy.');
+    });
+
+    test('1 ramp set at a cap of 30 minutes or less (D-074, P4L-01); the plan-wide CAP_OVERRIDE is the cap', () => {
+      const ids = ['goblet_squat', 'barbell_bench_press'];
+      const one = 'Warm-up: 5 min easy, then 1 light ramp set before Goblet Squat and before Bench Press (Barbell).';
+      const two = 'Warm-up: 5 min easy, then 2 light ramp sets before Goblet Squat and before Bench Press (Barbell).';
+      assert.equal(line(ids, profileOf({ sessionCapMin: 30 })), one);
+      assert.equal(line(ids, profileOf({ sessionCapMin: 31 })), two);
+      assert.equal(line(ids, profileOf({ sessionCapMin: null })), two, 'no cap: the full count');
+      assert.equal(line(ids, profileOf({ sessionCapMin: 45, acceptedDecisions: [{ code: 'CAP_OVERRIDE', scope: {}, value: 25 }] })), one);
+      assert.equal(line(ids, profileOf({ sessionCapMin: 30, acceptedDecisions: [{ code: 'CAP_OVERRIDE', scope: {}, value: 40 }] })), two);
+      assert.equal(line(ids, profileOf({ sessionCapMin: 45, acceptedDecisions: [{ code: 'CAP_OVERRIDE', scope: { session: 'A' }, value: 25 }] })), two,
+        'only a CAP_OVERRIDE with scope {} sets the plan\'s cap');
+    });
+
+    test('with ramp sets written into the routine the line says so', () => {
+      assert.equal(line(['goblet_squat', 'barbell_bench_press'], profileOf({ warmupSets: true })), 'Warm-up: 5 min easy; ramp sets are in the routine.');
+    });
+  });
+
+  describe('overlay phrases on DO and PROGRESS follow 10.1 (N9), and a spared track is not covered (N1)', () => {
+    const EASY = { id: 'ov-0001', kind: 'EASY_WEEK', scope: 'plan', effects: { setsBp: 5000, loadBp: 9000, rirAdd: 2 }, reason: { code: 'PLANNED', params: {} } };
+    const PAIN = { id: 'ov-0002', kind: 'PAIN_REDUCTION', scope: { tracks: ['t1'] }, effects: { setsBp: 10000, loadBp: 8000, rirAdd: 2 }, reason: { code: 'PAIN', params: {} } };
+    const SWAP_NONE = 'SWAP: none as gentle here; if pain says stop, skip it today.';
+    const setup = ({ entryId, templateType, grid, load, overlays }) => {
+      const track = {
+        trackId: 't1', entryId, templateType, method: 'double', unit: 'kg', grid,
+        rx: { sets: 3, load, repRange: [8, 12], effort: { rirMin: 1, rirMax: 2 } },
+      };
+      const slot = { key: 'A1', entryId, trackId: 't1', noteMode: 'generated', restSeconds: 120, supersetGroup: null };
+      const plan = {
+        name: 'Full Body 3x', profile: profileOf(),
+        prescription: { sessions: [], tracks: { t1: track }, overlays: Object.fromEntries(overlays.map((o) => [o.id, o])) },
+      };
+      return { plan, slot, track };
+    };
+    const note = (sets, phrase, progress) => [
+      `DO: ${sets} x 8-12, stop 3-4 reps before failure. Rest 2 min.${phrase ? ` ${phrase}` : ''}`,
+      'HOW: Sit tall. Press smoothly. Lower slowly.',
+      `PROGRESS: ${progress}`,
+      SWAP_NONE,
+    ].join('\n');
+    const HOLD_LIGHTER = 'while lighter, hold steady: no step up yet.';
+    const HOLD_EASIER = 'while easier, hold steady: no step up yet.';
+    const STEP = 'all sets at 12 -> add 5 kg, restart at 8.';
+    const machine = { entryId: 'machine_chest_press', templateType: 'weight_reps', grid: { kind: 'linear', base: 500, step: 500, max: 10000 }, load: 4000 };
+    const dumbbells = { entryId: 'dumbbell_lateral_raise', templateType: 'weight_reps', grid: { kind: 'list', loads: [500, 750, 1000] } };
+
+    test('an easy week that lowers the load: "Lighter this week." and "while lighter"', () => {
+      const { plan, slot } = setup({ ...machine, overlays: [EASY] });
+      assert.deepEqual(checkExerciseNote(plan, slot, note(2, 'Lighter this week.', HOLD_LIGHTER)), []);
+      assert.match(checkExerciseNote(plan, slot, note(2, 'Easier this week.', HOLD_EASIER)).join('\n'), /should say "Lighter this week\."/);
+      assert.match(checkExerciseNote(plan, slot, note(2, 'Lighter this week.', HOLD_EASIER)).join('\n'), /PROGRESS under an overlay whose DO reads "lighter"/);
+    });
+
+    test('an easy week whose load rounds back to the base on a coarse grid, or an exercise without a weight: "Easier this week." (N9)', () => {
+      const coarse = setup({ ...dumbbells, load: 750, overlays: [EASY] });
+      assert.deepEqual(checkExerciseNote(coarse.plan, coarse.slot, note(2, 'Easier this week.', HOLD_EASIER)), []);
+      assert.match(checkExerciseNote(coarse.plan, coarse.slot, note(2, 'Lighter this week.', HOLD_LIGHTER)).join('\n'), /should say "Easier this week\."/);
+      const crunch = setup({ entryId: 'crunch', templateType: 'reps_only', grid: null, load: null, overlays: [EASY] });
+      assert.deepEqual(checkExerciseNote(crunch.plan, crunch.slot, note(2, 'Easier this week.', HOLD_EASIER)), []);
+      assert.notDeepEqual(checkExerciseNote(crunch.plan, crunch.slot, note(2, 'Lighter this week.', HOLD_LIGHTER)), []);
+    });
+
+    test('a pain hold says "for now": "Lighter for now." when the load went down, "Easier for now." when it could not', () => {
+      const lowered = setup({ ...dumbbells, load: 750, overlays: [PAIN] });
+      assert.deepEqual(checkExerciseNote(lowered.plan, lowered.slot, note(3, 'Lighter for now.', HOLD_LIGHTER)), []);
+      assert.match(checkExerciseNote(lowered.plan, lowered.slot, note(3, 'Lighter this week.', HOLD_LIGHTER)).join('\n'), /should say "Lighter for now\."/);
+      const lowest = setup({ ...dumbbells, load: 500, overlays: [PAIN] });
+      assert.deepEqual(checkExerciseNote(lowest.plan, lowest.slot, note(3, 'Easier for now.', HOLD_EASIER)), []);
+      const both = setup({ ...dumbbells, load: 750, overlays: [EASY, PAIN] });
+      assert.deepEqual(checkExerciseNote(both.plan, both.slot, note(2, 'Lighter for now.', HOLD_LIGHTER)), [], 'an easy week with a pain hold: for now');
+    });
+
+    test('a load the design leaves to the engine reads the set rows: more assistance is lighter; without rows either word passes', () => {
+      const assisted = setup({ entryId: 'assisted_pull_up', templateType: 'bodyweight_assisted', grid: { kind: 'linear', base: 0, step: 500, max: 5000 }, load: 2000, overlays: [EASY] });
+      const rows = (kg) => [{ type: 'normal', weight_kg: kg }, { type: 'normal', weight_kg: kg }];
+      assert.deepEqual(checkExerciseNote(assisted.plan, assisted.slot, note(2, 'Lighter this week.', HOLD_LIGHTER), { sets: rows(22.5) }), []);
+      assert.notDeepEqual(checkExerciseNote(assisted.plan, assisted.slot, note(2, 'Lighter this week.', HOLD_LIGHTER), { sets: rows(20) }), []);
+      assert.deepEqual(checkExerciseNote(assisted.plan, assisted.slot, note(2, 'Easier this week.', HOLD_EASIER), { sets: rows(20) }), []);
+      assert.deepEqual(checkExerciseNote(assisted.plan, assisted.slot, note(2, 'Easier this week.', HOLD_EASIER)), []);
+      assert.deepEqual(checkExerciseNote(assisted.plan, assisted.slot, note(2, 'Lighter this week.', HOLD_LIGHTER)), []);
+    });
+
+    test('without an overlay no phrase and no held PROGRESS; a plan easy week spares the tracks its reason names (N1)', () => {
+      const spared = { ...EASY, reason: { code: 'PLANNED', params: { spared: ['t1'] } } };
+      const { plan, slot, track } = setup({ ...machine, overlays: [spared] });
+      assert.deepEqual(overlaysOn(plan, 't1'), []);
+      assert.deepEqual(overlaysOn(plan, 't2'), [spared], 'the plan easy week still covers the other tracks');
+      assert.equal(renderTrack(plan, track).overlay, null);
+      assert.deepEqual(checkExerciseNote(plan, slot, note(3, null, STEP)), []);
+      for (const phrase of ['Lighter this week.', 'Easier this week.', 'Lighter for now.', 'Easier for now.']) {
+        assert.match(checkExerciseNote(plan, slot, note(3, phrase, STEP)).join('\n'), /without an overlay/, phrase);
+      }
+      assert.match(checkExerciseNote(plan, slot, note(3, null, HOLD_EASIER)).join('\n'), /PROGRESS holds/);
+    });
+  });
+});

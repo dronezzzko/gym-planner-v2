@@ -1,17 +1,13 @@
-You lifted more across the board: heavier weights on your main lifts and higher rep targets on the others. I'll show the full list once one question is settled.
+The new targets are ready: every exercise in both sessions moves forward, either to a heavier weight or more reps. Before I show you the full list, two exercises in **A - Full Body** have reached the top of their range:
 
-**Two exercises have reached their limit, which is good news:**
+- **Back Extension (Hyperextension):** you did 15 reps on every set, the most this exercise allows in your plan, and it has no weight to add. The planner suggests switching to a harder version.
+- **Hanging Leg Raise:** you also reached 15 reps on every set, the most it allows. The planner would switch it to Cable Crunch or add a third set, but either change would make A - Full Body run longer than the planner allows for that session. So for now it stays at 2 sets of 15. If you can give sessions more time, tell me at a check-in and those options open up.
 
-- **Back Extension (Hyperextension)** in A - Full Body has reached the most reps it allows (15).
-- **Hanging Leg Raise** in A - Full Body has also reached its most reps (15).
+One question:
 
-**Hanging Leg Raise** has no option that fits right now. The planner's suggestion was to switch to Cable Crunch, and the alternative was a third set. Both would make session A longer than the planner allows. So it stays at 2 × 15 for now. A longer session time limit than your 60 minutes would open more options. That's only worth reporting at a check-in if it's really true for you.
+**1. Back Extension (A - Full Body):** How do you want to progress it?
+  a. Swap variation (recommended): switch to Back Extension (Weighted Hyperextension). It's the same movement while holding a weight, the version you already do in B - Full Body. I'll show you its numbers in the next preview before anything is saved.
+  b. Not now: the plan carries on as it is, and I'll ask again at the next update.
+  c. No thanks: keep the bodyweight version at 15 reps. This won't come up again for a while.
 
-**Back Extension (Hyperextension)** does have a way forward. The planner suggests switching to **Back Extension (Weighted Hyperextension)** in session A, so you can keep progressing by adding weight. It's the same exercise you already do with added weight in session B. A fourth set isn't possible, because it would also make session A too long.
-
-**1. Back extension in session A:** Switch to the weighted version?
-- a) **Swap variation**: Recommended. Use Back Extension (Weighted Hyperextension) in session A from now on. The next preview shows its numbers before anything is saved.
-- b) **Not now**: it stays as it is and I'll ask again at the next update.
-- c) **No thanks**: it stays as it is and the planner won't suggest this again for a while.
-
-Reply with a, b or c.
+An extra set isn't offered here either, for the same time reason.

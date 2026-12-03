@@ -154,7 +154,7 @@ weight steps", not "a finer-stepped variation").
 | `PAIN` | Pain reported where this exercise loads. | `SWAP` (only a swap no harsher on that area), `KEEP_REDUCED` (lighter loads, more reps in reserve), `DROP`, in the engine's order: for sharp, increasing, lingering or worse pain it recommends stopping (swap, else drop), and you state the pain rule. A `SWAP` blocked with `NO_ELIGIBLE_SWAP` means the planner has no gentler exercise to put there: none fits that area and the equipment (this is already the gentlest option), or the one that would is already in that session. |
 | `REENTRY` | A break since the last session. | Restart about N % lighter and build back step by step; accept recommended. |
 | `EASY_WEEK` | Recovery reported poor, performance dropping across exercises, many stalls (reactive), or one is simply due after a stretch of hard training weeks (planned). | A lighter week (fewer sets, slightly lighter loads, more reps in reserve) for one week's sessions, the whole plan (a `STALL`'s own `EASY_WEEK` covers one exercise, below); the run after it returns to the planned loads by itself. Frame it as part of good training. An active easy week can end early with the `END_EASY_WEEK` request. See below. |
-| `RESTRUCTURE_SHORTER` | Recent sessions ran over the time limit. | The engine's options (supersets, fewer sets, fewer exercises): "let's fit the plan to the time you really have". See below. |
+| `RESTRUCTURE_SHORTER` | Recent sessions ran over the time limit. | The engine's layouts (such as supersets or fewer exercises), each with what it takes out and whether it fits at the user's own pace: "let's fit the plan to the time you really have". See below. |
 | `RESTRUCTURE_FEWER_DAYS` | Sessions missed again and again over recent weeks; one block of missed sessions (a holiday, an ill week) never raises it on its own. | A plan for the suggested days a week: "a plan you can keep up beats a perfect one you can't". See below. |
 | `RETURN_TO_LEVEL` | A returning lifter's lighter first block is done and training is going well. | Move back to the normal volume for their level, or stay; the user decides. See below. |
 | `VOLUME_UP` | Mass goal, training and recovery going well. | A little more weekly volume for focus muscles, within the plan's limits, as the proposal's options give it. |
@@ -200,9 +200,11 @@ weight steps", not "a finer-stepped variation").
   Its big-step line reads, for example, "all sets at 15 -> add 2.5 kg, restart at 8; a big step: under 8 twice -> step
   back." ("under 8 twice -> back"), and the lifter takes that step alone: once every set reaches the top, the weight
   the line names, restarting at its number (the bottom of the range the set rows show), and back to the earlier weight
-  if the reps fall under that number in two sessions in a row. A local-only note that still reads "recalculate-plan
-  asks first" ("ask first") is taken the same way, restarting at the bottom of the range its set rows show: this skill
-  cannot ask. Only a ceiling line ("looks for a next step") waits, for a swap the user asks for at a check-in.
+  if the reps fall under that number in two sessions in a row. The planner writes that line in every local-only note,
+  so a note that still reads "recalculate-plan asks first" ("ask first") was typed in from an earlier version: it is
+  taken the same way, restarting at the bottom of the range its set rows show (this skill cannot ask), and when this
+  run's `notes` change that line, the user types the new one in (section 7). Only a ceiling line ("looks for a next
+  step") waits, for a swap the user asks for at a check-in.
 - `PROGRESS_BEYOND`: say what holds the exercise from the reason's `code` and `params`, as good news, and never call a
   limit a weight limit unless the reason says so:
   - `NO_HEAVIER_LOAD` with a `load` above zero: it has reached the heaviest weight available for it (`load`, as given,
@@ -238,10 +240,15 @@ weight steps", not "a finer-stepped variation").
   weekly sets before and after (half sets come from indirect work), with the muscles that gain (`raised`) and lose
   (`lowered`) sets; `minutes`, each session's estimated minutes under that layout, by session key; `reordered`, the
   sessions whose exercise order changes, each with the order before and after by `entryId` (`plan-show` names them)
-  and `byUser: true` when the order it changes is one the user set in the Hevy app. Give what an option carries, in
-  plain words: the muscles in `lowered` as a cost, the minutes against the time limit (the option's own
-  `profile.sessionCapMin` when it raises it), and every session in `reordered`. Never estimate what an option does not
-  give.
+  and `byUser: true` when the order it changes is one the user set in the Hevy app; `removed`, the exercises the layout
+  takes out of a session, each with `session` (the session key; `plan-show` gives its routine title) and `name` (the
+  exercise as Hevy shows it): a session the layout no longer has lists all of its exercises, and an empty list means it
+  keeps every exercise where it is; and, on a `RESTRUCTURE_SHORTER` option, `paced` (below). Give what an option
+  carries, in plain words: the muscles in `lowered` as a cost, every exercise in `removed` by name and routine title
+  ("Romanian Deadlift (Barbell) leaves Lower A"; an exercise can leave one session and stay in another, so never say
+  it leaves the plan), the minutes against the time limit (the option's own `profile.sessionCapMin` when it raises it),
+  and every session in `reordered`, all before the user chooses. Never estimate what an option does not give, and
+  never name an exercise as going that `removed` does not list.
 - A `reordered` entry with `byUser: true` changes an order the user set in the Hevy app themselves: before the user
   chooses, say that it was their own change and that this layout changes it ("In Full Body A you moved Bent Over Row
   first in the app; this layout puts Leg Press first again"). Then say how they can keep their order, from what the
@@ -250,10 +257,20 @@ weight steps", not "a finer-stepped variation").
   can move the exercises back in the Hevy app, and the next update keeps that as their change (it asks only if the order
   breaks one of the plan's rules). Add no option of your own for it (D-063). Without `byUser`, say only that the order
   changes, never whose order it was.
-- `RESTRUCTURE_SHORTER`: each option's cost from its `decisions` and `volume`, and its minutes only when the option
-  gives them (never estimate). When an option matches a preference the user stated (supersets when time is short, for
-  example), say so. A longer time limit is the user's call: mention that they can report it (the check-in's
-  "Changes").
+- `RESTRUCTURE_SHORTER`: first what the data shows, from the reason's params: each session's logged minutes beside
+  the planner's estimate (`sessions`, `docs/skills/engine.md` section 5). Then each option: its cost from its
+  `decisions`, `volume` and `removed`, and its minutes only when the option gives them (never estimate). An option's
+  `minutes` are the planner's estimates; its `paced` gives the same sessions at the pace the user's sessions really
+  run: `pace` (the reason's), `minutes` (each session at that pace, by session key) and `fits` (true when every session
+  then stays within their time limit). Say per option whether it fits, with its longest session in `paced.minutes`
+  against the limit ("at your pace its longest session would take about 65 minutes, past your 60"). When every option
+  that carries `paced` has `fits` false, say so plainly before any recommendation: none of these layouts fits their
+  limit at the pace their sessions run, so the planner's pick (`recommended`) does not fix the overrun either (give
+  its cost and its longest session at their pace like the others'); the other ways are a longer time limit (below) or
+  "Not now" (the plan stays as it is). Without `paced` (too few timed
+  sessions to know their pace), say that the minutes are the planner's estimates, not their time. When an option
+  matches a preference the user stated (supersets when time is short, for example), say so. A longer time limit is
+  the user's call: mention that they can report it (the check-in's "Changes").
 - `RESTRUCTURE_FEWER_DAYS`: give the whole trade-off from the option's label and `decisions` (the muscles trained only
   once a week, the muscles below their usual minimum). When the user said in this run that the days are unchanged
   ("Nothing changed" in the check-in) or that the missed sessions were a one-off or are behind them ("back to training
@@ -366,12 +383,18 @@ Unchanged elsewhere: 9 exercises.
   range and PROGRESS's "restart at" give it. While an exercise is in its first week, its note says how to find or
   calibrate the weight instead. Every target is in `plan.md`'s "Target reps" column.
 - **An easy week or a pain hold** (an `OVERLAY_ADDED` or `PAIN_HOLD` row, a row whose `from` or `to` carries
-  `lighter: true`, or exercises that `plan-show` marks `lighter`): a row's `from` and `to` are what the routine holds,
-  so `to` is this week's lighter version (lighter loads, more reps in reserve, and for an easy week fewer sets),
-  marked "Lighter this week" in the note, with its effort in the DO lines of `notes` and a PROGRESS line that holds
-  steady while it lasts. The row's `base` (`{from, to}`) is the plan's own prescription without it, the one that
-  comes back after it. Before the confirmation show both, labelled: this week's numbers from `to`, and the ones after
-  the easy week (or once the hold ends) from `base.to`; never present `base` as this week's weights.
+  `lighter: true`, or exercises that `plan-show` marks `lighter`; that flag marks every exercise an easy week or a
+  pain hold covers, whatever its weight): a row's `from` and `to` are what the routine holds, so `to` is the easier
+  version: more reps in reserve, for an easy week fewer sets, and a lighter weight only where its `load` differs from
+  `base.to`'s (a dumbbell that rounds back to the same size, an exercise without a weight, or a machine with one
+  setting keeps its weight). The note marks it at the end of the DO line, as the `notes` show: "Lighter this week."
+  where the weight is lower, "Easier this week." where it is not, and under a pain hold, which has no end date,
+  "Lighter for now." or "Easier for now."; its PROGRESS line holds steady while it lasts ("while lighter, hold
+  steady: no step up yet." or "while easier, hold steady: no step up yet."). Say "lighter" only where the weight is
+  lower, and "this week" only for an easy week. The row's `base` (`{from, to}`) is the plan's own prescription
+  without it, the one that comes back after it. Before the confirmation show both, labelled: the numbers while it
+  lasts from `to`, and the ones after the easy week (or once the hold ends) from `base.to`; never present `base` as
+  this week's weights.
 - **Building back after pain**: under a pain hold a `base.to` with `buildsBack: true` does not come back at once. Once
   the pain is better, the weight builds back step by step from this week's lighter weight toward that `load`, the
   reps restarting at its `target`; the same holds for the `ceiling` a `PAIN_HOLD` row's `to` gives after a "Better"
@@ -416,7 +439,7 @@ Reason wording, by changelog kind (describe any other code from its kind and par
 | `RANGE_CHANGE`, `SETS_CHANGE`, `METHOD_SWITCH`, `SWAP` | from an accepted proposal or a request: name which |
 | `OPTION_APPLIED` | by reason: `PAIN_KEEP_REDUCED`, the lighter setting becomes the plan's own (the temporary hold for that exercise ends; the injury stays in the profile with its cautions); `VALIDATOR_ANSWER` with `to.managed` false, kept as the user has it and no longer managed by the planner; with `to.regions`, the user said it does not bother that area; `RESTORE_ROUTINE_NOTE`, the plan's routine note is back |
 | `OVERLAY_ADDED`, `OVERLAY_REVERSED` | an easy week or pain reduction starts; it ends: by reason `PAIN_BETTER` or `PAIN_GONE`, the hold ends and the weight builds back step by step; `KEEP_REDUCED`, the hold ends because the lighter setting became the plan's own (the injury stays stored and keeps its cautions); an easy week's end, the planned loads return |
-| `PAIN_HOLD` | lighter where it hurts; the Hevy note says only "Lighter this week", never why |
+| `PAIN_HOLD` | easier where it hurts until the pain is better; the Hevy note says only "Lighter for now." (or "Easier for now." where the weight stays), never why |
 | `REENTRY`, `CEILING_CLEARED` | restarting lighter after a break; back to the weight from before the break |
 | `RESTRUCTURE`, `RETIRED`, `UNRETIRED` | sessions reshaped, retired, or brought back |
 | `ADOPTED_EDIT` | your change in the app, kept |
@@ -561,9 +584,10 @@ be written. Before the confirmation, read the latest preview's `changes`, `notes
 against the user's answers in this run. It does not add up when, for example:
 
 - a note line contradicts the diff: a PROGRESS step several weight steps larger than the steps the diff shows for that
-  exercise, a PROGRESS line naming a step up while an easy week or pain hold makes the exercise lighter (it should say
-  to hold steady), a DO line whose effort or set count differs from the diff with no easy week or pain hold to
-  explain it (section 6), or one note giving two different efforts;
+  exercise, a PROGRESS line naming a step up while an easy week or pain hold covers the exercise (it should say to
+  hold steady), a DO line marked "Lighter" where the diff keeps the weight, a DO line whose effort or set count
+  differs from the diff with no easy week or pain hold to explain it (section 6), or one note giving two different
+  efforts;
 - a change sits on an exercise it cannot belong to (a weight on a bodyweight exercise, numbers that belong to another
   exercise of the session);
 - a change or the changelog records the opposite of an answer from this run (a "Put plan's back" listed as kept);

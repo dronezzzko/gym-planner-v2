@@ -106,7 +106,7 @@ Routine note:
 
 ```text
 Comeback 2x v3.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Leg Press (Machine) and before Bench Press (Barbell).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -204,7 +204,7 @@ Routine note:
 
 ```text
 Comeback 2x v3.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Bench Press (Barbell) and before Single Leg Press (Machine).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.

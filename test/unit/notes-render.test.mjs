@@ -58,6 +58,8 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { indexTaxonomy } from '../../engine/db/load.mjs';
+import { describedRampSets } from '../../engine/plan/layout.mjs';
 
 const NOTES_FILES = ['render', 'merge', 'phrasebook'];
 const api = {};
@@ -92,6 +94,12 @@ function selectExport(name) {
     assert.fail(`engine/plan/select.mjs exports no function ${name}${planSelectError === null ? '' : ` (${planSelectError})`}`);
   }
   return value;
+}
+
+let taxonomyFile = null;
+function TAXONOMY() {
+  if (taxonomyFile === null) taxonomyFile = JSON.parse(readFileSync(new URL('../../data/taxonomy.json', import.meta.url), 'utf8'));
+  return taxonomyFile;
 }
 
 let englishPhrasebook = null;
@@ -300,7 +308,9 @@ const KNEE_PROFILE = Object.freeze({
   anythingElse: '',
 });
 const neutralMarkers = () => exported('personalMarkers')(NEUTRAL_PROFILE, NEUTRAL_TAXONOMY);
-const renderRoutineNote = (session, ctx) => exported('renderRoutineNote')(session, { phrasebook: EN(), R, markers: neutralMarkers(), ...ctx });
+// The warm-up line reads each slot's entry from the database and its pattern from the taxonomy (10.3, Stage 6 P1L-01),
+// so the routine-note cases render with the toy database below and data/taxonomy.json.
+const renderRoutineNote = (session, ctx) => exported('renderRoutineNote')(session, { phrasebook: EN(), R, markers: neutralMarkers(), db: routineDb(), taxonomy: TAXONOMY(), ...ctx });
 const argumentError = (error) => error instanceof TypeError || error instanceof RangeError;
 
 // `uncounted` labels stay in `lines` but are left out of `text` and `length`: a carried line the user owns
@@ -348,6 +358,25 @@ const BENCH_EXAMPLE = makeEntry({
   cautions: [{ id: 'moderate_grip_controlled_lowering', region: 'shoulder', noteText: 'Moderate grip, slow lowering.' }],
   joints: { shoulder: 2, elbow: 1, wrist: 1 },
 });
+// Toy lifts of the routine note's warm-up line (10.3, Stage 6 P1L-01 and P1F-04): the entry's movement pattern
+// (data/taxonomy.json: its kind and side) and Hevy type decide where the ramp sets go.
+function toyLift(id, title, movementPattern, type = 'weight_reps', equipmentClass = 'machine') {
+  return { ...makeEntry({ id, title, type, equipmentClass, setup: 'Toy setup', cues: ['Toy cue one', 'Toy cue two'] }), movementPattern };
+}
+const LEG_PRESS = toyLift('toy_single_leg_press', 'Single Leg Press (Machine)', 'single_leg');
+const BACK_EXTENSION = toyLift('toy_back_extension', 'Back Extension (Hyperextension)', 'hinge', 'reps_only', 'bodyweight');
+const LATERAL_RAISE = toyLift('toy_lateral_raise', 'Lateral Raise (Dumbbell)', 'shoulder_abduction', 'weight_reps', 'dumbbell');
+const CHEST_PRESS = toyLift('toy_chest_press', 'Chest Press (Machine)', 'push_horizontal');
+const SEATED_ROW = toyLift('toy_seated_row', 'Seated Row (Machine)', 'pull_horizontal');
+const CALF_RAISE = toyLift('toy_calf_raise', 'Standing Calf Raise (Machine)', 'plantar_flexion');
+const REVERSE_CRUNCH = toyLift('toy_reverse_crunch', 'Reverse Crunch', 'trunk_flexion', 'reps_only', 'bodyweight');
+const PULL_UP = toyLift('toy_pull_up', 'Pull Up', 'pull_vertical', 'reps_only', 'bodyweight');
+const DIP_LIFT = toyLift('toy_weighted_dip', 'Chest Dip (Weighted)', 'push_vertical', 'bodyweight_weighted', 'bodyweight');
+const GOBLET_SQUAT = toyLift('toy_goblet_squat', 'Goblet Squat', 'squat', 'weight_reps', 'dumbbell');
+function routineDb() {
+  return { entries: new Map([BENCH_EXAMPLE, LEG_PRESS, BACK_EXTENSION, LATERAL_RAISE, CHEST_PRESS, SEATED_ROW, CALF_RAISE, REVERSE_CRUNCH, PULL_UP, DIP_LIFT, GOBLET_SQUAT].map((e) => [e.id, e])) };
+}
+
 const EXAMPLE_LINES = {
   DO: 'DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min.',
   HOW: 'HOW: Feet planted, shoulder blades pinched. Lower to mid-chest. Press up and slightly back.',
@@ -2556,10 +2585,19 @@ describe('placeStopLine with the merge\'s measure of every managed note (written
   });
 });
 
+// DESIGN.md 8.5 and 10.3 (D-055, D-062, D-074; Stage 6 review findings p1 P1L-01 and P1F-04, p4 P4L-01 and P4F-02):
+// without written ramp sets the warm-up line describes exactly the warm-up every session estimate counts, from the
+// helper the estimates use (`layout.mjs` `describedWarmup`, which `describedRampSets` reads): the ramp sets per region
+// at the plan's cap, before the lifts that take them in the session's own order. The line used to say "before the first
+// upper-body and first lower-body lift" with 2 sets whatever the cap: a lateral raise before the chest press, or a
+// bodyweight back extension before the leg press, was the lift the lifter ramped up on, and at a 30-minute cap the note
+// asked for twice the ramp sets the estimate counted. Expected lines are data/notes/en.json's phrases filled by hand.
+const FULL_BODY_CTX = { planName: 'Full Body 3x', noteVersion: 2, fullBodyPlan: true, warmupSets: false };
+
 describe('renderRoutineNote (DESIGN.md 10.3)', () => {
   const FULL_BODY_LINES = [
     'Full Body 3x v2.',
-    'Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.',
+    'Warm-up: 5 min easy, then 2 light ramp sets before Bench Press (Barbell).',
     'Missed a day? Just do the next session.',
     'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.',
     'General guidance, not medical advice.',
@@ -2569,13 +2607,13 @@ describe('renderRoutineNote (DESIGN.md 10.3)', () => {
     return { key: 'A', title: 'A - Full Body', kind: 'FB', status: 'active', agreedCount: 1, userRoutineLines, slots: [makeSlot({ entry: BENCH_EXAMPLE })] };
   }
 
-  // Review finding P5R-07: the warm-up line names where the ramp sets go, "before the first upper-body and first
-  // lower-body lift" (it read "of each half", which the reader could not place), so the note is 19 characters longer.
-  test('"Full Body 3x" at version 2: five lines, 270 characters (10.1)', () => {
+  // Review findings P5R-07 and Stage 6 P1L-01: the warm-up line names where the ramp sets go, the lifts the session
+  // estimate times them before (here the bench press, the session's only lift, so no lower-body lift is named).
+  test('"Full Body 3x" at version 2: five lines, 245 characters (10.1)', () => {
     const result = renderRoutineNote(routineSession(), { planName: 'Full Body 3x', noteVersion: 2, fullBodyPlan: true, warmupSets: false });
     assert.deepEqual(result.lines, FULL_BODY_LINES);
     assert.equal(result.text, FULL_BODY_LINES.join('\n'));
-    assert.equal(result.length, 270);
+    assert.equal(result.length, 245);
     assert.equal(result.overBudget, false);
   });
 
@@ -2598,7 +2636,7 @@ describe('renderRoutineNote (DESIGN.md 10.3)', () => {
     const v13 = renderRoutineNote(routineSession(), { planName: 'Full Body 3x', noteVersion: 13, fullBodyPlan: true, warmupSets: false });
     assert.equal(v13.lines[0], 'Full Body 3x v13.');
     assert.deepEqual(v13.lines.slice(1), v2.lines.slice(1));
-    assert.equal(v13.length, 271);
+    assert.equal(v13.length, 246);
   });
 
   test('the session\'s userRoutineLines follow the generated lines and are not counted', () => {
@@ -2606,14 +2644,14 @@ describe('renderRoutineNote (DESIGN.md 10.3)', () => {
     const result = renderRoutineNote(routineSession(own), { planName: 'Full Body 3x', noteVersion: 2, fullBodyPlan: true, warmupSets: false });
     assert.deepEqual(result.lines, FULL_BODY_LINES);
     assert.equal(result.text, [...FULL_BODY_LINES, ...own].join('\n'));
-    assert.equal(result.length, 270);
+    assert.equal(result.length, 245);
   });
 
   test('the budget is notes.routineBudgetChars for the generated lines only', () => {
     const session = routineSession(['x'.repeat(2000)]);
     const ctx = { planName: 'Full Body 3x', noteVersion: 2, fullBodyPlan: true, warmupSets: false };
-    assert.equal(renderRoutineNote(session, { ...ctx, R: makeRules({ 'notes.routineBudgetChars': 270 }) }).overBudget, false);
-    assert.equal(renderRoutineNote(session, { ...ctx, R: makeRules({ 'notes.routineBudgetChars': 269 }) }).overBudget, true);
+    assert.equal(renderRoutineNote(session, { ...ctx, R: makeRules({ 'notes.routineBudgetChars': 245 }) }).overBudget, false);
+    assert.equal(renderRoutineNote(session, { ...ctx, R: makeRules({ 'notes.routineBudgetChars': 244 }) }).overBudget, true);
   });
 
   test('is deterministic and leaves the session unchanged', () => {
@@ -2624,13 +2662,13 @@ describe('renderRoutineNote (DESIGN.md 10.3)', () => {
     assert.deepEqual(session, before);
   });
 
-  test('a name with a character the current rules file forbids reads "Plan v3." (a name chosen before the rules were tuned), 262 characters; under the 6b defaults it keeps its name', () => {
+  test('a name with a character the current rules file forbids reads "Plan v3." (a name chosen before the rules were tuned), 237 characters; under the 6b defaults it keeps its name', () => {
     const ctx = { noteVersion: 3, fullBodyPlan: true, warmupSets: false };
     assert.equal(renderRoutineNote(routineSession(), { ...ctx, planName: 'Strength 100%' }).lines[0], 'Strength 100% v3.');
     const result = renderRoutineNote(routineSession(), { ...ctx, planName: 'Strength 100%', R: makeRules({ 'notes.forbiddenChars': ['@', '%'] }) });
     const lines = ['Plan v3.', ...FULL_BODY_LINES.slice(1)];
     assert.deepEqual(result.lines, lines);
-    assert.equal(result.length, 262);
+    assert.equal(result.length, 237);
   });
 
   test('a name with a marker the current rules file forbids reads "Plan v3."; so does one with two underscores under the 6b defaults (a name chosen before the profile pattern refused them)', () => {
@@ -2642,7 +2680,7 @@ describe('renderRoutineNote (DESIGN.md 10.3)', () => {
   });
 
   test('the markers may come as the current profile and taxonomy: "Knee Strength" after a knee report reads "Plan v5."; with no report it keeps its name', () => {
-    const ctx = { planName: 'Knee Strength', noteVersion: 5, fullBodyPlan: true, warmupSets: false, phrasebook: EN(), R };
+    const ctx = { planName: 'Knee Strength', noteVersion: 5, fullBodyPlan: true, warmupSets: false, phrasebook: EN(), R, db: routineDb(), ix: indexTaxonomy(TAXONOMY()) };
     assert.equal(exported('renderRoutineNote')(routineSession(), { ...ctx, profile: KNEE_PROFILE, taxonomy: NEUTRAL_TAXONOMY }).lines[0], 'Plan v5.');
     assert.equal(exported('renderRoutineNote')(routineSession(), { ...ctx, profile: NEUTRAL_PROFILE, taxonomy: NEUTRAL_TAXONOMY }).lines[0], 'Knee Strength v5.');
   });
@@ -2656,46 +2694,125 @@ describe('renderRoutineNote (DESIGN.md 10.3)', () => {
     assert.deepEqual(result.lines, [...FULL_BODY_LINES.slice(0, 4), 'Allgemeine Hinweise, kein ärztlicher Rat.']);
   });
 
-  // D-074 (amends D-062; review finding P4F-02): at a session cap of 30 minutes or less the warm-up line describes 1
-  // ramp set per region, the number every session estimate then counts; its own phrase, since languages inflect "1
-  // light ramp set" and "2 light ramp sets" differently.
-  const ONE_RAMP = 'Warm-up: 5 min easy, then 1 light ramp set before the first upper-body and first lower-body lift.';
-  const FULL_BODY = { planName: 'Full Body 3x', noteVersion: 2, fullBodyPlan: true, warmupSets: false };
-
-  test('rampSets 1 (D-074): "Warm-up: 5 min easy, then 1 light ramp set before the first upper-body and first lower-body lift." (269 characters)', () => {
-    const result = renderRoutineNote(routineSession(), { ...FULL_BODY, rampSets: 1 });
-    const lines = [FULL_BODY_LINES[0], ONE_RAMP, ...FULL_BODY_LINES.slice(2)];
-    assert.deepEqual(result.lines, lines);
-    assert.equal(result.text, lines.join('\n'));
-    assert.equal(result.length, 269);
-    assert.equal(ONE_RAMP, EN().phrases['routine.warmupOne']);
-  });
-
-  test('rampSets 2, null or absent keeps D-062\'s "2 light ramp sets"', () => {
-    for (const rampSets of [2, null, undefined]) {
-      assert.deepEqual(renderRoutineNote(routineSession(), { ...FULL_BODY, rampSets }).lines, FULL_BODY_LINES, `rampSets ${rampSets}`);
+  test('with ramp sets written into the routine the line says so, and the database is not needed', () => {
+    for (const capMin of [30, 60]) {
+      const result = renderRoutineNote(routineSession(), { ...FULL_BODY_CTX, warmupSets: true, db: undefined, taxonomy: undefined, profile: { ...NEUTRAL_PROFILE, sessionCapMin: capMin } });
+      assert.equal(result.lines[1], 'Warm-up: 5 min easy; ramp sets are in the routine.', `cap ${capMin}`);
     }
   });
+});
 
-  test('with ramp sets written into the routine the line says so, whatever number would be described', () => {
-    for (const rampSets of [1, 2]) {
-      assert.equal(renderRoutineNote(routineSession(), { ...FULL_BODY, warmupSets: true, rampSets }).lines[1], 'Warm-up: 5 min easy; ramp sets are in the routine.');
-    }
+
+describe('the warm-up line names the lifts the estimate times ramp sets before (DESIGN.md 8.5, 10.3; D-074; Stage 6 P1L-01, P1F-04, P4L-01)', () => {
+  const sessionOf = (entries, slotOverrides = []) => ({
+    key: 'C',
+    title: 'C - Full Body',
+    kind: 'FB',
+    status: 'active',
+    agreedCount: entries.length,
+    userRoutineLines: [],
+    slots: entries.map((entry, i) => makeSlot({ key: `C${i}`, entry, ...(slotOverrides[i] ?? {}) })),
+  });
+  const warmupLine = (entries, ctx = {}) => renderRoutineNote(sessionOf(entries), { ...FULL_BODY_CTX, profile: NEUTRAL_PROFILE, ...ctx }).lines[1];
+  const capped = (sessionCapMin, acceptedDecisions = []) => ({ profile: { ...NEUTRAL_PROFILE, sessionCapMin, acceptedDecisions } });
+  const TWO_PLACES = 'Warm-up: 5 min easy, then 2 light ramp sets before Single Leg Press (Machine) and before Chest Press (Machine).';
+  // Session C of the p1 record (P1L-01): the lateral raise, an isolation lift, comes before the chest press.
+  const SESSION_C = [LEG_PRESS, BACK_EXTENSION, LATERAL_RAISE, CHEST_PRESS, SEATED_ROW, CALF_RAISE];
+
+  test('P1L-01: an upper-body isolation lift before the first upper compound takes no ramp: the line names the leg press and the chest press', () => {
+    assert.equal(warmupLine(SESSION_C), TWO_PLACES);
+    const result = renderRoutineNote(sessionOf(SESSION_C), { ...FULL_BODY_CTX, profile: NEUTRAL_PROFILE });
+    assert.equal(result.length, 283, 'within notes.routineBudgetChars (600)');
+    assert.equal(result.overBudget, false);
   });
 
-  test('a number no phrase states is refused, also with written ramp sets: the note never describes a warm-up the estimate does not count', () => {
-    for (const rampSets of [0, 3, 1.5, '1', -1]) {
-      for (const warmupSets of [false, true]) {
-        assert.throws(() => renderRoutineNote(routineSession(), { ...FULL_BODY, warmupSets, rampSets }), RangeError, `rampSets ${JSON.stringify(rampSets)}, warmupSets ${warmupSets}`);
+  test('P1F-04: a bodyweight hinge leading the session (an in-app reorder) takes no ramp; the first loaded lower compound after it does', () => {
+    assert.equal(warmupLine([BACK_EXTENSION, REVERSE_CRUNCH, LEG_PRESS, LATERAL_RAISE, SEATED_ROW]),
+      'Warm-up: 5 min easy, then 2 light ramp sets before Single Leg Press (Machine) and before Seated Row (Machine).');
+    // An unloaded upper compound (a pull-up) leaves the region open too; an added-load compound takes the ramp.
+    assert.equal(warmupLine([PULL_UP, GOBLET_SQUAT, DIP_LIFT]),
+      'Warm-up: 5 min easy, then 2 light ramp sets before Goblet Squat and before Chest Dip (Weighted).');
+  });
+
+  test('P4L-01: at a session cap of 30 minutes or less the line states 1 ramp set per region, the number every estimate counts', () => {
+    const ONE = 'Warm-up: 5 min easy, then 1 light ramp set before Single Leg Press (Machine) and before Chest Press (Machine).';
+    assert.equal(warmupLine(SESSION_C, capped(30)), ONE);
+    assert.equal(warmupLine(SESSION_C, capped(20)), ONE);
+    assert.equal(warmupLine(SESSION_C, capped(31)), TWO_PLACES);
+    assert.equal(warmupLine(SESSION_C, capped(60)), TWO_PLACES);
+    // The plan's cap is an accepted plan-wide CAP_OVERRIDE, else sessionCapMin (D-078), as the estimates read it.
+    assert.equal(warmupLine(SESSION_C, capped(30, [{ code: 'CAP_OVERRIDE', scope: {}, value: 40 }])), TWO_PLACES);
+    assert.equal(warmupLine(SESSION_C, capped(60, [{ code: 'CAP_OVERRIDE', scope: {}, value: 30 }])), ONE);
+    assert.equal(warmupLine(SESSION_C, capped(30, [{ code: 'CAP_OVERRIDE', scope: { session: 'C' }, value: 40 }])), ONE, 'only a plan-wide override is the plan\'s cap');
+    assert.equal(ONE.replace('Single Leg Press (Machine) and before Chest Press (Machine)', '{lifts}'), EN().phrases['routine.warmupOne']);
+  });
+
+  test('the line names exactly the lifts describedRampSets counts and states the number it counts, in every order of a session', () => {
+    const lifts = [LEG_PRESS, BACK_EXTENSION, LATERAL_RAISE, CHEST_PRESS, PULL_UP];
+    const orders = (rest) => (rest.length <= 1 ? [rest] : rest.flatMap((x, i) => orders([...rest.slice(0, i), ...rest.slice(i + 1)]).map((tail) => [x, ...tail])));
+    let checked = 0;
+    for (const order of orders(lifts)) {
+      for (const sessionCapMin of [30, 45]) {
+        const profile = { ...NEUTRAL_PROFILE, sessionCapMin, acceptedDecisions: [] };
+        const counts = describedRampSets({ warmupSets: false, R, taxonomy: TAXONOMY(), profile }, order);
+        const named = order.filter((_, i) => counts[i] > 0).map((e) => e.hevy.title);
+        const n = Math.max(...counts);
+        const expected = `Warm-up: 5 min easy, then ${n} light ramp set${n === 1 ? '' : 's'} before ${named.join(' and before ')}.`;
+        assert.equal(warmupLine(order, { profile }), expected, order.map((e) => e.id).join(', '));
+        checked += 1;
       }
     }
+    assert.equal(checked, 240);
   });
 
-  test('a translated routine.warmupOne is used; a phrasebook that translates only routine.warmup leaves the one-set line in English (10.4)', () => {
-    const translated = localized(EN(), 'de', { 'routine.warmupOne': 'Aufwärmen: 5 Min locker, dann 1 leichter Steigerungssatz vor der ersten Übung für Ober- und Unterkörper.' });
-    assert.equal(renderRoutineNote(routineSession(), { ...FULL_BODY, rampSets: 1, phrasebook: translated }).lines[1], 'Aufwärmen: 5 Min locker, dann 1 leichter Steigerungssatz vor der ersten Übung für Ober- und Unterkörper.');
-    const twoOnly = localized(EN(), 'de', { 'routine.warmup': 'Aufwärmen: 5 Min locker, dann 2 leichte Steigerungssätze vor der ersten Übung für Ober- und Unterkörper.' });
-    assert.equal(renderRoutineNote(routineSession(), { ...FULL_BODY, rampSets: 1, phrasebook: twoOnly }).lines[1], ONE_RAMP);
+  test('a session without a loaded compound asks for no ramp set: "Warm-up: 5 min easy."', () => {
+    assert.equal(warmupLine([LATERAL_RAISE, PULL_UP, BACK_EXTENSION, REVERSE_CRUNCH, CALF_RAISE]), 'Warm-up: 5 min easy.');
+    assert.equal(warmupLine([LATERAL_RAISE, PULL_UP], capped(30)), 'Warm-up: 5 min easy.');
+    assert.equal(EN().phrases['routine.warmupEasy'], 'Warm-up: 5 min easy.');
+  });
+
+  test('a session with loaded compounds of one region names that lift only', () => {
+    assert.equal(warmupLine([LATERAL_RAISE, CHEST_PRESS, SEATED_ROW]), 'Warm-up: 5 min easy, then 2 light ramp sets before Chest Press (Machine).');
+    assert.equal(warmupLine([CALF_RAISE, LEG_PRESS, GOBLET_SQUAT], capped(30)), 'Warm-up: 5 min easy, then 1 light ramp set before Single Leg Press (Machine).');
+  });
+
+  test('every slot counts in its Hevy order, the user\'s own exercise included; one outside the database is no compound', () => {
+    const session = sessionOf([SEATED_ROW, CHEST_PRESS, LEG_PRESS], [{ managed: false, noteMode: 'user' }]);
+    assert.equal(renderRoutineNote(session, { ...FULL_BODY_CTX, profile: NEUTRAL_PROFILE }).lines[1],
+      'Warm-up: 5 min easy, then 2 light ramp sets before Seated Row (Machine) and before Single Leg Press (Machine).');
+    const custom = sessionOf([CHEST_PRESS, LEG_PRESS]);
+    custom.slots.unshift({ ...makeSlot({ key: 'C9' }), entryId: null, managed: false, noteMode: 'user' });
+    assert.equal(renderRoutineNote(custom, { ...FULL_BODY_CTX, profile: NEUTRAL_PROFILE }).lines[1], TWO_PLACES.replace('Single Leg Press (Machine) and before Chest Press (Machine)', 'Chest Press (Machine) and before Single Leg Press (Machine)'));
+  });
+
+  test('a lift is named as the SWAP line names it: the live Hevy title after a rename, the phrasebook\'s name.<entryId> when it supplies one', () => {
+    const resolution = { entries: { [CHEST_PRESS.id]: { titleDrift: { live: 'Chest Press Machine' } } } };
+    assert.equal(warmupLine(SESSION_C, { resolution }), TWO_PLACES.replace('Chest Press (Machine).', 'Chest Press Machine.'));
+    const phrasebook = localized(EN(), 'de', {
+      'routine.warmup': 'Aufwärmen: 5 Min locker, dann 2 leichte Steigerungssätze vor {lifts}.',
+      'routine.warmupLifts': '{first} und vor {second}',
+      [`name.${CHEST_PRESS.id}`]: 'Brustpresse (Maschine)',
+    });
+    assert.equal(warmupLine(SESSION_C, { phrasebook }), 'Aufwärmen: 5 Min locker, dann 2 leichte Steigerungssätze vor Single Leg Press (Machine) und vor Brustpresse (Maschine).');
+  });
+
+  test('a stored translation of the old line, without {lifts}, is not used: the line reads in English (10.4)', () => {
+    const phrasebook = localized(EN(), 'de', {
+      'routine.warmup': 'Aufwärmen: 5 Min locker, dann 2 leichte Steigerungssätze vor der ersten Übung für Ober- und Unterkörper.',
+      'routine.warmupOne': 'Aufwärmen: 5 Min locker, dann 1 leichter Steigerungssatz vor der ersten Übung für Ober- und Unterkörper.',
+    });
+    assert.equal(warmupLine(SESSION_C, { phrasebook }), TWO_PLACES);
+    assert.equal(warmupLine(SESSION_C, { phrasebook, ...capped(30) }), TWO_PLACES.replace('2 light ramp sets', '1 light ramp set'));
+  });
+
+  test('it fails closed: without the database or the taxonomy (TypeError), and for a number of ramp sets no phrase states (RangeError)', () => {
+    assert.throws(() => warmupLine(SESSION_C, { db: undefined }), TypeError);
+    assert.throws(() => warmupLine(SESSION_C, { db: { entries: 'none' } }), TypeError);
+    assert.throws(() => warmupLine(SESSION_C, { taxonomy: undefined }), TypeError);
+    const threeSets = makeRules({ 'warmup.ramp': { default: [[8, 40], [6, 55], [4, 70]], strengthMain: [[8, 40], [6, 55], [4, 70], [3, 85]] } });
+    assert.throws(() => warmupLine(SESSION_C, { R: threeSets }), RangeError);
+    assert.equal(warmupLine(SESSION_C, { R: threeSets, ...capped(30) }), TWO_PLACES.replace('2 light ramp sets', '1 light ramp set'), 'one at a short cap');
+    assert.equal(warmupLine([LATERAL_RAISE], { R: threeSets }), 'Warm-up: 5 min easy.', 'no place, no number to state');
   });
 });
 
@@ -3177,11 +3294,11 @@ describe('renderRoutineNote under a health flag (DESIGN.md 10.3, 8.12; SRC-izqui
     planName: 'Full Body 3x', noteVersion: 2, fullBodyPlan: true, warmupSets: false,
   };
 
-  test('the flag adds the breathing line after the warm-up and the cool-down after the pain rule: seven lines, 342 characters', () => {
+  test('the flag adds the breathing line after the warm-up and the cool-down after the pain rule: seven lines, 317 characters', () => {
     const result = renderRoutineNote(session(), { ...FULL_BODY, profile: { ...NEUTRAL_PROFILE, health: health(true) } });
     const lines = [
       'Full Body 3x v2.',
-      'Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.',
+      'Warm-up: 5 min easy, then 2 light ramp sets before Bench Press (Barbell).',
       BREATHING,
       'Missed a day? Just do the next session.',
       'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.',
@@ -3190,7 +3307,7 @@ describe('renderRoutineNote under a health flag (DESIGN.md 10.3, 8.12; SRC-izqui
     ];
     assert.deepEqual(result.lines, lines);
     assert.equal(result.text, lines.join('\n'));
-    assert.equal(result.length, 342);
+    assert.equal(result.length, 317);
     assert.equal(result.overBudget, false, 'within notes.routineBudgetChars (600)');
   });
 
@@ -3210,12 +3327,12 @@ describe('renderRoutineNote under a health flag (DESIGN.md 10.3, 8.12; SRC-izqui
     assert.equal(result.text.split('\n').at(-1), 'Bring the water bottle.');
   });
 
-  test('without the flag (false, or no health record) the note is 10.3\'s five lines (270)', () => {
+  test('without the flag (false, or no health record) the note is 10.3\'s five lines (245)', () => {
     for (const profile of [{ ...NEUTRAL_PROFILE, health: health(false) }, NEUTRAL_PROFILE]) {
       const result = renderRoutineNote(session(), { ...FULL_BODY, profile });
       assert.equal(result.lines.length, 5);
       assert.ok(!result.lines.includes(BREATHING) && !result.lines.includes(COOLDOWN));
-      assert.equal(result.length, 270);
+      assert.equal(result.length, 245);
     }
   });
 

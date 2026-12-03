@@ -284,7 +284,7 @@
       "routine": {
         "title": "A - Upper",
         "folder_id": 2210458,
-        "notes": "Five Day Lean v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Five Day Lean v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Bench Press (Barbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "79D0BB3A",
@@ -555,7 +555,7 @@
       "routine": {
         "title": "B - Lower",
         "folder_id": 2210458,
-        "notes": "Five Day Lean v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Five Day Lean v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Barbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "2B4B7310",
@@ -846,7 +846,7 @@
       "routine": {
         "title": "C - Push",
         "folder_id": 2210458,
-        "notes": "Five Day Lean v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Five Day Lean v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Incline Bench Press (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "07B38369",
@@ -1141,7 +1141,7 @@
       "routine": {
         "title": "D - Pull",
         "folder_id": 2210458,
-        "notes": "Five Day Lean v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Five Day Lean v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Seated Cable Row - V Grip (Cable).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "0393F233",
@@ -1444,7 +1444,7 @@
       "routine": {
         "title": "E - Legs",
         "folder_id": 2210458,
-        "notes": "Five Day Lean v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Five Day Lean v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "72CFFAD5",
@@ -2065,7 +2065,7 @@
       "routine": {
         "title": "A - Upper",
         "folder_id": 2210458,
-        "notes": "Five Day Lean v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Five Day Lean v2.\nWarm-up: 5 min easy, then 2 light ramp sets before Bench Press (Barbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "79D0BB3A",
@@ -2343,7 +2343,7 @@
       "routine": {
         "title": "B - Lower",
         "folder_id": 2210458,
-        "notes": "Five Day Lean v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Five Day Lean v2.\nWarm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Barbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "2B4B7310",
@@ -2641,7 +2641,7 @@
       "routine": {
         "title": "C - Push",
         "folder_id": 2210458,
-        "notes": "Five Day Lean v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Five Day Lean v2.\nWarm-up: 5 min easy, then 2 light ramp sets before Incline Bench Press (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "07B38369",
@@ -2943,7 +2943,7 @@
       "routine": {
         "title": "D - Pull",
         "folder_id": 2210458,
-        "notes": "Five Day Lean v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Five Day Lean v2.\nWarm-up: 5 min easy, then 2 light ramp sets before Seated Cable Row - V Grip (Cable).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "0393F233",
@@ -3253,7 +3253,7 @@
       "routine": {
         "title": "E - Legs",
         "folder_id": 2210458,
-        "notes": "Five Day Lean v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Five Day Lean v2.\nWarm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "72CFFAD5",
@@ -3676,7 +3676,7 @@
       "routine": {
         "title": "A - Upper",
         "folder_id": 2210458,
-        "notes": "Five Day Lean v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Five Day Lean v3.\nWarm-up: 5 min easy, then 2 light ramp sets before Bench Press (Barbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "79D0BB3A",
@@ -3750,7 +3750,7 @@
             "exercise_template_id": "55E6546F",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "DO: 5 x 6-10, stop 3-4 reps before failure. Rest 2 min 30 s. Lighter this week.\nHOW: Torso higher, back braced. Torso still. Bar to lower ribs. Lower with control.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row",
+            "notes": "DO: 5 x 6-10, stop 3-4 reps before failure. Rest 2 min 30 s. Lighter for now.\nHOW: Torso higher, back braced. Torso still. Bar to lower ribs. Lower with control.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row",
             "sets": [
               {
                 "type": "normal",
@@ -3954,13 +3954,13 @@
       "routine": {
         "title": "B - Lower",
         "folder_id": 2210458,
-        "notes": "Five Day Lean v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Five Day Lean v3.\nWarm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Barbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "2B4B7310",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "DO: 5 x 6-10, stop 3-4 reps before failure. Rest 2 min 30 s. Lighter this week.\nHOW: Stop before your back rounds. Soft knees, bar against the thighs. Push the hips back. Back flat, bar close.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Romanian Deadlift (Dumbbell) / Back Extension (Hyperextension)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 5 x 6-10, stop 3-4 reps before failure. Rest 2 min 30 s. Lighter for now.\nHOW: Stop before your back rounds. Soft knees, bar against the thighs. Push the hips back. Back flat, bar close.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Romanian Deadlift (Dumbbell) / Back Extension (Hyperextension)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
             "sets": [
               {
                 "type": "normal",
@@ -4252,7 +4252,7 @@
       "routine": {
         "title": "C - Push",
         "folder_id": 2210458,
-        "notes": "Five Day Lean v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Five Day Lean v3.\nWarm-up: 5 min easy, then 2 light ramp sets before Incline Bench Press (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "07B38369",
@@ -4462,7 +4462,7 @@
             "exercise_template_id": "23A48484",
             "superset_id": null,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 10-16, stop 3-4 reps before failure. Rest 1 min. Lighter this week.\nHOW: Shorter curl; lighter if it aches. Kneel, rope beside the head. Ribs down to the pelvis. Hips stay still.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Crunch / Reverse Crunch",
+            "notes": "DO: 5 x 10-16, stop 3-4 reps before failure. Rest 1 min. Lighter for now.\nHOW: Shorter curl; lighter if it aches. Kneel, rope beside the head. Ribs down to the pelvis. Hips stay still.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Crunch / Reverse Crunch",
             "sets": [
               {
                 "type": "normal",
@@ -4554,7 +4554,7 @@
       "routine": {
         "title": "D - Pull",
         "folder_id": 2210458,
-        "notes": "Five Day Lean v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Five Day Lean v3.\nWarm-up: 5 min easy, then 2 light ramp sets before Seated Cable Row - V Grip (Cable).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "0393F233",
@@ -4864,13 +4864,13 @@
       "routine": {
         "title": "E - Legs",
         "folder_id": 2210458,
-        "notes": "Five Day Lean v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Five Day Lean v3.\nWarm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "72CFFAD5",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "DO: 5 x 8-12, stop 3-4 reps before failure. Rest 2 min 30 s. Lighter this week.\nHOW: Stop before your back rounds. Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Back Extension (Hyperextension) / Cable Pull Through\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 5 x 8-12, stop 3-4 reps before failure. Rest 2 min 30 s. Lighter for now.\nHOW: Stop before your back rounds. Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Back Extension (Hyperextension) / Cable Pull Through\nSTOP: sharp, rising or lingering pain -> stop and swap.",
             "sets": [
               {
                 "type": "normal",
@@ -5507,7 +5507,7 @@
       "routine": {
         "title": "A - Upper",
         "folder_id": 2210458,
-        "notes": "Five Day Lean v4.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Five Day Lean v4.\nWarm-up: 5 min easy, then 2 light ramp sets before Bench Press (Barbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "79D0BB3A",
@@ -5601,7 +5601,7 @@
             "exercise_template_id": "422B08F1",
             "superset_id": null,
             "rest_seconds": 75,
-            "notes": "DO: 3 x 15-30, stop 2-4 reps before failure. Rest 1 min 15 s. Lighter this week.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
+            "notes": "DO: 3 x 15-30, stop 2-4 reps before failure. Rest 1 min 15 s. Easier this week.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: while easier, hold steady: no step up yet.\nSWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
             "sets": [
               {
                 "type": "normal",
@@ -5645,7 +5645,7 @@
             "exercise_template_id": "37FCC2BB",
             "superset_id": null,
             "rest_seconds": 90,
-            "notes": "DO: 2 x 10-20, stop 2-4 reps before failure. Rest 1 min 30 s. Lighter this week.\nHOW: Dumbbells at sides, palms forward. Elbows pinned at sides. Turn palms up as you curl. Lower in 2 seconds.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Bicep Curl (Cable) / Hammer Curl (Dumbbell)",
+            "notes": "DO: 2 x 10-20, stop 2-4 reps before failure. Rest 1 min 30 s. Easier this week.\nHOW: Dumbbells at sides, palms forward. Elbows pinned at sides. Turn palms up as you curl. Lower in 2 seconds.\nPROGRESS: while easier, hold steady: no step up yet.\nSWAP: Bicep Curl (Cable) / Hammer Curl (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -5701,7 +5701,7 @@
       "routine": {
         "title": "B - Lower",
         "folder_id": 2210458,
-        "notes": "Five Day Lean v4.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Five Day Lean v4.\nWarm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Barbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "2B4B7310",
@@ -5859,7 +5859,7 @@
             "exercise_template_id": "DCF3B31B",
             "superset_id": null,
             "rest_seconds": 60,
-            "notes": "DO: 1 x 12-30, stop 3-4 reps before failure. Rest 1 min. Lighter this week.\nHOW: Shoulder blades only, slow. On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Reverse Crunch",
+            "notes": "DO: 1 x 12-30, stop 3-4 reps before failure. Rest 1 min. Easier this week.\nHOW: Shoulder blades only, slow. On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: while easier, hold steady: no step up yet.\nSWAP: Reverse Crunch",
             "sets": [
               {
                 "type": "normal",
@@ -5903,7 +5903,7 @@
       "routine": {
         "title": "C - Push",
         "folder_id": 2210458,
-        "notes": "Five Day Lean v4.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Five Day Lean v4.\nWarm-up: 5 min easy, then 2 light ramp sets before Incline Bench Press (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "07B38369",
@@ -6109,7 +6109,7 @@
       "routine": {
         "title": "D - Pull",
         "folder_id": 2210458,
-        "notes": "Five Day Lean v4.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Five Day Lean v4.\nWarm-up: 5 min easy, then 2 light ramp sets before Seated Cable Row - V Grip (Cable).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "0393F233",
@@ -6179,7 +6179,7 @@
             "exercise_template_id": "BE640BA0",
             "superset_id": null,
             "rest_seconds": 75,
-            "notes": "DO: 3 x 12-23, stop 2-4 reps before failure. Rest 1 min 15 s. Lighter this week.\nHOW: Rope above head height, underhand. Pull toward the nose. Thumbs end pointing back. Elbows below shoulders.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Rear Delt Reverse Fly (Machine) / Chest Supported Reverse Fly (Dumbbell)",
+            "notes": "DO: 3 x 12-23, stop 2-4 reps before failure. Rest 1 min 15 s. Easier this week.\nHOW: Rope above head height, underhand. Pull toward the nose. Thumbs end pointing back. Elbows below shoulders.\nPROGRESS: while easier, hold steady: no step up yet.\nSWAP: Rear Delt Reverse Fly (Machine) / Chest Supported Reverse Fly (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -6255,7 +6255,7 @@
             "exercise_template_id": "7952B5CD",
             "superset_id": null,
             "rest_seconds": 60,
-            "notes": "DO: 3 x 10-20, stop 3-4 reps before failure. Rest 1 min. Lighter this week.\nHOW: Slow curl, no swing. On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "notes": "DO: 3 x 10-20, stop 3-4 reps before failure. Rest 1 min. Easier this week.\nHOW: Slow curl, no swing. On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: while easier, hold steady: no step up yet.\nSWAP: none as gentle here; if pain says stop, skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -6323,7 +6323,7 @@
       "routine": {
         "title": "E - Legs",
         "folder_id": 2210458,
-        "notes": "Five Day Lean v4.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Five Day Lean v4.\nWarm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "72CFFAD5",
@@ -6417,7 +6417,7 @@
             "exercise_template_id": "238BA231",
             "superset_id": null,
             "rest_seconds": 75,
-            "notes": "DO: 3 x 12-30 per side, stop 2-4 reps before failure. Rest 1 min 15 s. Lighter this week.\nHOW: One foot on a step, hand on wall. Rise high onto the big toe. Heel below the step. Pause at the bottom.\nPROGRESS: while lighter, hold steady: no step up yet.\nSWAP: Seated Calf Raise / Standing Calf Raise",
+            "notes": "DO: 3 x 12-30 per side, stop 2-4 reps before failure. Rest 1 min 15 s. Easier this week.\nHOW: One foot on a step, hand on wall. Rise high onto the big toe. Heel below the step. Pause at the bottom.\nPROGRESS: while easier, hold steady: no step up yet.\nSWAP: Seated Calf Raise / Standing Calf Raise",
             "sets": [
               {
                 "type": "normal",

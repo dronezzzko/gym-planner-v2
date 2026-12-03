@@ -405,13 +405,40 @@ describe('described ramp sets (D-062; DESIGN.md 8.3, 8.5; Stage 6 P8-03)', () =>
   const ix = indexTaxonomy(TAXONOMY);
   const ctx = (warmupSets) => ({ warmupSets, R: RULES, taxonomy: TAXONOMY });
 
-  test('the routine note states the number the time model counts: routine.warmup names warmup.ramp.default\'s length', () => {
+  test('the routine note states the number the time model counts: routine.warmup names warmup.ramp.default\'s length, routine.warmupOne the short cap\'s 1', () => {
     const notes = JSON.parse(fs.readFileSync(new URL('../../data/notes/en.json', import.meta.url), 'utf8'));
     const text = notes.phrases['routine.warmup'];
     assert.equal(typeof text, 'string', 'en.json holds routine.warmup');
-    // Stage 6 P1F-04 lets the notes owner name the weighted lifts ("before the first weighted upper-body and lower-body
-    // lift"); the number is what the time model counts.
-    assert.match(text, new RegExp(`\\b${RULES.get('warmup.ramp').default.length} light ramp sets before the first `));
+    // Stage 6 P1L-01 (changes the earlier "before the first upper-body and first lower-body lift"): the phrase names
+    // the lifts `describedWarmup` places the ramp sets before ({lifts}); the number is what the time model counts.
+    assert.match(text, new RegExp(`\\b${RULES.get('warmup.ramp').default.length} light ramp sets before \\{lifts\\}\\.$`));
+    assert.match(notes.phrases['routine.warmupOne'], new RegExp(`\\b${fn('describedRampCount')(RULES, 30)} light ramp set before \\{lifts\\}\\.$`));
+  });
+
+  // DESIGN.md 8.5, 10.3 (Stage 6 P1L-01, P4L-01): the routine note's warm-up line reads describedWarmup, which gives the
+  // ramp sets per region and the places describedRampSets counts them at, so the note and every estimate agree.
+  test('describedWarmup gives the number and the places describedRampSets counts, in every case above', () => {
+    const cases = [
+      [ctx(false), ['rdl_bb', 'hack_squat', 'cs_row_db', 'chest_press_m', 'face_pull', 'cable_crunch']],
+      [ctx(false), ['face_pull', 'chest_press_m', 'cs_row_db', 'leg_press']],
+      [ctx(false), ['pull_up', 'cs_row_db']],
+      [{ ...ctx(false), capMin: 30 }, ['rdl_bb', 'hack_squat', 'cs_row_db', 'chest_press_m']],
+      [{ ...ctx(false), profile: { sessionCapMin: 30, acceptedDecisions: [{ code: 'CAP_OVERRIDE', scope: {}, value: 35 }] } }, ['cs_row_db', 'leg_press']],
+      [ctx(false), ['face_pull', 'cable_crunch']],
+    ];
+    for (const [c, ids] of cases) {
+      const entries = ids.map((id) => entryOf(id));
+      const counts = fn('describedRampSets')(c, entries);
+      const { sets, places } = fn('describedWarmup')(c, entries);
+      assert.deepEqual(places, counts.flatMap((n, i) => (n > 0 ? [i] : [])), ids.join(', '));
+      assert.ok(places.every((i) => counts[i] === sets), ids.join(', '));
+      assert.ok(places.length <= 2, 'one upper and one lower at most');
+    }
+    assert.deepEqual(fn('describedWarmup')(ctx(true), ['rdl_bb'].map((id) => entryOf(id))), { sets: 0, places: [] }, 'nothing described when the routine writes them');
+    assert.deepEqual(fn('describedWarmup')(ctx(false), ['rdl_bb', 'cs_row_db'].map((id) => entryOf(id))), { sets: 2, places: [0, 1] });
+    for (const [c, entries] of [[{ warmupSets: 'no', R: RULES, taxonomy: TAXONOMY }, []], [ctx(false), null], [{ warmupSets: false, R: RULES }, []]]) {
+      assert.throws(() => fn('describedWarmup')(c, entries), (e) => e.code === 'INPUT_INVALID', JSON.stringify(c));
+    }
   });
 
   test('two before the first compound of each region in the order given, loaded types only, also before a strength main lift; none when written', () => {

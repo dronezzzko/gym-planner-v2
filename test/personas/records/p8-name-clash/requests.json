@@ -97,7 +97,7 @@
       "routine": {
         "title": "A - Upper",
         "folder_id": 1000001,
-        "notes": "Upper Lower 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Bench Press (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3601968B",
@@ -524,7 +524,7 @@
       "routine": {
         "title": "B - Lower",
         "folder_id": 1000001,
-        "notes": "Upper Lower 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Bulgarian Split Squat (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "B5D3A742",
@@ -863,7 +863,7 @@
       "routine": {
         "title": "C - Upper",
         "folder_id": 1000001,
-        "notes": "Upper Lower 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Kettlebell Shoulder Press.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "6433CD93",
@@ -1222,7 +1222,7 @@
       "routine": {
         "title": "D - Lower",
         "folder_id": 1000001,
-        "notes": "Upper Lower 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Barbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "2B4B7310",
@@ -1675,7 +1675,7 @@
       "routine": {
         "title": "A - Upper",
         "folder_id": 1000001,
-        "notes": "Upper Lower 4x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before Bench Press (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3601968B",
@@ -2021,7 +2021,7 @@
       "routine": {
         "title": "B - Lower",
         "folder_id": 1000001,
-        "notes": "Upper Lower 4x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before Bulgarian Split Squat (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "B5D3A742",
@@ -2275,7 +2275,7 @@
       "routine": {
         "title": "C - Upper",
         "folder_id": 1000001,
-        "notes": "Upper Lower 4x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before Kettlebell Shoulder Press.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "6433CD93",
@@ -2573,7 +2573,7 @@
       "routine": {
         "title": "D - Lower",
         "folder_id": 1000001,
-        "notes": "Upper Lower 4x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Barbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "2B4B7310",
@@ -2923,7 +2923,7 @@
       "routine": {
         "title": "A - Upper",
         "folder_id": 1000002,
-        "notes": "Upper Lower 4x (2) v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x (2) v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Bench Press (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3601968B",
@@ -3350,7 +3350,7 @@
       "routine": {
         "title": "B - Lower",
         "folder_id": 1000002,
-        "notes": "Upper Lower 4x (2) v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x (2) v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Bulgarian Split Squat (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "B5D3A742",
@@ -3689,7 +3689,7 @@
       "routine": {
         "title": "C - Upper",
         "folder_id": 1000002,
-        "notes": "Upper Lower 4x (2) v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x (2) v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Kettlebell Shoulder Press.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "6433CD93",
@@ -4048,7 +4048,7 @@
       "routine": {
         "title": "D - Lower",
         "folder_id": 1000002,
-        "notes": "Upper Lower 4x (2) v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x (2) v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Barbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "2B4B7310",
@@ -4478,7 +4478,7 @@
       "routine": {
         "title": "A - Upper",
         "folder_id": 1000003,
-        "notes": "Strength Base 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Strength Base 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Bench Press (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3601968B",
@@ -4905,7 +4905,7 @@
       "routine": {
         "title": "B - Lower",
         "folder_id": 1000003,
-        "notes": "Strength Base 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Strength Base 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Bulgarian Split Squat (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "B5D3A742",
@@ -5244,7 +5244,7 @@
       "routine": {
         "title": "C - Upper",
         "folder_id": 1000003,
-        "notes": "Strength Base 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Strength Base 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Kettlebell Shoulder Press.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "6433CD93",
@@ -5603,7 +5603,7 @@
       "routine": {
         "title": "D - Lower",
         "folder_id": 1000003,
-        "notes": "Strength Base 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Strength Base 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Barbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "2B4B7310",

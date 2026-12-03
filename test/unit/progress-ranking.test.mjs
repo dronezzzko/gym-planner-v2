@@ -23,7 +23,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  GRID, GRID_ANSWERS, TAXONOMY, api, at, clone, commit, ledgerEntry, makeDatabase, makeExposure, makePlan, makeSession, makeSlot, makeTrack, rpeAt,
+  GRID, GRID_ANSWERS, R, TAXONOMY, api, at, clone, commit, ledgerEntry, makeDatabase, makeExposure, makePlan, makeSession, makeSlot, makeTrack, rpeAt,
   runRecalc, toyEntry,
 } from './progress-harness.test.mjs';
 
@@ -397,6 +397,84 @@ describe('a stall\'s easy week answers the stall: the run that ends it opens non
     const easy = candidate.proposals.filter((p) => p.kind === 'EASY_WEEK');
     assert.deepEqual(easy.map((p) => p.reason.code), ['POOR_RECOVERY']);
     assert.equal(candidate.plan.prescription.planState.state, 'ACTIVE', 'the plan is not in its easy week');
+  });
+});
+
+// Stage 6 finding p2-intermediate N1 ([PRO 2.14]; easyWeek.minGapDays: "not a second easy week"): a stalled squat's own
+// easy week ended in the run that also started the plan's planned easy week over every track, so the squat had four
+// light weeks in a row and the planned week's reason ("weeks of hard training") was not true for it. A plan easy week
+// now spares each track whose own easy week is in force or ended within the gap: the proposal and the overlay's reason
+// name it (`params.spared`), the overlay does not cover it, and it keeps or returns to its base prescription.
+describe('a plan easy week spares a track whose own easy week is in force or just ended (Stage 6 finding p2-intermediate N1)', () => {
+  // The plan's last easy week ended on 10-08: 5 whole weeks before the run of 11-17, so none is planned then, and 6
+  // before the run of 11-25, when the planned one is due.
+  const plan = latPlan({ last: '2026-11-10T17:00:00Z', lat: { lastExposureAt: '2026-10-29T17:00:00Z' }, lastEasyWeekEnd: '2026-10-08T09:00:00Z' });
+  const accepted = runRecalc({ plan, db: DB, runAt: RUN_AT, exposures: latStreak(), taxonomy: TAXONOMY, decisions: { 'pr-cf7d4ebce70d': { action: 'accept', option: 'EASY_WEEK' } } });
+  const head = commit(accepted, { db: DB });
+  const ENDS = '2026-11-25T09:00:00Z';
+  const offered = runRecalc({ plan: head, db: DB, runAt: ENDS, exposures: EASY_DAYS('2026-11-18T17:00:00Z'), taxonomy: TAXONOMY });
+  const planned = offered.proposals.find((p) => p.kind === 'EASY_WEEK' && p.reason.code === 'PLANNED');
+  const BENCH = 'tr-79D0BB3A-1';
+  const rendered = (candidate, trackId) => api('renderTrack')(candidate.plan.prescription.tracks[trackId], candidate.plan.prescription.overlays, R);
+  // A bench session the day before, so the run has something new and reaches the plan-level proposals.
+  const BENCH_DAY = [makeExposure({ id: 'w-n1', slot: 'A2', trackId: BENCH, at: '2026-11-16T17:00:00Z', sets: at(80, 10, 10, 10) })];
+
+  test('the run that ends the pulldown\'s own easy week offers the planned one and names the pulldown as spared', () => {
+    assert.ok(offered.changelog.some((c) => c.kind === 'OVERLAY_REVERSED'), 'the premise: the pulldown\'s easy week ends in this run');
+    assert.ok(planned, `the premise: the planned easy week is due (proposals: ${offered.proposals.map((p) => p.kind).join(', ')})`);
+    assert.deepEqual(planned.reason.params.spared, [LAT]);
+  });
+
+  test('accepted, the plan\'s easy week leaves the pulldown on its base prescription and covers every other track', () => {
+    const candidate = runRecalc({
+      plan: head, db: DB, runAt: ENDS, exposures: EASY_DAYS('2026-11-18T17:00:00Z'), taxonomy: TAXONOMY,
+      decisions: { [planned.proposalId]: { action: 'accept', option: 'EASY_WEEK' } },
+    });
+    const [overlay] = Object.values(candidate.plan.prescription.overlays);
+    assert.deepEqual([overlay.kind, overlay.scope, overlay.reason.params.spared], ['EASY_WEEK', 'plan', [LAT]]);
+    assert.equal(api('coversTrack')(overlay, LAT), false);
+    assert.equal(api('coversTrack')(overlay, BENCH), true);
+    const lat = rendered(candidate, LAT);
+    const base = candidate.plan.prescription.tracks[LAT].rx;
+    assert.deepEqual([lat.lighter, lat.load, lat.sets, lat.effort], [false, base.load, base.sets, base.effort], 'the pulldown\'s planned weights and sets return');
+    assert.equal(rendered(candidate, BENCH).lighter, true, 'the bench has its easy week');
+    const added = candidate.changelog.find((c) => c.kind === 'OVERLAY_ADDED');
+    assert.deepEqual(added.to, { kind: 'EASY_WEEK', spared: [LAT] }, 'the changelog names the exercise that stays on its plan');
+    assert.equal(candidate.plan.prescription.planState.state, 'EASY_WEEK', 'it is the plan\'s easy week');
+  });
+
+  test('a track-scope easy week still in force is spared too: the plan\'s easy week does not extend it', () => {
+    const inForce = latPlan({ overlays: { 'ov-0001': trackEasyWeek() }, lastEasyWeekEnd: '2026-09-20T09:00:00Z' });
+    const first = runRecalc({ plan: inForce, db: DB, runAt: RUN_AT, exposures: BENCH_DAY, taxonomy: TAXONOMY });
+    const due = first.proposals.find((p) => p.kind === 'EASY_WEEK' && p.reason.code === 'PLANNED');
+    assert.ok(due, 'the premise: the planned easy week is due');
+    assert.deepEqual(due.reason.params.spared, [LAT]);
+    const candidate = runRecalc({ plan: inForce, db: DB, runAt: RUN_AT, exposures: BENCH_DAY, taxonomy: TAXONOMY, decisions: { [due.proposalId]: { action: 'accept', option: 'EASY_WEEK' } } });
+    const planOverlay = Object.values(candidate.plan.prescription.overlays).find((o) => o.scope === 'plan');
+    assert.deepEqual(planOverlay.reason.params.spared, [LAT]);
+    assert.deepEqual(rendered(candidate, LAT).overlays, ['ov-0001'], 'only its own easy week covers the pulldown');
+  });
+
+  test('when every active track has its own easy week in force, no plan easy week is offered: the planned one waits, and poor recovery gets the set cut', () => {
+    const all = trackEasyWeek({ scope: { tracks: [LAT, ROW, BENCH, 'tr-D04AC939-1'].sort() } });
+    const covered = latPlan({ overlays: { 'ov-0001': all }, lastEasyWeekEnd: '2026-09-20T09:00:00Z' });
+    const planned = runRecalc({ plan: covered, db: DB, runAt: RUN_AT, exposures: BENCH_DAY, taxonomy: TAXONOMY });
+    assert.equal(planned.proposals.some((p) => p.kind === 'EASY_WEEK'), false, `no easy week (proposals: ${planned.proposals.map((p) => p.kind).join(', ') || 'none'})`);
+    const poor = runRecalc({ plan: covered, db: DB, runAt: RUN_AT, exposures: BENCH_DAY, taxonomy: TAXONOMY, checkin: { recovery: 'poor' } });
+    assert.equal(poor.proposals.some((p) => p.kind === 'EASY_WEEK'), false);
+    assert.ok(poor.suggestions.some((x) => x.code === 'FATIGUE_AFTER_RECENT_EASY_WEEK'), 'answered as fatigue within the gap');
+  });
+
+  test('no track had its own easy week: the plan\'s easy week spares none and names none', () => {
+    const quiet = latPlan({ lastEasyWeekEnd: '2026-09-20T09:00:00Z' });
+    const first = runRecalc({ plan: quiet, db: DB, runAt: RUN_AT, exposures: BENCH_DAY, taxonomy: TAXONOMY });
+    const due = first.proposals.find((p) => p.kind === 'EASY_WEEK' && p.reason.code === 'PLANNED');
+    assert.ok(due, 'the premise: the planned easy week is due');
+    assert.equal(Object.hasOwn(due.reason.params, 'spared'), false);
+    const candidate = runRecalc({ plan: quiet, db: DB, runAt: RUN_AT, exposures: BENCH_DAY, taxonomy: TAXONOMY, decisions: { [due.proposalId]: { action: 'accept', option: 'EASY_WEEK' } } });
+    const [overlay] = Object.values(candidate.plan.prescription.overlays);
+    assert.equal(Object.hasOwn(overlay.reason.params, 'spared'), false);
+    assert.equal(rendered(candidate, LAT).lighter, true);
   });
 });
 

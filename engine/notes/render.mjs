@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import { aboveG, belowG, ceilG } from '../load/grid.mjs';
+import { describedWarmup } from '../plan/layout.mjs';
 import { contextMarkers, findPersonal, phraseKey } from './phrasebook.mjs';
 
 /**
@@ -268,31 +269,38 @@ export function breathingRule(profile) {
  * personal marker of the current profile (10.7, D-012) or something the current character rules reject (a character of
  * `notes.forbiddenChars`, a marker of `notes.markupMarkers`, a line break), as the folder title keeps a name that
  * cannot be changed (H-RT-8).
- * @param {object} session the SessionPrescription (`userRoutineLines`)
+ * @param {object} session the SessionPrescription (`userRoutineLines`, and `slots` in their Hevy order, whose entries
+ *   the warm-up line reads)
  * @param {object} ctx
  * @param {string} ctx.planName
  * @param {number} ctx.noteVersion `header.noteVersion`
  * @param {boolean} ctx.fullBodyPlan
- * @param {boolean} ctx.warmupSets whether ramp sets are written into the routine
- * @param {1 | 2} [ctx.rampSets] without written ramp sets, the light ramp sets the warm-up line describes before the
- *   first upper-body and the first lower-body lift, the number every session estimate counts (`layout.mjs`
- *   `describedRampSets`): 2 (D-062; also when absent or null), or 1 at a session cap of 30 minutes or less (D-074,
- *   `routine.warmupOne`; review finding P4F-02); no phrase states another number, so any other value is refused
+ * @param {boolean} ctx.warmupSets whether ramp sets are written into the routine; when not, the warm-up line is
+ *   `describedWarmupLine`'s: the ramp sets every session estimate counts, before the lifts it counts them before
  * @param {Phrasebook} ctx.phrasebook its `region.<id>` labels join the markers
  * @param {Rules} ctx.R
  * @param {Markers} [ctx.markers] the current profile's markers (`personalMarkers`, built with the database); the name
  *   check cannot run without them, so the call is refused without them or `ctx.profile` and `ctx.taxonomy` (4.18)
  * @param {object} [ctx.profile] the current profile: `breathingRule` adds the breathing line and its `health.flag`
- *   the cool-down line, and with
- *   `ctx.taxonomy` the markers are built from it when `ctx.markers` is absent
- * @param {object} [ctx.taxonomy]
- * @param {object} [ctx.db] with `ctx.profile`, the Database whose English text joins the markers' allow-list, as in
- *   the markers C14 checks the name with (4.18 `personalMarkers`)
+ *   the cool-down line, its session cap (`layout.mjs` `planCapMin`: an accepted plan-wide `CAP_OVERRIDE`, else
+ *   `sessionCapMin`) sets the described ramp sets per region (D-074), and with `ctx.taxonomy` the markers are built
+ *   from it when `ctx.markers` is absent
+ * @param {object} [ctx.taxonomy] the taxonomy (or `ctx.ix`, indexed), which tells the warm-up line's compounds and
+ *   regions; needed without written ramp sets
+ * @param {object} [ctx.ix]
+ * @param {object} [ctx.db] the Database: each slot's entry for the warm-up line (needed without written ramp sets) and,
+ *   with `ctx.profile`, the English text that joins the markers' allow-list, as in the markers C14 checks the name with
+ *   (4.18 `personalMarkers`)
+ * @param {object} [ctx.resolution] the catalog resolution: a lift's live Hevy title when Hevy renamed it
+ *   (`titleDrift.live`), the name the SWAP line also gives it
  * @returns {{lines: string[], text: string, length: number, overBudget: boolean}} `lines` and `length` cover the
  *   generated lines only; `overBudget` compares them with `notes.routineBudgetChars`
  * @throws {TypeError} without a session, rules, plan name, a whole note version of 1 or more, or the current
- *   profile's markers (or its profile and taxonomy)
- * @throws {RangeError} for a `rampSets` other than 1 or 2
+ *   profile's markers (or its profile and taxonomy); without written ramp sets, also without the database or the
+ *   taxonomy
+ * @throws {RangeError} when the rules give a number of described ramp sets no phrase states (only 1 and 2 have one)
+ * @throws {import('../util/errors.mjs').EngineError} as `layout.mjs` `describedWarmup` (RULES_INVALID without
+ *   `warmup.ramp.default`)
  */
 export function renderRoutineNote(session, ctx) {
   if (!isObject(session)) throw new TypeError('renderRoutineNote needs the session.');
@@ -300,20 +308,19 @@ export function renderRoutineNote(session, ctx) {
   const planName = typeof ctx.planName === 'string' ? oneLine(ctx.planName) : '';
   if (planName === '') throw new TypeError('renderRoutineNote needs the plan name.');
   if (!Number.isInteger(ctx.noteVersion) || ctx.noteVersion < 1) throw new TypeError('renderRoutineNote needs noteVersion, a whole number of 1 or more.');
-  const described = warmupPhrase(ctx.rampSets);
-  const warmup = ctx.warmupSets === true ? 'routine.warmupSets' : described;
   const markers = contextMarkers(ctx, isObject(ctx.phrasebook) ? ctx.phrasebook : null);
   if (markers === null) {
     throw new TypeError('renderRoutineNote needs the current profile for the plan-name check of 10.7: ctx.markers (personalMarkers), or ctx.profile and ctx.taxonomy.');
   }
   const rules = textRules(ctx.R);
   const P = phraseSource(ctx.phrasebook, rules);
+  const warmup = ctx.warmupSets === true ? P.template('routine.warmupSets') : describedWarmupLine(session, ctx, P);
   const writable = !LINE_BREAK.test(planName) && breaks(planName, rules).length === 0;
   const personal = findPersonal(planName, markers, { name: true }).length > 0;
   const healthFlag = isObject(ctx.profile) && isObject(ctx.profile.health) && ctx.profile.health.flag === true;
   const lines = [
     fill(P.template('routine.title'), { name: writable && !personal ? planName : P.template('routine.plan'), version: ctx.noteVersion }),
-    P.template(warmup),
+    warmup,
     ...(breathingRule(ctx.profile) ? [P.template('routine.breathing')] : []),
     P.template(ctx.fullBodyPlan === true ? 'routine.missedFullBody' : 'routine.missedSplit'),
     P.template('routine.pain'),
@@ -331,14 +338,56 @@ export function renderRoutineNote(session, ctx) {
   };
 }
 
-// 10.3 (D-062, D-074; review finding P4F-02): the warm-up line states the ramp sets the session estimate counts, so the
-// note never asks for a warm-up the estimate leaves out or the other way round. Each number has its own phrase, as
-// languages inflect "1 light ramp set" and "2 light ramp sets" differently; the rampSets value is checked even with
-// written ramp sets, where it is not used, so a caller's wrong number never goes unnoticed.
-function warmupPhrase(rampSets) {
-  if (rampSets === undefined || rampSets === null || rampSets === 2) return 'routine.warmup';
-  if (rampSets === 1) return 'routine.warmupOne';
-  throw new RangeError(`renderRoutineNote's rampSets is 1 or 2, the ramp sets the warm-up line can state, not ${JSON.stringify(rampSets)}.`);
+// 10.3 (D-055, D-062, D-074; Stage 6 P1L-01, P1F-04, P4L-01): without written ramp sets the warm-up line describes
+// exactly the warm-up every session estimate counts, read from the session itself by the helper the estimates use
+// (`layout.mjs` `describedWarmup`, the reading `describedRampSets` gives them): the ramp sets per region at the plan's
+// cap (2, or 1 at a cap of 30 minutes or less) before each lift that takes them in this session's order, every slot
+// included (the first loaded compound of each region: an isolation lift such as a lateral raise, or an unloaded
+// compound such as a bodyweight back extension, before it takes none), named as the SWAP line names an exercise (the
+// phrasebook's `name.<entryId>`, else its Hevy title). A session with no such lift asks for no ramp set
+// (`routine.warmupEasy`). Because every path that writes or checks a routine note calls `renderRoutineNote` (the
+// build's assembly, C14, the payload builder of every preview and apply, "Paste my note"), they all write this line.
+// Each number has its own phrase, as languages inflect "1 light ramp set" and "2 light ramp sets" differently; a number
+// no phrase states (the rules' ramp grown past 2) is refused rather than described wrongly.
+const WARMUP_PHRASES = new Map([[1, 'routine.warmupOne'], [2, 'routine.warmup']]);
+
+function describedWarmupLine(session, ctx, P) {
+  const lookup = entryLookup(ctx.db);
+  if (lookup === null) throw new TypeError('renderRoutineNote needs ctx.db, the Database, to name the lifts the warm-up\'s ramp sets go before.');
+  const ix = isObject(ctx.ix) && ctx.ix.patterns instanceof Map ? ctx.ix : null;
+  if (ix === null && !isObject(ctx.taxonomy)) throw new TypeError('renderRoutineNote needs ctx.taxonomy (or ctx.ix) to find the lifts the warm-up\'s ramp sets go before.');
+  const entries = listOf(session.slots).map((slot) => (isObject(slot) && typeof slot.entryId === 'string' ? lookup(slot.entryId) : null));
+  const { sets, places } = describedWarmup({ warmupSets: false, R: ctx.R, ...(ix !== null ? { ix } : { taxonomy: ctx.taxonomy }), profile: ctx.profile }, entries);
+  if (places.length === 0) return P.template('routine.warmupEasy');
+  const key = WARMUP_PHRASES.get(sets);
+  if (key === undefined) throw new RangeError(`The warm-up line states 1 or 2 ramp sets per region; the rules describe ${sets}.`);
+  const names = places.map((i) => liftName(entries[i], ctx.resolution, P));
+  const lifts = names.length === 1 ? names[0] : fill(P.template('routine.warmupLifts'), { first: names[0], second: names[1] });
+  return fill(P.template(key), { lifts });
+}
+
+// The name the user sees for a lift (10.1's SWAP rule): the phrasebook's display name when it supplies one (10.4),
+// else the live Hevy title when Hevy renamed the template, else the resolved title, else the custom title, else the
+// entry's name.
+function liftName(entry, resolution, P) {
+  const named = (value) => typeof value === 'string' && oneLine(value) !== '';
+  const live = resolution?.entries?.[entry.id]?.titleDrift?.live;
+  let title = entry.id;
+  if (named(live)) title = live;
+  else if (entry.hevy?.status === 'resolved' && named(entry.hevy.title)) title = entry.hevy.title;
+  else if (named(entry.hevy?.customTitle)) title = entry.hevy.customTitle;
+  else if (named(entry.name)) title = entry.name;
+  return P.text(phraseKey.name(entry.id), title);
+}
+
+function entryLookup(db) {
+  const entries = db?.entries;
+  if (entries instanceof Map) return (id) => (isObject(entries.get(id)) ? entries.get(id) : null);
+  if (Array.isArray(entries)) {
+    const byId = new Map(entries.filter((e) => isObject(e) && typeof e.id === 'string').map((e) => [e.id, e]));
+    return (id) => byId.get(id) ?? null;
+  }
+  return null;
 }
 
 /**

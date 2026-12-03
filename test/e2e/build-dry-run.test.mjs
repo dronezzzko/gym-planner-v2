@@ -24,6 +24,7 @@ import {
   readRepoJson,
   requestsSince,
   routineNoteText,
+  warmupLine,
   summaryMismatches,
   writesOf,
 } from './build-harness.test.mjs';
@@ -173,7 +174,9 @@ describe('build-plan dry run: beginner, no history, full body 3x, commercial gym
         const labels = e.notes.split('\n').map((line) => line.slice(0, line.indexOf(':')));
         assert.deepEqual(labels.slice(0, 4), ['DO', 'HOW', 'PROGRESS', 'SWAP']);
       }
-      assert.equal(routine.notes, routineNoteText({ planName: PLAN_NAME, noteVersion: 1, fullBody: true, warmupSets: false }));
+      const session = staged.prescription.sessions.find((x) => x.title === routine.title);
+      assert.ok(session, `${routine.title}: a session of the staged plan`);
+      assert.equal(routine.notes, routineNoteText({ planName: PLAN_NAME, noteVersion: 1, fullBody: true, warmupSets: false, warmup: warmupLine(session, staged, ctx) }));
     }
   });
 

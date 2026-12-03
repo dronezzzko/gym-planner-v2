@@ -1189,7 +1189,7 @@ may send. Every subcommand except `apply` is read-only towards Hevy.
 
 | Subcommand and flags | Input files | Writes locally | Hevy | Rule | `data` on success |
 | --- | --- | --- | --- | --- | --- |
-| `doctor` | — | deletes a stale `.tmp/key-inbox.txt` | none | allow | `{node, data: {taxonomy, database, rules: {version, ok}}, key: {source, masked, problem}, plans: n, pendingApply: [{planId, runId, written, remaining, command}], cache: {catalogAgeDays?, workouts?}, staleKeyInboxRemoved}`; `key.problem` is `loadKey`'s value (4.2): `FILE_NO_KEY_LINE` when `.secrets/hevy.env` exists but holds no key (such as `key-file`'s empty template), `FILE_UNREADABLE`, or null; it names a state, never the key, so the skill can tell "the key file is still the template" from "no key anywhere" (11.6) |
+| `doctor` | — | deletes a stale `.tmp/key-inbox.txt` | none | allow | `{opener: {"build-plan", "recalculate-plan"}, node, data: {taxonomy, database, rules: {version, ok}}, key: {source, masked, problem}, plans: n, pendingApply: [{planId, runId, written, remaining, command}], cache: {catalogAgeDays?, workouts?}, staleKeyInboxRemoved}`; `opener` comes first: each skill's opening outline ending with the general-guidance sentence (BRIEF §10, D-063), constants in `doctor.mjs` (`OPENERS`) so no broken data file can take them away, which the skill's first message begins with word for word (11.2; Stage 6 P8-F03, LR-01); an `EngineError` inside the checks still ends `doctor` with that error's code and exit, as `{ok: false, data: {opener, node, staleKeyInboxRemoved}, error}`, so the opener is printed on every outcome of `doctor` itself (an error the CLI raises before `doctor` runs, such as `USAGE` or `BASE_URL_REFUSED`, prints none, and the skills keep their own fallback); `key.problem` is `loadKey`'s value (4.2): `FILE_NO_KEY_LINE` when `.secrets/hevy.env` exists but holds no key (such as `key-file`'s empty template), `FILE_UNREADABLE`, or null; it names a state, never the key, so the skill can tell "the key file is still the template" from "no key anywhere" (11.6) |
 | `key-file` | — | `.secrets/hevy.env` template (never overwrites); deletes a stale inbox | none | allow | `{created, path, staleKeyInboxRemoved}` |
 | `key-store [--replace]` | `.tmp/key-inbox.txt` | `.secrets/hevy.env` (a key file that holds a key is replaced only with `--replace`; `key-file`'s empty template is filled without it, 4.2); wipes and deletes the inbox on every outcome | none | allow (bare form only) | `{stored: true, masked}`; when `HEVY_API_KEY` is set, also the warning `{code: "KEY_ENV_OVERRIDES"}`: the engine keeps using the variable, not the key just stored, until the variable is unset, because `loadKey` reads it first (D-002) |
 | `connect` | — | `.cache/hevy/user.json`; deletes a stale inbox | GET user info | allow | `{mode: "online", account: {weightUnit, distanceUnit, isPro}, key: {source, masked}, staleKeyInboxRemoved}`; `HEVY_NOT_PRO` is a warning, and so is `KEY_ENV_OVERRIDES` when `key.source` is `env` and `.secrets/hevy.env` also holds a key (`loadKey` with an empty environment finds one), so a pasted key never goes unused without notice; a `HEVY_NO_KEY` error carries `loadKey`'s `problem` as `details.keyProblem` |
@@ -1228,7 +1228,13 @@ returns its `HEVY_*` error with `details.localOnlyAvailable: true`; `history-sum
 resolution marks resolved entries `available_unverified` [TAX T4]; `plan-generate` works without history (loads empty,
 "find your working weight" notes, optional known lifts from the profile); `plan-preview --local-only` produces a run
 with no Hevy writes; `apply --confirm` commits version 1 with `hevy.mode: "local-only"` and writes `plan.md` and
-`hevy-entry.md` (section 6c) for entry by hand. A later `plan-preview` on a connected account offers the folder and
+`hevy-entry.md` (section 6c) for entry by hand. recalculate-plan reads no logged sets in a local-only plan, so it
+never asks about a big step (`COARSE_STEP`): every note path of such a plan (`plan-preview --local-only`, and
+`recalc-preview`, `rollback-preview` and `plan-show` on a plan whose `hevy.mode` is `local-only`) renders that step's
+PROGRESS line as the one the lifter takes alone (`renderTrack` and `renderExerciseNote` `localOnly`, 10.1
+`progress.coarseLocal`): it restarts at the shown range's floor, the bottom of the set rows, with the down rule ("all
+sets at 15 -> add 2.5 kg, restart at 8; a big step: under 8 twice -> step back."), never "recalculate-plan asks first"
+(Stage 6 finding p7-local-only/final/FR-02); the first Hevy save of such a plan renders the asking form again. A later `plan-preview` on a connected account offers the folder and
 routine creates for that plan. `recalc-sync` on a plan without Hevy access returns `LOCAL_ONLY_PLAN` information (and
 still writes its run folder) and `recalc-preview` then accepts check-in-only answers (pain, easy week, swaps, profile
 changes).
@@ -1330,7 +1336,7 @@ changes).
   by key, each side with its own exercise's name and values; Stage 6 findings p7 N1, P5-08, p3 N2), notes: [{slot,
   label, before?, after}], proposals: [{id, kind, scope, slots?, name?, reason, options: [{id, label, validatorOk,
   blockedBy?, swapTo?, load?, repRange?, target?, expectedReps?, sets?, profile?, decisions?, volume?, minutes?,
-  reordered?}], recommended, held?}] (a track proposal names its exercise's `slots` and `name`; a swap option
+  reordered?, paced?, removed?}], recommended, held?}] (a track proposal names its exercise's `slots` and `name`; a swap option
   (`SWAP_VARIATION`, `SWAP`, a safety swap's `SWAP_2` and on) names the exercise it swaps to, `swapTo: {entryId, name,
   method?}`, `name` its exact Hevy title and `method: {from, to}` the progression methods when the option's effect
   gives the swapped-in exercise's (`effect.method`, the method recalculation's swap-in gives it) and it differs from
@@ -1355,7 +1361,18 @@ changes).
   the weekly sets of each muscle it changes), `minutes` (each session's estimate under its layout, by session key) and
   `reordered` (`[{session, from, to, byUser?}]`, the entry ids of the exercises a session keeps, in their old and new
   order; `byUser: true` when the order the layout changes is one the user set in the app, so the skill names it as
-  the user's own change; Stage 6 finding P5-07); Stage 6 findings P9R-03, P5-05), questions: [...], writes:
+  the user's own change; Stage 6 finding P5-07), `removed` (`[{session, entryId, name}]`: every database exercise a
+  managed slot of an active session holds that the layout's session of that key does not, in the plan's order, `name`
+  its Hevy title, so the skill names what goes before the user chooses; empty when the layout keeps every exercise
+  where it is; Stage 6 finding p3-advanced/last/N16) and, on a `RESTRUCTURE_SHORTER` option when the lifter's pace is
+  known, `paced` (`{pace, minutes, fits}`: the reason's pace, each session's `minutes` times it to a tenth, and whether
+  every session is then within the cap, so the skill says when no option fits; progression design 2.13; Stage 6
+  finding p3-advanced/last/N8); `RESTRUCTURE_SHORTER`'s layouts are laid out with the reason's restructure modes
+  (`{holdVolume: true, pace}`, 4.15: each continuing exercise pinned with its current working-set count as
+  `overrides.setsDelta`, so a layout adds no set), supersets first ("Supersets", when the profile allows them if needed)
+  and then "Fewer exercises" (the continuing exercises pinned, one exercise fewer per session as the count), as §6's
+  time budget orders them; a layout that gives the plan its current sessions, or the same sessions another option
+  already gives, is not offered; Stage 6 findings P9R-03, P5-05), questions: [...], writes:
   [{op, kind, title, permanent: boolean}], retire: [titles], warnings: [{code, ...}] (among them
   `NOTE_REFRESH_SKIPPED` `{code, session, slot, labels}`: a note whose refresh the hard cap skips, with the labels whose
   new lines were not written, 10.2; and `NOTE_AT_CAP` `{code, session, slot, labels}`: a routine held back, which
@@ -2422,23 +2439,29 @@ the per-dumbbell value [STR J5].
 ### 8.5 Warm-up set generation
 
 When `profile.warmupSets` is not true the routine note describes the warm-up (5 minutes easy, then light ramp sets
-before the first weighted upper-body and lower-body lift, D-055) and no warm-up sets are written. Those ramp sets count
-in every session estimate like written ones (D-062 as amended by D-074; 8.3): as many as the note tells the lifter,
-`warmup.ramp.default`'s length (2), or 1 at a session cap of 30 minutes or less (D-074, Stage 6 P4F-02: the described
-warm-up took 11 of 27 minutes), the same number also before a strength main lift, since the note gives one number
-(`layout.mjs` `describedRampCount(R, capMin)`, which the notes take for `routine.warmup`), at 90 s each
-(`time.warmupSetSec`), at the places step 3 below would write ramp sets, read on the session's Hevy order over all of
-its slots (the first loaded compound of each region: the first compound of the region whose type is `weight_reps` or
+before the lifts it names, 10.3) and no warm-up sets are written. The note names the lifts and states the number the
+estimate below counts, read from the same helper on the same session (`layout.mjs` `describedWarmup`, Stage 6 P1L-01,
+P1F-04, P4L-01), so the lifter is never told to ramp up before an isolation lift or a bodyweight hinge while the
+estimate times the ramp before the loaded compound after it, nor told 2 ramp sets where the estimate counts 1. Those
+ramp sets count in every session estimate like written ones (D-062 as amended by D-074; 8.3): as many as the note tells
+the lifter, `warmup.ramp.default`'s length (2), or 1 at a session cap of 30 minutes or less (D-074, Stage 6 P4F-02: the
+described warm-up took 11 of 27 minutes), the same number also before a strength main lift, since the note gives one
+number (`layout.mjs` `describedRampCount(R, capMin)`), at 90 s each (`time.warmupSetSec`), at the places step 3
+below would write ramp sets, read on the session's Hevy order over all of its slots (the first loaded compound of each region: the first compound of the region whose type is `weight_reps` or
 `bodyweight_weighted`, an unloaded compound before it taking none and leaving the region open, Stage 6 P1F-04; an
 exercise outside the database is no compound for the rule), less the ramp sets that exercise writes itself
 (`max(0, n - written)`, a ramp adopted from the app). `layout.mjs` `describedRampSets({warmupSets, R, ix | taxonomy,
 capMin | sessionCapMin | profile}, entries, written)` gives the count before each exercise (0 everywhere when
 `warmupSets` is true; a missing `warmupSets` describes them; the cap is `capMin`, else `planCapMin(profile)`, an
 accepted `CAP_OVERRIDE` else `sessionCapMin`, and without either the full count) and fails closed (INPUT_INVALID) for a
-`warmupSets` that is given and not a boolean, or without the taxonomy. They are never sets of the plan: not in volume,
-the set counts or C13's 150-set limit. When true, [GEN 2.10] step 3 places ramp sets before the first loaded compound of
-each region (upper: push or pull side; lower: knee or hip side) in session order, a `weight_reps` or
-`bodyweight_weighted` entry, an unloaded compound before it taking none:
+`warmupSets` that is given and not a boolean, or without the taxonomy. `layout.mjs` `describedWarmup(ctx, entries)`, on
+the same arguments, gives `{sets, places}`: the ramp sets per region and the indexes of the exercises that take them
+(at most one upper and one lower; `{sets: 0, places: []}` when `warmupSets` is true), from which `describedRampSets`
+counts `max(0, sets - written)` at each place and the routine note's warm-up line names each place's lift (10.3). A
+place stays named when its exercise writes ramp sets of its own: the note's number is the region's whole ramp. They are
+never sets of the plan: not in volume, the set counts or C13's 150-set limit. When true, [GEN 2.10] step 3 places ramp
+sets before the first loaded compound of each region (upper: push or pull side; lower: knee or hip side) in session
+order, a `weight_reps` or `bodyweight_weighted` entry, an unloaded compound before it taking none:
 
 1. Scheme: `warmup.ramp.default` (8 reps at 50 %, 5 at 70 %), or `warmup.ramp.strengthMain` (8 at 50, 5 at 70, 3 at
    85 %) before a strength main lift or the performance focus's heavy exposure.
@@ -3098,25 +3121,44 @@ Template (English, at most `notes.routineBudgetChars` = 600 for the generated li
 
 ```text
 {planName} v{noteVersion}.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before {lifts}.
 Missed a day? {missedRule}
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
 ```
 
-The warm-up line names the two lifts the ramp sets go before (§6 "before the first heavy lift for each body region";
-it read "the first lift of each half", which the reader could not place, review finding P5R-07); on a day without
-lower-body lifts the lifter does them before the first upper-body lift only. `{missedRule}` is "Just do the next
-session." for full-body plans (8.8) and "Do the next session in order." for splits. When the plan name contains a personal marker of the current profile (a name chosen before a later injury
+The warm-up line names the lifts the ramp sets go before (§6 "before the first heavy lift for each body region"), by
+name, in the session's own order: for example "Warm-up: 5 min easy, then 2 light ramp sets before Single Leg Press
+(Machine) and before Chest Press (Machine)." These are exactly the lifts every session estimate times the described
+ramp sets before (8.5: the first loaded compound of each region, read over all of the session's slots in their Hevy
+order, the user's own exercises included), and the number is exactly the one it counts, both from one helper
+(`layout.mjs` `describedWarmup`; Stage 6 P1L-01, P1F-04, P4L-01). The line read "the first lift of each half" (review
+finding P5R-07) and then "the first upper-body and first lower-body lift", which sent the lifter to ramp up on an
+isolation lift (a lateral raise before the chest press) or a bodyweight hinge (a back extension moved first in the app)
+while the estimate timed the ramp before the loaded compound after it. `{lifts}` is one name, or two joined by
+`routine.warmupLifts` ("{first} and before {second}"), each named as the SWAP line names an exercise (10.1: the
+phrasebook's `name.<entryId>` when it supplies one, else the live Hevy title, else the resolved title, else the custom
+title, else the entry's name). A session with no loaded compound asks for no ramp set: "Warm-up: 5 min easy."
+(`routine.warmupEasy`). `{missedRule}` is "Just do the next session." for full-body plans (8.8) and "Do the next
+session in order." for splits. When the plan name contains a personal marker of the current profile (a name chosen before a later injury
 report, 10.7), or a character of `notes.forbiddenChars` or a marker of `notes.markupMarkers` under the current rules
 file (a name chosen before those rules were tuned), the first line reads `Plan v{noteVersion}.`; the folder title
 keeps the name (H-RT-8). With warm-up
 sets written into the routine, the warm-up line becomes "Warm-up: 5 min easy; ramp sets are in the routine."
-Without them it states the ramp sets every session estimate counts (`layout.mjs` `describedRampSets`, D-062), which
-the caller passes as `rampSets`: 2, or 1 at a session cap of 30 minutes or less (D-074), when the line reads "Warm-up:
-5 min easy, then 1 light ramp set before the first upper-body and first lower-body lift." (`routine.warmupOne`, its
-own phrase because languages inflect one and two sets differently; review finding P4F-02). No phrase states another
-number, so `renderRoutineNote` refuses any other value rather than describe a warm-up the estimate does not count.
+Without them `renderRoutineNote` reads the line from the session itself (each slot's entry from `ctx.db`, its pattern
+from `ctx.taxonomy` or `ctx.ix`, the plan's cap from `ctx.profile` through `planCapMin`, and a renamed lift's live title
+from `ctx.resolution`), so no caller passes a number or a name and none can pass a wrong one: 2 ramp sets, or 1 at a
+session cap of 30 minutes or less (D-074), when the line reads "Warm-up: 5 min easy, then 1 light ramp set before
+{lifts}." (`routine.warmupOne`, its own phrase because languages inflect one and two sets differently; review findings
+P4F-02, P4L-01). No phrase states another number, so a rules file whose ramp grows past 2 is refused (`RangeError`)
+rather than described wrongly, and a call without the database or the taxonomy is refused (`TypeError`, fail closed).
+Every path that writes or checks a routine note calls it with the same inputs: the build's assembly (8.16), C14
+(`checkRoutineNote`), the payload builder of every preview and apply (4.14 `desiredRoutine`, `stageRun`, so builds,
+recalculations, rollbacks and the local-only manual records alike) and "Paste my note". A stored translation of
+`routine.warmup` or `routine.warmupOne` without `{lifts}` (written for the earlier wording) no longer has the English
+phrase's placeholders, so the line reads in English until the skill translates the phrase again (10.4). A plan written
+before this rule gets the corrected line at its next write of each routine (every `prescription` version writes every
+active routine for its label, below).
 The swap the pain line and the STOP line point to is the exercise's SWAP line, and every option it names is no harsher
 than that exercise (10.1), so "stop and swap" never leads to a harsher exercise whichever option the lifter takes;
 with no option named, the lifter stops the exercise, which that SWAP line says in so many words ("if pain says stop,

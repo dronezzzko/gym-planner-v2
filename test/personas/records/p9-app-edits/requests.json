@@ -97,7 +97,7 @@
       "routine": {
         "title": "A - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Single Leg Press (Machine) and before Chest Press (Machine).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3FD83744",
@@ -324,7 +324,7 @@
       "routine": {
         "title": "B - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Leg Press (Machine) and before Seated Shoulder Press (Machine).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "C7973E0E",
@@ -563,7 +563,7 @@
       "routine": {
         "title": "C - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Single Leg Press (Machine) and before Chest Press (Machine).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3FD83744",
@@ -935,7 +935,7 @@
       "routine": {
         "title": "A - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before Single Leg Press (Machine) and before Chest Press (Machine).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3FD83744",
@@ -1169,7 +1169,7 @@
       "routine": {
         "title": "B - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before Leg Press (Machine) and before Seated Shoulder Press (Machine).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "C7973E0E",
@@ -1415,7 +1415,7 @@
       "routine": {
         "title": "C - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before Single Leg Press (Machine) and before Chest Press (Machine).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3FD83744",
@@ -1776,7 +1776,7 @@
       "routine": {
         "title": "A - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v3.\nWarm-up: 5 min easy, then 2 light ramp sets before Single Leg Press (Machine) and before Chest Press (Machine).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "4F5866F8",
@@ -2002,7 +2002,7 @@
       "routine": {
         "title": "B - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v3.\nWarm-up: 5 min easy, then 2 light ramp sets before Leg Press (Machine) and before Seated Shoulder Press (Machine).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "C7973E0E",
@@ -2248,7 +2248,7 @@
       "routine": {
         "title": "C - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v3.\nWarm-up: 5 min easy, then 2 light ramp sets before Single Leg Press (Machine) and before Chest Press (Machine).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3FD83744",
@@ -2627,7 +2627,7 @@
       "routine": {
         "title": "A - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v4.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v4.\nWarm-up: 5 min easy, then 2 light ramp sets before Single Leg Press (Machine) and before Chest Press (Machine).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "4F5866F8",
@@ -2853,7 +2853,7 @@
       "routine": {
         "title": "B - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v4.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v4.\nWarm-up: 5 min easy, then 2 light ramp sets before Leg Press (Machine) and before Seated Shoulder Press (Machine).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "C7973E0E",
@@ -3092,7 +3092,7 @@
       "routine": {
         "title": "C - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v4.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v4.\nWarm-up: 5 min easy, then 2 light ramp sets before Single Leg Press (Machine) and before Chest Press (Machine).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3FD83744",
@@ -3421,7 +3421,7 @@
       "routine": {
         "title": "A - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v5.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v5.\nWarm-up: 5 min easy, then 2 light ramp sets before Single Leg Press (Machine) and before Chest Press (Machine).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "4F5866F8",
@@ -3647,7 +3647,7 @@
       "routine": {
         "title": "B - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v5.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v5.\nWarm-up: 5 min easy, then 2 light ramp sets before Leg Press (Machine) and before Seated Shoulder Press (Machine).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "C7973E0E",
@@ -3893,7 +3893,7 @@
       "routine": {
         "title": "C - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v5.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v5.\nWarm-up: 5 min easy, then 2 light ramp sets before Single Leg Press (Machine) and before Chest Press (Machine).\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3FD83744",

@@ -67,7 +67,7 @@ Routine note:
 
 ```text
 Home Dumbbell 3x v4.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 1 light ramp set before Bulgarian Split Squat (Dumbbell) and before Dumbbell Row.
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -125,7 +125,7 @@ Routine note:
 
 ```text
 Home Dumbbell 3x v4.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 1 light ramp set before Squat (Dumbbell) and before Shoulder Press (Dumbbell).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -164,9 +164,9 @@ SWAP: Floor Press (Dumbbell)
 **Lateral Lunge**
 
 ```text
-DO: 1 x 8-15 per side, stop 3-4 reps before failure. Rest 0 s, go straight to the superset partner. Lighter this week.
+DO: 1 x 8-15 per side, stop 3-4 reps before failure. Rest 0 s, go straight to the superset partner. Easier this week.
 HOW: Feet together, hands at the chest. Step wide, sit back. Other leg straight. Push back to the start.
-PROGRESS: while lighter, hold steady: no step up yet.
+PROGRESS: while easier, hold steady: no step up yet.
 SWAP: Wall Sit / Squat (Bodyweight)
 ```
 
@@ -183,7 +183,7 @@ Routine note:
 
 ```text
 Home Dumbbell 3x v4.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 1 light ramp set before Romanian Deadlift (Dumbbell) and before Incline Bench Press (Dumbbell).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -253,6 +253,7 @@ Push and pull: pass. Knee and hip: pass.
 
 ## Open proposals
 
+- Incline Bench Press (Dumbbell) in C - Full Body: you have outgrown the heaviest weight available; suggested: swap to a similar exercise.
 - Dumbbell Row: you have outgrown the heaviest weight available; suggested: swap to a similar exercise.
 - Incline Bench Press (Dumbbell) in A - Full Body: you have outgrown the heaviest weight available; suggested: swap to a similar exercise.
 
@@ -260,6 +261,7 @@ You choose on these the next time you run recalculate-plan.
 
 ## Changes in this version
 
+- Incline Bench Press (Dumbbell) in C - Full Body: new suggestion: you have outgrown the heaviest weight available.
 - Romanian Deadlift (Dumbbell): weight 45 lb each -> 50 lb each, rep range 8-13 -> 8-15, target reps 13 -> 8. Why: every set reached the top of the rep range.
 - Shoulder Press (Dumbbell): new suggestion: progress has stalled (no progress for a while).
 - Chest Supported Incline Row (Dumbbell): weight 45 lb each -> 50 lb each, rep range 8-13 -> 8-15, target reps 13 -> 8. Why: every set reached the top of the rep range.
@@ -269,7 +271,6 @@ You choose on these the next time you run recalculate-plan.
 - Lateral Lunge: target reps 11 -> 13. Why: you reached the rep target.
 - All sessions: an easy week starts: fewer sets, a little lighter and further from failure. Why: an easy week is suggested; you accepted it.
 - Shoulder Press (Dumbbell): weight 35 lb each -> 30 lb each, rep range 8-14 -> 10-15, target reps 9 -> 10. Why: progress has stalled; you chose to use a new rep range.
-- Incline Bench Press (Dumbbell) in C - Full Body: sets 2 -> 3. Why: you have outgrown what this exercise can offer; you chose to change the number of sets.
 
 ## How to roll back
 

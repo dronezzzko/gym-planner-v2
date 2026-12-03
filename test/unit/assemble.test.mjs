@@ -27,6 +27,7 @@ import { contentHash } from '../../engine/util/canonical.mjs';
 import { validateJson } from '../../engine/util/json-schema.mjs';
 import { indexTaxonomy, loadClassFor, loadSchema } from '../../engine/db/load.mjs';
 import { gridFor } from '../../engine/load/grid.mjs';
+import { renderRoutineNote } from '../../engine/notes/render.mjs';
 import { stampMatches, validatePlan } from '../../engine/plan/validate.mjs';
 import {
   AS_OF,
@@ -603,15 +604,81 @@ describe('8.16 step 4: the exercise notes (DESIGN.md 10.1, 10.2)', () => {
 describe('8.16 step 4: the routine notes (DESIGN.md 10.3)', () => {
   const tail = ['Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.', 'General guidance, not medical advice.'];
 
-  test('a full-body plan without warm-up sets: the plan name and version, the warm-up line, "Just do the next session."', () => {
-    const draft = assemble(generate(P1));
-    for (const key of ['A', 'B', 'C']) {
-      const note = draft.draft.routineNotes[key];
-      // Stage 6 P5R-07 (S4-12's phrasebook): the warm-up line names the first upper-body and first lower-body lift.
-      assert.deepEqual(note.lines, ['Test Plan v1.', 'Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.', 'Missed a day? Just do the next session.', ...tail], key);
+  // DESIGN.md 8.5 and 10.3 (D-074; Stage 6 P1L-01, P1F-04, P4L-01): without written ramp sets the warm-up line names
+  // the lifts the session estimate times ramp sets before, in the session's order: the first compound of each region
+  // (upper: push or pull side; lower: knee or hip side) whose Hevy type carries a load (weight_reps or
+  // bodyweight_weighted), by its Hevy title; and it states the ramp sets per region the estimate counts, 2, or 1 at a
+  // plan cap of 30 minutes or less. Worked out here from the taxonomy and the entries, not from the engine's helper.
+  const IX = indexTaxonomy(TAXONOMY);
+  const LOADED = new Set(['weight_reps', 'bodyweight_weighted']);
+  const regionOf = (entry) => {
+    const pattern = IX.patterns.get(entry?.movementPattern);
+    if (pattern?.kind !== 'compound') return null;
+    return ['push', 'pull'].includes(pattern.side) ? 'upper' : ['knee', 'hip'].includes(pattern.side) ? 'lower' : null;
+  };
+  function expectedWarmup(session, db, sets) {
+    const done = new Set();
+    const names = [];
+    for (const slot of session.slots) {
+      const entry = db.entries.get(slot.entryId);
+      const region = regionOf(entry);
+      if (region === null || done.has(region) || !LOADED.has(entry.hevy.type)) continue;
+      done.add(region);
+      names.push(entry.hevy.title);
+    }
+    if (names.length === 0) return 'Warm-up: 5 min easy.';
+    return `Warm-up: 5 min easy, then ${sets} light ramp set${sets === 1 ? '' : 's'} before ${names.join(' and before ')}.`;
+  }
+
+  test('a full-body plan without warm-up sets: the plan name and version, the warm-up line naming the session\'s ramp lifts, "Just do the next session."', () => {
+    const out = generate(P1);
+    const draft = assemble(out);
+    let named = 0;
+    for (const s of draft.prescription.sessions) {
+      const note = draft.draft.routineNotes[s.key];
+      const warmup = expectedWarmup(s, out.db, 2);
+      named += warmup.includes(' and before ') ? 2 : warmup.includes(' before ') ? 1 : 0;
+      assert.deepEqual(note.lines, ['Test Plan v1.', warmup, 'Missed a day? Just do the next session.', ...tail], s.key);
       assert.equal(note.text, note.lines.join('\n'));
       assert.ok(note.text.length <= RULES.get('notes.routineBudgetChars') && note.overBudget === false);
     }
+    assert.equal(named, 6, 'each of the three full-body sessions names an upper-body and a lower-body lift');
+  });
+
+  test('P4L-01: at a 30-minute cap the routine note says 1 light ramp set per region, the number every session estimate counts (D-074)', () => {
+    const out = generate({ ...P1, cap: 30 });
+    const draft = assemble(out);
+    for (const s of draft.prescription.sessions) {
+      const line = draft.draft.routineNotes[s.key].lines[1];
+      assert.equal(line, expectedWarmup(s, out.db, 1), s.key);
+      assert.match(line, /\b1 light ramp set before /, s.key);
+      const described = fn('describedRampSets')({ warmupSets: false, R: out.rules, taxonomy: TAXONOMY, profile: out.profile }, s.slots.map((slot) => out.db.entries.get(slot.entryId)));
+      assert.ok(described.every((n) => n === 0 || n === 1), `${s.key}: the estimate counts 1 per region`);
+    }
+  });
+
+  test('P1L-01 and P1F-04: an isolation lift or an unloaded compound leading a session takes no ramp; the line names the loaded compound after it', () => {
+    const out = generate(P1);
+    const draft = assemble(out);
+    const session = structuredClone(draft.prescription.sessions[0]);
+    const firstLoaded = (region) => session.slots.findIndex((slot) => {
+      const entry = out.db.entries.get(slot.entryId);
+      return regionOf(entry) === region && LOADED.has(entry.hevy.type);
+    });
+    const upper = firstLoaded('upper');
+    assert.ok(upper >= 0, 'session A has a loaded upper-body compound');
+    const isolation = toyEntry('chest_press_m', { id: 'toy_lateral_raise_db', templateId: 'F00000C1', title: 'Toy Lateral Raise', type: 'weight_reps' }, (e) => {
+      e.movementPattern = 'shoulder_abduction';
+    });
+    const hinge = toyEntry('rdl_bb', { id: 'toy_back_extension_bw', templateId: 'F00000C2', title: 'Toy Back Extension', type: 'reps_only' }, (e) => {
+      e.equipment = { class: 'bodyweight', requires: [], loadClass: null };
+    });
+    const db = makeDb([...out.db.entries.values(), isolation, hinge]);
+    const slot = (entry, key) => ({ ...structuredClone(session.slots[upper]), key, entryId: entry.id, templateId: entry.hevy.templateId, templateType: entry.hevy.type });
+    session.slots.unshift(slot(isolation, 'A90'), slot(hinge, 'A91'));
+    const note = renderRoutineNote(session, { planName: 'Test Plan', noteVersion: 1, fullBodyPlan: true, warmupSets: false, phrasebook: PHRASEBOOK, R: out.rules, profile: out.profile, taxonomy: TAXONOMY, db });
+    assert.equal(note.lines[1], expectedWarmup(session, db, 2));
+    assert.doesNotMatch(note.lines[1], /Toy Lateral Raise|Toy Back Extension/);
   });
 
   test('a split with warm-up sets in the routine: "ramp sets are in the routine" and "Do the next session in order."', () => {

@@ -90,10 +90,19 @@ export function nearestNotAbove(grid, x, cap) {
 // ---------------------------------------------------------------------------------------------------------------
 // Rendering a track as the routine shows it ([PRO 2.14], DESIGN.md 7.4, 8.5)
 
-/** The overlays in force on a track: plan-scope ones and those naming the track. */
+/**
+ * [PRO 2.14] The overlays in force on a track: those naming the track, and plan-scope ones but for the tracks their
+ * reason spares (`reason.params.spared`: a plan easy week leaves out a track whose own easy week is in force or ended
+ * within `easyWeek.minGapDays`, which keeps or returns to its base; Stage 6 finding p2-intermediate N1).
+ */
 export function overlaysOn(plan, trackId) {
-  return Object.values(plan.prescription.overlays ?? {})
-    .filter((o) => o.scope === 'plan' || (Array.isArray(o.scope?.tracks) && o.scope.tracks.includes(trackId)));
+  return Object.values(plan.prescription.overlays ?? {}).filter((o) => {
+    if (o.scope === 'plan') {
+      const spared = o.reason?.params?.spared;
+      return !(Array.isArray(spared) && spared.includes(trackId));
+    }
+    return Array.isArray(o.scope?.tracks) && o.scope.tracks.includes(trackId);
+  });
 }
 
 /**
@@ -127,7 +136,7 @@ export function renderTrack(plan, track) {
     sets: Math.max(1, Math.ceil((rx.sets * setsBp) / 10000)),
     load,
     effort: { rirMin: Math.min(cap, rx.effort.rirMin + rirAdd), rirMax: Math.min(cap, rx.effort.rirMax + rirAdd) },
-    overlay: { setsBp, loadBp, rirAdd, pain },
+    overlay: { setsBp, loadBp, rirAdd, pain, kinds: [...new Set(overlays.map((o) => o.kind))].sort() },
     loadKnown,
   };
 }
@@ -203,9 +212,8 @@ export function expectedSets(plan, slot) {
 // ---------------------------------------------------------------------------------------------------------------
 // Notes (DESIGN.md 10.1 to 10.3)
 
-// DESIGN.md 10.3's lines; the warm-up line names the two lifts the ramp sets go before (review finding P5R-07).
+// DESIGN.md 10.3's fixed lines. The warm-up line without written ramp sets depends on the session (`warmupLine`).
 const ROUTINE_NOTE_LINES = Object.freeze({
-  warmup: 'Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.',
   warmupSets: 'Warm-up: 5 min easy; ramp sets are in the routine.',
   missedFullBody: 'Missed a day? Just do the next session.',
   missedSplit: 'Missed a day? Do the next session in order.',
@@ -241,17 +249,108 @@ export function activeSessions(plan) {
   return plan.prescription.sessions.filter((s) => s.status !== 'retired' && plan.hevy?.bindings?.[s.key]?.status !== 'retired');
 }
 
+// DESIGN.md 8.5 and 10.3 (D-062 as amended by D-074; Stage 6 P1L-01, P1F-04, P4L-01): the regions' sides, the types
+// that take ramp sets, and the short cap at which the note describes 1 ramp set per region instead of 2.
+const UPPER_SIDES = new Set(['push', 'pull']);
+const LOWER_SIDES = new Set(['knee', 'hip']);
+const RAMP_TYPES = new Set(['weight_reps', 'bodyweight_weighted']);
+const SHORT_CAP_MAX_MIN = 30;
+const SHORT_CAP_RAMP_SETS = 1;
+const WARMUP_PHRASES = new Map([[1, 'routine.warmupOne'], [2, 'routine.warmup']]);
+
+const fill = (template, values) => template.replace(/\{([A-Za-z][A-Za-z0-9]*)\}/g, (all, key) => (Object.hasOwn(values, key) ? String(values[key]) : all));
+const emptyScope = (scope) => scope === undefined || scope === null || (typeof scope === 'object' && !Array.isArray(scope) && Object.keys(scope).length === 0);
+
 /**
- * DESIGN.md 10.3: the routine-level note for a plan at a note version (the name line as the plan name). Under the
- * breathing rule (the health flag or a medical reason, 8.12) the note also says to breathe out on the lift, after the
- * warm-up line, and under a health flag to cool down, after the pain line (review findings P6-03, P6F-01;
- * SRC-izquierdo-2025#3).
+ * The plan's session cap (DESIGN.md 8.5, C5): the value of the first accepted `CAP_OVERRIDE` with scope `{}` and a
+ * positive value, else `sessionCapMin`; null when the profile gives neither.
+ */
+export function planCap(profile) {
+  const override = (profile?.acceptedDecisions ?? []).find((d) => d?.code === 'CAP_OVERRIDE' && emptyScope(d.scope) && Number.isFinite(d.value) && d.value > 0);
+  if (override) return override.value;
+  return Number.isFinite(profile?.sessionCapMin) && profile.sessionCapMin > 0 ? profile.sessionCapMin : null;
+}
+
+/**
+ * DESIGN.md 8.5: the ramp sets per region the routine note describes, `warmup.ramp.default`'s length (2), or 1 at a
+ * session cap of 30 minutes or less (D-074); a plan without a cap takes the full count.
+ */
+export function describedRampCount(profile) {
+  const ramp = designData().value('warmup.ramp').default;
+  const cap = planCap(profile);
+  return cap !== null && cap <= SHORT_CAP_MAX_MIN ? Math.min(SHORT_CAP_RAMP_SETS, ramp.length) : ramp.length;
+}
+
+/**
+ * DESIGN.md 8.5 and 10.3: the lifts the described ramp sets go before, in the session's Hevy order (its slot order,
+ * the user's own exercises included): the first loaded compound of each region (upper: a push or pull side pattern;
+ * lower: a knee or hip side pattern; loaded: a `weight_reps` or `bodyweight_weighted` entry, read-side through the
+ * taxonomy's `hevy.typeAliases`), so an isolation lift or an unloaded compound before it takes none and leaves the
+ * region open; an exercise outside the database is no compound. Returns the database entries, at most one per region.
+ */
+export function rampLifts(session) {
+  const { entries, patterns, taxonomy } = designData();
+  const aliases = taxonomy.hevy?.typeAliases ?? {};
+  const done = new Set();
+  const out = [];
+  for (const slot of session.slots) {
+    const entry = entries.get(slot.entryId);
+    const pattern = patterns.get(entry?.movementPattern);
+    if (pattern?.kind !== 'compound') continue;
+    const region = UPPER_SIDES.has(pattern.side) ? 'upper' : LOWER_SIDES.has(pattern.side) ? 'lower' : null;
+    if (region === null || done.has(region)) continue;
+    const type = Object.hasOwn(aliases, entry.hevy?.type) ? aliases[entry.hevy.type] : entry.hevy?.type;
+    if (!RAMP_TYPES.has(type)) continue;
+    done.add(region);
+    out.push(entry);
+  }
+  return out;
+}
+
+/**
+ * 10.1's name of an exercise for the user, as the SWAP line gives it: the phrasebook's `name.<entryId>` when it has
+ * one, else the resolved Hevy title, else the custom title, else the entry's name. (Hevy's live title after a rename,
+ * `titleDrift.live`, comes first in the design; the fake Hevy of the persona runs lists the database's titles.)
+ */
+export function liftName(entry) {
+  const named = (v) => typeof v === 'string' && v.trim() !== '';
+  const phrase = designData().phrases[`name.${entry.id}`];
+  if (named(phrase)) return phrase;
+  if (entry.hevy?.status === 'resolved' && named(entry.hevy.title)) return entry.hevy.title;
+  if (named(entry.hevy?.customTitle)) return entry.hevy.customTitle;
+  return named(entry.name) ? entry.name : entry.id;
+}
+
+/**
+ * DESIGN.md 10.3: the warm-up line of a session's routine note. With ramp sets written into the routine
+ * (`profile.warmupSets` true) it says so; otherwise it names the lifts the described ramp sets go before (`rampLifts`),
+ * one, or two joined by `routine.warmupLifts`, with the number `describedRampCount` gives (`routine.warmupOne` for 1,
+ * `routine.warmup` for 2; no phrase states another number, so the design refuses one), and a session with no loaded
+ * compound gets `routine.warmupEasy`.
+ */
+export function warmupLine(plan, session) {
+  if (plan.profile.warmupSets === true) return ROUTINE_NOTE_LINES.warmupSets;
+  const { phrases } = designData();
+  const lifts = rampLifts(session).map(liftName);
+  if (lifts.length === 0) return phrases['routine.warmupEasy'];
+  const sets = describedRampCount(plan.profile);
+  const key = WARMUP_PHRASES.get(sets);
+  if (key === undefined) throw new RangeError(`design: no phrase states ${sets} described ramp sets per region (10.3)`);
+  const named = lifts.length === 1 ? lifts[0] : fill(phrases['routine.warmupLifts'], { first: lifts[0], second: lifts[1] });
+  return fill(phrases[key], { lifts: named });
+}
+
+/**
+ * DESIGN.md 10.3: the routine-level note for a plan at a note version (the name line as the plan name), with the
+ * session's warm-up line (`warmupLine`). Under the breathing rule (the health flag or a medical reason, 8.12) the note
+ * also says to breathe out on the lift, after the warm-up line, and under a health flag to cool down, after the pain
+ * line (review findings P6-03, P6F-01; SRC-izquierdo-2025#3).
  */
 export function routineNote(plan, session, noteVersion) {
   const healthFlag = plan.profile.health?.flag === true;
   const lines = [
     `${plan.name} v${noteVersion}.`,
-    plan.profile.warmupSets ? ROUTINE_NOTE_LINES.warmupSets : ROUTINE_NOTE_LINES.warmup,
+    warmupLine(plan, session),
     ...(breathingRule(plan.profile) ? [ROUTINE_NOTE_LINES.breathing] : []),
     isFullBodyPlan(plan) ? ROUTINE_NOTE_LINES.missedFullBody : ROUTINE_NOTE_LINES.missedSplit,
     ROUTINE_NOTE_LINES.pain,
@@ -272,11 +371,82 @@ export function restText(sec) {
 
 const noteLength = (text) => text.normalize('NFC').length;
 
+// 10.1's load kinds by read-side type: what an overlay can lower (an external or added load, or assistance raised).
+const LOAD_KINDS = new Map([
+  ['weight_reps', 'external'], ['short_distance_weight', 'external'], ['weight_duration', 'external'],
+  ['bodyweight_weighted', 'added'], ['bodyweight_assisted', 'assistance'],
+]);
+
+/** Whether a grid holds one load (one implement, a linear grid whose max is its base, a kit of body weight alone). */
+export function oneLoadGrid(grid) {
+  if (!grid) return false;
+  if (grid.kind === 'list') return new Set(grid.loads).size === 1;
+  return grid.max !== null && grid.max !== undefined && grid.max === grid.base;
+}
+
+/**
+ * 10.1 (review finding p3-advanced N9): whether an overlay lowered the load a track shows, against the base's load
+ * (`rx.load`): never for an exercise without a weight (`reps_only`, `duration`), an empty load or a grid of one load;
+ * for a `weight_reps` double or linear track the rendered load of `renderTrack`; otherwise (a top set, a bodyweight or
+ * carry type, whose rendering the design leaves to the engine) the first working set row of the routine body, lower
+ * for an external or added load and higher for assistance. Null when neither tells (no set rows given).
+ */
+export function overlayLowered(plan, track, r, sets) {
+  const { taxonomy } = designData();
+  const aliases = taxonomy.hevy?.typeAliases ?? {};
+  const type = Object.hasOwn(aliases, track.templateType) ? aliases[track.templateType] : track.templateType;
+  const kind = LOAD_KINDS.get(type) ?? null;
+  const base = track.rx.load;
+  if (kind === null || base === null || base === undefined || oneLoadGrid(track.grid)) return false;
+  if (r.loadKnown && type === 'weight_reps' && track.grid && track.method !== 'top_backoff') {
+    return r.load !== null && r.load < base;
+  }
+  const row = (sets ?? []).find((s) => s.type !== 'warmup' && Number.isFinite(s.weight_kg));
+  if (!row) return Array.isArray(sets) && sets.length > 0 ? false : null;
+  const baseKg = routineKg(base, track, plan.profile);
+  return kind === 'assistance' ? row.weight_kg > baseKg + 1e-9 : row.weight_kg < baseKg - 1e-9;
+}
+
+/**
+ * 10.1's overlay phrases on DO and the held PROGRESS line (review finding p3-advanced N9): under an overlay DO says
+ * " Lighter this week." when the load went down and every covering overlay is an easy week, " Lighter for now." when
+ * a pain hold (any overlay other than an easy week) covers the track, and " Easier this week." or " Easier for now."
+ * when the load did not go down; PROGRESS holds, "while lighter" or "while easier" as DO reads. Without an overlay
+ * neither appears. `sets` are the exercise's set rows in the routine body, when known.
+ */
+function checkOverlayPhrases(plan, slot, track, r, doLine, progressLine, sets) {
+  const { phrases } = designData();
+  const where = `${slot.key} (${slot.entryId})`;
+  const keys = ['extra.lighter', 'extra.easier', 'extra.lighterForNow', 'extra.easierForNow'];
+  const said = keys.filter((key) => doLine.includes(` ${phrases[key]}`));
+  const held = { lighter: `PROGRESS: ${phrases['progress.paused']}`, easier: `PROGRESS: ${phrases['progress.pausedEasier']}` };
+  if (!r.overlay) {
+    const problems = said.map((key) => `${where}: DO line says "${phrases[key]}" without an overlay (10.1)`);
+    if (Object.values(held).includes(progressLine)) problems.push(`${where}: PROGRESS holds (${JSON.stringify(progressLine)}) without an overlay (10.1)`);
+    return problems;
+  }
+  const forNow = r.overlay.kinds.some((kind) => kind !== 'EASY_WEEK');
+  const lowered = overlayLowered(plan, track, r, sets);
+  const words = lowered === null ? ['lighter', 'easier'] : [lowered ? 'lighter' : 'easier'];
+  const allowed = words.map((word) => `extra.${word}${forNow ? 'ForNow' : ''}`);
+  if (said.length !== 1 || !allowed.includes(said[0])) {
+    const want = allowed.map((key) => `"${phrases[key]}"`).join(' or ');
+    return [`${where}: DO line under an overlay (${r.overlay.kinds.join(', ')}; load ${lowered === null ? 'unknown' : lowered ? 'lowered' : 'not lowered'}) should say ${want} (10.1, N9), got ${JSON.stringify(doLine)}`];
+  }
+  const word = said[0].startsWith('extra.lighter') ? 'lighter' : 'easier';
+  if (progressLine !== held[word]) {
+    return [`${where}: PROGRESS under an overlay whose DO reads "${word}" should be ${JSON.stringify(held[word])} (10.1, N9), got ${JSON.stringify(progressLine)}`];
+  }
+  return [];
+}
+
 /**
  * The layout and content checks of DESIGN.md 10.1 and 10.2 on one generated exercise note. `userLines` are lines
- * the scenario put into the note in the app (they survive and are not counted). Returns a list of problems.
+ * the scenario put into the note in the app (they survive and are not counted); `sets` are the exercise's set rows in
+ * the routine body, which tell whether an overlay lowered a load the design leaves to the engine. Returns a list of
+ * problems.
  */
-export function checkExerciseNote(plan, slot, note, { userLines = [] } = {}) {
+export function checkExerciseNote(plan, slot, note, { userLines = [], sets = null } = {}) {
   const problems = [];
   const where = `${slot.key} (${slot.entryId})`;
   if (typeof note !== 'string') return [`${where}: note is not a string`];
@@ -316,8 +486,7 @@ export function checkExerciseNote(plan, slot, note, { userLines = [] } = {}) {
     problems.push(`${where}: HOW cues bracing under the breathing rule, but DO does not say to breathe out as you lift, got ${JSON.stringify(doLine)}`);
   }
   if (!breathingRule(plan.profile) && BREATHE_ON_DO.test(doLine)) problems.push(`${where}: DO line has the breathing phrase without the breathing rule`);
-  if (r.overlay && !doLine.includes('Lighter this week.')) problems.push(`${where}: DO line under an overlay lacks "Lighter this week."`);
-  if (!r.overlay && doLine.includes('Lighter this week.')) problems.push(`${where}: DO line says "Lighter this week." without an overlay`);
+  problems.push(...checkOverlayPhrases(plan, slot, track, r, doLine, ours[2] ?? '', sets));
   const budget = designData().value('notes.exerciseBudgetChars');
   const generated = ours.slice(0, 4).join('\n');
   const withStop = extra.length === 1 ? `${generated}\n${stopLine}` : generated;
@@ -434,7 +603,7 @@ export function checkRoutineBody(plan, sessionKey, body, { folderId, noteVersion
     } else {
       problems.push(...checkSetDirection(plan, slot, exercise.sets));
     }
-    problems.push(...checkExerciseNote(plan, slot, exercise.notes, { userLines: userNoteLines[slot.key] ?? [] }));
+    problems.push(...checkExerciseNote(plan, slot, exercise.notes, { userLines: userNoteLines[slot.key] ?? [], sets: exercise.sets }));
   }
   return problems;
 }

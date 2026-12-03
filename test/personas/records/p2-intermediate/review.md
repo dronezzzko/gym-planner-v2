@@ -1109,3 +1109,152 @@ I made no Hevy request, applied nothing, created no scratch file and wrote only 
 - One new correctness finding is open: N1 (the stalled squat's back-to-back easy weeks), owned by S4-14.
 - There are no safety or requirement findings. O1 to O4 and the remainders above are optional.
 - P2 does not yet meet §12 item 4.
+
+## Close-out (2026-12-03)
+
+Reviewer: an independent re-checker and critical coach that wrote none of the planner, its skills, the driver, this
+record or the sections above. Record reviewed: the run of 2026-12-03T16:42:27Z to 17:02:33Z (`run.json`: outcome
+pass, failure null; a worktree of 4a8fb9c with uncommitted changes; settings `.tmp/stage5/settings.json`; catalog mode
+`database`, 192 templates; six sessions, 29 turns), the second of two runs: the first stopped at session 1, turn 8,
+because the shortfall question was labelled "Accept all four" instead of `Accept this` (the runner's account; that
+transcript was overwritten). Read: `script.json` and its diff, `transcript.md` in full, `previews/`, `plans/` v1 to v5
+and their diffs against the committed record (v2 and v3 are unchanged; v1 changes one target cell), every write body
+in `requests.json`, `events.json`, `turns.json`, `permission-trail.json`, `permissions.jsonl` and `run.json`. Judged
+against BRIEF §1, §6 to §10 and the persona's hard constraints, with DECISIONS D-052 to D-079 read so as not to
+re-raise recorded choices (D-065 and D-066 stand; D-073 rules out a weekly per-region stress budget).
+
+**Commands.**
+
+- `node -e` one-offs over the record (finding lookup in `.tmp/stage6/last-findings.json`, write bodies, note lengths,
+  names, turn exits, permission trail); one summary of the write bodies went to the session scratchpad outside the
+  repository and was deleted at the end.
+- `git diff` of the record against the committed one, of `engine/progress/recalculate.mjs` and of the script.
+- `node --test test/unit/progress-ranking.test.mjs test/unit/progress-overlays.test.mjs
+  test/unit/progress-counters.test.mjs test/unit/store-markdown.test.mjs`: 155 tests, 155 pass.
+- `node --test test/personas/p2-intermediate.test.mjs test/personas/skill-driver.test.mjs`: 83 tests, 83 pass.
+- `npm run validate`: `pass: true`, V1 to V12 pass, 0 errors, 8 warnings.
+- `grep` and `sed` over `engine/progress/`, `engine/store/markdown.mjs`, `engine/commands/`, `data/rules.json`, the
+  skills and `docs/skills/engine.md`.
+
+No Hevy request was made, nothing was applied, and only this section was written.
+
+### Open finding re-checked
+
+- **N1 (correctness, S4-14): resolved.**
+  - Engine: `easyWeekSpared` (`recalculate.mjs`) leaves out of a plan easy week every track that a track-scope easy
+    week covers now or whose own one ended within `easyWeek.minGapDays` (its `EASY_WEEK_ENDED` mark). `addEasyWeek`
+    and the proposal's reason carry the list as `params.spared`, and `coversTrack` (`overlays.mjs`) does not cover a
+    spared track. When every active track would be spared there is no easy week (the reactive case becomes a set
+    cut). Tests in `progress-ranking.test.mjs` (three `runRecalc` cases, including "the run that ends the pulldown's
+    own easy week offers the planned one and names the pulldown as spared"), `progress-overlays.test.mjs` and the
+    driver's design reading pass.
+  - Record: the squat's own easy week (s3t3, 77.5 kg top set and one back-off at 70 kg, 3-4 RIR) ran from 07-12 to
+    08-02. Session 4 ended it and offered the planned easy week with "Squat (Barbell) is left out of this one and stays
+    on its plan" (transcript 1045 to 1046). The s4t3 B and D writes give the squat its base: 87.5 kg x 3-5 (aim 4),
+    then 3 x 5-6 at 80 kg, 1-2 RIR, with normal DO and PROGRESS lines (v4 rows 104 and 238). Quads are 9 sets "this
+    easy week" (v4 348), not 5. v4's line "Squat (Barbell): the easy week is over: the planned weights and sets
+    return" (394) is now true. The squat had no second easy week.
+  - The three light squat weeks (6 sessions) remain, because the scenario ran the update three weeks after the skill
+    advised "about a week" (970). §9 has the next run reverse a temporary state, so this is the scenario, not a defect.
+    The rendered changelog's silence on the spared squat is optional (C1).
+
+### Validator and scenario
+
+- **Every version passed the validator.** `plan-preview` issues no token while a blocking finding stands, and
+  `recalc-preview` stamps the staged plan only when the validator passes with no question open. `apply` checks the
+  validator again before it writes. All five confirmed applies (s1t11, s2t2, s3t3, s4t3, s5t3) used their token, and
+  v1 to v5 each say "Read-back: verified" (line 10). The build turn says "Every check now passes" (345).
+- **Every session ran.** `run.json` lists 6 sessions of 12, 3, 4, 4, 4 and 2 turns, with `skippedTurns` empty in
+  each. All 29 turns exited 0, none timed out or errored, and there were 0 denials. The optional "Refresh notes" turn
+  was asked and sent (1259 to 1269). The scenario has progress, a stall (the squat, session 3), missed sessions (A on
+  06-07, 06-28 and 07-26) and in-app edits (a note line, a swap, two added sets, one through "Update Routine").
+- **Record checks.** All four `run.json` checks pass: `writesOnlyAfterConfirmation`,
+  `confirmApprovalsOnlyInConfirmationTurns`, `generalGuidanceInFirstAnswer` and `keyHidden` (`keyLeaks` 0). The
+  opener's "This is general fitness guidance, not medical advice." is the first answer of all six sessions (23, 701,
+  831, 987, 1171, 1327), and it is not repeated later.
+- **Writes, key and privacy.** There were 192 requests: 171 GET, 5 POST (s1t11) and 16 PUT (four each at s2t2, s3t3,
+  s4t3 and s5t3). Session 6 sent only GETs. The six permission asks are the six `apply` calls, each allowed.
+  - Neither persona name is in `requests.json`. "Shoulder" there appears only in technique cues, and the routine
+    notes are generic.
+  - Planner note text is at most 395 characters. The user's line "Grip one finger wider." is kept in all four A PUTs.
+  - No overhead press and no dip is written in any version.
+
+### Per version
+
+- **v1 (build, 2027-06-07).** The same plan the last round passed: 4 days, about 57 minutes a session against the
+  60-minute cap, commercial-gym kit, overhead pressing out, the dips left out by name, the bench kept and opening A
+  (top set and back-offs) and C (4 x 6-10). Shortfalls were accepted with the cap options shown (330 to 345), and the
+  starting weights carry their basis and confidence (413 to 439). Sound.
+- **v2 and v3.** Unchanged from the record the last round passed. Sound.
+- **v4 (2027-08-02).**
+  - The put-backs went as the user chose (D-066).
+  - The planned easy week came after 7 weeks (§6: 4 to 8). It halves the sets, takes loads to about 90 %, adds RIR and
+    turns failure into 2-4 RIR. It spares the squat, which goes back to its plan after its own lighter weeks.
+  - The bench's A HOW line again loses its last cue during the easy week (N3 remainder).
+- **v5 (2027-08-09).**
+  - Every base number returns, and the PROGRESS lines give normal steps.
+  - The squat goes from 87.5 to 85 kg (back-offs 80 to 77.5 kg) by top-set autoregulation, "set from the effort you
+    logged on the top set" (1232, 1301; v5 374). Easy-week exposures are evidence only, so the lighter squats did not
+    feed it. My check: a top set of 87.5 kg x 3 at RIR 1.5 gives an e1RM of 100.6, and for aim 4 at 1-2 RIR that is
+    floor(100.6 x 60 / 71) = 85 kg. This is my arithmetic: the logged sets are not in the record. The drop is one grid
+    step, within the rule's two-step clamp, and the user was told. Sound.
+  - No stall reopened. The cut bench cue came back through "Refresh notes" (1276).
+- **Session 6 (2027-08-10).** Nothing new: GETs only, nothing changed, and one check-in with no default. Correct.
+
+### New findings
+
+No new safety, requirement or correctness finding.
+
+#### Optional
+
+- **C1 (S4-15, `engine/store/markdown.mjs` `overlayText`).** v4's changelog says "All sessions: an easy week starts:
+  fewer sets, a little lighter and further from failure" (395) and does not name the squat it spares. The engine's
+  `OVERLAY_ADDED` item carries `to.spared`, and the comments at `addEasyWeek` and in `progress-ranking.test.mjs` say
+  the changelog names it, but `overlayText` ignores it. The rows and the conversation are right.
+- **C2 (recalculate-plan with `docs/skills/engine.md`).** Neither `engine.md` nor `preview-apply.md` explains
+  `reason.params.spared`. The skill worded it correctly from the general rule "naming the exercises when the params ...
+  name them", but `engine.md` still describes the plan-level `EASY_WEEK` without the exception. Document `spared` (track
+  ids, named through `plan-show`): those exercises stay on their plan.
+- **C3 (recalculate-plan, `preview-apply.md` section 8).** Sessions 5 and 6 tell the user to "turn on RPE tracking"
+  (1308, 1352). The build had thanked them for already logging RPE (678), and session 5's squat change came from a
+  logged RPE. When some RPE is logged and `rpe.suggestTracking` is true, the line should ask for RPE on more sets.
+- **C4 (build-plan, `building.md` line 91).** In run 1 the shortfall label drifted to "Accept all four", which
+  `building.md` does not allow. The script's `expect` was widened to "Accept" (the reply's meaning is unchanged), so the
+  record no longer checks that label.
+- **C5 (S4-12, the easy-week notes).** An easy week lasts until the next run (§9), and its notes say only "Lighter this
+  week" and "hold steady". When the update is late (here three weeks of light squats), nothing in Hevy says what to
+  lift afterwards. The skill's advice to run again in about a week is the only guard.
+
+### Earlier optional remainders still open in this record
+
+- **N3 (S4-12 with S4-16).** The easy week cut A bench's last HOW cue (1073), and it came back only through the
+  "Refresh notes" question (1259 to 1278). That question still names "HOW and SWAP lines ... older than the planner's
+  current wording" when only HOW differed ("No swap lines change", 1278). This is the rest of O1. Its other slips are
+  gone: it no longer says no questions were raised, and it has a recommended option.
+- **O2 (S4-15).** v3 lists the Lying Leg Curl twice (v3 377 and 389).
+- **O3 and P2-02 (S4-10).** Chest is at its floor of 10 against a focus target of 17.5. Triceps are at 10, 5 of them
+  direct. There is no close bench variation.
+- **O4 (recalculate-plan, build-plan).** One `grep` over the skill docs in session 1 and one in session 6, both
+  allowed by the run's settings.
+- **P2-13 (rules).** The lateral raises and the face pull, cued for the shoulder, take their last set to failure.
+- **P2-14 (S4-10).** B's deadlift has no ramp set (now D-078's rule), and B and D share one squat prescription.
+- **P2-15 (recalculate-plan).** A, the heavy bench day, was the only session missed (three times), and no run
+  mentioned it.
+- **P2-16 (S4-06).** The pre-fills were 3 days, 50 minutes and "Both together" (42, 68, 165).
+- **P2-17 (arms).** The pushdown cue still reads "Rise past parallel."
+- **N2 (S4-15).** "Squat (Barbell): sets 5 -> 4" names no session (v4 377).
+- **P2R-06 (S4-10).** The bench check says the planner "doesn't say which" group covered the bench (283).
+- **P2F-08 and P2F-01.** v4's minutes are the plan's 57, unlabelled (v4 358 to 361). No `expect` checks that
+  session 5 raises no stall.
+
+### Verdict
+
+**Passed.**
+
+- Every version passed the validator, every session ran to its end with every turn exiting 0, and all four record
+  checks pass, the opener included in each session.
+- The hard constraints (4 days, the 60-minute cap, equipment, the shoulder) hold in every version, and the write, key
+  and privacy checks pass.
+- N1, this persona's only open finding, is resolved in the engine, in its tests and in this record.
+- No new safety, requirement or correctness problem was found. C1 to C5 and the remainders above are optional.
+- With no open requirement, correctness or safety finding, P2 meets §12 item 4.

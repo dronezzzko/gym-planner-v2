@@ -2682,16 +2682,18 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
     assertBlock(run(fx), 'TITLE_MARKUP', { session: 'A' });
   });
 
-  // The routine note of 10.3 for "Full Body 2x" (full body, no ramp sets in the routine) is 270 characters at version 1
-  // (10.1 gives 270 for "Full Body 3x" at version 2) and 271 at version 10. The warm-up line names the first
-  // upper-body and first lower-body lift (Stage 6 finding P5R-07), 19 characters more than "the first lift of each half".
+  // The routine note of 10.3 for "Full Body 2x" (full body, no ramp sets in the routine) names each session's lifts
+  // the ramp sets go before (Stage 6 findings P5R-07 and P1L-01): A's "Squat (Barbell) and before Bench Press
+  // (Barbell)" makes 272 characters at version 1, B's "Leg Press (Machine) and before Incline Bench Press
+  // (Dumbbell)" 285, and version 10 adds one character to each (node as a calculator).
   test('the routine note carries ctx.noteVersion, else the plan header\'s, else 1, and is measured with it', () => {
     const fx = baseFixture();
-    fx.rules = { 'notes.routineBudgetChars': 270 };
+    fx.rules = { 'notes.routineBudgetChars': 285 };
     assertPasses(run(fx));
-    const over = [['ROUTINE_NOTE_OVER_BUDGET', { session: 'A' }], ['ROUTINE_NOTE_OVER_BUDGET', { session: 'B' }]];
+    const over = [['ROUTINE_NOTE_OVER_BUDGET', { session: 'B' }]];
     fx.noteVersion = 10;
     assertBlocks(run(fx), ...over);
+    assertNo(run(fx), 'ROUTINE_NOTE_OVER_BUDGET', { session: 'A' });
     fx.noteVersion = 9;
     assertPasses(run(fx));
     // A Plan whose header says version 10, with and without ctx.noteVersion.
@@ -2868,10 +2870,13 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
     // counted HOW is rendered again, and the fresh HOW from the long setup leaves the note far over 400. Uncounted, the
     // note is 74 + 53 + 52 + 2 = 181 characters with the user's HOW carried. Bench is at 50 kg, so a PROGRESS line that
     // states the step from the reduced 40 kg (add 12.5 kg) instead of the base step (add 2.5 kg) adds one character
-    // and leaves both verdicts as they are.
-    test('4.18\'s 396-character note whose DO gains " Lighter this week." passes with a HOW the user owns carried and uncounted', () => {
+    // and leaves both verdicts as they are. Stage 6 p3-advanced N9 (the progression change of the last round) words a
+    // pain hold's DO "Lighter for now." (17 characters with its space, 2 fewer), so the carried HOW here is 4 characters
+    // longer ("and then press"): 417 counted and 403 with DO's short form, the same verdicts.
+    const HOW_237 = HOW_233.replace('chest, then press', 'chest, and then press');
+    test('4.18\'s note whose DO gains " Lighter for now." passes with a HOW the user owns carried and uncounted', () => {
       const lighter = (userOwned) => {
-        const fx = carriedFixture({ storedHow: HOW_233 });
+        const fx = carriedFixture({ storedHow: HOW_237 });
         const t = trackOf(fx, 'A0');
         t.rx.load = 5000;
         refreshTop(t);
@@ -2881,6 +2886,7 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
         return fx;
       };
       assert.equal([EXAMPLE_NOTE.DO, HOW_233, EXAMPLE_NOTE.PROGRESS, EXAMPLE_NOTE.SWAP].join('\n').length, 396);
+      assert.equal(HOW_237.length, 237);
       assertPasses(run(lighter({ A: { A0: ['HOW'] } })));
       assertBlock(run(lighter({})), 'NOTE_OVER_BUDGET', { session: 'A', slot: 'A0' });
     });

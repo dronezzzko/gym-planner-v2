@@ -859,6 +859,43 @@ describe('PROGRESS_BEYOND offers a same-stimulus exercise that can pass the ceil
     assert.equal(p.options.find((o) => o.id === p.recommended).validatorOk, false);
   });
 
+  // Stage 6 finding p4-pounds/coach/P4-02 (a lever within the equipment): Goblet Squat on a linear track, 3 x 8 at 30 kg,
+  // the heaviest dumbbell of the list, done twice. A linear track holds its 8 reps there for good; switching it to the
+  // double progression keeps the exercise and the load and lets the reps rise to the rep cap ([PRO 2.2]: at the heaviest
+  // load the top of the range is the cap, 15). With no swap past the ceiling, that is the option recommended, before one
+  // more set.
+  const GOBLET = `tr-${T('goblet_squat')}-1`;
+  const goblet = { templateId: T('goblet_squat'), entryId: 'goblet_squat', method: 'linear', grid: GRID.DB, range: [8, 8], load: 3000, target: 8, role: 'main' };
+  const gobletDone = () => STALL_DATES.slice(1).map((d, i) => makeExposure({ id: `w-gs${i}`, slot: 'A1', trackId: GOBLET, at: `${d}T17:00:00Z`, sets: at(30, 8, 8, 8) }));
+  const NO_GOBLET_SWAPS = makeDatabase({ goblet_squat: { swaps: [] } });
+
+  test('a linear track at the heaviest dumbbell offers SWITCH_TO_DOUBLE, reps up to the cap at the same load, and recommends it when no swap passes (P4-02)', () => {
+    const db = NO_GOBLET_SWAPS;
+    const p = proposalFor(runRecalc({ plan: onePlan({ db, track: goblet, entryId: 'goblet_squat', slotSpec: { scheme: 'linear' } }), db, exposures: gobletDone(), runAt: STALL_RUN }), 'PROGRESS_BEYOND', GOBLET);
+    assert.ok(p, 'a PROGRESS_BEYOND on the goblet squat');
+    assert.deepEqual(p.options.map((o) => [o.id, o.validatorOk]), [['SWAP_VARIATION', false], ['SWITCH_TO_DOUBLE', true], ['SET_COUNT', true]]);
+    assert.deepEqual(optionOf(p, 'SWITCH_TO_DOUBLE').effect, { method: 'double', repRange: [8, 15], baseRange: [8, 12], load: 3000, target: 8 });
+    assert.equal(p.recommended, 'SWITCH_TO_DOUBLE');
+  });
+
+  test('accepted, the goblet squat stays at 30 kg on the double progression, its reps free to rise to 15 (P4-02)', () => {
+    const db = NO_GOBLET_SWAPS;
+    const head = onePlan({ db, track: goblet, entryId: 'goblet_squat', slotSpec: { scheme: 'linear' } });
+    const p = proposalFor(runRecalc({ plan: head, db, exposures: gobletDone(), runAt: STALL_RUN }), 'PROGRESS_BEYOND', GOBLET);
+    const candidate = runRecalc({ plan: head, db, exposures: gobletDone(), runAt: STALL_RUN, decisions: { [p.proposalId]: { action: 'accept', option: 'SWITCH_TO_DOUBLE' } } });
+    const after = candidate.plan.prescription.tracks[GOBLET];
+    assert.deepEqual([after.method, after.rx.load, after.rx.repRange, after.base.repRange, after.rx.target], ['double', 3000, [8, 15], [8, 12], 8]);
+    assert.ok(candidate.changelog.some((c) => c.kind === 'METHOD_SWITCH' && c.scope?.trackId === GOBLET), 'a METHOD_SWITCH item tells it');
+    for (const s of candidate.plan.prescription.sessions) for (const x of s.slots) if (x.trackId === GOBLET) assert.equal(x.scheme, 'double');
+    covered(head, candidate);
+  });
+
+  test('a double track at the heaviest load already climbs to the cap, so it gets no SWITCH_TO_DOUBLE', () => {
+    const db = makeDatabase();
+    const p = proposalFor(runRecalc({ plan: onePlan({ db, track: incline, entryId: 'incline_press_dumbbell' }), db, exposures: inclineTop(), runAt: STALL_RUN }), 'PROGRESS_BEYOND', INCLINE);
+    assert.equal(optionOf(p, 'SWITCH_TO_DOUBLE'), undefined);
+  });
+
   test('a same-stimulus swap of the same load class cannot pass the ceiling: none is offered (NO_ELIGIBLE_SWAP)', () => {
     // The incline press's only same-stimulus swap made a dumbbell exercise: it would meet the same heaviest dumbbell.
     const db = makeDatabase({ chest_press_machine: { equipment: { class: 'dumbbell', requires: [['dumbbells']], loadClass: null } } });

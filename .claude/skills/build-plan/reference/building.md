@@ -320,9 +320,18 @@ Plain language, short sections, numbers from the summary only:
    Hevy's own "Sets per Muscle Group" statistic counts differently (it includes warm-up sets and uses coarser muscle
    groups), so its numbers will not match.
 4. **Session time and warm-up.** Each session's `estMin` against the cap (`budget.capMin`; the plan aims a little
-   under it). Without written warm-up sets, the routine note says: 5 minutes easy, then 2 light ramp sets "before the
-   first upper-body and first lower-body lift": the ramp sets go before the session's first upper-body lift and again
-   before its first lower-body lift, wherever that comes in the session.
+   under it); it already counts the warm-up below. With warm-up sets written into the routines (the profile's
+   `warmupSets`), the routine note says "Warm-up: 5 min easy; ramp sets are in the routine." Otherwise it names the
+   lifts the light ramp sets go before, as in "Warm-up: 5 min easy, then 2 light ramp sets before Single Leg Press
+   (Machine) and before Chest Press (Machine)." for a session of Single Leg Press (Machine), Lateral Raise (Dumbbell),
+   Chest Press (Machine) and Seated Row (Machine). They are, in that session's order, the first loaded compound lift
+   (a multi-joint lift done with a weight) of the lower body and of the upper body, so an isolation lift (such as that
+   lateral raise) or a bodyweight exercise (such as a back extension) earlier in the session takes none, and the ramp
+   sets can come at the second or third exercise. At a session cap of 30 minutes or less the line reads "then 1 light
+   ramp set before ..." (D-074); a session with no loaded compound lift reads "Warm-up: 5 min easy." Say it that way,
+   never "before your first upper-body lift" or "wherever that comes". The summary does not list those lifts, so name
+   one as taking the ramp sets only as a routine note names it (the notes check, `saving.md` section 3), never by
+   your own reading of the exercises.
 5. **Trade-offs.** Every `tradeoff` and `info` finding in plain words (section 11), one sentence for all findings of
    one code, and each accepted decision with what it means.
 6. **Starting weights.** Every load with its basis and confidence (section 12), before anything is saved.

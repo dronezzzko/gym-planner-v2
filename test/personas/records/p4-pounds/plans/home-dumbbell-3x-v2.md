@@ -29,7 +29,7 @@ Exercise notes, as written to Hevy:
 
 ```text
 DO: 2 x 8-13 (aim for 12) per side, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner.
-HOW: Rear foot on bench, laces down. Back knee straight down. Weight on the front foot.
+HOW: Rear foot on bench, laces down. Back knee straight down. Weight on the front foot. Drive through front heel.
 PROGRESS: all sets at 13 -> add 5 lb per dumbbell, restart at 8.
 SWAP: Reverse Lunge / Split Squat (Dumbbell)
 STOP: sharp, rising or lingering pain -> stop and swap.
@@ -66,7 +66,7 @@ Routine note:
 
 ```text
 Home Dumbbell 3x v2.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 1 light ramp set before Bulgarian Split Squat (Dumbbell) and before Dumbbell Row.
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -124,7 +124,7 @@ Routine note:
 
 ```text
 Home Dumbbell 3x v2.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 1 light ramp set before Squat (Dumbbell) and before Shoulder Press (Dumbbell).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -145,7 +145,7 @@ Exercise notes, as written to Hevy:
 
 ```text
 DO: 2 x 8-13 (aim for 13), stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner.
-HOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close.
+HOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close. Stop at a big stretch.
 PROGRESS: all sets at 13 -> add 5 lb per dumbbell, restart at 8.
 SWAP: Single Leg Glute Bridge / Glute Bridge
 STOP: sharp, rising or lingering pain -> stop and swap.
@@ -182,7 +182,7 @@ Routine note:
 
 ```text
 Home Dumbbell 3x v2.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 1 light ramp set before Romanian Deadlift (Dumbbell) and before Bench Press (Dumbbell).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.

@@ -73,6 +73,10 @@ only by what the summary states directly ("N workouts over about M training week
 
 ## 3. Batch (a): experience, goals, days, reliability
 
+When this batch is your first message, as it usually is (steps 1 to 3 often need no reply), it begins with the opener:
+`doctor`'s `data.opener["build-plan"]`, word for word or faithfully translated (SKILL.md, "The opener"). Only a red
+flag's words come before it.
+
 One AskUserQuestion call with four questions.
 
 **a1. Experience** (header `Experience`). Recommended: the summary's `apparent` level, or `Returning` when the summary
@@ -172,11 +176,11 @@ Follow up in plain chat:
 
 ## 5. Batch (c): pain, health screen, age
 
-First read `docs/skills/safety.md` (at the repository root, the file SKILL.md's table names). The opener of your
-first message (SKILL.md, "The opener") gave the one-sentence general-guidance statement. Check
-your own earlier messages in this conversation: if none of them says "This is general fitness guidance, not medical
-advice.", this message starts with that sentence, before the questions. Then one AskUserQuestion call with four
-questions; none carries a recommended answer.
+First read `docs/skills/safety.md` (at the repository root, the file SKILL.md's table names). The opener of your first
+message (`doctor`'s `data.opener["build-plan"]`, SKILL.md "The opener") gave the one-sentence general-guidance
+statement. Check your own earlier messages in this conversation: if none of them says "This is general fitness guidance,
+not medical advice.", this message starts with that sentence, before the questions. Then one AskUserQuestion call with
+four questions; none carries a recommended answer.
 
 **c1. Pain** (header `Pain`): "Do you have any pain or injury right now that affects training or daily life?"
 Labels `Yes I have some` (first) and `No pain or injury`. A yes leads to section 6. "Not sure" (typed in "Other"):

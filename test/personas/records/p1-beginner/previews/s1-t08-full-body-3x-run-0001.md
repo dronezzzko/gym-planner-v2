@@ -1,49 +1,25 @@
-Here's the preview: exactly what would be saved. **Nothing has been sent to Hevy yet.**
+Here's the preview of what would be saved. **Nothing has been sent to Hevy yet.**
 
-## What gets created in Hevy
-- A folder named **Full Body 3x**
-- Three routines in it: **A - Full Body**, **B - Full Body** and **C - Full Body**
+**What would be created in your Hevy account**
+- A folder called **Full Body 3x**
+- Three routines inside it: **A - Full Body**, **B - Full Body** and **C - Full Body**. The letters give the order.
 
-Nothing is updated or retired, because this is a fresh plan. The plan also passed its final check against your Hevy exercise list.
+All four are permanent. Hevy's API can't delete anything, so only you can remove them, in the Hevy app. You have Pro, so Hevy's limits on routines and custom exercises don't apply. No custom exercises are created.
 
-**These are permanent.** Hevy's API can't delete them; only you can, in the app.
+**What's in each routine:** the exercises in order, as I described them above, with sets, rep ranges, "stop 2 reps before failure", rest times and the superset pairs:
+- **A:** Single Leg Press, then Back Extension paired with Reverse Crunch, Chest Press, Seated Row, Rear Delt Reverse Fly
+- **B:** Leg Press paired with Calf Press, Weighted Back Extension, Shoulder Press, then Lat Pulldown paired with Crunch
+- **C:** Single Leg Press, then Back Extension paired with Lateral Raise, Chest Press, Seated Row, Standing Calf Raise
 
-## What's in each routine
-Every exercise starts with an empty weight, meaning you find your working weight in the first session. Every exercise says "stop 2 reps before failure". There are no written warm-up sets; the note describes the warm-up.
+No starting weights are filled in. Each loaded exercise says to find your working weight in the first session.
 
-- **A:**
-  - Single Leg Press 2 × 8-12, rest 2 min
-  - **Superset:** Back Extension 2 × 10-15 (rest 0 s) then Reverse Crunch 2 × 10-20, rest 1 min
-  - Chest Press 3 × 8-12, rest 2 min
-  - Seated Row 2 × 8-12, rest 2 min
-  - Rear Delt Reverse Fly 2 × 12-20, rest 1 min
-- **B:**
-  - **Superset:** Leg Press 2 × 8-12 (rest 0 s) then Calf Press 3 × 12-20, rest 1 min 10 s
-  - Weighted Back Extension 2 × 8-12, rest 2 min 30 s
-  - Seated Shoulder Press 2 × 8-12, rest 2 min
-  - **Superset:** Lat Pulldown 2 × 8-12 (rest 0 s) then Crunch 3 × 12-30, rest 1 min
-- **C:**
-  - Single Leg Press 2 × 8-12, rest 2 min 30 s
-  - **Superset:** Back Extension 2 × 10-15 (rest 0 s) then Dumbbell Lateral Raise 3 × 12-20, rest 1 min
-  - Chest Press 2 × 8-12, rest 2 min
-  - Seated Row 2 × 8-12, rest 2 min
-  - Standing Calf Raise 2 × 12-20, rest 1 min
+**The notes:**
+- **Routine note:** the plan name and version, a 5-minute easy warm-up with light ramp-up sets before named lifts, what to do after a missed day, the pain rule, and a line saying it's general fitness guidance.
+- **Exercise notes:** each has a **DO** line (sets, reps, effort, rest), **HOW** (setup and cues), **PROGRESS** (the next step) and **SWAP** (one or two exercises no harsher on any joint). One exercise per routine also carries the **STOP** line, a short form of the pain rule.
+- **Reverse Crunch** in A is the one exercise whose SWAP line names no swap.
 
-## The notes
-- **Each routine's note** has these parts:
-  - the plan name and version
-  - the warm-up: 5 easy minutes, then light ramp-up sets
-  - what to do after a missed day
-  - the short pain rule
-  - the general-guidance line
-- **Each exercise's note** has these lines:
-  - **DO:** sets, reps, effort and rest
-  - **HOW:** setup and cues
-  - **PROGRESS:** when to add weight
-  - **SWAP:** one or two exercises that are no harder on any joint, or none
-- One exercise per routine also carries the **STOP** line for pain.
-- **Reverse Crunch** in A is the one exercise whose SWAP line names none.
+Nothing personal is in any title or note.
 
-**27. Before you decide, would you like to read the exact notes?**
-1. **Show me**: Recommended: every note as Hevy will show it, with each lift's set layout. Nothing is sent or saved.
+**Notes:** Before you decide, would you like to read the exact notes?
+1. **Show me**: Recommended: you'll see every note as Hevy will show it, with each exercise's set layout. Nothing is sent or saved.
 2. **Not needed**

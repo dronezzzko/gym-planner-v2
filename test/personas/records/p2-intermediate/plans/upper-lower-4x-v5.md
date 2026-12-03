@@ -101,14 +101,14 @@ General guidance, not medical advice.
 
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Squat (Barbell) | 1 x 3-5 + 3 x 5-6 | 4 (top set) | 87.5 kg / 80 kg | 1-2 RIR | 3 min | - |
+| 1 | Squat (Barbell) | 1 x 3-5 + 3 x 5-6 | 4 (top set) | 85 kg / 77.5 kg | 1-2 RIR | 3 min | - |
 | 2 | Deadlift (Barbell) | 1 x 3-5 + 3 x 5 | 3 (top set) | 95 kg / 85 kg | 1-2 RIR | 3 min | - |
 | 3 | Single Leg Standing Calf Raise (Dumbbell) | 4 x 12-20 | 12 | 20 kg | 0-2 RIR | 1 min | - |
 | 4 | Crunch | 4 x 12-30 | 15 | bodyweight | 1-2 RIR | 1 min | - |
 
 Ramp sets before the working sets:
 
-- Squat (Barbell): 8 at 42.5 kg, 5 at 60 kg, 3 at 72.5 kg
+- Squat (Barbell): 8 at 42.5 kg, 5 at 57.5 kg, 3 at 70 kg
 
 Exercise notes, as written to Hevy:
 
@@ -235,7 +235,7 @@ General guidance, not medical advice.
 
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Squat (Barbell) | 1 x 3-5 + 3 x 5-6 | 4 (top set) | 87.5 kg / 80 kg | 1-2 RIR | 3 min | - |
+| 1 | Squat (Barbell) | 1 x 3-5 + 3 x 5-6 | 4 (top set) | 85 kg / 77.5 kg | 1-2 RIR | 3 min | - |
 | 2 | Romanian Deadlift (Barbell) | 5 x 6-10 | 10 | 85 kg | 1-2 RIR | 2 min | - |
 | 3 | Lying Leg Curl (Machine) | 2 x 10-15 | 10 | 45 kg | 0-2 RIR | 1 min 30 s | - |
 | 4 | Calf Press (Machine) | 5 x 12-20 | 15 | 67.5 kg | 0-2 RIR | 1 min | - |
@@ -243,7 +243,7 @@ General guidance, not medical advice.
 
 Ramp sets before the working sets:
 
-- Squat (Barbell): 8 at 42.5 kg, 5 at 60 kg, 3 at 72.5 kg
+- Squat (Barbell): 8 at 42.5 kg, 5 at 57.5 kg, 3 at 70 kg
 
 Exercise notes, as written to Hevy:
 
@@ -371,6 +371,7 @@ None.
 
 ## Changes in this version
 
+- Squat (Barbell): top set weight 87.5 kg -> 85 kg, back-off weight 80 kg -> 77.5 kg. Why: set from the effort you logged on the top set.
 - All sessions: the easy week is over: the planned weights and sets return. Why: its sessions are done.
 
 ## How to roll back

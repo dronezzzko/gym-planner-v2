@@ -1,24 +1,19 @@
-I've recalculated the plan from those 5 workouts. Two quick choices before I show you the full list of changes.
+Thanks, I've saved those answers. The planner has recalculated the plan, and one choice is left for you before I show the full preview.
 
-**Good news: two lifts have maxed out your dumbbells.** Both are at 50 lb, the heaviest weight available, and at the top of their range (15 reps):
-- **Incline Bench Press (Dumbbell)**, in A and C, at 50 lb per dumbbell. When you swapped it into C in the app, it became a separate exercise there, so it now progresses separately in each session.
-- **Dumbbell Row**, in A and C, at 50 lb.
+**You've reached the heaviest dumbbells on three lifts.** Each one is at the top of its rep range, 15 reps on every set, at the heaviest weight available for it:
+- **Incline Bench Press (Dumbbell)** in C - Full Body (the one you swapped in) is at 50 lb per dumbbell.
+- **Incline Bench Press (Dumbbell)** in A - Full Body is at 50 lb per dumbbell.
+- **Dumbbell Row** in A and C is at 50 lb.
 
-For the Incline Bench Press in A and for Dumbbell Row there's no next step yet:
-- No similar exercise fits, or the one that would is already in that session.
-- An extra set would take the session past the time the planner plans for it.
+For the incline press in C, the planner has a way to keep it growing: add a third set. For the A incline press and the row it has no next step yet:
+- No similar exercise fits a swap, or the one that would is already in that session.
+- An extra set would go past the time the planner allows for that session.
 
-So those stay at 50 lb with the reps at 15 for now. Heavier dumbbells or a longer session limit would open more options. You can report either at any update.
+So those two stay at their current weight, with reps at the top of the range, for now. Heavier dumbbells would open more options for all three lifts. A longer session limit would also help the A incline press and the row. You can tell me about either at any update, under "Changes".
 
-The Incline Bench Press in **C - Full Body** has room for one change:
+**1. Incline Bench Press (Dumbbell), C - Full Body:** Add a set?
+- a. Set count: Recommended: 3 sets instead of 2 in C - Full Body, from your next session.
+- b. Not now: the plan carries on as it is, and I'll ask again at the next update.
+- c. No thanks: I won't ask again until that exercise's weight changes.
 
-**1. Incline (C):** Add a third set of Incline Bench Press (Dumbbell) in C - Full Body?
-- a) Add a set (recommended): 3 sets instead of 2, at 50 lb per dumbbell. It fits in the time planned for that session.
-- b) Not now: the plan stays as it is, and I'll ask again at the next update.
-- c) No thanks: I won't ask again until that exercise's weight changes.
-
-**2. Notes:** In 2 of your exercise notes, the HOW lines (technique cues) and SWAP lines (the exercise to switch to if something hurts) are older than the planner's current versions. Should I update them?
-- a) Refresh notes: update those lines to the current versions.
-- b) Keep them: leave those lines as they are.
-
-You can reply like this: `1: a, 2: a`. Nothing is sent to Hevy until you approve the final list.
+Reply "1: a", "1: b" or "1: c". Then I'll show you the full list of changes before anything is saved.

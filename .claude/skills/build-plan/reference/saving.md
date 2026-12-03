@@ -79,8 +79,9 @@ Show, compactly and in this order:
    explained": the summary does not show the notes' text, which only the notes check below shows.
 3. **The notes.** On a replace, `notes` lists each note line that changes (`slot`, `label`, `before`, `after`): show
    them grouped by routine. On a create, `notes` is empty: describe the routine note once by its parts (plan name and
-   version, the warm-up, what to do after a missed day, the pain rule, the general-guidance line, a line to breathe
-   out on the effort and never hold the breath when the profile has a medical reason (its `health.flag`, or
+   version, the warm-up with the lifts its ramp sets go before as `building.md` section 9 item 4 says, what to do
+   after a missed day, the pain rule, the general-guidance line, a line to breathe out on the effort and never hold
+   the breath when the profile has a medical reason (its `health.flag`, or
    `conservative.reasons` with `pregnancy`, `recent_surgery`, `minor` or `older_beginner`), and a 5-minute easy
    cool-down when its `health.flag` is true), without quoting it as exact, and the exercise notes' lines: DO (sets,
    reps, effort, rest; with a medical reason a braced lift's DO also says to breathe out as you lift), HOW (setup and
@@ -311,9 +312,14 @@ cover every point:
 cannot read the workouts the user logs (`docs/skills/local-only.md`), so nothing sets targets, notices missed reps or
 proposes a change from them. Never promise otherwise:
 
-- Item 3: the user takes each PROGRESS step themselves as the line says. Where a PROGRESS line says `recalculate-plan`
-  asks first or looks for a next step, say that it cannot do that from logs it does not see: the exercise stays as
-  written until the user asks for a swap at a check-in, or until the plan is created in Hevy (section 10).
+- Item 3: the user takes each PROGRESS step themselves as the line says, a big step included. A local-only note never
+  says `recalculate-plan` asks first: its big-step line names the next weight, the reps to restart at (the bottom of
+  the range the set rows show) and when to step back, for example "all sets at 15 -> add 2.5 kg, restart at 8; a big
+  step: under 8 twice -> step back.": once every set reaches the top they take that weight, restart at that number,
+  and go back to the earlier weight if the reps fall under it in two sessions in a row. Only a ceiling line ("stay
+  there; recalculate-plan looks for a next step.") waits: say that `recalculate-plan` cannot look for that step from
+  logs it does not see, so the exercise stays at that limit until the user asks for a swap at a check-in, or until the
+  plan is created in Hevy (section 10).
 - Item 4: any time, `recalculate-plan` updates the plan from a check-in (pain or a health change, an easy week, a
   swap, a change of schedule, time, equipment or goals), then names the routines to edit by hand from the new
   `hevy-entry.md`.

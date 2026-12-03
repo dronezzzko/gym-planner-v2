@@ -1038,3 +1038,207 @@ The new problems are optional only (O-1 to O-5).
 What P8 tests passes again. Replace updated the routines in place, version made a new folder and rename made a new
 plan. Each needed its own "Save to Hevy", and nothing extra was created. The 60-minute plan now reads as a careful
 coach's 4-day hypertrophy week.
+
+## Close-out (2026-12-03)
+
+Re-checker and critical coach: an independent Stage 6 agent that wrote none of the engine, skills, driver, record or
+earlier findings. Written 2026-12-03 against the refreshed record and the current working tree. The record is the
+runner's close-out run: started 2026-12-03T18:22:21Z on 4a8fb9c with uncommitted changes, Claude Code 2.1.335, fake
+catalog `database` (192 mapped built-ins), 4 build-plan sessions, 44 turns, $8.61. Its outcome is **pass**: all four
+run checks pass and `keyLeaks` is 0. The record equals the runner's copy in `.tmp/stage6/records/p8-name-clash/`
+(`diff -rq`: only this file differs). P8 simulates no weeks (`events.json` is `[]`), so there is no recalculation to
+judge.
+
+**Scope.**
+
+- The whole record: the four plan files, the four previews, the transcript (2,382 lines), `requests.json` (72
+  requests, every POST and PUT body), `turns.json`, `permissions.jsonl`, `permission-trail.json`, `run.json`,
+  `script.json` and `events.json`.
+- The one open finding of this persona in `.tmp/stage6/last-findings.json`
+  (`p8-name-clash#p8-name-clash/final/P8-F03`).
+- Its fix: `engine/commands/doctor.mjs`; build-plan `SKILL.md` "The opener"; `reference/interview.md` sections 3 and 5;
+  `docs/skills/safety.md`; `docs/skills/engine.md`.
+- For the opener check only, the `run.json` and first answers of every other persona record of this round.
+- Judged against BRIEF §1 and §6 to §10, D-038, D-051, D-055, D-062, D-063, D-070, D-073, D-076 and D-078, and
+  DESIGN 10.3.
+
+**Commands.**
+
+- `grep`, `sed`, `diff -rq` and `git diff HEAD` over the record.
+- `node -e` read-only summaries of `run.json`, `turns.json`, `permissions.jsonl`, `permission-trail.json`, the
+  findings file, and every persona record's `run.json` and first answers (`turns.json`).
+- Three read-only scratch scripts in `.tmp/p8-closeout/`, since deleted:
+  - `writes.mjs` lists every write body and counts the sentinel words. For each exercise it shows the folder, routine
+    id, superset id, rest, set count, rep range, notes and note lengths.
+  - `time-check.mjs` times each of the 16 routine writes with the engine's own `time.mjs` `sessionSec` and `budgetSec`
+    on the real rules and database. The 2 described ramp sets go at the lift each routine note names.
+  - `what-if.mjs` times v2's B with a fifth split-squat set.
+- `node --test test/personas/p8-name-clash.test.mjs test/personas/skill-driver.test.mjs test/skills/opener.test.mjs
+  test/unit/cli-doctor.test.mjs test/skills/frontmatter.test.mjs`: 148 tests, 148 pass, 0 fail.
+
+I ran no engine subcommand and sent no request to any Hevy. I opened nothing in `.secrets/` and changed no file but this
+section.
+
+### Last-round finding
+
+| Finding | Outcome |
+| --- | --- |
+| P8-F03 (requirement) | **Resolved** |
+
+- **The fix is structural, as the finding asked.**
+  - `doctor` is the first command on every path. It prints `data.opener` on every outcome, also when its own checks
+    fail. The text is `OPENERS` in `engine/commands/doctor.mjs`: constants, not a data file.
+  - SKILL.md's first section, "The opener", says the first message begins with `data.opener["build-plan"]` word for
+    word, interview batch (a) included. It quotes the same text as the fallback.
+  - `interview.md` section 3 says batch (a) begins with it, and section 5 keeps the fallback check. `safety.md` and
+    `engine.md` describe it.
+  - Tests:
+    - `test/unit/cli-doctor.test.mjs`: the opener on every path, failures included;
+    - `test/skills/opener.test.mjs`: the section order, the field, the fallback equal to `OPENERS`, batch (a), the
+      docs;
+    - the driver's `generalGuidanceInFirstAnswer`.
+- **In this record every session opens with the opener word for word.**
+  - Sessions 1 to 4 (transcript lines 23, 583, 1209 and 1835) begin "Here is how this works: I ask you some questions,
+    ... This is general fitness guidance, not medical advice." That includes session 2, which lapsed last round.
+  - The sentence appears in no other chat message, so it is said once (§10). The routine notes carry their own
+    "General guidance, not medical advice." line, as designed.
+- **Across the round.** All nine persona records (4a8fb9c) pass `generalGuidanceInFirstAnswer`.
+  - All 12 build-plan sessions begin with the opener word for word.
+  - All 37 recalculate-plan sessions give the sentence in their first answer.
+  - At the old lapse rate of about one session in four, 12 clean build sessions in a row would happen about 3% of the
+    time (0.75^12).
+- **Residual.** P8 passed on its first run (runner's report: 1 of 6 allowed). If other personas had runs that were
+  discarded, they are not in the records, so I cannot count them.
+
+### The validator, the sessions and the record checks
+
+- **Every plan version passed the plan validator.** The record keeps no engine output, so this rests on three things:
+  - `apply` re-runs the validator and writes nothing unless it passes (`engine/store/apply.mjs` `recheck`:
+    `VALIDATION_STAMP_MISSING`, `VALIDATION_FAILED`);
+  - all four applies wrote, and every plan file says "Read-back: verified";
+  - the skill said so after each build (lines 258, 1465 and 2076). After the accepted decisions in session 2 it said
+    "The plan now passes every check" (line 904).
+- **The scenario ran every session.**
+  - 4 sessions, 44 turns (10, 12, 11 and 11). Every turn exited 0 with no timeout, no `isError` and no permission
+    denial (`turns.json`). Every final answer names recalculate-plan.
+  - The optional decision turn (D-076) was skipped at s1t7, s3t8 and s4t8, where the build asked no decision. It was
+    sent at s2t8, where the 50-minute replace asked about four floor shortfalls.
+- **Every record check passed** (`run.json`): `writesOnlyAfterConfirmation`, `confirmApprovalsOnlyInConfirmationTurns`,
+  `generalGuidanceInFirstAnswer` and `keyHidden`. `keyLeaks` is 0, and every `requests.json` entry records
+  `apiKey: "present"`, never a value.
+- **Writes** happened only in the four confirmation turns:
+  - s1t10: folder "Upper Lower 4x" (1000001) and 4 POSTs;
+  - s2t11 ("Replace it"): 4 PUTs to the routine ids session 1 created (9f2aef36, 76ac7ed2, 1c83250c, c60a7d8b), with
+    `folder_id` 1000001, no POST and no new folder. "Save locally only" was rightly not offered (line 1128);
+  - s3t11 ("Save as new version"): folder "Upper Lower 4x (2)" (1000002) and 4 POSTs;
+  - s4t11 ("Rename"): folder "Strength Base 4x" (1000003) and 4 POSTs.
+- **Approvals** (`permissions.jsonl`, 8 entries): each dry-run `apply` in its notes turn, and each `--confirm` only in
+  its confirmation turn, after "Save to Hevy".
+- **Reads** (`permission-trail.json`): the skill's reference files, `docs/skills/engine.md` and `safety.md`,
+  `plans/_inbox/profile.json` and the four `runs/*/writeplan.json`. The skill read no `plan.json` and nothing in
+  `.secrets/`.
+- **Privacy.** "Cobblemere" and "Yarrowby" have 0 hits in `requests.json`, the plan files and the previews.
+
+### Coach's review of this run
+
+**What changed since the last round** (`git diff HEAD` on the record):
+
+- Every routine note's warm-up line now names the lift the ramp sets go before: the dumbbell bench press in A, the
+  Bulgarian split squat in B, the kettlebell shoulder press in C and the barbell RDL in D. It used to say "the first
+  upper-body and first lower-body lift".
+- The plan file's target-reps column shows the crunches' bottom reps.
+- The 32 changed lines in `requests.json` are all routine notes. Every exercise, set count, rep range, rest, pair and
+  exercise note is unchanged.
+
+| Plan and version | Coach's view |
+| --- | --- |
+| Upper Lower 4x v1, Upper Lower 4x (2) v1 and Strength Base 4x v1 (60 min; identical apart from names and dates) | Still a sound 4-day intermediate hypertrophy week. Every banded muscle is at 10 to 17.5 and trained in two sessions. Push and pull, and knee and hip, pass. Compounds run at 1-2 RIR. Failure is used only on the last set of isolation, cable and supported machine work. The warm-up now names a loaded compound in every session, and that is exactly where the estimate counts it. |
+| Upper Lower 4x v2 (replace, 50 min) | The replace mechanics are right: in-place PUTs, `history/v0001.json` kept, and a plain-words changelog that states each order change once. The four floor shortfalls are caused by time and were accepted after priced options. |
+
+- **Time (§6, D-062, D-078).** Timing the write bodies with the engine's time model reproduces every estimate:
+  - 60-minute plans: A 56.36, B 56.29, C 56.58 and D 56.71 min, against a 57-minute budget;
+  - v2: A 46.73, B 45.70, C 46.76 and D 46.96 min, against a 47-minute budget.
+
+  The described ramp sets are timed at the lift each routine note names, so the note and the estimate agree.
+- **v2's shortfalls are caused by time.**
+  - A fifth split-squat set would take v2's B to 49.02 min, over its 47-minute budget, so quads at 9 are forced.
+  - The other three shortfalls hold as the last round found: every exercise that could give up a set trains a muscle
+    at its floor.
+- **Notes, SWAP lines and safety (§8, §10)** are unchanged and still sound:
+  - all four B writes carry "HOW: Dumbbell in one hand, other on a wall." on the single-leg calf raise (P8-F04 holds);
+  - the longest exercise note is 394 characters, and the routine notes are 252 to 266;
+  - every STOP line is on a note that names a swap;
+  - every hand-over gives the pain rule with its no-swap fallback and both groups of red flags;
+  - every starting weight shows its basis: no history and no known lifts, so the lifter finds a working weight, and no
+    confidence is claimed.
+- **The name clash (§7, D-051).**
+  - Sessions 2 to 4 each asked replace, version or rename before building, with no suggested option, and pointed to
+    recalculate-plan for keeping app edits.
+  - Each did what was chosen and nothing more.
+  - Session 3's hand-over says the old folder is still there and can be deleted in the app (line 1780).
+
+**New problems.** I found no new safety, requirement or correctness problem. Two items are new, both optional:
+
+- **C-1 (optional; build-plan `reference/building.md` item 4).** Sessions 3 and 4 described the warm-up as 2 ramp sets
+  before "the first weighted multi-joint lift for the upper body and for the lower body" (lines 1519 and 2135).
+  - In a session that trains only one region, that reads as two lifts.
+  - Both sessions corrected it at the notes check: "one lift per session, not two" (lines 1756 and 2321). The routine
+    notes were right throughout.
+  - building.md's wording invites the slip: "the first loaded compound lift ... of the lower body and of the upper
+    body". It could say "of each body region the session trains".
+- **C-2 (optional; lead, `docs/DECISIONS.md`).** D-055's last sentence still says the warm-up line names "the first
+  upper-body and first lower-body lift".
+  - DESIGN 10.3 and the notes now name the lift itself (P1L-01). That is clearer, and it is where the estimate counts
+    the ramp sets.
+  - No decision entry records the amendment.
+
+The optional items of earlier rounds, re-checked:
+
+- **O-1:** still open. In the 60-minute B, 5 crunch sets are paired with the split squat, ahead of the dumbbell RDL.
+- **O-2:** still open (lines 1024 to 1039). The replace preview lists the unchanged RDL and calf-raise notes as new,
+  and it does not mention the routine note's first line changing from "v1." to "v2.".
+- **O-3:** still open, though the labels now read as plain words. For side delts and triceps the decision offers
+  "Cap 65 minutes" beside "Cap 60 minutes", although both settle every shortfall.
+- **O-4:** not exercised; session 4 offered no slot change.
+- **O-5:** still open. v2's "Trade-offs and accepted decisions" gives no amounts.
+- **P8-F05:** half resolved.
+  - All four explanations now say the two crunches use body weight, with no weight to find.
+  - All four still leave out "per side" until the notes check. The replace preview does say it.
+- **P8-F06:** still open ("a close call between equally good options", lines 275, 919, 1479 and 2094).
+- **P8-F07:** still open. No hand-over or plan file mentions planned easy weeks.
+- **P8-F08:** still open.
+  - Session 4's version option reads "a new plan with a numbered name" (line 2061), without "(3)".
+  - It did not say that the new plan equals "Upper Lower 4x (2)".
+  - This time it did not question "Strength Base 4x" as the name of a Mass plan.
+- **P8-F09:** stays resolved.
+- **P8-F10:** still open. In v2, biceps get no direct set and quads are at 9, both caused by time and accepted.
+
+### Not verified
+
+- The validator's own output: the record keeps none.
+- My timings use the engine's time functions on the write bodies, not a generator run. They match every estimate the
+  record states.
+- That the opener can no longer lapse. One P8 run, and one recorded run per other persona, show it. If other personas
+  had runs that were discarded, they are not in the records.
+- The real Hevy behaviour of the replace PUTs: `folder_id` on PUT is pending a live check (PLATFORM-FACTS H-RT-7). The
+  fake accepted them.
+- The runner's report reached me truncated, and the harness flagged it for an instruction-shaped pattern: it names the
+  `--settings .tmp/stage5/settings.json` flag. I found no instruction in it and relied on the record, not on the
+  report.
+
+### Verdict
+
+**Passes the critical-coach review.** No P8 finding is open:
+
+- P8-F03, the last open one, is resolved in the code and in the record, and the run passes every record check;
+- P8-F01, P8-F02 and P8-F04 stay resolved;
+- the new problems are optional only (C-1 and C-2), as are the carried items above.
+
+What P8 tests holds for the third run in a row:
+
+- Replace updated the four routines in place.
+- Version made "Upper Lower 4x (2)" in a new folder.
+- Rename made "Strength Base 4x".
+
+Each needed its own "Save to Hevy", and nothing extra was created. Every session now opens with the outline and the
+general-guidance sentence. The 60-minute plan reads as a careful coach's 4-day hypertrophy week.

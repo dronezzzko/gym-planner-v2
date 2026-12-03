@@ -1,38 +1,34 @@
-No questions left, so here's the preview. Nothing has been sent to Hevy yet.
+The preview is ready. You did more reps at the same weights on almost every exercise, so most of this update raises your rep targets. Your new aim for each exercise appears on the DO line of its note in Hevy. The set rows keep showing the rep range.
 
-Your reps went up on most of your lifts this week. When that happens the weight stays the same and the target goes up: the new target is one more than your weakest logged set at that weight. In Hevy, the set rows keep the rep range and the new target shows as "aim for N" on the note's DO line.
-
-**A - Full Body**
-- **Plank** (replacing Reverse Crunch): your swap, kept. It's now 2 × 35 s, based on what you logged. New note:
+**A - Full Body** (your new order, kept: Back Extension, Plank, Single Leg Press, Chest Press, Seated Row, Rear Delt Reverse Fly)
+- **Plank** replaces Reverse Crunch. This was your change in the app, and it's kept. It's set at 2 × 35 s with a 1-minute rest, based on what you logged. New note lines:
   - HOW: "Forearms down, body in one line. Glutes tight, ribs down. Push the floor away. Breathe steadily."
   - PROGRESS: "all sets at 35 s -> add 5 s."
   - SWAP: "Cable Core Pallof Press"
-- **Exercise order:** your new order, kept: Back Extension, Plank, Single Leg Press, Chest Press, Seated Row, Rear Delt Reverse Fly.
-- **Back Extension (Hyperextension):** aim for 12 (was 11). Its note now also carries the pain-rule line: "STOP: sharp, rising or lingering pain -> stop and swap."
-- **Single Leg Press (Machine):** 75 kg, aim for 10 per side (was 9).
-- **Chest Press (Machine):** 35 kg, aim for 13 (was 12).
-- **Seated Row (Machine):** 35 kg, aim for 13 (was 12).
-- **Rear Delt Reverse Fly (Machine):** 15 kg, aim for 20 (was 19).
+- **Back Extension (Hyperextension):** aim goes from 11 to 12 reps (range 10-15), because your reps went up. Its note also gets the pain-rule STOP line ("sharp, rising or lingering pain -> stop and swap."), which sits on one exercise note in each routine.
+- **Single Leg Press (Machine):** 75 kg, aim goes from 9 to 10 reps per side. Same weight, more reps.
+- **Chest Press (Machine):** 35 kg, aim goes from 12 to 13 reps. Same weight, more reps.
+- **Seated Row (Machine):** 35 kg, aim goes from 12 to 13 reps. Same weight, more reps.
+- **Rear Delt Reverse Fly (Machine):** 15 kg, aim goes from 19 to 20 reps. Same weight, more reps.
 
 **B - Full Body**
-- **Back Extension (Weighted Hyperextension):** the second set goes back in, as you chose: 2 × 8-12, aim for 8.
-- **Leg Press (Machine):** 75 kg, aim for 10 (was 9).
-- **Seated Shoulder Press (Machine):** 20 kg, aim for 7 (was 5).
-- **Lat Pulldown (Cable):** 35 kg, aim for 13 (was 12).
-- **Crunch:** aim for 14 (was 12).
+- **Back Extension (Weighted Hyperextension):** back to the plan's 2 sets of 8-12 at 0 kg added (your answer).
+- **Seated Shoulder Press (Machine):** 20 kg, aim goes from 5 to 7 reps. The new aim is one more than your weakest set at this weight.
+- **Crunch:** aim goes from 12 to 14 reps (range 12-30). Again, one more than your weakest set.
+- **Leg Press (Machine):** 75 kg, aim goes from 9 to 10 reps. Same weight, more reps.
+- **Lat Pulldown (Cable):** 35 kg, aim goes from 12 to 13 reps. Same weight, more reps.
 - Unchanged: Calf Press (Machine).
 
 **C - Full Body**
-- **Single Leg Press (Machine):** 75 kg, aim for 10 per side (was 9).
-- **Back Extension (Hyperextension):** aim for 12 (was 11). The line you added to its note is kept.
-- **Lateral Raise (Dumbbell):** 5 kg per dumbbell, aim for 30 (was 29).
-- **Chest Press (Machine):** 35 kg, aim for 13 (was 12).
-- **Seated Row (Machine):** 35 kg, aim for 13 (was 12).
+- **Lateral Raise (Dumbbell):** 5 kg per dumbbell, aim goes from 29 to 30 reps, the top of its 12-30 range.
+- **Single Leg Press (Machine):** 75 kg, aim goes from 9 to 10 reps per side.
+- **Back Extension (Hyperextension):** aim goes from 11 to 12 reps. The line you added to its note stays; only the DO line is updated.
+- **Chest Press (Machine)** and **Seated Row (Machine):** 35 kg each, aim goes from 12 to 13 reps.
 - Unchanged: Standing Calf Raise (Machine).
 
-**What gets written:** the three existing routines, A, B and C - Full Body, are updated in Hevy. Nothing new is created, so there are no permanent additions.
+**What gets written:** updates to your three existing routines in Hevy (A, B and C - Full Body) and to the local plan. Nothing new is created.
 
-**Apply these changes?**
-- a) **Change something:** tell me what to adjust, and I'll preview again.
-- b) **Apply changes:** update the three Hevy routines and save the plan locally.
-- c) **Not now:** nothing is sent or saved. Next time we start again from these workouts.
+**8. Apply:** Apply these changes?
+- a) Change something: tell me what to adjust, and I'll preview again.
+- b) Apply changes: updates the three routines in Hevy and saves the local plan.
+- c) Not now: nothing is sent or saved, and next time I'll start from these same workouts.

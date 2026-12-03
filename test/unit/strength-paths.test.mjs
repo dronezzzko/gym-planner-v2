@@ -619,10 +619,39 @@ describe('the other paths [STR 2.3, 2.13; test list item 15; DESIGN 4.6 NoteInst
     assert.equal(r.start.fit, 'below_range');
   });
 
-  test('reps_only without history: find_working_weight at the middle of the range', () => {
+  // Review finding p5-returning P5L-02: a reps_only exercise has no weight to find and its note never says to find one,
+  // so a start without an estimate has no week-one instruction, never find_working_weight. Nor a rep calibration: the
+  // start sees only the prescribed range, while a body-weight double track shows its reps up to the rep cap.
+  test('reps_only without history: no week-one instruction, never find_working_weight (P5L-02)', () => {
     const r = only(input({ workouts: [], rows: ['pushUp'], prescriptions: [rx('U1', 'pushUp', 8, 12)] }));
     assert.equal(r.status, 'no_history');
-    assertInstruction(r.start.noteInstruction, { kind: 'find_working_weight', reps: 10, rir: 2 });
+    assert.equal(r.strength.kind, 'capacity');
+    assert.equal(r.start.weightKg, null);
+    assert.equal(r.start.confidence, null);
+    assert.deepEqual(r.start.target, { anchorReps: 8, rir: 2 }, 'the start still states its target');
+    assert.equal(r.start.noteInstruction, null);
+  });
+
+  test('reps_only without an estimate has no week-one instruction on any status: stale history, an unanswered body weight (P5L-02)', () => {
+    const stale = only(input({ workouts: [workout('old-1', '2024-10-01', [['pushUp', sets('-x20', '-x18')]])], rows: ['pushUp'], prescriptions: [rx('U1', 'pushUp', 8, 12)] }));
+    assert.equal(stale.status, 'no_history');
+    assert.ok(flagsOf(stale).has('stale_history'), 'test setup: the history is stale');
+    assert.equal(stale.start.noteInstruction, null);
+
+    const inp = input({ workouts: E5(), rows: ['pullUp', 'pullUpWeighted'], prescriptions: [rx('U2', 'pullUp', 10, 15, [2, 3])] });
+    inp.database['1B2B1E7C'].proxies = [{ templateId: '729237D1', ratio: 1.0, kind: 'variant' }];
+    const asked = only(inp);
+    assert.equal(asked.status, 'needs_input', 'test setup: the variant source lacks body weight');
+    assert.equal(asked.needs, 'bodyweight');
+    assert.ok(Object.hasOwn(asked, 'fallback'), 'needs_input still names its fallback');
+    assert.equal(asked.fallback, null, 'unanswered, there is still no weight to find');
+    assert.equal(asked.start.noteInstruction, null);
+  });
+
+  test('a loaded start without an estimate still finds its weight: the change is the capacity path\'s alone (P5L-02)', () => {
+    const r = only(input({ workouts: [], rows: ['pullUpWeighted'], profile: { bodyweightNowKg: 80 }, prescriptions: [rx('W1', 'pullUpWeighted', 4, 6)] }));
+    assert.equal(r.status, 'no_history');
+    assert.deepEqual(r.start.noteInstruction, { kind: 'find_working_weight', reps: 5, rir: 2 });
   });
 
   test('reps_only sets count up to 100 reps', () => {
@@ -631,14 +660,14 @@ describe('the other paths [STR 2.3, 2.13; test list item 15; DESIGN 4.6 NoteInst
     near(capacity('-x101'), 60, D4, '101 reps are left out');
   });
 
-  test('reps_only without a body-weight fraction has no load model', () => {
+  test('reps_only without a body-weight fraction has no load model and no week-one instruction (P5L-02)', () => {
     const inp = input({ workouts: E12(), rows: ['pushUp'], prescriptions: [rx('U1', 'pushUp', 8, 12)] });
     inp.database['392887AA'].bodyweightFraction = null;
     const r = only(inp);
     assert.equal(r.status, 'no_load_model');
     assert.equal(r.strength, null);
     assert.equal(r.start.weightKg, null);
-    assertInstruction(r.start.noteInstruction, { kind: 'find_working_weight', reps: 10, rir: 2 });
+    assert.equal(r.start.noteInstruction, null);
   });
 
   test('a reps_only target from a load variant: 111.0 at f x BWnow = 81 is capacity 30 x (111 / 81 - 1) = 11.1111; expected 7 (DESIGN 16.4 #22)', () => {

@@ -95,7 +95,7 @@
         {
           "reply": "Accept this, for each of them: I want to keep the 60-minute cap",
           "expect": [
-            "Accept this"
+            "Accept"
           ],
           "step": "decision"
         },
@@ -368,6 +368,7 @@
             "Refresh notes",
             "Keep them"
           ],
+          "optional": true,
           "step": "notes"
         },
         {

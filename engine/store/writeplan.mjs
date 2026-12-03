@@ -828,7 +828,9 @@ function noteFor(x, slot, baseline) {
 
 // The routine note as C14 renders it (validate.mjs checkRoutineNote): the profile's plan name, the note version label
 // (the header's, else 1), the markers C14 builds (the current profile's `personalMarkers` with the phrasebook as given
-// to the validator, without the in-memory `dropped` set, and with the database) and the phrasebook with that set.
+// to the validator, without the in-memory `dropped` set, and with the database) and the phrasebook with that set; the
+// database, taxonomy, profile and resolution give the warm-up line the lifts and the ramp sets per region every session
+// estimate counts (D-074, Stage 6 P1L-01 and P4L-01), as they give C14's.
 function renderedRoutineNote(plan, session, x, R) {
   const fullBodyPlan = activeSessions(plan).length > 0 && activeSessions(plan).every((s) => s.kind === 'FB');
   const profile = isObject(plan.profile) ? plan.profile : null;
@@ -849,6 +851,7 @@ function renderedRoutineNote(plan, session, x, R) {
     profile,
     taxonomy: x.taxonomy,
     db: x.db,
+    resolution: x.resolution,
   });
 }
 

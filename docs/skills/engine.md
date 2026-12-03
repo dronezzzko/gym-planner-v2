@@ -67,7 +67,7 @@ Every subcommand except `apply` is read-only towards Hevy.
 
 | Command | Use | `data` the skill reads |
 | --- | --- | --- |
-| `doctor` | first call of every run; deletes a stale key inbox | `node`; `data` (in the document `data.data`): `taxonomy`, `database` and `rules`, each `{version, ok, problem, message}` (`database` also `entries`): any `ok` false means that data file is broken although the command prints `ok: true` and exits 0: explain its `message` and stop; `key` (`source` `env`, `file` or `none`; `masked`; `problem` `FILE_NO_KEY_LINE`, `FILE_UNREADABLE` or null); `plans` (how many); `pendingApply[]` (`planId`, `runId`, `written`, `remaining`, `command`; `damaged: true` and `file` when the save record cannot be read); `cache` (`catalogAgeDays`, `workouts` and `workoutsProblem`, each only when known); `staleKeyInboxRemoved`; warning `KEY_INBOX_NOT_REMOVED` |
+| `doctor` | first call of every run; deletes a stale key inbox | `opener` (first): `{"build-plan": text, "recalculate-plan": text}`, the lines your skill's first message begins with, word for word (SKILL.md, "The opener"); printed on every outcome, also with `ok` false when `doctor` itself fails (then `data` holds only `opener`, `node` and `staleKeyInboxRemoved`; explain the `error` and stop); `node`; `data` (in the document `data.data`): `taxonomy`, `database` and `rules`, each `{version, ok, problem, message}` (`database` also `entries`): any `ok` false means that data file is broken although the command prints `ok: true` and exits 0: explain its `message` and stop; `key` (`source` `env`, `file` or `none`; `masked`; `problem` `FILE_NO_KEY_LINE`, `FILE_UNREADABLE` or null); `plans` (how many); `pendingApply[]` (`planId`, `runId`, `written`, `remaining`, `command`; `damaged: true` and `file` when the save record cannot be read); `cache` (`catalogAgeDays`, `workouts` and `workoutsProblem`, each only when known); `staleKeyInboxRemoved`; warning `KEY_INBOX_NOT_REMOVED` |
 | `key-file` | creates the `.secrets/hevy.env` template; never overwrites | `created`, `path`, `staleKeyInboxRemoved`; warning `KEY_INBOX_NOT_REMOVED` |
 | `key-store [--replace]` | moves `.tmp/key-inbox.txt` into the key file and wipes the inbox on every outcome; `--replace` overwrites a stored key and asks the user | `stored`, `masked`; warning `KEY_ENV_OVERRIDES` |
 | `connect` | checks the key with Hevy (one read) | `mode` (`online`), `account` (`weightUnit`, `distanceUnit`, `isPro`), `key` (`source`, `masked`), `staleKeyInboxRemoved`; warnings `HEVY_NOT_PRO`, `KEY_ENV_OVERRIDES`, `KEY_INBOX_NOT_REMOVED`; on `HEVY_NO_KEY`, `details.keyProblem` |
@@ -140,12 +140,14 @@ Every new preview, and so every new token, needs the user's new explicit confirm
   (`lang`, `missing`), `validation` (`passed`, `blocking`), `draftHash`.
   - A session's `estMin`, an option's `minutes` and `CAP_TOO_SHORT`'s `params.estimatedSec` (in seconds) include the
     5-minute general warm-up and, when the routine note describes the warm-up instead of writing warm-up sets
-    (`warmupSets` not true), the light ramp sets the note asks for before the first loaded compound lift of each
-    region (upper body, lower body), at 90 s each: 2 per region, or 1 at a session cap of 30 minutes or less (the cap
-    the plan is built for, an accepted `CAP_OVERRIDE` included), less any ramp sets that lift writes itself (D-062 as
-    amended by D-074). They are time only: `sets` and `weekly` never count them. A reps-only exercise progressed in a
-    rep range (crunches, push-ups, pull-ups and the like) is timed on the whole range its note's DO line shows, up to
-    its most reps, not on its base range, so its session estimates longer than the base range alone would give.
+    (`warmupSets` not true), the light ramp sets the note asks for before the lifts it names, the first loaded compound
+    lift of each region (upper body, lower body) in the session's order, at 90 s each: 2 per region, or 1 at a session
+    cap of 30 minutes or less (the cap the plan is built for, an accepted `CAP_OVERRIDE` included), less any ramp sets
+    that lift writes itself (D-062 as amended by D-074). They are time only: `sets` and `weekly` never count them. The
+    summary does not list those lifts; the routine note names them (`.claude/skills/build-plan/reference/building.md`
+    section 9 item 4). A reps-only exercise progressed in a rep range (crunches, push-ups, pull-ups and the like) is
+    timed on the whole range its note's DO line shows, up to its most reps, not on its base range, so its session
+    estimates longer than the base range alone would give.
   - A finding's `severity` says what the user can do with it: `block` is never relaxed (change the inputs);
     `decision` blocks the save until the user accepts it (its `decision` record, below, appended to the profile's
     `acceptedDecisions`) or picks an option that removes it; `tradeoff` and `info` are shown and never block.
@@ -235,10 +237,14 @@ Every new preview, and so every new token, needs the user's new explicit confirm
   - A generated option (a restructure, such as `RETURN_TO_LEVEL`) carries `profile` and `decisions`, plus `volume`
     (`setsBefore` and `setsAfter`: working sets a week; `raised` and `lowered`: the muscles whose weekly sets change;
     `weekly`: for each of them `[before, after]`), `minutes` (each session's estimated minutes under its layout, by
-    session key, counted as the plan summary's `estMin` is) and `reordered` (`session`, `from`, `to`: the entry ids of
+    session key, counted as the plan summary's `estMin` is), `reordered` (`session`, `from`, `to`: the entry ids of
     the exercises that session keeps, in their old and new order; `byUser: true` when the old order is one the user
-    set in the app, which this layout does not keep: say it changes the user's own order). Use them to say what the
-    user gains and what they give up, in numbers.
+    set in the app, which this layout does not keep: say it changes the user's own order) and `removed` (`session`,
+    `entryId`, `name`: each exercise the layout takes out of a session, `name` its exact Hevy title, in the plan's
+    order; a session the layout no longer has lists all of its exercises; empty when the layout keeps every exercise
+    where it is). Use them to say what the user gains and what they give up, in numbers, and name every exercise in
+    `removed`, by routine title, before the user chooses; an exercise can leave one session and stay in another, so
+    say it leaves that session, never the plan.
   - A generated option's `decisions` are the accepted decisions taking it records, each `{code, scope, value}`, with
     `value` only where the finding measures an amount (as in the plan summary's `decision`). A shortfall the profile
     accepted earlier that this layout deepens is listed again with its new amount: present it as a trade-off of this
@@ -249,7 +255,14 @@ Every new preview, and so every new token, needs the user's new explicit confirm
     session key: `loggedMin`, the median logged minutes, and `estimatedMin`, the planner's estimate). Name each session
     by its routine title and give both numbers, for example "Upper A took about 58 minutes against the 45 the planner
     estimated". The options' `minutes` are the planner's estimates too, not the time at the user's pace: never present
-    them as the time the user will take.
+    them as the time the user will take. With a known `pace`, each option also carries `paced` (`pace`; `minutes`, each
+    session's estimate times that pace, by session key; `fits`, true when every session is then within the time
+    limit): say per option whether it fits at the user's pace, with its longest session there against the limit. When
+    no option has `fits` true, say so before any recommendation: the recommended layout does not fit either, and a
+    longer time limit (the user's call) or "Not now" are the other ways. Without `pace` the options carry no `paced`.
+    The layouts come in the engine's order (supersets, when the profile allows them if needed, then fewer exercises),
+    none adding working sets to the exercises it keeps; a layout that would leave the sessions as they are, or
+    repeat an earlier option, is not offered, so a proposal can have a single layout, and with none it is not raised.
   - An `EASY_WEEK` option covers what its proposal covers: its effect's `scope`, which the preview does not print, is
     `track` in an exercise's proposal and `plan` in the plan-level one. In a `STALL` (its `scope` holds `trackId`;
     `slots` and `name` give the exercise) it is a lighter week for that exercise alone: for one week of training its

@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { noteChanges, notesAndMerge } from '../../engine/commands/recalc-preview.mjs';
+import { nextStep } from '../../engine/progress/decide.mjs';
 import { DB, RULES, buildSessions, buildVersion, inputs } from './store-fake-harness.test.mjs';
 
 const I = { ...inputs(), R: RULES, local: false, mode: 'hevy' };
@@ -136,5 +137,68 @@ describe('notes after a restructure that reorders a session (p7 N6)', () => {
     assert.deepEqual(local, noteChanges(staged, w.head, s, [{ op: 'PUT', kind: 'update', session: 'B' }, { op: 'PUT', kind: 'update', session: 'A' }, { op: 'PUT', kind: 'update', session: 'C' }], [], false));
     assert.ok(local.some((r) => r.slot.startsWith('B')));
     assert.deepEqual(noteChanges(staged, w.head, s, [], ['B'], true).filter((r) => r.slot.startsWith('B')), [], 'a session NOTE_AT_CAP holds back is not listed');
+  });
+});
+
+// Stage 6 finding p7-local-only/final/FR-02 (BRIEF §8 the PROGRESS line, §10 local-only mode; DESIGN.md 10.1): a
+// local-only plan gives recalculate-plan no logged sets, so it never asks about a big step ([PRO 2.2] `JUMP_TOO_LARGE`).
+// The note step of recalc-preview and rollback-preview renders such a step as one the lifter takes alone, restarting at
+// the shown range's floor (the bottom of the set rows) with the down rule, and a plan saved in Hevy keeps the question.
+describe('a big step in a local-only plan is the lifter\'s own (p7 FR-02)', () => {
+  const LOCAL = /^PROGRESS: all sets at (\d+) -> (.+), restart at (\d+); (?:a big step: under (\d+) twice -> step back|under (\d+) twice -> back)\.$/;
+
+  /** Version 2 of the toy plan in `mode`, every loaded double track at the lightest load of its grid and past week one. */
+  function atLightest(mode) {
+    const head = buildVersion(mode);
+    const staged = structuredClone(head);
+    staged.header = { ...staged.header, version: 2, parentVersion: 1 };
+    const coarse = [];
+    for (const track of Object.values(staged.prescription.tracks)) {
+      if (track.method !== 'double' || track.grid?.kind !== 'linear') continue;
+      track.rx = { ...track.rx, load: track.grid.base, target: track.rx.repRange[0] };
+      track.state = 'PROGRESSING';
+      delete track.weekOne;
+      if (nextStep(track, RULES, { entry: DB.entries.get(track.entryId) ?? null })?.coarse === 'JUMP_TOO_LARGE') coarse.push(track);
+    }
+    return { head, staged, coarse };
+  }
+
+  function progressLines(mode) {
+    const { head, staged, coarse } = atLightest(mode);
+    const step = notesAndMerge({
+      plan: staged, head, I: { ...inputs(), R: RULES, local: mode === 'local-only', mode }, report: { routines: [] },
+      rebased: { routines: [], adopted: [], adoptedSlots: [] }, answers: {}, refreshNotes: false, mode: 'recalc', draftLoads: [],
+    });
+    const out = [];
+    for (const track of coarse) {
+      for (const s of staged.prescription.sessions) {
+        for (const slot of s.slots) if (slot.trackId === track.trackId) out.push({ slot: slot.key, track, line: step.lines[s.key]?.[slot.key]?.PROGRESS });
+      }
+    }
+    return out;
+  }
+
+  test('the fixture: at the lightest load of its grid some loaded double track\'s next step is a big one', () => {
+    assert.ok(atLightest('local-only').coarse.length > 0);
+  });
+
+  test('local-only: the PROGRESS line restarts at the shown range\'s floor with the down rule and promises no question', () => {
+    const lines = progressLines('local-only');
+    assert.ok(lines.length > 0);
+    for (const { slot, track, line } of lines) {
+      const m = LOCAL.exec(line ?? '');
+      assert.ok(m, `${slot}: the lifter takes the big step alone: ${line}`);
+      const [lo, hi] = track.rx.repRange;
+      assert.equal(Number(m[1]), hi, `${slot}: once every set reaches the top of the rows' range`);
+      assert.equal(Number(m[3]), lo, `${slot}: the restart is the bottom of the set rows`);
+      assert.equal(Number(m[4] ?? m[5]), lo, `${slot}: the down rule names the same floor`);
+      assert.doesNotMatch(line, /ask|recalculate-plan/, `${slot}: no question a local-only plan never asks`);
+    }
+  });
+
+  test('saved in Hevy: the same step says recalculate-plan asks first, as its COARSE_STEP proposal does', () => {
+    const lines = progressLines('hevy');
+    assert.ok(lines.length > 0);
+    for (const { slot, line } of lines) assert.match(line ?? '', /asks? first\.$/, `${slot}: ${line}`);
   });
 });

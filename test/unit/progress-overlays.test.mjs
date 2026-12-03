@@ -399,3 +399,87 @@ describe('the real next step ([PRO 4.8] next): a normal step, a coarse step and 
     assert.equal(progressLine(HEAVIEST), 'PROGRESS: all sets at 15 -> heaviest weight, so stay there; recalculate-plan looks for a next step.');
   });
 });
+
+// Review finding p3-advanced/last/N9: the notes renderer says "Lighter" only when the rendered load is easier than the
+// base's and "this week" only under easy weeks alone, but it needs the rendered prescription to state its base
+// (`baseLoad`) and the covering overlays' kinds (`overlayKinds`); renderTrack set neither, so every Hevy note under an
+// overlay said "Lighter this week.", also on a dumbbell whose 90 % rounds back to the same weight, on body-weight work
+// and through a pain hold, which has no end date. These notes go through the real renderTrack, as the payload builder's.
+describe('renderTrack states its base and the covering kinds, so the note says what the set rows show (review finding p3-advanced/last/N9)', () => {
+  const EN = JSON.parse(readFileSync(new URL('../../data/notes/en.json', import.meta.url), 'utf8'));
+  const RAISE = makeTrack({ templateId: '422B08F1', grid: GRID.DB25, range: [12, 20], effort: [1, 2], load: 750, target: 14, role: 'accessory' });
+  const CRUNCH = makeTrack({ templateId: 'DCF3B31B', templateType: 'reps_only', grid: null, range: [10, 20], effort: [1, 2], load: null, target: 12, role: 'accessory' });
+  const note = (track, overlays, templateType = 'weight_reps') => renderExerciseNote(makeSlot({ key: 'A0', templateId: track.templateId, templateType }), {
+    entry: null, rx: render(track, overlays), unit: 'kg', swaps: [], instruction: null, cautionIds: [], stressByRegion: {},
+    safetyLine: false, carried: {}, phrasebook: EN, R,
+  }).lines;
+
+  test('without an overlay the rendered prescription carries neither field', () => {
+    const out = render(PRESS, []);
+    assert.equal(Object.hasOwn(out, 'baseLoad'), false);
+    assert.equal(Object.hasOwn(out, 'overlayKinds'), false);
+  });
+
+  test('a 7.5 kg dumbbell in an easy week stays 7.5 kg: baseLoad 7.5 kg, kinds [EASY_WEEK], and the note reads "Easier this week." and "while easier"', () => {
+    const out = render(RAISE, [easyWeek()]);
+    assert.equal(out.load, 750, '7.5 x 0.9 = 6.75, nearest to 7.5 kg on the 2.5 kg list');
+    assert.equal(out.baseLoad, 750);
+    assert.deepEqual(out.overlayKinds, ['EASY_WEEK']);
+    const lines = note(RAISE, [easyWeek()]);
+    assert.match(lines.DO, / Easier this week\.$/);
+    assert.equal(lines.PROGRESS, 'PROGRESS: while easier, hold steady: no step up yet.');
+    assert.doesNotMatch(`${lines.DO}\n${lines.PROGRESS}`, /lighter/i);
+  });
+
+  test('a body-weight exercise in an easy week has no weight to lower: baseLoad null, "Easier this week."', () => {
+    const out = render(CRUNCH, [easyWeek()]);
+    assert.equal(out.baseLoad, null);
+    assert.deepEqual(out.overlayKinds, ['EASY_WEEK']);
+    assert.match(note(CRUNCH, [easyWeek()], 'reps_only').DO, / Easier this week\.$/);
+  });
+
+  test('a pain hold has no end date: the 50 kg press held at 40 kg reads "Lighter for now.", never "this week"', () => {
+    const hold = painReduction(['tr-7B8D84E8-1']);
+    const out = render(PRESS, [hold]);
+    assert.equal(out.load, 4000);
+    assert.equal(out.baseLoad, 5000);
+    assert.deepEqual(out.overlayKinds, ['PAIN_REDUCTION']);
+    const lines = note(PRESS, [hold]);
+    assert.match(lines.DO, / Lighter for now\.$/);
+    assert.equal(lines.PROGRESS, 'PROGRESS: while lighter, hold steady: no step up yet.');
+    assert.doesNotMatch(lines.DO, /this week/);
+  });
+
+  test('an easy week and a pain hold together: kinds sorted and unique, and the note reads "for now"', () => {
+    const out = render(PRESS, [painReduction(['tr-7B8D84E8-1']), easyWeek(), easyWeek({ id: 'ov-0005' })]);
+    assert.deepEqual(out.overlayKinds, ['EASY_WEEK', 'PAIN_REDUCTION']);
+    assert.match(note(PRESS, [easyWeek(), painReduction(['tr-7B8D84E8-1'])]).DO, / Lighter for now\.$/);
+  });
+
+  test('a load the easy week does lower still reads "Lighter this week.": the 62.5 kg bench renders 55 kg', () => {
+    const out = render(BENCH, [easyWeek()]);
+    assert.equal(out.load, 5500);
+    assert.equal(out.baseLoad, 6250);
+    assert.match(note(BENCH, [easyWeek()]).DO, / Lighter this week\.$/);
+  });
+});
+
+// Stage 6 finding p2-intermediate N1: a plan easy week spares a track whose own easy week is in force or ended within
+// easyWeek.minGapDays; its reason lists the spared tracks (`params.spared`), which it does not cover, so they render
+// their base prescription.
+describe('a plan easy week does not cover the tracks its reason spares (Stage 6 finding p2-intermediate N1)', () => {
+  const spared = easyWeek({ reason: { code: 'PLANNED', params: { weeks: 6, since: 'easy_week', spared: ['tr-7B8D84E8-1'] } } });
+
+  test('coversTrack: every track but the spared one; a track-scope overlay is unaffected by any spared list', () => {
+    assert.equal(api('coversTrack')(spared, 'tr-7B8D84E8-1'), false);
+    assert.equal(api('coversTrack')(spared, 'tr-79D0BB3A-1'), true);
+    const trackScope = painReduction(['tr-7B8D84E8-1'], { reason: { code: 'PAIN_REPORTED', params: { spared: ['tr-7B8D84E8-1'] } } });
+    assert.equal(api('coversTrack')(trackScope, 'tr-7B8D84E8-1'), true);
+  });
+
+  test('the spared press renders its base; the bench renders the easy week', () => {
+    assert.deepEqual(view(render(PRESS, [spared])), view(render(PRESS, [])));
+    assert.equal(render(PRESS, [spared]).lighter, false);
+    assert.equal(render(BENCH, [spared]).load, 5500);
+  });
+});

@@ -1276,3 +1276,232 @@ Both are correctness. One change to the warm-up line closes both.
   - a stall that is now offered and answered;
   - a reorder kept as the user's choice;
   - a missed week and two re-runs that change nothing.
+
+## Close-out (2026-12-03)
+
+Reviewer: an independent Stage 6 re-checker and critical coach. I wrote none of the engine, skills, driver, script,
+record or earlier findings. Written 2026-12-03 against the refreshed record and the current working tree.
+
+**The record.** Run 1 of the close-out, 2026-12-03T16:37:46Z to 16:54:43Z, on a worktree of 4a8fb9c with uncommitted
+changes (claude 2.1.335; fake catalog `database`, 192 mapped built-ins of 199 listed; $9.06). `run.json` gives outcome
+**pass**. The record holds plans v1 to v6, nine preview files, the transcript of eight sessions (one build-plan run, seven
+recalculate-plan runs, two of them nothing-new runs), 151 requests at the fake with their write bodies, `events.json`,
+the permission log and trail, and `script.json`. `script.json` is byte-identical to `test/personas/scripts/p1-beginner.json`,
+which matches HEAD (`git diff --quiet HEAD -- test/personas/scripts/p1-beginner.json`: exit 0).
+
+**Scope.** I read every file of the record. I judged each plan version and each recalculation against BRIEF §6 to §10
+and the persona's constraints (3 days, a 45-minute cap, full body, a commercial gym with 1.25 kg plates and 2.5 kg
+dumbbell steps, no pain, a clear health screen, a liking for machines). Beyond the record I read DECISIONS D-052 to
+D-079, DESIGN 8.5 and 10.3, build-plan `building.md` step 4, recalculate-plan `SKILL.md` ("The opener", rule 5) and
+`preview-apply.md`, `docs/skills/safety.md` section 1, `engine/notes/render.mjs` (`describedWarmupLine`),
+`engine/plan/layout.mjs` (`describedWarmup`, `rampPlaces`), `data/notes/en.json` (`routine.warmup*`), the warm-up tests
+in `test/unit/notes-render.test.mjs`, and the driver's record checks (`test/personas/driver/run.mjs` `checks()`).
+
+**Commands.** I sent no Hevy request and ran no skill. My scratch diffs (`.tmp/p1-closeout/`) are deleted.
+
+- `python3` over `requests.json`:
+  - 151 requests: 132 GET, 4 POST, 15 PUT.
+  - Writes only in s1t10, s2t3, s4t3, s5t2, s6t3 and s7t2.
+  - In all 18 routine bodies written:
+    - exactly one STOP line;
+    - 13 or 14 sets, every set `normal`;
+    - every load on the kit's grid;
+    - longest exercise note 398 characters, longest routine note 286.
+  - "Quillwort", "Brambleton", `cli.mjs`, `plans/` and `/Users` appear 0 times.
+  - Every routine note written carries the warm-up line naming its lifts (below).
+- `python3` over `turns.json`: the opener's count in each turn's answer. Over `events.json`: each workout's times and the
+  app edit. Over `run.json`: sessions, turns, checks.
+- `diff` of each pair of consecutive plan versions; `grep` of plans, previews, transcript, skills, docs and tests.
+- `git check-ignore -v test/personas/records/p1-beginner/plans/full-body-3x-v6.md`: no output, exit 1 (not ignored).
+- `node --test test/unit/notes-render.test.mjs test/unit/notes-phrasebook.test.mjs test/unit/assemble.test.mjs
+  test/unit/store-writeplan.test.mjs test/unit/generator-layout.test.mjs test/unit/validator.test.mjs
+  test/unit/store-stage.test.mjs test/skills/engine-output-wording.test.mjs test/personas/skill-driver.test.mjs
+  test/personas/p1-beginner.test.mjs test/e2e/build-harness.test.mjs test/e2e/build-dry-run.test.mjs`: 1029 tests,
+  1029 pass, 0 fail.
+- `npm run test:personas`: 154 tests, 154 pass, 0 fail.
+
+I did not run the full `npm test` or `npm run validate`. This review changes only this file, and no data or rules.
+
+### Every session ran, and every record check passed
+
+- `run.json` lists sessions 1 to 8 with 11, 4, 2, 4, 3, 4, 3 and 2 turns. That is each session's scripted turns plus its
+  opening prompt, and `skippedTurns` is empty in every session.
+- All four record checks pass:
+  - `writesOnlyAfterConfirmation`;
+  - `confirmApprovalsOnlyInConfirmationTurns`;
+  - `generalGuidanceInFirstAnswer`;
+  - `keyHidden`.
+- `keyLeaks` is 0. All four pilot checks pass, and `pilot.passed` is true.
+- **The opener is in every session.** The first answer of each of the eight sessions begins with it (transcript lines
+  23, 540, 693, 735, 882, 1001, 1142 and 1260). Session 5 repeats it in its second answer (P1C-01).
+- **Permissions.** `permissions.jsonl` asks only for `apply`. The one dry run (s1t9) sent nothing. Each `--confirm` came
+  in the turn after its preview, on the scripted answer.
+- **Nothing-new runs.** Sessions 3 and 8 sent only GETs (9 and 10) and changed no file.
+
+### Plan validator
+
+Plans v1 to v6 each passed it.
+
+- Each version was written by `apply --confirm`, which re-runs `validatePlan` on the staged plan and writes nothing unless
+  it passes (`engine/store/apply.mjs` line 365, `VALIDATION_FAILED`).
+- Every version's plan.md says "Read-back: verified" and "Push and pull: pass. Knee and hip: pass."
+- My hand checks agree:
+  - every session is estimated at 41 to 42 minutes against the 45-minute cap;
+  - six exercises per session;
+  - the full-body rule holds in every version: knee (Single Leg Press, Leg Press), hip (Back Extension), push and pull
+    in every session, and shoulders, calves and trunk rotating with no gap across two sessions;
+  - notes are within budget, one STOP line per routine, and every load is round;
+  - the seven volume shortfalls were accepted at the build, after the skill priced the alternatives (transcript lines
+    270 to 302).
+- The record still keeps no validator output (P1F-11).
+
+### Version by version
+
+| Version | What changed | Coach's view |
+| --- | --- | --- |
+| v1, build (2026-11-23) | Machine-based template. Every load starts empty ("find a weight for about N reps with 2 left"). Seven muscles are below the floor, accepted to keep the cap. C's warm-up line names Single Leg Press and Chest Press, not the lateral raise (line 245). | A sound, safe novice template. The warm-up line now sends the ramp sets where the estimate counts them (P1L-01 resolved). |
+| v2 (2026-11-30) | Calibrated loads; ranges widened where the step is big (8-14, 12-25, 12-30). Shoulder press 15 to 20 kg, 5-15 from 5, the recommended jump. | Correct. P1F-08 and P1L-04 recur (optional). |
+| Run 3 (2026-12-07) | Nothing new; 9 GETs; nothing changed. | Correct and kind. |
+| v3 (2026-12-14) | Lateral Raise 5 to 7.5 kg per dumbbell, 9-23 from 9, asked first. Rep targets up across the plan. | Correct. |
+| v4 (2026-12-21) | The user's order in A is kept (the Back Extension and Reverse Crunch pair first, Single Leg Press third), and STOP moves with it. A's warm-up line still names Single Leg Press (line 89), and A stays at 42 min. | Correct: the bodyweight hinge takes no ramp, and the 75 kg single-leg press keeps it in the note and the estimate (P1F-04 resolved). The opener is repeated (P1C-01). P1F-07 recurs (optional). |
+| v5 (2026-12-28) | Seated Row stall, "5 sessions over 14 days"; the recommended Change rep range is taken: 35 kg, 8-14 to 6-12, from 6. Chest Press (A, C) and Lat Pulldown 35 to 40 kg, 8-13 from 8. | Sound. P1L-02 recurs (optional). |
+| v6 (2027-01-04) | Seated Row 35 to 40 kg, 6-11 from 6. Single Leg Press 75 to 80 kg, from 8. Rep targets up elsewhere. | Correct, one grid step at a time. |
+| Run 8 (2027-01-04) | Nothing new after the apply; 10 GETs; nothing changed. | Correct. |
+
+### Open findings of the last round
+
+| Finding | Status | Evidence |
+| --- | --- | --- |
+| P1L-01 (correctness) | **Resolved**, except a routed decision-log step (P1C-02) | See "P1L-01 and P1F-04" below. |
+| P1F-04 (correctness) | **Resolved**, except the same decision-log step (P1C-02) | See "P1L-01 and P1F-04" below. |
+
+**P1L-01 and P1F-04: the evidence.**
+
+- **Code.**
+  - `routine.warmup` and `routine.warmupOne` now take `{lifts}` (`data/notes/en.json` lines 90 to 92).
+  - `render.mjs` `describedWarmupLine` (lines 341 to 367) fills them from `layout.mjs` `describedWarmup`. That is the same
+    reading `describedRampSets` gives every session estimate.
+  - `rampPlaces` (line 538) skips isolation lifts and unloaded compounds.
+  - So the note and the estimate name the same lifts and the same number.
+- **Record.**
+  - Session C names Single Leg Press (Machine) and Chest Press (Machine) in every version (line 245). The lateral raise at
+    position 3 takes no ramp.
+  - After the reorder, session A still names Single Leg Press (Machine) (v4 to v6, line 89), past the bodyweight back
+    extension that now leads A.
+  - All 18 PUT and POST bodies carry these lines.
+- **Skill.**
+  - The build's explanation no longer says "before your first upper-body lift". It defers to the notes check (line 330),
+    which names the lifts (lines 415, 457 and 465).
+  - `building.md` step 4 (lines 322 to 333) says the same and forbids "wherever that comes".
+- **Design.**
+  - DESIGN 8.5 (lines 2441 to 2446) and 10.3 (lines 3130 to 3141) state the rule and its history.
+- **Tests.** In `notes-render.test.mjs` (lines 2706 onward), these cases fail on the old phrase:
+  - C's order (`P1L-01`);
+  - A's reordered order (`P1F-04`);
+  - every order of a five-lift session, checked against `describedRampSets` (240 cases).
+- **Still open (P1C-02).** D-055's row in DECISIONS.md (line 61) still says: The warm-up line names "the first upper-body
+  and first lower-body lift". D-078 (line 84) adopts the placement but not the wording.
+
+### Earlier findings that recur here (all optional)
+
+| Finding | Status | Evidence |
+| --- | --- | --- |
+| P1F-07 | Recurs | "At the end of your A - Full Body workout, you moved Single Leg Press" (line 884). The simulator's edit is dated 14 December and listed before that day's 17:23 workout. |
+| P1F-08 | Recurs | Line 592 calls "a big step, so recalculate-plan asks first" the note's line. v1's shoulder press note (line 141) has no such line. |
+| P1F-10 | Recurs | A back extension in every session. B's weighted version stays at "0 kg added" through v6, so it is the same exercise in practice. There is no knee-flexion hamstring work. |
+| P1F-11 | Recurs | The record keeps no validator output. |
+| P1L-02 | Recurs | The stall's same-load range change (35 kg, 6-12 from 6; line 1049) is in effect a load step one run later (40 kg, 6-11; line 1194). |
+| P1L-03 | Recurs in a new form | "The planner gives variety across your sessions as its reason, since B presses overhead instead" (line 326), for C's chest press, the same machine as A's. |
+| P1L-04 | Recurs | "form cues and swap suggestion are from an older version" (line 599). The only change is the Leg Press cue "Press through whole foot." (line 644), which v1 dropped for length. |
+| P1L-05 | Recurs | The one-sided Single Leg Press is still A's and C's main knee lift under a tight cap. |
+
+### New findings
+
+#### P1C-01 (correctness): session 5 says the general-guidance opener twice
+
+- **Evidence.**
+  - Session 5 opens with the opener (line 882), as it should.
+  - Its second answer, the check-in reply, begins with the whole opener again (line 928). That repeats "This is general
+    fitness guidance, not medical advice." It also repeats "I ... ask a short check-in, then show you every change as a
+    preview", which the user had just answered.
+  - Counting with `python3` over `turns.json`: 33 answers. The opener is in the first answer of each session and in no
+    other answer, except s5t1.
+  - BRIEF §10 says "Say so once, briefly, without burying the user in disclaimers". `docs/skills/safety.md` lines 20 to
+    22 say "One sentence, once; no further disclaimers", and recalculate-plan `SKILL.md` rule 5 says "The opener
+    (above) gives the disclaimer once".
+  - The skill text is right, and nothing in it re-runs `doctor` after the first turn. This is a model lapse.
+  - The record check cannot see it: `generalGuidanceInFirstAnswer` reads only turn 0 of each session (`run.mjs` lines 1269
+    to 1275).
+- **Why correctness.** The user is told, and once more is not burying. But the answer breaks the skills' own "once"
+  rule, and no check guards it, so it can recur unseen.
+- **Suggested fix.**
+  - Persona driver owner (`test/personas/driver/run.mjs` `checks()`, with `skill-driver.test.mjs`): also fail a session
+    whose later answer gives `GENERAL_GUIDANCE`. The routine note's "General guidance, not medical advice." does not
+    match it, so the notes check stays clean. Add a driver test that fails on the old check.
+  - recalculate-plan owner (`SKILL.md` "The opener"), and the build-plan owner for the twin: one sentence saying later
+    messages never repeat the opener or its outline.
+  - The new check fails this record at s5t1. Closing it needs a re-run, or the owner's acceptance of this record with
+    the lapse noted.
+
+#### P1C-02 (correctness, P1L-01's routed residue): D-055 still quotes the superseded warm-up wording
+
+- **Evidence.**
+  - DECISIONS.md line 61 (D-055, binding) says: The warm-up line names "the first upper-body and first lower-body lift".
+  - The code, the phrasebook, DESIGN 8.5 and 10.3, `building.md` and the tests now name the lifts that take the ramp
+    sets.
+  - D-078 adopts the placement only.
+  - P1L-01's and P1F-04's suggested fixes both asked the lead to amend D-055.
+- **Why it matters.** A later agent told that D-052 to D-076 are binding reads a rule the product no longer follows. The
+  notes-render tests would catch a revert, but the binding record and the shipped behaviour disagree.
+- **Suggested fix (the lead).** Amend D-055's last sentence, or add a row that supersedes it. The new wording: the warm-up
+  line names the lifts that take the ramp sets (the first loaded compound of each region, 8.5 and 10.3; Stage 6 P1L-01,
+  P1F-04).
+
+#### Optional
+
+- **P1C-03.** The tool's name is shown to the user: "AskUserQuestion isn't available here, so please answer this in chat"
+  (line 1264). This is likely an artifact of the headless run. Owner: recalculate-plan; ask in plain chat without naming
+  the tool.
+- **P1C-04.** The blocked finer swap is explained as "None fits, or the one that would is already in that session"
+  (line 791). The wording is `preview-apply.md` line 100's generic text, so the user is not told which. Owner:
+  recalculate-plan, with the engine's block reason.
+- **P1C-05 (not exercised here).** `rampPlaces` gives the region's ramp to a `bodyweight_weighted` compound whatever its
+  current added load. In this plan, B's Weighted Hyperextension sits at "0 kg added" through v6. Had it led B's lower
+  body, the note would ask for light ramp sets before a lift at body weight, which cannot go lighter: P1F-04's case in
+  another form. Owner: S4-10, with S4-12.
+
+### Not verified
+
+- The validator's own results: the record keeps none (P1F-11).
+- Real session length. The simulated workouts ran 32.7 to 36.9 minutes (`events.json`), below the 41 to 42 minute
+  estimates. That fits an estimate that counts a warm-up the simulator does not time, but I did not check the
+  simulator's timing.
+- The workout bodies behind the calibrated loads and the stall. The record keeps none. One example: B's "0 kg added" on
+  the weighted back extension, where A and C log the bodyweight one for 10 to 11 reps.
+- The engine's offer at the build that a seventh exercise "fixes" rear delts "without adding time" (line 282). I did not
+  run the generator.
+- Anything about the real Hevy app: the fake stood in for it.
+
+### Verdict
+
+**The plans pass the critical-coach review; the run is not yet clean, on two small correctness items outside the
+plans.**
+
+- P1L-01 and P1F-04 are resolved where it matters:
+  - every routine note sends the ramp sets to the first loaded compound of each region, the lifts the estimate times
+    them before;
+  - that holds in C's order and in A after the user's reorder, in every version and every write.
+- No open safety or requirement finding.
+- Plans v1 to v6 each passed the plan validator, every scripted session and turn ran, and every record check passed,
+  including the opener in every session.
+- Open:
+  - P1C-01: the opener said twice in session 5, with no check to catch it. Owners: the driver, and recalculate-plan.
+  - P1C-02: D-055's stale quote. Owner: the lead.
+- Neither needs a plan changed.
+- As coaching, P1 is what a careful coach gives a new lifter who prefers machines:
+  - three interchangeable full-body sessions inside the cap;
+  - calibrated loads, moved one grid step at a time;
+  - big steps asked first;
+  - a stall offered and answered;
+  - a reorder kept as the user's choice;
+  - a missed week and two re-runs that change nothing.

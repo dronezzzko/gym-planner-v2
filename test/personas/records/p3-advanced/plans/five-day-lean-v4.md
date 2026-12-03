@@ -47,18 +47,18 @@ SWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row
 **Lateral Raise (Dumbbell)**
 
 ```text
-DO: 3 x 15-30, stop 2-4 reps before failure. Rest 1 min 15 s. Lighter this week.
+DO: 3 x 15-30, stop 2-4 reps before failure. Rest 1 min 15 s. Easier this week.
 HOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.
-PROGRESS: while lighter, hold steady: no step up yet.
+PROGRESS: while easier, hold steady: no step up yet.
 SWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)
 ```
 
 **Bicep Curl (Dumbbell)**
 
 ```text
-DO: 2 x 10-20, stop 2-4 reps before failure. Rest 1 min 30 s. Lighter this week.
+DO: 2 x 10-20, stop 2-4 reps before failure. Rest 1 min 30 s. Easier this week.
 HOW: Dumbbells at sides, palms forward. Elbows pinned at sides. Turn palms up as you curl. Lower in 2 seconds.
-PROGRESS: while lighter, hold steady: no step up yet.
+PROGRESS: while easier, hold steady: no step up yet.
 SWAP: Bicep Curl (Cable) / Hammer Curl (Dumbbell)
 ```
 
@@ -66,7 +66,7 @@ Routine note:
 
 ```text
 Five Day Lean v4.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Bench Press (Barbell).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -124,9 +124,9 @@ SWAP: Standing Calf Raise / Single Leg Standing Calf Raise
 **Crunch**
 
 ```text
-DO: 1 x 12-30, stop 3-4 reps before failure. Rest 1 min. Lighter this week.
+DO: 1 x 12-30, stop 3-4 reps before failure. Rest 1 min. Easier this week.
 HOW: Shoulder blades only, slow. On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.
-PROGRESS: while lighter, hold steady: no step up yet.
+PROGRESS: while easier, hold steady: no step up yet.
 SWAP: Reverse Crunch
 ```
 
@@ -134,7 +134,7 @@ Routine note:
 
 ```text
 Five Day Lean v4.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Barbell).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -192,7 +192,7 @@ Routine note:
 
 ```text
 Five Day Lean v4.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Incline Bench Press (Dumbbell).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -232,9 +232,9 @@ SWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown
 **Face Pull**
 
 ```text
-DO: 3 x 12-23, stop 2-4 reps before failure. Rest 1 min 15 s. Lighter this week.
+DO: 3 x 12-23, stop 2-4 reps before failure. Rest 1 min 15 s. Easier this week.
 HOW: Rope above head height, underhand. Pull toward the nose. Thumbs end pointing back. Elbows below shoulders.
-PROGRESS: while lighter, hold steady: no step up yet.
+PROGRESS: while easier, hold steady: no step up yet.
 SWAP: Rear Delt Reverse Fly (Machine) / Chest Supported Reverse Fly (Dumbbell)
 ```
 
@@ -250,9 +250,9 @@ SWAP: Bicep Curl (Dumbbell) / Hammer Curl (Dumbbell)
 **Reverse Crunch**
 
 ```text
-DO: 3 x 10-20, stop 3-4 reps before failure. Rest 1 min. Lighter this week.
+DO: 3 x 10-20, stop 3-4 reps before failure. Rest 1 min. Easier this week.
 HOW: Slow curl, no swing. On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.
-PROGRESS: while lighter, hold steady: no step up yet.
+PROGRESS: while easier, hold steady: no step up yet.
 SWAP: none as gentle here; if pain says stop, skip it today.
 ```
 
@@ -260,7 +260,7 @@ Routine note:
 
 ```text
 Five Day Lean v4.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Seated Cable Row - V Grip (Cable).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -298,9 +298,9 @@ SWAP: Leg Extension (Machine)
 **Single Leg Standing Calf Raise**
 
 ```text
-DO: 3 x 12-30 per side, stop 2-4 reps before failure. Rest 1 min 15 s. Lighter this week.
+DO: 3 x 12-30 per side, stop 2-4 reps before failure. Rest 1 min 15 s. Easier this week.
 HOW: One foot on a step, hand on wall. Rise high onto the big toe. Heel below the step. Pause at the bottom.
-PROGRESS: while lighter, hold steady: no step up yet.
+PROGRESS: while easier, hold steady: no step up yet.
 SWAP: Seated Calf Raise / Standing Calf Raise
 ```
 
@@ -308,7 +308,7 @@ Routine note:
 
 ```text
 Five Day Lean v4.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Dumbbell).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.

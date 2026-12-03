@@ -258,14 +258,22 @@ describe('a consented custom exercise is staged with its template POST first and
 describe("every routine request carries the routine note rendered with the note step's phrasebook, its dropped set included (DESIGN.md 4.18, 4.14 stageRun, 10.3, 10.4)", () => {
   const GERMAN = Object.freeze({
     'routine.title': '{name} Version {version}.',
-    'routine.warmup': 'Aufwärmen: 5 Min locker, dann 2 leichte Steigerungssätze vor der ersten Übung jeder Hälfte.',
+    'routine.warmup': 'Aufwärmen: 5 Min locker, dann 2 leichte Steigerungssätze vor {lifts}.',
+    'routine.warmupLifts': '{first} und vor {second}',
     'routine.missedFullBody': 'Einen Tag verpasst? Mach einfach die nächste Einheit.',
     'routine.pain': 'Schmerz: leicht und gleichbleibend ist in Ordnung; stechend, zunehmend oder anhaltend heißt aufhören und tauschen.',
     'routine.disclaimer': 'Allgemeine Hinweise, keine medizinische Beratung.',
   });
   const EN_PAIN = 'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.';
   const phrasebook = Object.freeze({ schema: 'phrasebook/1', lang: 'de', phrases: { ...GERMAN }, dropped: { 'routine.pain': GERMAN['routine.pain'] } });
-  const linesFor = (version) => [`Full Body 3x Version ${version}.`, GERMAN['routine.warmup'], GERMAN['routine.missedFullBody'], EN_PAIN, GERMAN['routine.disclaimer']];
+  // The warm-up line names each session's first loaded compound of each region (10.3, Stage 6 P1L-01): the Romanian
+  // deadlift, then the chest press in A and C and the overhead press in B.
+  const LIFTS = Object.freeze({
+    A: 'Romanian Deadlift (Barbell) und vor Chest Press (Machine)',
+    B: 'Romanian Deadlift (Barbell) und vor Overhead Press (Barbell)',
+    C: 'Romanian Deadlift (Barbell) und vor Chest Press (Machine)',
+  });
+  const linesFor = (version, key) => [`Full Body 3x Version ${version}.`, `Aufwärmen: 5 Min locker, dann 2 leichte Steigerungssätze vor ${LIFTS[key]}.`, GERMAN['routine.missedFullBody'], EN_PAIN, GERMAN['routine.disclaimer']];
 
   test('a recalculation: every routine PUT sends the dropped phrase in English and the other lines in German, and records those lines as the ones it stores', async (t) => {
     const w = await world(t, 'stage-dropped-recalc');
@@ -275,8 +283,9 @@ describe("every routine request carries the routine note rendered with the note 
     const routines = readPreview(w, 'run-0002').requests.filter((r) => r.body?.routine);
     assert.deepEqual(routines.map((r) => r.method), ['PUT', 'PUT', 'PUT'], 'test setup: version 2 rewrites every routine (its note version label)');
     for (const r of routines) {
-      assert.equal(r.body.routine.notes, linesFor(2).join('\n'), r.title);
-      assert.deepEqual(r.pushed.routineNoteLines, linesFor(2), r.title);
+      const key = r.title.slice(0, 1);
+      assert.equal(r.body.routine.notes, linesFor(2, key).join('\n'), r.title);
+      assert.deepEqual(r.pushed.routineNoteLines, linesFor(2, key), r.title);
     }
   });
 
@@ -286,9 +295,9 @@ describe("every routine request carries the routine note rendered with the note 
     const manual = readPreview(w, 'run-0001').manual;
     assert.deepEqual(Object.keys(manual ?? {}).sort(), ['A', 'B', 'C'], 'test setup: a record per session');
     for (const [key, record] of Object.entries(manual)) {
-      assert.equal(record.body.routine.notes, linesFor(1).join('\n'), key);
-      assert.equal(record.pushed.routineNote, linesFor(1).join('\n'), key);
-      assert.deepEqual(record.pushed.routineNoteLines, linesFor(1), key);
+      assert.equal(record.body.routine.notes, linesFor(1, key).join('\n'), key);
+      assert.equal(record.pushed.routineNote, linesFor(1, key).join('\n'), key);
+      assert.deepEqual(record.pushed.routineNoteLines, linesFor(1, key), key);
     }
   });
 });

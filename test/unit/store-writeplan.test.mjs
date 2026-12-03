@@ -480,10 +480,11 @@ describe("desiredRoutine: an unmanaged exercise is Hevy's, but for our intact ST
 // `renderRoutineNote` and `dropped`, 10.3, 10.4, 10.7; 4.14 `desiredRoutine`, `retiredRoutine`; 8.1 changes 131, 132).
 
 describe("desiredRoutine and retiredRoutine render with the note step's phrasebook, its dropped set included (DESIGN.md 4.18, 10.3, 10.4, 10.7)", () => {
-  // 10.3's English note; its warm-up line names the two lifts the ramp sets go before (review finding P5R-07).
+  // 10.3's English note; its warm-up line names the two lifts the ramp sets go before (review findings P5R-07 and
+  // Stage 6 P1L-01): session A's first loaded compound of each region, the Romanian deadlift and the chest press.
   const EN_LINES = Object.freeze([
     'Full Body 3x v1.',
-    'Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.',
+    'Warm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Barbell) and before Chest Press (Machine).',
     'Missed a day? Just do the next session.',
     'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.',
     'General guidance, not medical advice.',
@@ -492,7 +493,8 @@ describe("desiredRoutine and retiredRoutine render with the note step's phrasebo
   const GERMAN = Object.freeze({
     'routine.title': '{name} Version {version}.',
     'routine.plan': 'Plan',
-    'routine.warmup': 'Aufwärmen: 5 Min locker, dann 2 leichte Steigerungssätze vor der ersten Übung jeder Hälfte.',
+    'routine.warmup': 'Aufwärmen: 5 Min locker, dann 2 leichte Steigerungssätze vor {lifts}.',
+    'routine.warmupLifts': '{first} und vor {second}',
     'routine.warmupSets': 'Aufwärmen: 5 Min locker; die Steigerungssätze stehen in der Routine.',
     'routine.missedFullBody': 'Einen Tag verpasst? Mach einfach die nächste Einheit.',
     'routine.missedSplit': 'Einen Tag verpasst? Mach die nächste Einheit der Reihe nach.',
@@ -502,7 +504,7 @@ describe("desiredRoutine and retiredRoutine render with the note step's phrasebo
   });
   const DE_LINES = Object.freeze([
     'Full Body 3x Version 1.',
-    GERMAN['routine.warmup'],
+    'Aufwärmen: 5 Min locker, dann 2 leichte Steigerungssätze vor Romanian Deadlift (Barbell) und vor Chest Press (Machine).',
     GERMAN['routine.missedFullBody'],
     GERMAN['routine.pain'],
     GERMAN['routine.disclaimer'],
@@ -590,12 +592,48 @@ describe("desiredRoutine and retiredRoutine render with the note step's phrasebo
       markers: c14Markers,
       profile: plan.profile,
       taxonomy: TAXONOMY,
+      db: DB,
+      resolution: RESOLUTION,
     });
     assert.deepEqual(c14.lines, named, "test setup: C14's render names the plan in the English template");
     assert.deepEqual(routineNoteOf(plan, phrasebook), { text: named.join('\n'), lines: named }, 'the routine note sent is the one C14 checked');
 
     const neutral = ['Plan v1.', ...EN_LINES.slice(1)];
     assert.deepEqual(routineNoteOf(plan, phrasebook, { markers: withoutDroppedWords }), { text: neutral.join('\n'), lines: neutral }, 'x.markers is used as given');
+  });
+
+  // Stage 6 P4L-01 and P4F-02 (D-074): at a session cap of 30 minutes or less every session estimate counts 1 ramp set
+  // per region, and the routine note sent says so; an accepted plan-wide CAP_OVERRIDE above 30 is the plan's cap.
+  test('P4L-01: at a 30-minute cap the routine note sent says 1 light ramp set per region, as every estimate counts (D-074)', () => {
+    const plan = buildVersion();
+    plan.profile.sessionCapMin = 30;
+    const one = 'Warm-up: 5 min easy, then 1 light ramp set before Romanian Deadlift (Barbell) and before Chest Press (Machine).';
+    assert.deepEqual(routineNoteOf(plan, null).lines, [EN_LINES[0], one, ...EN_LINES.slice(2)]);
+    plan.profile.acceptedDecisions = [...(plan.profile.acceptedDecisions ?? []), { code: 'CAP_OVERRIDE', scope: {}, value: 40 }];
+    assert.deepEqual(routineNoteOf(plan, null).lines, [...EN_LINES]);
+  });
+
+  // Stage 6 P1L-01 and P1F-04: the line names the lifts in the session's order as it stands, so an in-app reorder that
+  // puts an isolation lift first moves nothing, and one that puts the row first names the row.
+  test('P1L-01 and P1F-04: after a reorder the routine note names the first loaded compound of each region in the new order', () => {
+    const plan = buildVersion();
+    const session = plan.prescription.sessions.find((s) => s.key === 'A');
+    const byEntry = (id) => session.slots.find((slot) => slot.entryId === id);
+    session.slots = [byEntry('face_pull'), byEntry('plank'), byEntry('db_row'), byEntry('leg_press'), byEntry('chest_press_m'), byEntry('rdl_bb')];
+    assert.equal(routineNoteOf(plan, null).lines[1], 'Warm-up: 5 min easy, then 2 light ramp sets before Dumbbell Row and before Leg Press (Machine).');
+  });
+
+  test('the routine note sent is the one C14 renders, warm-up line included, in every session and at both caps', () => {
+    for (const capMin of [30, 45]) {
+      const plan = buildVersion();
+      plan.profile.sessionCapMin = capMin;
+      for (const session of plan.prescription.sessions) {
+        const { desired } = store('desiredRoutine')(plan, session.key, { R: RULES, db: DB, taxonomy: TAXONOMY, phrasebook: null, folderId: 4242, pendingTemplates: [], resolution: RESOLUTION, notes: {} });
+        const c14 = renderRoutineNote(session, { planName: plan.profile.planName, noteVersion: 1, fullBodyPlan: true, warmupSets: false, phrasebook: null, R: RULES, profile: plan.profile, taxonomy: TAXONOMY, db: DB, resolution: RESOLUTION });
+        assert.equal(desired.routineNote, c14.text, `${session.key} at ${capMin}`);
+        assert.match(c14.lines[1], capMin <= 30 ? /\b1 light ramp set before / : /\b2 light ramp sets before /);
+      }
+    }
   });
 
   test("the retirement note is routine.retired in the plan's language, and English once that phrase is dropped (keys or key to text) or after the knee report", () => {

@@ -22,6 +22,8 @@ import path from 'node:path';
 
 import { contentHash } from '../../engine/util/canonical.mjs';
 import { loadTaxonomy } from '../../engine/db/load.mjs';
+import { renderExerciseNote } from '../../engine/notes/render.mjs';
+import { slotSets } from '../../engine/store/writeplan.mjs';
 import { volumeBands } from '../../engine/plan/validate.mjs';
 import { REPO, clone, deepFreeze, fixture, makeRules, seal, store } from './store-harness.test.mjs';
 
@@ -485,6 +487,104 @@ describe('renderPlanMarkdown: the target column at a ceiling (review finding p4-
     const p = { ...proposal('PROGRESS_BEYOND', 'NO_HEAVIER_LOAD', { load: null }, { load: null, top: 30 }), scope: { trackId: id } };
     plan.runtime.proposals = { [p.proposalId]: p };
     assert.equal(tableCell(render(plan), entry.hevy.title, 'Target reps'), '30 (most reps)');
+  });
+});
+
+// Review finding p5-returning P5L-02: plan.md gave a body-weight back extension "week 1: see note" while its note had
+// no week-one line, since a find-your-working-weight instruction on an exercise without a weight renders nothing
+// (10.1). The cell points to the note only when the note carries the track's week-one instruction; each case is
+// checked against the note renderer itself, so the cell and the note cannot drift apart.
+describe('renderPlanMarkdown: "week 1: see note" only when the note carries a week-one line (review finding P5L-02)', () => {
+  const render = (plan) => store('renderPlanMarkdown')(clone(plan), ctxFor(plan));
+  const ROW = 'tr-0393F233-1';
+  const BACK = 'tr-back-1';
+  const EN = JSON.parse(fs.readFileSync(path.join(REPO, 'data', 'notes', 'en.json'), 'utf8'));
+  const FIND_BACK = Object.freeze({ kind: 'find_working_weight', reps: 12, rir: 3 });
+  const CALIBRATE_BACK = Object.freeze({ kind: 'calibrate', upIfRepsAbove: 15, downIfRepsBelow: 10, rir: 3, step: null, unit: null });
+  const CALIBRATE_ROW = Object.freeze({ kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 2, step: 5, unit: 'kg' });
+  const FIND_ROW = Object.freeze({ kind: 'find_working_weight', reps: 10, rir: 2 });
+  const easyWeek = () => ({
+    'ov-0001': {
+      kind: 'EASY_WEEK', scope: 'plan', effects: clone(R.get('easyWeek.effects')), expires: { sessions: 2, days: 7 }, progress: { sessions: 0 },
+      appliedIn: 3, appliedAt: '2026-11-20T10:00:00Z', reason: { code: 'EASY_WEEK_EASY_WEEK', params: {} },
+    },
+  });
+  // Session B with a body-weight back extension (reps_only, 3 x 10-15 at 2-3 RIR) that has never been done.
+  const withBack = (weekOne) => {
+    const plan = clone(MD.hevyPlan);
+    const entry = DB.entries.get('back_extension_45');
+    plan.prescription.tracks[BACK] = {
+      ...clone(plan.prescription.tracks[ROW]), trackId: BACK, slots: ['B3'], entryId: entry.id, templateId: entry.hevy.templateId, templateType: 'reps_only',
+      confidence: null, blockBest: null, lastAnchor: null, lastExposureAt: null, grid: null,
+      rx: { load: null, sets: 3, repRange: [10, 15], target: 10, effort: { rirMin: 2, rirMax: 3 }, topSet: null, backoff: null },
+      base: { sets: 3, repRange: [10, 15], effort: { rirMin: 2, rirMax: 3 } },
+      ...(weekOne === null ? {} : { weekOne: clone(weekOne) }),
+    };
+    plan.prescription.sessions[1].slots.push({
+      ...clone(plan.prescription.sessions[1].slots[2]), key: 'B3', entryId: entry.id, templateId: entry.hevy.templateId, templateType: 'reps_only', trackId: BACK,
+      restSeconds: 60, alternatives: [],
+    });
+    return plan;
+  };
+  const withRow = (weekOne, rx = {}) => {
+    const plan = clone(MD.hevyPlan);
+    const track = plan.prescription.tracks[ROW];
+    track.weekOne = clone(weekOne);
+    Object.assign(track.rx, rx);
+    return plan;
+  };
+  const slotOf = (plan, trackId) => plan.prescription.sessions.flatMap((s) => s.slots).find((s) => s.trackId === trackId);
+  const cellOf = (plan, trackId) => tableCell(render(plan), titleOf(slotOf(plan, trackId).entryId), 'Target reps');
+  // The note the renderer writes for the slot from the same rendered prescription plan.md shows: whether its DO line
+  // says to find a weight or its PROGRESS line holds a week-one calibration.
+  const noteCarriesWeekOne = (plan, trackId) => {
+    const slot = slotOf(plan, trackId);
+    const track = plan.prescription.tracks[trackId];
+    const planned = slotSets(plan, slot, { R, db: DB, lenient: true });
+    const note = renderExerciseNote(slot, {
+      entry: DB.entries.get(slot.entryId), rx: planned.rendered, unit: track.unit, swaps: [], instruction: track.weekOne ?? null,
+      cautionIds: [], stressByRegion: {}, safetyLine: false, carried: {}, phrasebook: EN, R,
+    });
+    return /week 1/.test(note.lines.PROGRESS) || /find a weight/i.test(note.lines.DO);
+  };
+  const expectCell = (plan, trackId, expected, why) => {
+    assert.equal(cellOf(plan, trackId), expected, why);
+    assert.equal(noteCarriesWeekOne(plan, trackId), expected === 'week 1: see note', `${why}: the note agrees`);
+  };
+
+  test('a body-weight exercise with a find-your-working-weight instruction shows its target: its note has no weight to find', () => {
+    expectCell(withBack(FIND_BACK), BACK, '10', 'find_working_weight on reps_only');
+  });
+
+  test('a body-weight exercise whose week one calibrates the reps points to the note', () => {
+    expectCell(withBack(CALIBRATE_BACK), BACK, 'week 1: see note', 'calibrate on reps_only');
+    expectCell(withBack(null), BACK, '10', 'no instruction');
+  });
+
+  test('an overlay holds a calibration back, so the rendered target stands; a find-a-weight line on a loaded exercise stays', () => {
+    const back = withBack(CALIBRATE_BACK);
+    back.prescription.overlays = easyWeek();
+    expectCell(back, BACK, '10', 'calibrate on reps_only under an easy week');
+    const row = withRow(CALIBRATE_ROW);
+    row.prescription.overlays = easyWeek();
+    expectCell(row, ROW, '8', 'calibrate on a loaded exercise under an easy week: the range\'s bottom');
+    const empty = withRow(FIND_ROW, { load: null });
+    empty.prescription.overlays = easyWeek();
+    expectCell(empty, ROW, 'week 1: see note', 'an empty load under an easy week still says to find the weight');
+  });
+
+  test('a loaded exercise points to the note while it calibrates or finds its weight, also on a grid of one load', () => {
+    expectCell(withRow(CALIBRATE_ROW), ROW, 'week 1: see note', 'calibrate on a loaded exercise');
+    expectCell(withRow(FIND_ROW, { load: null }), ROW, 'week 1: see note', 'find_working_weight on an empty load');
+    const fixed = withRow(FIND_ROW, { load: null });
+    fixed.prescription.tracks[ROW].grid = { kind: 'list', unit: 'kg', loads: [2000] };
+    expectCell(fixed, ROW, 'week 1: see note', 'one load: the PROGRESS line calibrates the reps');
+  });
+
+  test('a note the user writes carries no week-one line of the plan\'s, so the target shows', () => {
+    const plan = withRow(CALIBRATE_ROW);
+    slotOf(plan, ROW).noteMode = 'user';
+    assert.equal(cellOf(plan, ROW), '10');
   });
 });
 

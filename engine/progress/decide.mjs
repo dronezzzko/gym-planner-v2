@@ -1261,6 +1261,14 @@ function buildTrackProposal(spec, action, usable, env) {
     const loadedInstead = isObject(ctx.swaps) && Object.hasOwn(ctx.swaps, 'harder') && ctx.swaps.harder === null
       && Object.hasOwn(ctx.swaps, 'loaded') && ctx.swaps.loaded !== null;
     options.push(swapOption(loadedInstead ? 'loaded' : 'harder'));
+    // Stage 6 finding p4-pounds/coach/P4-02: a lever within the equipment. A linear track at its heaviest load holds
+    // its fixed reps there for good, while the double progression's lever at the heaviest load is reps, up to the
+    // rep-class cap ([PRO 2.2]: with no heavier load the top of the range rises to the cap). SWITCH_TO_DOUBLE keeps the
+    // exercise and the load and lets the reps rise, before one more set, which adds time.
+    if (track.method === 'linear') {
+      const sw = switchToDoubleEffect(track, env);
+      options.push(sw ? option('SWITCH_TO_DOUBLE', withShownRange(track, sw, env, 'double')) : option('SWITCH_TO_DOUBLE', {}, 'NO_DOUBLE_RANGE'));
+    }
     options.push(setOption(1));
     recommended = 'SWAP_VARIATION';
   } else if (spec.kind === 'AT_MINIMUM_LOAD') {

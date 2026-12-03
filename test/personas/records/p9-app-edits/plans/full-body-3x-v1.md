@@ -19,8 +19,8 @@ Plan type: full body.
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Single Leg Press (Machine) | 2 x 8-12 | week 1: see note | empty | 2 RIR | 2 min | - |
-| 2 | Back Extension (Hyperextension) | 2 x 10-15 | week 1: see note | bodyweight | 2 RIR | off | pair 1 |
-| 3 | Reverse Crunch | 2 x 10-20 | week 1: see note | bodyweight | 2 RIR | 1 min | pair 1 |
+| 2 | Back Extension (Hyperextension) | 2 x 10-15 | 10 | bodyweight | 2 RIR | off | pair 1 |
+| 3 | Reverse Crunch | 2 x 10-20 | 10 | bodyweight | 2 RIR | 1 min | pair 1 |
 | 4 | Chest Press (Machine) | 3 x 8-12 | week 1: see note | empty | 2 RIR | 2 min | - |
 | 5 | Seated Row (Machine) | 2 x 8-12 | week 1: see note | empty | 2 RIR | 2 min | - |
 | 6 | Rear Delt Reverse Fly (Machine) | 2 x 12-20 | week 1: see note | empty | 2 RIR | 1 min | - |
@@ -86,7 +86,7 @@ Routine note:
 
 ```text
 Full Body 3x v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Single Leg Press (Machine) and before Chest Press (Machine).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -101,7 +101,7 @@ General guidance, not medical advice.
 | 3 | Back Extension (Weighted Hyperextension) | 2 x 8-12 | week 1: see note | empty | 2 RIR | 2 min 30 s | - |
 | 4 | Seated Shoulder Press (Machine) | 2 x 8-12 | week 1: see note | empty | 2 RIR | 2 min | - |
 | 5 | Lat Pulldown (Cable) | 2 x 8-12 | week 1: see note | empty | 2 RIR | off | pair 2 |
-| 6 | Crunch | 3 x 12-30 | week 1: see note | bodyweight | 2 RIR | 1 min | pair 2 |
+| 6 | Crunch | 3 x 12-30 | 12 | bodyweight | 2 RIR | 1 min | pair 2 |
 
 Exercise notes, as written to Hevy:
 
@@ -164,7 +164,7 @@ Routine note:
 
 ```text
 Full Body 3x v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Leg Press (Machine) and before Seated Shoulder Press (Machine).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -175,7 +175,7 @@ General guidance, not medical advice.
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Single Leg Press (Machine) | 2 x 8-12 | week 1: see note | empty | 2 RIR | 2 min 30 s | - |
-| 2 | Back Extension (Hyperextension) | 2 x 10-15 | week 1: see note | bodyweight | 2 RIR | off | pair 1 |
+| 2 | Back Extension (Hyperextension) | 2 x 10-15 | 10 | bodyweight | 2 RIR | off | pair 1 |
 | 3 | Lateral Raise (Dumbbell) | 3 x 12-20 | week 1: see note | empty | 2 RIR | 1 min | pair 1 |
 | 4 | Chest Press (Machine) | 2 x 8-12 | week 1: see note | empty | 2 RIR | 2 min | - |
 | 5 | Seated Row (Machine) | 2 x 8-12 | week 1: see note | empty | 2 RIR | 2 min | - |
@@ -242,7 +242,7 @@ Routine note:
 
 ```text
 Full Body 3x v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Single Leg Press (Machine) and before Chest Press (Machine).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.

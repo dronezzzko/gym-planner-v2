@@ -173,7 +173,7 @@ export function assembleDraft(x) {
       }
       notes[s.key][slot.key] = { lines: note.lines, text: note.text, length: note.length, level: note.level, overBudget: note.overBudget };
     }
-    const routine = renderRoutineNote(s, { planName: profile.planName, noteVersion: 1, fullBodyPlan, warmupSets: profile.warmupSets === true, phrasebook: x.phrasebook ?? null, R, markers, profile, taxonomy });
+    const routine = renderRoutineNote(s, { planName: profile.planName, noteVersion: 1, fullBodyPlan, warmupSets: profile.warmupSets === true, phrasebook: x.phrasebook ?? null, R, markers, profile, taxonomy, ix, db, resolution });
     routineNotes[s.key] = { lines: routine.lines, text: routine.text, length: routine.length, overBudget: routine.overBudget };
   }
 

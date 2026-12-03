@@ -1,13 +1,13 @@
 {
   "schema": "persona-skill-run/1",
   "persona": "p5-returning",
-  "startedAt": "2026-12-03T11:47:57.261Z",
+  "startedAt": "2026-12-03T16:37:56.737Z",
   "source": {
     "mode": "worktree",
-    "commit": "09a9c990c502898764a8cb780e366fea673178c7",
+    "commit": "4a8fb9ce03c7d9a0ea655b1a04fbe5660118df11",
     "dirty": true
   },
-  "claude": "2.1.334 (Claude Code)",
+  "claude": "2.1.335 (Claude Code)",
   "settings": "given",
   "settingsFile": {
     "path": ".tmp/stage5/settings.json",
@@ -19,9 +19,9 @@
     "databaseTemplates": 192,
     "builtInsListed": 199
   },
-  "outcome": "fail",
-  "failure": "generalGuidanceInFirstAnswer: session 1: the first answer does not say \"general fitness guidance, not medical advice\" (D-063)",
-  "endedAt": "2026-12-03T12:08:07.100Z",
+  "outcome": "pass",
+  "failure": null,
+  "endedAt": "2026-12-03T16:58:45.846Z",
   "fake": {
     "seed": "user-kg",
     "clock": "2027-03-01T08:00:00Z"
@@ -31,19 +31,19 @@
     {
       "index": 1,
       "skill": "build-plan",
-      "sessionId": "a94348f7-6193-4f91-83af-880d8245d18d",
+      "sessionId": "51afd654-b3da-44d8-8d0e-98c113a34a20",
       "today": "2027-03-01",
       "turns": 11,
-      "costUsd": 2.2857667999999998,
+      "costUsd": 2.3298001999999998,
       "skippedTurns": []
     },
     {
       "index": 2,
       "skill": "recalculate-plan",
-      "sessionId": "75da7063-30cf-4344-af04-f7b393763547",
+      "sessionId": "bbc40916-59c7-4209-af5f-3451d64e1735",
       "today": "2027-03-15",
       "turns": 3,
-      "costUsd": 1.071263,
+      "costUsd": 1.1450021999999997,
       "skippedTurns": [
         2
       ]
@@ -51,50 +51,52 @@
     {
       "index": 3,
       "skill": "recalculate-plan",
-      "sessionId": "745089e2-a62c-4ebd-89b7-32dfd18fd2cc",
+      "sessionId": "ed80062c-83db-47ea-ac99-0600182d88d4",
       "today": "2027-03-29",
       "turns": 4,
-      "costUsd": 1.5091992,
+      "costUsd": 1.5284487999999996,
       "skippedTurns": []
     },
     {
       "index": 4,
       "skill": "recalculate-plan",
-      "sessionId": "3f58d658-9824-4858-8beb-4e8a7a236050",
+      "sessionId": "86c01f27-81b1-4f7f-8189-d5a600d12345",
       "today": "2027-04-26",
       "turns": 4,
-      "costUsd": 1.2900912,
+      "costUsd": 1.3596591999999998,
       "skippedTurns": []
     },
     {
       "index": 5,
       "skill": "recalculate-plan",
-      "sessionId": "8b6406bb-40fd-4a8c-811b-edb6ab7f6fa9",
+      "sessionId": "92e5da0a-c3ef-47ed-bb40-ab51fa3cfd1c",
       "today": "2027-05-03",
-      "turns": 4,
-      "costUsd": 1.273802,
-      "skippedTurns": []
+      "turns": 3,
+      "costUsd": 1.0902976,
+      "skippedTurns": [
+        2
+      ]
     },
     {
       "index": 6,
       "skill": "recalculate-plan",
-      "sessionId": "9596b133-6658-4893-9389-a1c70829c55c",
+      "sessionId": "d2c206b8-4962-4b09-a38e-f8a986480709",
       "today": "2027-05-31",
       "turns": 4,
-      "costUsd": 1.3976250000000003,
+      "costUsd": 1.2928592,
       "skippedTurns": []
     },
     {
       "index": 7,
       "skill": "recalculate-plan",
-      "sessionId": "cfa73871-9739-4a6b-8631-4fe2f2cc4616",
+      "sessionId": "ded807e2-0a72-4854-8714-516fe706f3d5",
       "today": "2027-05-31",
       "turns": 2,
-      "costUsd": 0.4723354,
+      "costUsd": 0.4441824,
       "skippedTurns": []
     }
   ],
-  "costUsd": 9.3000826,
+  "costUsd": 9.1902496,
   "checks": {
     "writesOnlyAfterConfirmation": {
       "pass": true,
@@ -105,10 +107,8 @@
       "problems": []
     },
     "generalGuidanceInFirstAnswer": {
-      "pass": false,
-      "problems": [
-        "session 1: the first answer does not say \"general fitness guidance, not medical advice\" (D-063)"
-      ]
+      "pass": true,
+      "problems": []
     },
     "keyHidden": {
       "pass": true,

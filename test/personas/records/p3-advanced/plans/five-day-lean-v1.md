@@ -66,7 +66,7 @@ Routine note:
 
 ```text
 Five Day Lean v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Bench Press (Barbell).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -134,7 +134,7 @@ Routine note:
 
 ```text
 Five Day Lean v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Barbell).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -192,7 +192,7 @@ Routine note:
 
 ```text
 Five Day Lean v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Incline Bench Press (Dumbbell).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -206,7 +206,7 @@ General guidance, not medical advice.
 | 2 | Lat Pulldown (Cable) | 2 x 8-12 | 8 | 50 kg | 1-2 RIR | 2 min 30 s | - |
 | 3 | Face Pull | 5 x 12-23 | 12 | 20 kg | 0-2 RIR | 1 min 15 s | - |
 | 4 | Bicep Curl (Cable) | 3 x 10-15 | week 1: see note | empty | 0-2 RIR | 1 min 30 s | - |
-| 5 | Reverse Crunch | 5 x 10-20 | week 1: see note | bodyweight | 1-2 RIR | 1 min | - |
+| 5 | Reverse Crunch | 5 x 10-20 | 10 | bodyweight | 1-2 RIR | 1 min | - |
 
 Exercise notes, as written to Hevy:
 
@@ -260,7 +260,7 @@ Routine note:
 
 ```text
 Five Day Lean v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Seated Cable Row - V Grip (Cable).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -272,7 +272,7 @@ General guidance, not medical advice.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Romanian Deadlift (Dumbbell) | 5 x 8-10 | week 1: see note | empty | 1-2 RIR | 2 min 30 s | - |
 | 2 | Single Leg Extensions | 5 x 10-15 | week 1: see note | empty | 1-3 RIR | 1 min 30 s | - |
-| 3 | Single Leg Standing Calf Raise | 5 x 12-30 | week 1: see note | bodyweight | 0-2 RIR | 1 min 15 s | - |
+| 3 | Single Leg Standing Calf Raise | 5 x 12-30 | 12 | bodyweight | 0-2 RIR | 1 min 15 s | - |
 
 Exercise notes, as written to Hevy:
 
@@ -308,7 +308,7 @@ Routine note:
 
 ```text
 Five Day Lean v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Dumbbell).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.

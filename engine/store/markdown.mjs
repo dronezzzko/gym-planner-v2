@@ -1,5 +1,5 @@
 import { indexTaxonomy } from '../db/load.mjs';
-import { displayLoad, kgToC } from '../load/grid.mjs';
+import { aboveG, ceilG, displayLoad, kgToC } from '../load/grid.mjs';
 import { describedRampSets, timedRepRange } from '../plan/layout.mjs';
 import { volumeBands } from '../plan/validate.mjs';
 import { countWeek } from '../plan/volume.mjs';
@@ -1633,10 +1633,10 @@ function setsText(working) {
 
 // The rep target the plan holds for the next session (§1, §9; D-016: the plan file is the source of every target),
 // which Hevy shows only on the note's DO line ("8-14 (aim for 13)", 10.1): a top-set track's is its top set's. While
-// the week-one instruction stands (the track's `weekOne`, 4.6) the note says how to find or calibrate the weight
-// instead, and so does an empty load on a loaded type, so the cell points there; timed and distance work has none. A
-// track held at its ceiling (`ceilingOf`) shows the top it stays at and why ("15 (heaviest weight)"); under an overlay
-// the rendered target stands (the range's bottom, [PRO 2.14]).
+// the week-one instruction stands (the track's `weekOne`, 4.6) and the note carries it (`weekOneOnNote`), the note
+// says how to find or calibrate the weight instead, and so does an empty load on a loaded type, so the cell points
+// there; timed and distance work has none. A track held at its ceiling (`ceilingOf`) shows the top it stays at and why
+// ("15 (heaviest weight)"); under an overlay the rendered target stands (the range's bottom, [PRO 2.14]).
 function targetText(plan, slot, planned) {
   const r = planned.rendered;
   if (r === null || typeof r !== 'object') return DASH;
@@ -1645,11 +1645,43 @@ function targetText(plan, slot, planned) {
   const range = top ? r.topSet.repRange : r.repRange;
   const target = top ? r.topSet.target : r.target;
   if (!Array.isArray(range) || !Number.isInteger(target)) return DASH;
-  if (track?.weekOne !== null && typeof track?.weekOne === 'object') return 'week 1: see note';
+  if (weekOneOnNote(track?.weekOne, slot, planned)) return 'week 1: see note';
   if (planned.type !== 'reps_only' && (r.load === null || r.load === undefined)) return 'see note';
   const ceiling = r.lighter === true ? null : ceilingOf(plan, slot.trackId, track, range);
   if (ceiling !== null) return `${ceiling.top} (${top ? 'top set; ' : ''}${ceiling.words})`;
   return top ? `${target} (top set)` : String(target);
+}
+
+// Whether the exercise note carries the track's week-one instruction, so the target cell may point to it (review
+// finding p5-returning P5L-02: "week 1: see note" on a body-weight back extension whose note has no week-one line), by
+// the note renderer's rules (10.1): a `calibrate` instruction is the PROGRESS line's week-one calibration, which an
+// overlay holds back while it lasts ("hold steady", [PRO 2.14]); a `find_working_weight` instruction is the DO line's
+// find-a-weight extra on a type with a weight (R-08-010, overlay or not), or on a grid of one load (`fixedLoadOf`,
+// review finding p7-local-only N3) the PROGRESS line's rep calibration, which neither an overlay nor a timed or carried
+// scheme renders; a type without a weight (`reps_only`, `duration`) has no weight to find, so its note says nothing of
+// one. False without an instruction, for any other kind, and for a note the user writes (`noteMode` "user").
+function weekOneOnNote(weekOne, slot, planned) {
+  if (!isObject(weekOne) || slot.noteMode === 'user') return false;
+  const r = isObject(planned.rendered) ? planned.rendered : {};
+  const overlay = r.lighter === true || listOf(r.overlays).length > 0;
+  if (weekOne.kind === 'calibrate') return !overlay;
+  if (weekOne.kind !== 'find_working_weight' || !NOTE_LOADED_TYPES.has(planned.type)) return false;
+  if (fixedLoadOf(r.grid) === null) return true;
+  const scheme = NOTE_SCHEMES.has(slot.scheme) ? slot.scheme : planned.type === 'duration' ? 'duration' : CARRY_TYPES.has(planned.type) ? 'carry' : 'double';
+  return !overlay && scheme !== 'duration' && scheme !== 'carry';
+}
+
+// The types whose note has a load (10.1; the note renderer's load kinds): external, added and assisted loads.
+const NOTE_LOADED_TYPES = new Set(['weight_reps', 'short_distance_weight', 'weight_duration', 'bodyweight_weighted', 'bodyweight_reps', 'bodyweight_assisted', 'bodyweight_assisted_reps']);
+const NOTE_SCHEMES = new Set(['linear', 'double', 'top_backoff', 'duration', 'carry']);
+const CARRY_TYPES = new Set(['short_distance_weight', 'weight_duration']);
+
+// The one load of a grid that holds a single load (body weight alone, no assistance, one implement), else null, as
+// the note renderer reads it (10.1; review finding p7-local-only N3).
+function fixedLoadOf(grid) {
+  if (!isObject(grid)) return null;
+  const lowest = ceilG(grid, 0);
+  return lowest !== null && aboveG(grid, lowest) === null ? lowest : null;
 }
 
 // A track held at its ceiling (review finding p4-pounds P4F-04: "Target reps 8" for a dumbbell row done at 15 on every

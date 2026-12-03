@@ -66,7 +66,7 @@ Routine note:
 
 ```text
 Home Dumbbell 3x v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 1 light ramp set before Bulgarian Split Squat (Dumbbell) and before Dumbbell Row.
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -124,7 +124,7 @@ Routine note:
 
 ```text
 Home Dumbbell 3x v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 1 light ramp set before Goblet Squat and before Shoulder Press (Dumbbell).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -136,7 +136,7 @@ General guidance, not medical advice.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Romanian Deadlift (Dumbbell) | 2 x 8-10 | week 1: see note | empty | 1-2 RIR | off | pair 1 |
 | 2 | Bench Press (Dumbbell) | 2 x 8-15 | week 1: see note | 50 lb each | 1-2 RIR | 1 min 35 s | pair 1 |
-| 3 | Lateral Lunge | 2 x 8-15 | week 1: see note | bodyweight | 1-2 RIR | off | pair 2 |
+| 3 | Lateral Lunge | 2 x 8-15 | 8 | bodyweight | 1-2 RIR | off | pair 2 |
 | 4 | Dumbbell Row | 2 x 8-15 | week 1: see note | 50 lb | 1-2 RIR | 1 min | pair 2 |
 
 Exercise notes, as written to Hevy:
@@ -182,7 +182,7 @@ Routine note:
 
 ```text
 Home Dumbbell 3x v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 1 light ramp set before Romanian Deadlift (Dumbbell) and before Bench Press (Dumbbell).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.

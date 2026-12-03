@@ -1,47 +1,44 @@
-No Nordic curl in this plan, so there's nothing to swap. The single-leg Romanian deadlift is already in session B. Here's the preview. Nothing has been sent to Hevy yet.
+Noted: nothing in the plan is too big or too loud for your garage, and 50 lb stays your heaviest dumbbell. There's still **no Nordic curl** in the plan, so there's nothing to swap. The single-leg Romanian deadlift is already in session B.
 
-### What will be created in Hevy
-- **Folder:** "Home Dumbbell 3x"
-- **Three routines inside it:** "A - Full Body", "B - Full Body" and "C - Full Body"
+## Preview: what will be saved to Hevy
 
-All four are **permanent**: Hevy's API can't delete them. Only you can, in the app. Your account is Pro, so the free-account limits don't apply.
+Nothing has been sent yet. The plan passed the final check. Saving would **create** in your Hevy account:
 
-### What's in each routine
-All exercises are 2 working sets, "stop 1-2 reps before failure". "Find" means find your working weight: build up to about 9 reps with 2 left.
+- the folder **Home Dumbbell 3x**
+- the routines **A - Full Body**, **B - Full Body** and **C - Full Body**
 
-| Routine | Exercise | Reps | Start | Rest |
-| --- | --- | --- | --- | --- |
-| **A** | Bulgarian Split Squat (Dumbbell) ⟷ superset | 8-10 | find | 0 s |
-| | Dumbbell Row ⟷ superset | 8-15 | 50 lb | 60 s |
-| | Romanian Deadlift (Dumbbell) | 8-10 | find | 2 min 30 s |
-| | Incline Bench Press (Dumbbell) | 8-15 | 50 lb per dumbbell | 2 min 30 s |
-| **B** | Goblet Squat | 8-15 | 50 lb | 2 min 30 s |
-| | Shoulder Press (Dumbbell) ⟷ superset | 8-14 | 35 lb per dumbbell | 0 s |
-| | Single Leg Romanian Deadlift (Dumbbell) ⟷ superset | 8-10 | find | 1 min 35 s |
-| | Chest Supported Incline Row (Dumbbell) | 8-10 | find | 2 min 30 s |
-| **C** | Romanian Deadlift (Dumbbell) ⟷ superset | 8-10 | find | 0 s |
-| | Bench Press (Dumbbell) ⟷ superset | 8-15 | 50 lb per dumbbell | 1 min 35 s |
-| | Lateral Lunge ⟷ superset | 8-15 | find | 0 s |
-| | Dumbbell Row ⟷ superset | 8-15 | 50 lb | 60 s |
+**A - Full Body**
+- Bulgarian Split Squat (Dumbbell): 2 × 8-10, find your working weight, stop 1-2 reps before failure. Superset with the next exercise: rest 0 s, go straight to the partner.
+- Dumbbell Row: 2 × 8-15 at 50 lb, stop 1-2 reps before failure, rest 1 min after the pair.
+- Romanian Deadlift (Dumbbell): 2 × 8-10, find your working weight, stop 1-2 reps before failure, rest 2 min 30 s.
+- Incline Bench Press (Dumbbell): 2 × 8-15 at 50 lb per dumbbell, stop 1-2 reps before failure, rest 2 min 30 s.
 
-No warm-up sets are written. The warm-up is in the note.
+**B - Full Body**
+- Goblet Squat: 2 × 8-15 at 50 lb, stop 1-2 reps before failure, rest 2 min 30 s.
+- Shoulder Press (Dumbbell): 2 × 8-14 at 35 lb per dumbbell, stop 1-2 reps before failure. Superset with the next exercise: rest 0 s.
+- Single Leg Romanian Deadlift (Dumbbell): 2 × 8-10, find your working weight, stop 1-2 reps before failure, rest 1 min 35 s after the pair.
+- Chest Supported Incline Row (Dumbbell): 2 × 8-10, find your working weight, stop 1-2 reps before failure, rest 2 min 30 s.
 
-### The notes
-- **Routine notes** cover:
-  - the plan name and version
-  - the warm-up (5 easy minutes, then light ramp-up sets before your first upper-body and first lower-body lift)
-  - what to do after a missed day
-  - the pain rule
-  - the general-guidance line
-- **Exercise notes** have:
-  - **DO**: sets, reps, effort and rest
-  - **HOW**: setup and cues
-  - **PROGRESS**: the next step
-  - **SWAP**: one or two exercises no harsher on any joint
-  - One exercise per routine also carries the **STOP** line (the pain rule in short).
-- **No named swap:** two notes name none, the **Shoulder Press** and the **Chest Supported Incline Row** in B.
-- **Nothing personal:** your notes about the garage and quiet sessions stay on this computer only.
+**C - Full Body**
+- Romanian Deadlift (Dumbbell): 2 × 8-10, find your working weight, stop 1-2 reps before failure. Superset with the next exercise: rest 0 s.
+- Bench Press (Dumbbell): 2 × 8-15 at 50 lb per dumbbell, stop 1-2 reps before failure, rest 1 min 35 s after the pair.
+- Lateral Lunge: 2 × 8-15, no starting weight given, stop 1-2 reps before failure. Superset with the next exercise: rest 0 s.
+- Dumbbell Row: 2 × 8-15 at 50 lb, stop 1-2 reps before failure, rest 1 min after the pair.
 
-### Notes: would you like to read the exact notes before you decide?
-1. **Show me**: Recommended: every note exactly as Hevy will show it, with each lift's set layout. Nothing is sent or saved.
-2. **Not needed**
+There are no separate warm-up sets. The warm-up is described in each routine's note.
+
+**The notes.**
+- **Routine note**, in each routine: the plan name and version, the warm-up (5 minutes easy, then one light ramp-up set before the lifts it names), what to do after a missed day, the pain rule, and the general-guidance line.
+- **Exercise notes**, on each exercise:
+  - DO: sets, reps, effort and rest
+  - HOW: setup and cues
+  - PROGRESS: the next step
+  - SWAP: an exercise that's no harder on any joint, or none
+- **STOP line**: one exercise per routine also carries it (the pain rule in short).
+- **Swaps**: as I mentioned, the notes for **Shoulder Press (Dumbbell)** and **Chest Supported Incline Row** name no swap.
+
+**Permanent.** Hevy's API can't delete the folder or routines once they're created. Only you can, in the Hevy app.
+
+**30. Notes**: before you decide, would you like to read the exact notes?
+- **Show me**: *Recommended:* every note as Hevy will show it, with each lift's set layout. Nothing is sent or saved.
+- **Not needed**

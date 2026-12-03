@@ -106,7 +106,7 @@ Routine note:
 
 ```text
 Comeback 2x v5.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Leg Press (Machine) and before Bench Press (Barbell).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -123,7 +123,7 @@ General guidance, not medical advice.
 | 5 | Plank | 4 x 45 s | - | bodyweight | 1-2 RIR | 1 min | pair 1 |
 | 6 | Overhead Press (Barbell) | 2 x 6-10 | 9 | 27.5 kg | 1-2 RIR | 2 min | - |
 | 7 | Calf Press (Machine) | 2 x 12-20 | 20 | 65 kg | 0-2 RIR | 1 min | - |
-| 8 | Chest Supported Reverse Fly (Dumbbell) | 2 x 12-20 | week 1: see note | empty | 0-2 RIR | 1 min 15 s | - |
+| 8 | Rear Delt Reverse Fly (Machine) | 2 x 12-21 | 19 | 25 kg | 0-2 RIR | 1 min | - |
 
 Exercise notes, as written to Hevy:
 
@@ -191,20 +191,20 @@ PROGRESS: all sets at 20 -> add 2.5 kg, restart at 12.
 SWAP: Standing Calf Raise / Seated Calf Raise
 ```
 
-**Chest Supported Reverse Fly (Dumbbell)**
+**Rear Delt Reverse Fly (Machine)**
 
 ```text
-DO: 2 x 12-20, last set to failure. Rest 1 min 15 s. Start light: find a weight for about 16 reps with 2 left.
-HOW: Chest down on a 30-degree bench. Wide arc to the sides. Fixed elbow bend. Slow lowering.
-PROGRESS: all sets at 20 -> add one weight step, restart at 12.
-SWAP: Rear Delt Reverse Fly (Machine) / Rear Delt Reverse Fly (Cable)
+DO: 2 x 12-21 (aim for 19), last set to failure. Rest 1 min.
+HOW: Face the pad, handles at shoulders. Sweep arms back wide. Fixed elbow bend. Slow return.
+PROGRESS: all sets at 21 -> add 5 kg, restart at 12.
+SWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)
 ```
 
 Routine note:
 
 ```text
 Comeback 2x v5.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Bench Press (Barbell) and before Single Leg Press (Machine).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -225,7 +225,7 @@ General guidance, not medical advice.
 - Plank: rated lower for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 - Overhead Press (Barbell): rated middle for hypertrophy (general evidence-based practice), top for strength (named expert: Layne Norton)
 - Calf Press (Machine): rated top for hypertrophy (named expert: Jeff Nippard), lower for strength (general evidence-based practice)
-- Chest Supported Reverse Fly (Dumbbell): rated middle for hypertrophy (named expert: Jeff Nippard), lower for strength (general evidence-based practice)
+- Rear Delt Reverse Fly (Machine): rated middle for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 
 ## Weekly sets per muscle
 
@@ -295,9 +295,7 @@ You choose on these the next time you run recalculate-plan.
 - Plank: time per set 40 s -> 45 s. Why: every set held for the full time.
 - Leg Press (Machine): target reps 8 -> 10. Why: you reached the rep target.
 - Rear Delt Reverse Fly (Machine): target reps 17 -> 19. Why: you reached the rep target.
-- Rear Delt Reverse Fly (Machine): new suggestion: progress has stalled (no progress for a while).
 - Standing Calf Raise (Machine): target reps 18 -> 19. Why: you reached the rep target.
-- B - Full Body: Rear Delt Reverse Fly (Machine) swapped for Chest Supported Reverse Fly (Dumbbell). Why: progress has stalled; you chose to swap to a similar exercise.
 
 ## How to roll back
 

@@ -106,7 +106,7 @@ Routine note:
 
 ```text
 Comeback 2x v6.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Squat (Smith Machine) and before Bench Press (Barbell).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -123,7 +123,7 @@ General guidance, not medical advice.
 | 5 | Plank | 4 x 50 s | - | bodyweight | 1-2 RIR | 1 min | pair 1 |
 | 6 | Overhead Press (Barbell) | 2 x 6-10 | 6 | 30 kg | 1-2 RIR | 2 min | - |
 | 7 | Calf Press (Machine) | 2 x 12-20 | 12 | 67.5 kg | 0-2 RIR | 1 min | - |
-| 8 | Chest Supported Reverse Fly (Dumbbell) | 2 x 12-23 | 15 | 10 kg each | 0-2 RIR | 1 min 15 s | - |
+| 8 | Rear Delt Reverse Fly (Machine) | 2 x 12-20 | 12 | 30 kg | 0-2 RIR | 1 min | - |
 
 Exercise notes, as written to Hevy:
 
@@ -191,20 +191,20 @@ PROGRESS: all sets at 20 -> add 2.5 kg, restart at 12.
 SWAP: Standing Calf Raise / Seated Calf Raise
 ```
 
-**Chest Supported Reverse Fly (Dumbbell)**
+**Rear Delt Reverse Fly (Machine)**
 
 ```text
-DO: 2 x 12-23 (aim for 15), last set to failure. Rest 1 min 15 s.
-HOW: Chest down on a 30-degree bench. Wide arc to the sides. Fixed elbow bend. Slow lowering.
-PROGRESS: all sets at 23 -> add 2.5 kg per dumbbell, restart at 12.
-SWAP: Rear Delt Reverse Fly (Machine) / Rear Delt Reverse Fly (Cable)
+DO: 2 x 12-20, last set to failure. Rest 1 min.
+HOW: Face the pad, handles at shoulders. Sweep arms back wide. Fixed elbow bend. Slow return.
+PROGRESS: all sets at 20 -> add 5 kg, restart at 12.
+SWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)
 ```
 
 Routine note:
 
 ```text
 Comeback 2x v6.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Bench Press (Barbell) and before Single Leg Press (Machine).
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -225,7 +225,7 @@ General guidance, not medical advice.
 - Plank: rated lower for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 - Overhead Press (Barbell): rated middle for hypertrophy (general evidence-based practice), top for strength (named expert: Layne Norton)
 - Calf Press (Machine): rated top for hypertrophy (named expert: Jeff Nippard), lower for strength (general evidence-based practice)
-- Chest Supported Reverse Fly (Dumbbell): rated middle for hypertrophy (named expert: Jeff Nippard), lower for strength (general evidence-based practice)
+- Rear Delt Reverse Fly (Machine): rated middle for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 
 ## Weekly sets per muscle
 
@@ -257,7 +257,7 @@ Push and pull: pass. Knee and hip: pass.
 ## Estimated minutes per session
 
 - A - Full Body: about 57 min
-- B - Full Body: about 57 min
+- B - Full Body: about 58 min
 
 ## Trade-offs and accepted decisions
 
@@ -293,9 +293,9 @@ You choose on these the next time you run recalculate-plan.
 - Bench Press (Barbell) in B - Full Body: weight 50 kg -> 52.5 kg. Why: every set reached the top of the rep range.
 - Overhead Press (Barbell): weight 27.5 kg -> 30 kg, target reps 9 -> 6. Why: every set reached the top of the rep range.
 - Calf Press (Machine): weight 65 kg -> 67.5 kg, target reps 20 -> 12. Why: every set reached the top of the rep range.
-- Chest Supported Reverse Fly (Dumbbell): weight set to 10 kg each, rep range 12-20 -> 12-23, target reps 12 -> 15. Why: a working weight found from your sessions.
 - Plank: time per set 45 s -> 50 s. Why: every set held for the full time.
 - Leg Press (Machine): new suggestion: progress has stalled (no progress for a while).
+- Rear Delt Reverse Fly (Machine): weight 25 kg -> 30 kg, rep range 12-21 -> 12-20, target reps 19 -> 12. Why: every set reached the top of the rep range.
 - Standing Calf Raise (Machine): weight 45 kg -> 50 kg, target reps 19 -> 12. Why: every set reached the top of the rep range.
 - A - Full Body: Leg Press (Machine) swapped for Squat (Smith Machine). Why: progress has stalled; you chose to swap to a similar exercise.
 

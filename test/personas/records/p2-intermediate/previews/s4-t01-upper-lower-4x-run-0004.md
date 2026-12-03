@@ -1,21 +1,20 @@
-The recalculation has lots of progress in it. Before I show you the changes, there are three questions: two are about your extra sets, and one is a suggestion from the planner.
+Thanks. The planner has recalculated the plan, and several lifts are moving up: Bench Press, Deadlift, Lying Leg Curl, Single Leg Calf Raise and Triceps Rope Pushdown all get heavier. Before I show you the full list, there are three things to decide.
 
-**1. Extra Triceps Rope Pushdown set (C - Upper)**
-The plan finishes each session a few minutes before your 60-minute limit, so a slow set or a busy machine doesn't push you over. That leaves 57 minutes. With your extra set, C - Upper comes to about 58.6 minutes. That's 1.6 minutes past the 57-minute line but still inside your 60 minutes.
-- a) Keep my change. Recommended: the extra set stays and the plan keeps progressing it. The question only comes back if the session gets longer.
-- b) Put plan's back: the plan's set count goes back into Hevy.
+**1. C - Upper, Triceps Rope Pushdown: your extra set.** With the set you added, the planner estimates C - Upper at about 58.6 minutes. That's within your 60-minute limit but past the 57 minutes the plan allows. The plan finishes each session a few minutes before your limit so that a slow set or a busy machine doesn't push you over.
+- a. Keep my change (recommended): the extra set stays and the plan keeps managing the exercise with it. The planner records the 58.6-minute estimate and only asks again if the session gets longer.
+- b. Put plan's back: the plan's version, without the extra set, goes back into Hevy.
 
-**2. Extra Squat (Barbell) set (D - Lower)**
-With this set, D - Lower comes to about 60.4 minutes. That's past your 60-minute limit, so the plan can't keep it as one of its own changes.
-- a) Put plan's back. Recommended: the plan's squat sets go back into D - Lower.
-- b) Keep mine unmanaged: your squat sets in D - Lower stay exactly as they are in Hevy now. The planner stops setting their weight, reps and note, so they no longer move up with the plan. You can hand them back later by asking me to undo that change. B - Lower keeps the plan's squat either way.
+**2. D - Lower, Squat (Barbell): your extra set.** With the set you added, D - Lower would take about 60.4 minutes, which is past your 60-minute limit. So the change can't stay as part of the managed plan.
+- a. Put plan's back (recommended): the plan's version, without the extra set, goes back into D - Lower. Squat in B - Lower isn't affected.
+- b. Keep mine unmanaged: your sets stay exactly as they are in Hevy, but the planner stops setting this squat's weight, reps and note in D - Lower, so the plan no longer progresses it there. You can hand it back later by asking me to undo that change.
 
-If you'd rather allow longer sessions, tell me. That's your call, and I'd record it as a change to your session time rather than as an answer here.
+If 60 minutes is no longer your real limit, tell me. A longer limit is your decision, not something I change here.
 
-**3. A planned easy week (a lighter week to recover)**
-You've had 7 weeks of hard training since the plan started, so the planner suggests a planned easy week. It's a normal part of good training. For one week, every session gets fewer sets and slightly lighter weights, and you stop with more reps in reserve (RIR: how many more reps you could have done). The update after that week brings back the planned weights by itself.
-- a) Easy week. Recommended: one lighter week for the whole plan, then back to the plan's numbers.
-- b) Not now: the plan carries on as it is, and I'll ask again at the next update.
-- c) No thanks: I won't ask again for a few weeks, unless things get harder.
+**3. A planned easy week.** You've had 7 weeks of training since the plan started, so the planner suggests an easy week. That's one lighter week across the plan: fewer sets, slightly lighter weights and more RIR (reps in reserve: how many more reps you could have done). After that week, the next update returns to the planned loads by itself. Easy weeks are a normal part of good training. Squat (Barbell) is left out of this one and stays on its plan.
+- a. Easy week (recommended): one lighter week for every exercise except Squat, then back to the planned loads.
+- b. Not now: the plan carries on as it is, and the planner asks again at the next update.
+- c. No thanks: the planner won't ask again for a few weeks unless things get harder.
 
-Reply like this: **"1: a, 2: a, 3: a"**.
+Your answers apply one at a time. If two of them end up not fitting together, the next preview will tell me and I'll explain it.
+
+Reply with a letter for each question, for example "1: a, 2: a, 3: a".

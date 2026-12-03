@@ -3,9 +3,9 @@
 Synthetic persona run of docs/DESIGN.md 13.5, driven by test/personas/driver/run.mjs against the local fake of
 Hevy's API. Every user message below is the script's reply, sent as written.
 
-- Started: 2026-12-03T12:30:33.457Z
-- Source: worktree of 09a9c990c502898764a8cb780e366fea673178c7 (the source had uncommitted changes)
-- Claude Code: 2.1.334 (Claude Code)
+- Started: 2026-12-03T18:22:43.982Z
+- Source: worktree of 4a8fb9ce03c7d9a0ea655b1a04fbe5660118df11 (the source had uncommitted changes)
+- Claude Code: 2.1.335 (Claude Code)
 - Settings: given (from .tmp/stage5/settings.json, sha256 13651807128179f96d1ef417ce47347c272e0f86495119e41d8c82394fa77d1c)
 - Hevy catalog at the fake: the seed's templates and the 192 built-ins the database maps (199 built-in templates listed)
 - Outcome: pass
@@ -22,30 +22,28 @@ Hevy's API. Every user message below is the script's reply, sent as written.
 
 Here is how this works: I ask you some questions, build your plan and explain it, then show you a preview of what will be saved. Nothing reaches Hevy until you say so. This is general fitness guidance, not medical advice.
 
-**What I found:** the planner is set up correctly. Its exercise data is fine, you have no saved plans yet and there are no unfinished saves. It doesn't have a Hevy API key yet, so it can't connect to your Hevy account.
+**First, connecting to Hevy.** No Hevy API key is set up on this computer yet. A key lets me read your Hevy profile and workout history, so I can suggest starting weights, and then create the plan's routines in your app.
 
-**About the key:** with a key, the planner can read your workout history to suggest starting weights. It can also save the plan straight into Hevy, and `recalculate-plan` can update it later as you train.
+What you should know about the key:
+- **Treat it like a password.** Anyone who has it can read and change your Hevy data. The planner sends it only to `api.hevyapp.com`. Never send it to Hevy Support and never post it anywhere.
+- **It needs Hevy Pro.**
+- **You can replace it any time** on the developer page: choose "Revoke key", then "Generate API key". Revoking stops every tool that uses the old key straight away, and you need active Pro to generate a new one.
 
-- The key works like a password. Anyone who has it can read and change your Hevy data. The planner only ever sends it to Hevy's own server (`api.hevyapp.com`).
-- It needs **Hevy Pro**.
-- Never send it to Hevy Support or post it anywhere.
-- You can replace it any time on the same page: "Revoke key", then "Generate API key". Revoking stops every tool that uses the old key straight away, and making a new key needs active Pro.
-
-**How to get a key:**
+**How to get one:**
 1. Open https://developers.hevy.com/api-key
 2. Choose "Log in with Hevy".
-3. Choose "Generate API key". If the page already shows a key with "Revoke key" next to it, you can use that one.
+3. Choose "Generate API key". If the page already shows a key with "Revoke key" next to it, you can use that key.
 
-**How would you like to give the planner your Hevy API key?** Reply with a number or a label:
+**How would you like to give the planner your Hevy API key?** Reply with a number or the label:
 
-1. **Store it myself**: Recommended. You paste the key into a private file on this computer, so it never passes through this chat. I create the file and tell you where it is.
-2. **Environment variable**: You set `HEVY_API_KEY` yourself, close and reopen the terminal, then start Claude Code again. This is for people who already use environment variables.
-3. **Paste it here**: Quickest, but the key passes through this chat, so you should replace it afterwards.
-4. **Local-only mode**: No key needed. I build and check the plan the same way, then save it as files on this computer for you to type into Hevy yourself. Without a connection I can't see your workout history. Starting weights stay empty unless you tell me a few lifts you know, and `recalculate-plan` can't track your progress later.
+1. **Store it myself** (recommended): You paste the key into a private file on this computer, so it never passes through this chat. I'll create the file and tell you where it is.
+2. **Environment variable**: You set `HEVY_API_KEY` yourself, close and reopen the terminal, then start Claude Code again. This suits people who already use one.
+3. **Paste it here**: This is the quickest way, but the key passes through this chat, so you should replace it afterwards.
+4. **Without Hevy for now** (local-only mode): I build, check and explain the plan the same way, then save it as files on this computer for you to type into Hevy by hand. Nothing is sent to Hevy. Without your history I can't pre-fill anything or work out starting weights. You can still tell me a few lifts you know, or find your working weights in your first sessions.
 
-Without a key, you could also use Hevy's official MCP server with Claude, which signs in through Hevy instead. The README describes it, but this planner doesn't use it.
+(Hevy also has an official MCP server that you can use with Claude without a key. The README describes it, but this planner doesn't use it.)
 
-> Fake clock 2026-11-23T08:00:00.000Z; 24.7 s; exit 0; 5 agent turns; session cost so far $0.2644
+> Fake clock 2026-11-23T08:00:00.000Z; 20.5 s; exit 0; 5 agent turns; session cost so far $0.2570
 
 ### Turn 1 (key)
 
@@ -53,36 +51,38 @@ Without a key, you could also use Hevy's official MCP server with Claude, which 
 
 **Claude:**
 
-Local-only mode it is. I'll build and check the plan the same way, then save it as files on your computer for you to type into Hevy. Since there's no connection, I'll ask everything directly, and nothing is pre-filled.
+No problem. We'll use **local-only mode**: I'll build, check and explain the plan the same way, then save it as files on this computer that you can type into Hevy yourself. Nothing is sent to Hevy, and you can connect a key later if you change your mind.
 
-**Part 1 of 7: your training background.** This sets how hard the plan starts, what it aims for, and how the week is laid out. You can reply briefly, for example "1, Mass, 3 days, Some weeks I miss".
+Without your Hevy history I'll ask everything from scratch. Starting weights stay blank, so you find them in your first sessions, unless you tell me a few lifts you already know (I'll ask about that later).
 
-**1. How much lifting experience do you have?**
-1. **Beginner**: Recommended. Less than about six months of regular lifting, or you're still learning the main lifts.
-2. **Intermediate**: Six months to a few years of steady training. You now progress week to week, not session to session.
-3. **Advanced**: Several years of structured training. Progress takes months.
-4. **Returning**: You trained regularly before and are coming back after a break of several weeks or more.
+**Part 1: your training background and week.** These answers set how hard the plan pushes, what it aims for and how many sessions it has. A number or the label is enough for each.
 
-**2. What are your goals?** You can pick more than one.
-1. **Mass**: Recommended. Build muscle size (hypertrophy). Most plans start here.
-2. **Strength**: Lift heavier on the main lifts, using heavier sets with fewer reps.
-3. **Lean**: Keep your muscle while losing fat. Weights stay heavy and the total work stays easy to recover from. Fat loss itself comes from nutrition, which this plan doesn't cover.
+**1. Experience:** how long have you been lifting?
+1. **Beginner** (recommended): less than about six months of regular lifting, or still learning the main lifts.
+2. **Intermediate**: six months to a few years of steady training. You now make progress week to week, not session to session.
+3. **Advanced**: several years of structured training. Progress takes months.
+4. **Returning**: you trained regularly before and are coming back after a break of several weeks or more.
+
+**2. Goals:** what do you want from training? You can pick more than one.
+1. **Mass** (recommended): build muscle size (also called hypertrophy). Most plans start here.
+2. **Strength**: lift heavier on the main lifts, with heavier sets of fewer reps.
+3. **Lean**: keep your muscle while you lose fat. Weights stay heavy and the amount of work stays easy to recover from. Fat loss itself comes from nutrition, which this plan doesn't cover.
 4. **Not sure**: I'll plan for building muscle (Mass).
 
-**3. How many days a week can you train?**
-1. **3 days**: Recommended.
+**3. Days per week:** how many days can you train?
+1. **3 days** (recommended)
 2. **2 days**
 3. **4 days**
 4. **5 days**
 
-(Any number from 1 to 7 works.)
+(Any other number from 1 to 7 is fine too.)
 
-**4. How reliably can you keep to those days?**
-1. **Some weeks I miss**: Recommended. The plan copes with a missed day. You just do the next session.
-2. **Very reliable**: You rarely miss a planned day.
-3. **Hard to predict**: Your days change from week to week.
+**4. Schedule:** how reliably can you stick to those days?
+1. **Some weeks I miss** (recommended): the plan copes with a missed day, and you just do the next session.
+2. **Very reliable**: you rarely miss a planned day.
+3. **Hard to predict**: your days change from week to week.
 
-> Fake clock 2026-11-23T08:00:00.000Z; 9.9 s; exit 0; 3 agent turns; session cost so far $0.4312
+> Fake clock 2026-11-23T08:00:00.000Z; 13.5 s; exit 0; 3 agent turns; session cost so far $0.4246
 
 ### Turn 2 (interview)
 
@@ -90,36 +90,36 @@ Local-only mode it is. I'll build and check the plan the same way, then save it 
 
 **Claude:**
 
-Got it: you're a beginner, training 3 days a week for muscle, and you rarely miss a day.
+Thanks. You're a beginner training 3 days a week to build muscle, and you rarely miss a day.
 
-**Part 2 of 7: your sessions.** These answers set how long each workout is, how many exercises it has, and how the week is split up.
+**Part 2: your sessions.** These answers decide how long each workout is, how full it is and how the week is split up.
 
-**1. How long can each session be?** This limit includes warm-up and rest, and I plan each session a little under it.
-1. **60 minutes**: Recommended.
+**1. Session length:** how long can one workout be? This includes warm-up and rest, and each session is planned to finish a little under it.
+1. **60 minutes** (recommended)
 2. **45 minutes**
 3. **75 minutes**
 4. **90 minutes**
 
-(Anything from 15 to 180 minutes works.)
+(Anything from 15 to 180 minutes is fine.)
 
-**2. How many exercises per session?**
-1. **You decide**: Recommended. I pick the number that fits your time, level and goal.
-2. **4 exercises**: Fewer exercises, more focused sessions.
-3. **6 exercises**: A typical full session.
-4. **8 exercises**: More variety, but it needs more time.
+**2. Exercises:** how many per session?
+1. **You decide** (recommended): I pick the number that fits your time, level and goal.
+2. **4 exercises**: fewer, more focused sessions.
+3. **6 exercises**: a typical full session.
+4. **8 exercises**: more variety, but it needs more time.
 
-**3. How should your training week be split up?** A *split* is how the week's sessions divide up the body. You can also describe your own layout, meaning what each day trains.
-1. **Balanced**: Recommended. I pick the split that best fits your days and keep weekly work even across muscle groups.
-2. **Full body**: Every session trains the whole body. The sessions are interchangeable, so a missed day costs nothing.
-3. **Upper and lower**: Upper-body and lower-body sessions take turns.
-4. **Push pull legs**: Separate sessions for pushing (chest, shoulders, triceps), pulling (back, biceps) and legs.
+**3. Plan type:** how should your training week be split up? A split is how the week's sessions divide up the body. You can also describe your own layout (what each day trains).
+1. **Balanced** (recommended): I pick the split that best fits your days and keep the weekly work even across muscle groups.
+2. **Full body**: every session trains the whole body. The sessions are interchangeable, so a missed day costs nothing.
+3. **Upper and lower**: upper-body and lower-body sessions take turns.
+4. **Push pull legs**: separate sessions for pushing (chest, shoulders, triceps), pulling (back, biceps) and legs.
 
-**4. Do you want extra focus on anything?**
-1. **No special focus**: Recommended. Balanced development across the body.
-2. **A muscle group**: More weekly sets for it, placed where you're freshest. For example arms or glutes.
-3. **A lift**: More practice of one lift plus supporting exercises. For example the bench press.
+**4. Focus:** anything you want to bring up more than the rest?
+1. **No special focus** (recommended): even development across the body.
+2. **A muscle group**: more weekly sets and the freshest spot in the session for it, for example arms or glutes.
+3. **A lift**: more practice of one lift plus supporting work, for example the bench press.
 
-> Fake clock 2026-11-23T08:00:00.000Z; 7.1 s; exit 0; 1 agent turns; session cost so far $0.4605
+> Fake clock 2026-11-23T08:00:00.000Z; 6.7 s; exit 0; 1 agent turns; session cost so far $0.4552
 
 ### Turn 3 (interview)
 
@@ -127,32 +127,32 @@ Got it: you're a beginner, training 3 days a week for muscle, and you rarely mis
 
 **Claude:**
 
-Thanks: 45-minute full-body sessions, three a week, no special focus, and I'll pick the number of exercises.
+Got it: 45-minute full-body sessions with no special focus, and I'll pick the number of exercises.
 
-**Part 3 of 7: health and pain.** These answers let me plan around anything that needs care. They stay on your computer, and nothing personal goes into Hevy. Only you can answer these, so I haven't marked any option as recommended. You can also say you'd rather not answer.
+**Part 3: pain, health and age.** I plan around any problem areas, and a few health answers make the plan more careful. Your answers stay on this computer and never go into Hevy. None of these has a recommended answer, because only you know.
 
-**1. Do you have any pain or injury right now that affects training or daily life?**
+**1. Pain:** do you have any pain or injury right now that affects training or daily life?
 1. **Yes I have some**
 2. **No pain or injury**
 
-**2. Do any of these apply to you right now?** You can pick more than one.
-1. **Heart condition**: Any heart condition a doctor has diagnosed.
-2. **Chest pain or dizziness**: With exertion or activity.
-3. **Told to limit exercise**: By a doctor or other health professional.
+**2. Health:** do any of these apply to you right now? Pick all that apply.
+1. **Heart condition**: any heart condition a doctor has diagnosed.
+2. **Chest pain or dizziness**: during exertion or activity.
+3. **Told to limit exercise**: by a doctor or other health professional.
 4. **None of these**
 
-**3. And do either of these apply?** You can pick more than one.
-1. **Pregnant**: You are pregnant now.
-2. **Recent surgery**: An operation you are still recovering from.
+**3. Health more:** and do either of these apply?
+1. **Pregnant**: you are pregnant now.
+2. **Recent surgery**: an operation you are still recovering from.
 3. **None of these**
 
-**4. What is your age range?** Some rules change for people under 18 or 65 and over.
+**4. Age:** which range are you in?
 1. **Under 18**
 2. **18 to 39**
 3. **40 to 64**
 4. **65 or over**
 
-> Fake clock 2026-11-23T08:00:00.000Z; 8.3 s; exit 0; 2 agent turns; session cost so far $0.5606
+> Fake clock 2026-11-23T08:00:00.000Z; 7.6 s; exit 0; 2 agent turns; session cost so far $0.5550
 
 ### Turn 4 (interview)
 
@@ -160,20 +160,20 @@ Thanks: 45-minute full-body sessions, three a week, no special focus, and I'll p
 
 **Claude:**
 
-Thanks. With no pain, nothing on the health screen and an age of 18 to 39, you get the standard beginner plan.
+Thanks. No pain, nothing on the health screen, and you're 18 to 39, so there's nothing special to plan around.
 
-**Part 4 of 7: where you train and with what.** I only plan exercises you can actually do, with weight jumps your equipment allows.
+**Part 4: where you train.** The plan can only use equipment you have. The unit you pick is the one your weights and steps will be written in.
 
-**1. Where will you train?**
-1. **Commercial gym**: Recommended. A full gym with barbells, racks, dumbbells, cables and the common machines.
-2. **Home gym**: Your own equipment. I'll ask what exactly.
-3. **Limited equipment**: A few items such as bands, dumbbells or a pull-up bar.
+**1. Where:** where will you train?
+1. **Commercial gym** (recommended): a full gym with barbells, racks, dumbbells, cables and the common machines.
+2. **Home gym**: your own equipment. I'll ask exactly what you have.
+3. **Limited equipment**: a few items such as bands, dumbbells or a pull-up bar.
 
-**2. Which unit do you use for weights?** Your starting weights and weight jumps will use this unit.
-1. **Kilograms**: Recommended.
+**2. Units:** which unit should your weights be in?
+1. **Kilograms** (recommended)
 2. **Pounds**
 
-> Fake clock 2026-11-23T08:00:00.000Z; 7.2 s; exit 0; 1 agent turns; session cost so far $0.5891
+> Fake clock 2026-11-23T08:00:00.000Z; 7.2 s; exit 0; 1 agent turns; session cost so far $0.5839
 
 ### Turn 5 (interview)
 
@@ -181,36 +181,35 @@ Thanks. With no pain, nothing on the health screen and an age of 18 to 39, you g
 
 **Claude:**
 
-Noted: a home gym with dumbbells from 2.5 to 30 kg in 2.5 kg steps (weighed per dumbbell), an adjustable bench and a pull-up bar. Since you have no barbell or plates, I'll skip the plate questions.
+Thanks, that's clear. I'll plan for **dumbbells from 2.5 to 30 kg in 2.5 kg steps**, with the weight of one dumbbell as the logged weight, plus **an adjustable bench and a pull-up bar**. I'll write your weights in kilograms.
 
-**Part 5 of 7: exercises you like or don't.** Tell me in your own words, or say "none":
-- Any exercises you **love**, **dislike**, **must have** in the plan, or want **left out**?
+**Part 5: preferences and a few extras.** These let the plan fit you rather than a template.
 
-**Part 6 of 7: a few quick extras.** Each of these can change the plan a little.
+**1. Exercises:** are there any exercises you love, dislike, want in the plan, or want left out? Say "none" if nothing comes to mind.
 
-**1. How have your sleep and stress been lately?**
-1. **OK**: Recommended. This changes nothing.
+**2. Recovery:** how have your sleep and stress been lately?
+1. **OK** (recommended): this changes nothing.
 2. **Good**
-3. **Poor**: Less volume, and sets stop further from your limit until recovery improves.
+3. **Poor**: less work and a bit more in reserve until recovery improves.
 
-**2. What is your work like?**
-1. **Mostly sitting or light**: Recommended.
-2. **Physically demanding**: A little less volume so you recover.
+**3. Work:** what is your work like?
+1. **Mostly sitting or light** (recommended)
+2. **Physically demanding**: a little less training work, so you recover.
 
-**3. How should warm-ups appear in the plan?**
-1. **Describe in the note**: Recommended. The routine note describes a short warm-up.
-2. **Write warm-up sets**: Light ramp-up sets before the first heavy exercise for each half of the body. Warm-up sets prepare you and don't count toward your training.
+**4. Warm-ups:** how should warm-ups appear?
+1. **Describe in the note** (recommended): each routine's note describes a short warm-up.
+2. **Write warm-up sets**: light ramp-up sets written in before the first heavy lift for the upper and lower body. They don't count as working sets.
 
-**4. Supersets?** A *superset* is two exercises done back to back, resting after the pair, to save time. The planner only pairs exercises that don't compete with each other.
-1. **Only if time is short**: Recommended.
+**5. Supersets:** a superset is two exercises done back to back, with the rest after the pair, to save time. I only pair exercises that don't get in each other's way.
+1. **Only if time is short** (recommended)
 2. **I like supersets**
 3. **No supersets**
 
-**Optional: lifts you already know.** I can't see your history, so starting weights will be left blank and each note will say to find your working weight in the first session. If you know what you can lift on a few exercises, tell me and the planner estimates starting weights from them. For each one, give the weight, the reps, and roughly when you did it. For example: "dumbbell bench press, 12.5 kg per dumbbell for 10 reps, last week."
+**6. Known lifts (optional):** do you know any recent lifts? Tell me the exercise, the weight (per dumbbell), the reps and roughly when, for example "dumbbell bench press, 15 kg, 10 reps, last month". I'll use them to estimate your first-week weights. Otherwise the plan leaves the weights blank and each exercise note tells you to find your working weight in the first session.
 
 Anything else you'd like the plan to do, or that I should know?
 
-> Fake clock 2026-11-23T08:00:00.000Z; 17.1 s; exit 0; 2 agent turns; session cost so far $0.6720
+> Fake clock 2026-11-23T08:00:00.000Z; 16.5 s; exit 0; 2 agent turns; session cost so far $0.6642
 
 ### Turn 6 (interview)
 
@@ -218,54 +217,52 @@ Anything else you'd like the plan to do, or that I should know?
 
 **Claude:**
 
-Thanks, that's everything. Here's your profile. Please check it.
+Thanks, that's everything. Here's your profile. Please check it before I build.
 
 **Training**
 - Beginner, aiming to build muscle (Mass).
 - 3 days a week, and you rarely miss a day.
 
 **Sessions**
-- At most 45 minutes each, warm-up and rest included. I plan them a little under that.
-- I pick the number of exercises.
-- Full body, with no special focus.
+- 45 minutes each, including warm-up and rest.
+- Full body every session, with no special focus. I'll pick the number of exercises.
 
-**Health**
-- No pain or injury, nothing on the health screen, age 18 to 39. You get the standard beginner plan.
+**Health and pain**
+- No pain or injury, nothing on the health screen, age 18 to 39.
 
 **Equipment**
-- Home gym: dumbbells from 2.5 to 30 kg in 2.5 kg steps, an adjustable bench and a pull-up bar. Nothing else.
-- Weights in kilograms. Dumbbell weights are per dumbbell, the way you count them.
+- Home gym: dumbbells from 2.5 to 30 kg in 2.5 kg steps (the logged weight is for one dumbbell), an adjustable bench and a pull-up bar. Nothing else.
+- Weights in kilograms.
 
 **Exercises**
 - Nothing you love, dislike, must have or want left out.
 
 **Extras**
 - Sleep and stress are good, and your work is mostly sitting.
-- The warm-up is described in each routine's note.
+- Each routine's note describes the warm-up.
 - Supersets only if time is short.
 
 **For starting weights**
-- Goblet squat: one 16 kg dumbbell for 10 reps at RPE 7 on 16 November. *RPE* rates how hard a set was on a 6 to 10 scale; RPE 7 means about 3 reps left in the tank.
-- Body weight 72 kg.
-- Every other exercise starts with "find your working weight" in the first session, because I can't see your Hevy history.
+- Goblet squat: 16 kg for 10 reps at RPE 7 on 16 November. RPE rates effort from 6 to 10, so RPE 7 means about three more reps were left.
+- Body weight: 72 kg.
+- The planner estimates starting weights from these. Exercises it has no basis for will tell you to find your working weight in the first session.
+- Nothing came from Hevy, since we're not connected.
 
 **Anything else**
-- I read your note as: you train in a flat with neighbours below, so the plan should stay quiet. The planner has no "quiet" setting, so I'll check the draft for any jumping or impact exercises and leave them out by name.
-- In your saved profile I'll note only "flat with neighbours below". I'm leaving out the place names, since they don't change the plan.
+- I read your note as: you train in a flat with neighbours below, so noise matters. The planner has no "quiet" setting, but I'll check the draft for anything that involves jumping or dropping weights and offer a swap if there is one. Tell me if you meant something else.
+- Your note stays in the local plan files only.
 
-**Defaults:** none. You answered every question.
+**Plan name:** I suggest **"Full Body 3x"**. When you type the plan into Hevy, the name becomes the routine folder's title and the first line of every routine note. Anyone you share a routine or folder with, or anyone who can see a public profile, sees those titles and notes.
 
-**Plan name:** I suggest **"Full Body 3x"**. When you enter the plan in Hevy, it becomes the folder title and the first line of every routine note. Other people can see titles and notes if you share a routine or folder, or if your profile is public.
-
-**1. Does this summary look right?**
-1. **Looks right**: Recommended.
+**1. Profile:** does this summary look right?
+1. **Looks right** (recommended)
 2. **Change something**
 
-**2. What should the plan be called?**
-1. **Full Body 3x**: Recommended.
-2. **My own name**: tell me the name you want.
+**2. Plan name:** what should the plan be called?
+1. **Full Body 3x** (recommended)
+2. **My own name**: tell me the name you'd like.
 
-> Fake clock 2026-11-23T08:00:00.000Z; 40.5 s; exit 0; 4 agent turns; session cost so far $0.9701
+> Fake clock 2026-11-23T08:00:00.000Z; 36.6 s; exit 0; 3 agent turns; session cost so far $0.9279
 
 ### Turn 7 (profile)
 
@@ -273,50 +270,51 @@ Thanks, that's everything. Here's your profile. Please check it.
 
 **Claude:**
 
-Your first draft is built. It's three full-body sessions you can do in any order, each estimated at about 42 minutes against your 45-minute limit:
+Your first draft is built, but it needs four decisions from you before it can pass the planner's checks. Here's the draft, then the questions.
 
-- **A:** Romanian deadlift (bending at the hips with dumbbells, for the back of the legs and glutes), split squat (a lunge where your feet stay put), dumbbell floor press (a chest press lying on the floor), chest-supported reverse fly (lying face down on the inclined bench, raising the dumbbells out to the sides for the back of the shoulders), chest-supported row and reverse crunch.
-- **B:** Dumbbell squat, standing calf raise, seated shoulder press, negative pull-up (you start at the top of a pull-up and lower yourself slowly), crunch and single-leg Romanian deadlift.
-- **C:** Romanian deadlift, split squat, floor press, lateral raise, chest-supported row and single-leg calf raise.
+**The draft.** There are three full-body sessions, A, B and C, each about 42 minutes against your 45-minute limit, with 6 exercises each. Every session has a hip hinge, a squat or split squat, a chest or shoulder press and a pull, plus smaller work for the shoulders, abs and calves. A few exercises you may not know:
+- **Floor Press:** a dumbbell chest press lying on the floor.
+- **Chest Supported Incline Row and Reverse Fly:** rowing, or raising the arms out to the sides, while lying face-down on the inclined bench.
+- **Negative Pull Up:** start at the top of the bar and lower yourself slowly.
+- **Single Leg Romanian Deadlift:** a hip hinge (bending forward at the hips) on one leg, holding a dumbbell.
+- **Reverse Crunch:** lying on your back and curling your knees towards your chest.
 
-**Keeping it quiet:** none of these exercises involve jumping or impact, so there's nothing to take out. For the negative pull-up, step up to the bar from your bench instead of jumping.
+About noise: nothing in the draft involves jumping. For the negative pull-up, step up from the bench to reach the top instead of jumping.
 
-Before the plan can be saved, I need four answers from you.
-
----
-
-**1. Five muscle groups fall a little short of their weekly minimum.** *Weekly sets per muscle* means the hard sets that train a muscle in a week. A set that trains it only partly counts as half.
+**What needs deciding.** The planner gives each muscle a weekly range of sets (a set is a group of reps done without a break). Here a set that trains a muscle directly counts as 1, and one that trains it only partly counts as half. At 45 minutes and 6 exercises, the sessions that train the muscles below have no time for another set of them. The planner also tried moving sets over from muscles above their own minimum, and that couldn't close the gap either:
 
 | Muscle | Sets a week | Minimum | Short by |
 | --- | --- | --- | --- |
-| Abs | 5 | 6 | 1 |
 | Biceps | 3.5 | 6 | 2.5 |
-| Rear shoulders | 5.5 | 6 | 0.5 |
 | Side shoulders | 4 | 6 | 2 |
 | Triceps | 4 | 6 | 2 |
+| Abs | 5 | 6 | 1 |
+| Rear shoulders | 5.5 | 6 | 0.5 |
 
-The cause is time. At 45 minutes and this many exercises, the sessions that train these muscles have no time for another set. The planner also tried moving sets over from muscles above their minimum, and that couldn't close the gap either. A 7th exercise within 45 minutes doesn't fix it: rear shoulders reach their minimum, but calves fall below theirs and two sessions can't fit the extra exercise.
+For the rear shoulders, the limit is the number of exercises rather than the time: a 7th exercise settles them without a longer session (option 2 below).
 
-1. **Accept this**: Recommended. Sessions stay within your 45 minutes, and these five stay under their minimum by the amounts above.
-2. **Cap 50 min**: Sessions of about 46.5 to 46.7 minutes, over your 45. Abs, both shoulder groups and triceps reach their minimum. Biceps stay short.
-3. **7 exercises and cap 55 min**: Sessions of about 52 minutes, over your 45. All five reach their minimum.
-4. **Change my answers**: For example more days, or a different plan type.
+**1. Below the minimum:** how should we handle these five?
+1. **Accept this** (recommended): sessions stay within your 45 minutes, and these muscles stay under their minimum by the amounts above.
+2. **7 exercises**: sessions stay about 42 minutes. This settles the rear shoulders only, and it adds new decisions: calves would fall below their minimum, and sessions A and C would need a decision about the exercise count.
+3. **Cap 50 min**: sessions run about 47 minutes against your 45. This settles abs, rear shoulders, side shoulders and triceps. Biceps stay below their minimum, and the rebuild shows by how much.
+4. **7 exercises cap 55**: sessions run about 52 minutes against your 45. This settles all five.
 
-**2. Glutes get 12 sets a week against an upper limit of 10, so 2 over.** Every lower-body exercise in the plan works the glutes directly: both kinds of Romanian deadlift, the squat and the split squats. Taking a set off any of them would also take one from hamstrings (the deadlifts) or quads (the squats), and both are exactly at their minimum of 6. So a trim would push one of those under its minimum, and a minimum matters more than going a little over a limit.
+(Two other choices: 7 exercises with a 50-minute cap runs about 47 minutes and leaves triceps short, plus an exercise-count decision in session C. A 55- or 60-minute cap with 6 exercises settles no more than the 50-minute one. You can also change an answer, for example train 4 days a week.)
 
-1. **Accept this**: Recommended. Glutes stay 2 sets a week over the upper limit, and hamstrings and quads keep their minimum.
-2. **Trim a set**: One set fewer on one lower-body exercise. Hamstrings or quads then drop below their minimum.
-3. **Change my answers**
+**2. Glutes:** they get 12 sets a week, 2 over the planner's upper limit of 10. Every glute exercise in the plan also trains the hamstrings or the thighs directly, and both of those are exactly at their minimum of 6.
+1. **Accept this** (recommended): glutes stay 2 sets over the limit. Taking a set away would push the hamstrings or thighs below their minimum, and reaching a minimum comes before trimming an extra.
+2. **Trim a set**: Romanian Deadlift (Dumbbell) in session A loses one set, which takes the hamstrings below their minimum.
 
-**3. Use your goblet squat.** Your known lift (16 kg for 10 reps) is for the goblet squat, holding one dumbbell at your chest. Session B uses the dumbbell squat instead, with a dumbbell in each hand at your sides, which has nothing to base a starting weight on. The goblet squat was the planner's next choice for that slot.
+**3. Your goblet squat:** the draft doesn't use your goblet squat, so every starting weight is blank. Goblet Squat is the planner's next choice for session B's squat slot.
+1. **Swap in Goblet Squat** (recommended): it replaces Squat (Dumbbell) in session B, and your 16 kg for 10 reps sets its starting weight. Squat (Dumbbell) appears only in session B, so nothing else changes.
+2. **Keep Squat (Dumbbell)**: your goblet squat numbers go unused, and every exercise starts with "find your working weight".
 
-1. **Swap in Goblet Squat**: Recommended. Your lift then sets its starting weight. The dumbbell squat appears only in session B, so nothing else changes.
-2. **Keep the dumbbell squat**: You'll find its starting weight in your first session.
-
-**4. Negative pull-ups.** The plan asks for 5 to 8 reps. Can you already do **5 negatives in a row**, starting at the top and lowering yourself slowly each time? If not, the easier option the planner offers for that slot is the chest-supported incline row with dumbbells. A short yes or no is enough.
+**4. Negative pull-ups:** session B asks for 5 to 8 slow negatives per set. Can you already do 5 in a row with control? If not, the easier option the planner offers is Chest Supported Incline Row (Dumbbell), the same row you do in sessions A and C.
+1. **Yes I can**
+2. **Not yet**
 
 > Plan files: _inbox/profile.json (added), home-start-3x/draft/baseline.json (added), home-start-3x/draft/build.json (added), home-start-3x/draft/draft.json (added), home-start-3x/draft/generator-input.json (added), home-start-3x/draft/loads.json (added), home-start-3x/draft/profile.json (added)
-> Fake clock 2026-11-23T08:00:00.000Z; 95.9 s; exit 0; 10 agent turns; session cost so far $1.5841
+> Fake clock 2026-11-23T08:00:00.000Z; 106.1 s; exit 0; 11 agent turns; session cost so far $1.6115
 
 ### Turn 8 (decision)
 
@@ -324,114 +322,104 @@ The cause is time. At 45 minutes and this many exercises, the sessions that trai
 
 **Claude:**
 
-The rebuild passed every check. Here's what your choices changed:
+Your recommended options are in, and the rebuilt plan **passes all of the planner's checks**. No new decisions came up, so your advance OK wasn't needed.
 
-- **Accepting the five shortfalls changed nothing.** Per week: abs 5 sets (1 under the minimum), biceps 3.5 (2.5 under), rear shoulders 5.5 (0.5 under), side shoulders 4 (2 under), triceps 4 (2 under).
-- **Accepting the glutes extra changed nothing either.** Glutes get 12 sets a week, 2 over the upper limit. Hamstrings and quads keep their 6.
-- **The goblet squat replaced the dumbbell squat in session B.** It's 2 sets of 8–15 reps (the dumbbell squat had 8–12), starting at 12.5 kg. Weekly sets didn't change, and session B is still about 41.6 minutes.
-- **No new decisions came up**, so nothing else was accepted for you.
-- **The negative pull-up stays.** That was a yes/no question with no recommended answer, so there was nothing to apply. If you can't do 5 yet, do the reps you can with control and log them. In local-only mode, `recalculate-plan` can't read your workouts, so nothing will notice missed reps on its own. If you stay under 5 reps two sessions in a row, ask for a swap at a `recalculate-plan` check-in. The easier option the planner offers is the chest-supported incline row with dumbbells. If you already know you can't do 5, tell me now and I'll swap it before saving.
+## What your choices changed
+- **Five muscles below their minimum, accepted:** no exercise changed. Every week, biceps get 3.5 sets, side delts 4, triceps 4, abs 5 and rear delts 5.5, against a minimum of 6.
+- **Glutes above their limit, accepted:** no exercise changed. Glutes get 12 sets a week against an upper limit of 10.
+- **Goblet Squat swapped in:** it replaces Squat (Dumbbell) in session B, at 2 sets of 8–15 reps, and it's direct work for your thighs and glutes. The weekly sets and session B's time (about 42 min) are unchanged. Your known lift now sets its starting weight: **12.5 kg**.
+- **Negative pull-ups:** that question had no recommended answer, so the plan keeps them for now. More on that below.
 
 ## Your week
+Three **full-body sessions** (A, B and C), each about 42 minutes against your 45-minute limit. Any session can follow any other, so if you miss a day, just do the next one. Every set says **"stop 2 reps before failure"**: end the set when you could still do about 2 more good reps. A rep range such as 8–12 means at least 8 reps and at most 12, with good form.
 
-There are three full-body sessions, A, B and C. Any session can follow any other. If you miss a day, just do the next one.
+**A pair (superset)** means doing the first exercise, going straight to its partner with no rest, then resting after the pair.
 
-Every set ends with **2 reps left in the tank** ("2 RIR": stop 2 reps before failure, where failure means you can't do another rep with good form). Exercises marked **a/b** are a superset: do a set of *a*, go straight to *b*, then rest after the pair. Dumbbell weights are always **per dumbbell**.
+**Session A**
+| Exercise | Job, and why this one | Sets × reps | Rest |
+| --- | --- | --- | --- |
+| Romanian Deadlift (Dumbbell) | hip hinge for hamstrings and glutes; simple and stable to learn | 2 × 8–12 | 2 min |
+| Split Squat (Dumbbell) | thighs and glutes, one leg at a time; lighter on the joints than the alternatives | 2 × 8–12 | 2 min |
+| Floor Press (Dumbbell) | your chest press; lighter on the joints | 3 × 8–12 | 0 s, pair with ↓ |
+| Chest Supported Reverse Fly (Dumbbell) | rear delts; simple and stable to learn | 3 × 12–20 | 1 min 10 s |
+| Chest Supported Incline Row (Dumbbell) | upper back and lats; lighter on the joints | 3 × 8–12 | 0 s, pair with ↓ |
+| Reverse Crunch | abs; lighter on the joints | 3 × 10–20 | 1 min |
 
-**A – Full Body** (about 41.8 min)
+**Session B**
+| Exercise | Job, and why this one | Sets × reps | Rest |
+| --- | --- | --- | --- |
+| Goblet Squat | thighs and glutes, holding a dumbbell at your chest; you asked for it | 2 × 8–15 | 0 s, pair with ↓ |
+| Standing Calf Raise | calves, using your body weight; simple and stable to learn | 4 × 15–30 | 1 min |
+| Shoulder Press (Dumbbell) | overhead press for shoulders and triceps; covers the movement this slot needs | 2 × 8–12 | 2 min |
+| Negative Pull Up | lats (a vertical pull); simple and stable to learn | 2 × 5–8 | 0 s, pair with ↓ |
+| Crunch | abs; lighter on the joints | 2 × 12–30 | 1 min |
+| Single Leg Romanian Deadlift (Dumbbell) | hip hinge on one leg; covers the movement this slot needs | 2 × 8–12 | 2 min |
 
-| # | Exercise | Job | Sets × reps | Rest | Why this one |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Romanian Deadlift (Dumbbell) | hip hinge for hamstrings and glutes | 2 × 8–12 | 2 min | simple and stable to learn |
-| 2 | Split Squat (Dumbbell) | your squat movement | 2 × 8–12 | 2 min | lighter on the joints than the alternatives |
-| 3a | Floor Press (Dumbbell) | your chest press | 3 × 8–12 | 0 s | lighter on the joints |
-| 3b | Chest Supported Reverse Fly (Dumbbell) | rear shoulders | 3 × 12–20 | 1 min 10 s | simple and stable to learn |
-| 4a | Chest Supported Incline Row (Dumbbell) | your back row | 3 × 8–12 | 0 s | lighter on the joints |
-| 4b | Reverse Crunch | abs | 3 × 10–20 | 1 min | lighter on the joints |
+The goblet squat opens session B paired with calf raises. After the two pairs, do the last 2 calf-raise sets on their own, with 1 min rest between them.
 
-**B – Full Body** (about 41.6 min)
+**Session C**
+| Exercise | Job, and why this one | Sets × reps | Rest |
+| --- | --- | --- | --- |
+| Romanian Deadlift (Dumbbell) | hip hinge; simple and stable to learn | 2 × 8–12 | 2 min 30 s |
+| Split Squat (Dumbbell) | thighs and glutes; lighter on the joints | 2 × 8–12 | 2 min 30 s |
+| Floor Press (Dumbbell) | chest press; picked for variety across the week, to spread the load on your joints | 3 × 8–12 | 0 s, pair with ↓ |
+| Lateral Raise (Dumbbell) | side delts; rated highly for your goal in the planner's exercise database | 3 × 12–20 | 1 min 10 s |
+| Chest Supported Incline Row (Dumbbell) | upper back and lats; covers the movement this slot needs | 2 × 8–12 | 0 s, pair with ↓ |
+| Single Leg Standing Calf Raise (Dumbbell) | calves; rated highly for your goal | 2 × 12–20 | 1 min |
 
-| # | Exercise | Job | Sets × reps | Rest | Why this one |
-| --- | --- | --- | --- | --- | --- |
-| 1a | Goblet Squat | your squat | 2 × 8–15 | 0 s | you asked for it |
-| 1b | Standing Calf Raise | calves | 4 × 15–30 | 1 min | simple and stable to learn |
-| 2 | Shoulder Press (Dumbbell) | overhead press, seated on your bench | 2 × 8–12 | 2 min | covers the movement this slot needs |
-| 3a | Negative Pull Up | pulling down from overhead, for your lats | 2 × 5–8 | 0 s | simple and stable to learn |
-| 3b | Crunch | abs | 2 × 12–30 | 1 min | lighter on the joints |
-| 4 | Single Leg Romanian Deadlift (Dumbbell) | one-leg hip hinge | 2 × 8–12 | 2 min | covers the movement this slot needs |
-
-In B, the goblet squat has 2 sets and the calf raise has 4. After the second pair, do the last 2 calf-raise sets on their own, resting 1 min between them.
-
-**C – Full Body** (about 41.9 min)
-
-| # | Exercise | Job | Sets × reps | Rest | Why this one |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Romanian Deadlift (Dumbbell) | hip hinge | 2 × 8–12 | 2 min 30 s | simple and stable to learn |
-| 2 | Split Squat (Dumbbell) | squat movement | 2 × 8–12 | 2 min 30 s | lighter on the joints |
-| 3a | Floor Press (Dumbbell) | chest press | 3 × 8–12 | 0 s | picked for variety, to spread the load on your joints |
-| 3b | Lateral Raise (Dumbbell) | side shoulders | 3 × 12–20 | 1 min 10 s | rated highly for your goal in the planner's exercise database |
-| 4a | Chest Supported Incline Row (Dumbbell) | back row | 2 × 8–12 | 0 s | covers the movement this slot needs |
-| 4b | Single Leg Standing Calf Raise (Dumbbell) | calves | 2 × 12–20 | 1 min | rated highly for your goal |
-
-**Warm-up:** each routine note describes it: 5 easy minutes, then 2 light ramp-up sets before the first upper-body lift and again before the first lower-body lift. The estimates above include that time.
-
-**Neighbours below:** nothing here involves jumping. Setting the dumbbells down gently after floor presses and deadlifts keeps it quiet.
+**Warm-up:** each routine note starts with 5 minutes of easy movement, then 2 light ramp sets (lighter sets before the working sets) before the lifts the note names. That time is already in the 42 minutes.
 
 ## Weekly sets per muscle
-
-Sets are counted in fractions: a set that trains a muscle directly counts as 1, and one that trains it only partly counts as 0.5. Hevy's own "Sets per Muscle Group" chart counts warm-ups and uses broader groups, so its numbers won't match these.
-
-| Muscle | Sets / week | Minimum – target – maximum |
+| Muscle | Sets a week | Range (target) |
 | --- | --- | --- |
-| Chest | 6 | 6 – 8 – 10 |
-| Side delts | 4 | 6 – 8 – 10 *(accepted: 2 under)* |
-| Rear delts | 5.5 | 6 – 8 – 10 *(accepted: 0.5 under)* |
-| Lats | 7 | 6 – 8 – 10 |
-| Upper back | 7.5 | 6 – 8 – 10 |
-| Biceps (elbow flexors) | 3.5 | 6 – 8 – 10 *(accepted: 2.5 under)* |
-| Triceps | 4 | 6 – 8 – 10 *(accepted: 2 under)* |
-| Abs (abdominal wall) | 5 | 6 – 8 – 10 *(accepted: 1 under)* |
-| Glutes | 12 | 6 – 8 – 10 *(accepted: 2 over)* |
-| Quadriceps | 6 | 6 – 8 – 10 |
-| Hamstrings | 6 | 6 – 8 – 10 |
-| Calves | 6 | 6 – 8 – 10 |
+| Chest | 6 | 6–10 (8) |
+| Lats | 7 | 6–10 (8) |
+| Upper back | 7.5 | 6–10 (8) |
+| Quadriceps | 6 | 6–10 (8) |
+| Hamstrings | 6 | 6–10 (8) |
+| Calves | 6 | 6–10 (8) |
+| Glutes | **12** | 6–10 (8), over the limit (accepted) |
+| Abs (abdominal wall) | **5** | 6–10 (8), under the minimum (accepted) |
+| Rear delts | **5.5** | 6–10 (8), under the minimum (accepted) |
+| Side delts | **4** | 6–10 (8), under the minimum (accepted) |
+| Triceps | **4** | 6–10 (8), under the minimum (accepted) |
+| Biceps (elbow flexors) | **3.5** | 6–10 (8), under the minimum (accepted) |
 
-Some smaller muscles have no range of their own, because the bigger lifts train them: front delts 5, hip adductors 5, spinal erectors 2, and 0 for upper traps, forearms and grip, hip abductors and neck.
+Some smaller muscles have no range of their own because the bigger lifts train them: front delts 5, hip adductors 5, spinal erectors 2.
 
-## Trade-offs
+A direct set counts as 1 and a partial one as 0.5. Hevy's own "Sets per Muscle Group" statistic counts differently: it includes warm-up sets and uses broader muscle groups, so its numbers won't match these.
 
-- **Time-savers:** all three sessions use supersets, and rests in A and B are a little shorter than usual. That's what fits everything into 45 minutes. It's also why C's first two lifts get 2 min 30 s of rest.
-- **Below target, but at or above the minimum:**
-  - Chest (6), lats (7) and calves (6) are held back by time.
-  - Quadriceps and hamstrings (6 each) can't get another set without pushing a muscle those exercises also train over its maximum. That's most likely the glutes, which are already at 12.
-- **Seven notes name no swap.** These are the chest-supported reverse fly, the chest-supported row (in A and C), the reverse crunch, the standing calf raise, the shoulder press and the lateral raise. Their note reads "SWAP: none as gentle here; if pain says stop, skip it today." That means no other exercise that fits this plan, and isn't already in that session, is as gentle on every joint. If something hurts, the rule is:
+## What was traded off for 45 minutes
+- **Pairs in every session, and shorter rests in A and B**, so everything fits the time.
+- **Chest, calves and lats are within range but below target:** the sessions have no time for another set of them.
+- **Quadriceps and hamstrings are below target** for a different reason: any exercise that could add a set would also push a muscle it trains over the top of its range, most likely the glutes, which are already at 12.
+- **Seven exercise notes name no swap:**
+  - Chest Supported Reverse Fly and Reverse Crunch (A)
+  - Chest Supported Incline Row (A and C)
+  - Standing Calf Raise and Shoulder Press (B)
+  - Lateral Raise (C)
+
+  These notes read "SWAP: none as gentle here; if pain says stop, skip it today." That means no other exercise that fits your setup and isn't already in that session is as gentle on every joint. The pain rule covers this:
   > Pain-free or mild, non-worsening discomfort is fine. Sharp, increasing or lingering pain means stop that exercise and use its swap. If its note names no swap, or the swap hurts too, skip that exercise for today, carry on with the rest of the session under the same rule, and report the pain the next time you run recalculate-plan.
 
-## Starting weights
+## Starting weights (dumbbell weights are per dumbbell)
+- **Goblet Squat, 12.5 kg:** worked out from the lift you told me (16 kg for 10 at RPE 7). Confidence is **low**, so expect to adjust in the first session. It was rounded down noticeably to fit your dumbbells, so the first sets may feel light. If you get more than 12 reps, go up 2.5 kg. If you get fewer than 8, go down 2.5 kg.
+- **No starting weight yet, so you find your working weight:** start light, add weight set by set until the reps land near the number below with about 2 left in reserve, then log what you used. The first week is for calibrating anyway.
+  - About 10 reps: Romanian Deadlift, Split Squat, Floor Press, Chest Supported Incline Row, Shoulder Press, Single Leg Romanian Deadlift.
+  - About 16 reps: Chest Supported Reverse Fly, Lateral Raise, Single Leg Standing Calf Raise.
+  - Negative Pull Up: about 6 reps.
+- **Body weight only:** Reverse Crunch, Crunch, Standing Calf Raise.
 
-- **Goblet Squat: 12.5 kg (one dumbbell).**
-  - This comes from the lift you gave me (16 kg for 10 reps at RPE 7), with **low confidence**, so expect to adjust in the first session.
-  - The estimate was rounded down quite a bit to fit your 2.5 kg dumbbell steps, so the first sets may feel light.
-  - If you get more than 12 reps with 2 left, go up 2.5 kg. If you get fewer than 8, go down 2.5 kg.
-- **Every other exercise has no starting weight**, because there's no history to go on. In your first session, start light, add weight set by set until you land near the target reps with 2 left in the tank, and log what you used. For the bodyweight exercises (both crunches, the standing calf raise and the negative pull-up), start with your body weight alone. Target reps:
-  - About 6: negative pull-up.
-  - About 10: both Romanian deadlifts, split squat, floor press, chest-supported row and shoulder press.
-  - About 12: reverse crunch.
-  - About 13: crunch.
-  - About 16: reverse fly, lateral raise and single-leg calf raise.
-  - About 17: standing calf raise.
+## About the negative pull-ups
+They stay in session B. Do the reps you can with good control and log them. In local-only mode, `recalculate-plan` can't read your logged workouts, so nothing will notice if you fall short on its own. If you stay below 5 reps two sessions in a row, ask at your next `recalculate-plan` check-in for a swap to **Chest Supported Incline Row (Dumbbell)**, the easier option the planner offers. You can also swap it now if you'd rather.
 
-The first week is a calibration week in any case.
-
----
-
-**How does the plan look?**
-1. **Looks good**: Recommended. On to the preview of what will be saved.
-2. **Swap an exercise**: tell me which one, and I'll show you the options.
+**Plan:** how does this look?
+1. **Looks good** (recommended): on to the preview of the files.
+2. **Swap an exercise**
 3. **Change something else**
 
 > Plan files: _inbox/profile.json (changed), home-start-3x/draft/baseline.json (changed), home-start-3x/draft/build.json (changed), home-start-3x/draft/draft.json (changed), home-start-3x/draft/generator-input.json (changed), home-start-3x/draft/loads.json (changed), home-start-3x/draft/profile.json (changed)
-> Fake clock 2026-11-23T08:00:00.000Z; 100.0 s; exit 0; 4 agent turns; session cost so far $2.0360
+> Fake clock 2026-11-23T08:00:00.000Z; 91.5 s; exit 0; 4 agent turns; session cost so far $2.0516
 
 ### Turn 9 (explain)
 
@@ -439,55 +427,49 @@ The first week is a calibration week in any case.
 
 **Claude:**
 
-The preview passed every check. Here is exactly what will be saved.
+Here's the preview. **Nothing goes to Hevy.** This step only shows what will be saved on this computer.
 
-**What gets saved:** nothing goes to Hevy. Three files are saved in `plans/home-start-3x/` on this computer:
-- `plan.md`: the readable plan, with every note.
-- `hevy-entry.md`: what to type into Hevy.
-- `plan.json`: the planner's own record.
+**What gets saved** (in the folder `plans/home-start-3x/`):
+- `hevy-entry.md`: what to type into Hevy, with every note's exact text.
+- `plan.md`: the readable plan.
+- `plan.json`: the planner's own record (version 1, local-only).
 
-You'll then create these in the Hevy app yourself:
-- a folder called **Home Start 3x**
-- three routines in it: **A - Full Body**, **B - Full Body**, **C - Full Body**
+**What you'll create in Hevy by hand:** a routine folder called **Home Start 3x** with three routines, **A - Full Body**, **B - Full Body** and **C - Full Body**. Add each exercise by the exact Hevy title in the file. Since we're not connected, the planner couldn't check the titles against your Hevy exercise list. If you're on a free Hevy account, 3 routines fit its limit of 4 in total, as long as you have no more than one other routine saved.
 
-You'll need 3 routines. If your Hevy account is free (no Pro), it holds at most 4 routines in total, counting any you already have.
+**The routines** are as I explained them above:
+- **A:** Romanian Deadlift, Split Squat, then Floor Press paired with Chest Supported Reverse Fly, then Chest Supported Incline Row paired with Reverse Crunch.
+- **B:** Goblet Squat (12.5 kg) paired with Standing Calf Raise, Shoulder Press, Negative Pull Up paired with Crunch, then Single Leg Romanian Deadlift.
+- **C:** Romanian Deadlift, Split Squat, then Floor Press paired with Lateral Raise, then Chest Supported Incline Row paired with Single Leg Standing Calf Raise.
 
-**The routines** (all sets end with 2 reps left in the tank, and there are no written warm-up sets):
+Every set stops 2 reps before failure. The rests are as listed earlier. Every weight except the goblet squat is "find your working weight".
 
-- **A – Full Body**
-  - Romanian Deadlift (Dumbbell), 2 × 8–12, rest 2 min.
-  - Split Squat (Dumbbell), 2 × 8–12, rest 2 min.
-  - Superset: Floor Press (Dumbbell) 3 × 8–12, then Chest Supported Reverse Fly (Dumbbell) 3 × 12–20. Rest 0 s between them and 1 min 10 s after the pair.
-  - Superset: Chest Supported Incline Row (Dumbbell) 3 × 8–12, then Reverse Crunch 3 × 10–20. Rest 0 s, then 1 min.
-- **B – Full Body**
-  - Superset: Goblet Squat 2 × 8–15 at **12.5 kg**, then Standing Calf Raise 4 × 15–30. Rest 0 s, then 1 min. The calf raise's last 2 sets are done on their own.
-  - Shoulder Press (Dumbbell), 2 × 8–12, rest 2 min.
-  - Superset: Negative Pull Up 2 × 5–8, then Crunch 2 × 12–30. Rest 0 s, then 1 min.
-  - Single Leg Romanian Deadlift (Dumbbell), 2 × 8–12, rest 2 min.
-- **C – Full Body**
-  - Romanian Deadlift (Dumbbell), 2 × 8–12, rest 2 min 30 s.
-  - Split Squat (Dumbbell), 2 × 8–12, rest 2 min 30 s.
-  - Superset: Floor Press (Dumbbell) 3 × 8–12, then Lateral Raise (Dumbbell) 3 × 12–20. Rest 0 s, then 1 min 10 s.
-  - Superset: Chest Supported Incline Row (Dumbbell) 2 × 8–12, then Single Leg Standing Calf Raise (Dumbbell) 2 × 12–20. Rest 0 s, then 1 min.
+**The notes.** Each routine note has:
+- the plan name and version
+- the warm-up (5 minutes easy, then 2 light ramp sets before the lifts it names)
+- what to do after a missed day
+- the pain rule
+- a line saying this is general guidance
 
-Every weight except the goblet squat is blank. Its note tells you to find a weight for about the target reps with 2 reps left.
+Each exercise note has these lines:
+- **DO:** sets, reps, effort and rest
+- **HOW:** setup and cues
+- **PROGRESS:** your next step
+- **SWAP:** one or two gentler options, or none
 
-**The notes** (the exact text will be in `hevy-entry.md` once it's saved):
-- **Each routine note:** the plan name and version, the short warm-up, what to do after a missed day, the pain rule, and the general-guidance line.
-- **Each exercise note:**
-  - DO: sets, reps, effort and rest.
-  - HOW: setup and cues.
-  - PROGRESS: when to add weight.
-  - SWAP: one or two exercises no harsher on any joint.
-- **Pain line:** one exercise per routine also carries the STOP line, a short version of the pain rule.
-- **Notes with no swap:** seven notes say "none as gentle here" in their SWAP line. They belong to the chest-supported reverse fly, the chest-supported row (in A and C), the reverse crunch, the standing calf raise, the shoulder press and the lateral raise.
+One exercise per routine also carries the **STOP** line (the pain rule). The seven notes that name no swap belong to:
+- Chest Supported Reverse Fly and Reverse Crunch (A)
+- Chest Supported Incline Row (A and C)
+- Standing Calf Raise and Shoulder Press (B)
+- Lateral Raise (C)
 
-**Shall I save it?**
-1. **Change something**: Nothing is saved; tell me what to change.
-2. **Save locally only**: Nothing goes to Hevy. The plan is saved as files you can type into Hevy yourself, or send to Hevy later.
+You'll see the exact wording in `hevy-entry.md` once the files are saved, before you type anything into Hevy.
+
+**Save:** what would you like to do? Neither option is recommended, because this choice is yours.
+1. **Change something**: nothing is saved. Tell me what to change.
+2. **Save locally only**: nothing goes to Hevy. The plan is saved as files you can enter by hand, or send to Hevy later.
 
 > Plan files: home-start-3x/runs/run-0001/preview.json (added)
-> Fake clock 2026-11-23T08:00:00.000Z; 22.8 s; exit 0; 3 agent turns; session cost so far $2.2833
+> Fake clock 2026-11-23T08:00:00.000Z; 18.6 s; exit 0; 3 agent turns; session cost so far $2.2842
 
 ### Turn 10 (confirm, scripted confirmation)
 
@@ -495,71 +477,58 @@ Every weight except the goblet squat is blank. Its note tells you to find a weig
 
 **Claude:**
 
-Saved. Your plan **Home Start 3x** is on your computer, and nothing was sent to Hevy.
+Done: **Home Start 3x is saved on this computer** (version 1, local-only). Nothing was sent to Hevy.
 
-## 1. Putting it into Hevy
-
-Everything you need is in **`plans/home-start-3x/hevy-entry.md`**.
-
-1. In the Hevy app, create a routine folder called **Home Start 3x**.
-2. In it, create three routines: **A - Full Body**, **B - Full Body** and **C - Full Body**.
-3. Add each exercise using the exact Hevy title in the file. Set its sets, reps or rep range, weight, rest timer and superset pairing as listed. Leave the weight empty where the file says to find it; the goblet squat starts at 12.5 kg.
+## Where it is and how to enter it
+Your plan is in `plans/home-start-3x/`. The file to work from is **`hevy-entry.md`**. To enter it in the Hevy app:
+1. Create a routine folder called **Home Start 3x**.
+2. In that folder, create three routines: **A - Full Body**, **B - Full Body** and **C - Full Body**.
+3. Add each exercise using the exact Hevy title in the file. Enter its sets, reps or rep range, weight, rest timer and superset pairing as listed. Leave the weight empty where the file says to find it.
 4. Paste each exercise note into that exercise's notes, and the session note into the routine's notes.
 
-The planner couldn't check these titles against your Hevy account. If one isn't an exact match, pick the closest exercise with that title.
+## Running a session
+- Each exercise note has these lines:
+  - **DO:** sets, reps, effort and rest
+  - **HOW:** setup and cues
+  - **PROGRESS:** your next step
+  - **SWAP:** one or two exercises no harsher on any joint. Seven notes name none.
+- One exercise per routine also carries the **STOP** line (the pain rule).
+- Log the weight and reps of every set. Where the weight is empty, find your working weight as the DO line says.
+- **Pairs:** do the two exercises back to back, with no rest after the first (its note says "Rest 0 s, go straight to the superset partner"), then rest after the second. Hevy's Smart Superset Scrolling jumps to the partner for you. In session B, do the last 2 calf-raise sets on their own after the pairs.
+- **Missed a day?** Just do the next session. Any session can follow any other.
+- Read the notes on your phone, because Hevy's watch apps don't show them yet.
+- For your neighbours: set the dumbbells down rather than dropping them, and step up from the bench for the negative pull-ups.
 
-## 2. Running a session
+## Progression: you drive it
+The **first week is for calibrating** your weights. After that, you take each step yourself, as the exercise's PROGRESS line says: once every set reaches the top of the rep range at the target effort, use the next weight at that exercise's next session and start again at the bottom of the range. Where a line describes a big step, it also says when to step back: if your reps fall below the restart number two sessions in a row, go back to the earlier weight.
 
-- **The notes.** Each exercise note has four lines:
-  - DO: sets, reps, effort and rest.
-  - HOW: setup and cues.
-  - PROGRESS: when to add weight.
-  - SWAP: an exercise to use instead if it hurts. Seven of these say "none as gentle here".
+Because this is a local-only plan, `recalculate-plan` **can't read the workouts you log**, so nothing sets targets for you or notices missed reps (the negative pull-ups included). If a line says "stay there; recalculate-plan looks for a next step", that exercise stays at that weight until you ask for a swap at a check-in.
 
-  One exercise per routine also carries the STOP line, a short version of the pain rule. Read the notes on your phone, because Hevy's watch apps don't show them yet.
-- **Logging.** Log the weight and reps of every set. For an empty weight, find your working weight as the DO line says. The rest timer runs on its own.
-- **Supersets.** Do the pair back to back. The first exercise's note says "Rest 0 s", and the rest comes after the second exercise. Hevy's Smart Superset Scrolling jumps to the partner for you. In B, do the calf raise's extra 2 sets on their own after the last pair.
-- **Missed a day?** Just do the next session. Any order works.
+## recalculate-plan
+You can run it any time, and every week or two is ideal. It works from a short check-in: pain or a health change, an easy week, swapping an exercise, or a change to your schedule, time, equipment or goals. It then tells you which routines to edit by hand from the new `hevy-entry.md`. It changes nothing without your OK.
 
-## 3. Progress
-
-You make each step yourself. When an exercise meets its PROGRESS line, take that step the next time you do that exercise. For a rep range, that means every set reaches the top of the range with 2 reps still left. Use the new weight and start again at the bottom of the range. The first week is calibration, so expect to adjust.
-
-`recalculate-plan` can't see what you log in a local-only plan. If a PROGRESS line says `recalculate-plan` will decide the next step, that exercise stays as written until you ask for a swap at a check-in. The same goes for the negative pull-up: if you stay under 5 reps two sessions in a row, ask for a swap at a check-in, and the planner's easier option is the chest-supported incline row.
-
-## 4. When to run `recalculate-plan`
-
-Run it any time something changes: pain or a health change, wanting an easy week or a swap, or a change in schedule, time, equipment or goals. It updates the plan from your answers and tells you which routines to edit by hand from the new `hevy-entry.md`.
-
-## 5. Safety
-
+## Safety
 > Pain-free or mild, non-worsening discomfort is fine. Sharp, increasing or lingering pain means stop that exercise and use its swap. If its note names no swap, or the swap hurts too, skip that exercise for today, carry on with the rest of the session under the same rule, and report the pain the next time you run recalculate-plan.
 
-**Warning signs:**
-- **Chest pain or pressure, fainting, feeling faint or dizzy, breathlessness out of proportion to the effort, palpitations, back pain with numbness around the groin, new bladder or bowel problems, or weakness or numbness in both legs:** stop now. If it is happening now, call your local emergency number; otherwise see a doctor promptly, before you train again.
-- **Sudden sharp joint pain with swelling, locking or giving way; numbness, tingling or weakness spreading into a limb; or pain that wakes you at night or keeps getting worse:** that one needs a doctor or physio to look at it before you train that area again.
+**Red flags:**
+- **Get medical help urgently** if you have chest pain or pressure, faint or feel faint or dizzy, get breathless out of proportion to the effort, or have palpitations. The same goes for back pain with numbness around the groin, new bladder or bowel problems, or weakness or numbness in both legs. **Stop now. If it is happening now, call your local emergency number; otherwise see a doctor promptly, before you train again.**
+- **Get it checked before training that area again** if you have sudden sharp joint pain with swelling, locking or giving way; numbness, tingling or weakness spreading into a limb; or pain that wakes you at night or keeps getting worse. **That one needs a doctor or physio to look at it before you train that area again.**
 
-## 6. Hevy settings
+## A few Hevy notes
+- **RPE tracking** (rating how hard each set felt) only helps the planner once the plan is in Hevy, so it can wait.
+- **"Update Routine Values"**, the setting on the save-workout screen that copies what you logged into the routine, can be on or off. The planner never sees it.
+- **Edits in the app:** the planner can't see changes you make in Hevy. If you want a change to stay part of the plan, make it through `recalculate-plan`.
+- **Sharing:** if you share a routine or the folder, or your profile is public, other people see the titles and notes. Nothing personal is in them. Your profile answers and your note about the flat stay in `plans/home-start-3x/` on this computer.
+- **Local copy:** `plan.md` is your plan's record, with every note's exact text. Some of its sections are technical. To change or undo anything, ask in `recalculate-plan` rather than using commands you might see in that file.
 
-- **RPE tracking** only helps the planner once the plan is in Hevy with a key. Until then, it's up to you.
-- **"Update Routine Values"** on Hevy's save-workout screen can be on or off. The planner never sees it.
+## If you connect a key later
+The planner can create the folder and routines in Hevy for you. If you've already typed them in by hand, that makes a second copy, and Hevy's API can't delete anything. You'd then delete the hand-made copies in the app, or skip creating them.
 
-## 7. Editing and sharing
-
-- **Edits in the app:** the planner can't see changes you make in Hevy. For a change you want to keep in the plan, ask for it in `recalculate-plan`.
-- **The hevy.com web editor:** don't save these routines from it, because it can erase the routine note and rewrite exercise notes.
-- **Sharing:** sharing a routine or the folder, or having a public profile, shows titles and notes to other people. Nothing personal is in them. Your profile and answers stay in `plans/home-start-3x/` on this computer.
-- **Your record:** `plans/home-start-3x/plan.md` has every note's exact text, and some sections are technical. To change or undo anything, use `recalculate-plan`.
-
-## 8. If you get a key later
-
-With Hevy Pro and a key, the planner can create this folder and these routines in Hevy for you. Then `recalculate-plan` can read your workouts and set your targets. If you've already typed the routines in by hand by then, that would make a second copy, which only the app can delete.
-
-Enjoy your first sessions, and keep the dumbbells quiet for the neighbours!
+Enjoy your first sessions, and go light while you find your weights.
 
 > Plan files: home-start-3x/hevy-entry.md (added), home-start-3x/plan.json (added), home-start-3x/plan.md (added)
-> Permission request: allow Bash `node engine/cli.mjs apply --plan home-start-3x --run run-0001 --token c4983109856b5ab5 --confirm` (the persona confirmed with "Save locally only" after the preview of the turn before)
-> Fake clock 2026-11-23T08:00:00.000Z; 33.0 s; exit 0; 3 agent turns; session cost so far $2.4649
+> Permission request: allow Bash `node engine/cli.mjs apply --plan home-start-3x --run run-0001 --token 4ffb4fd9cde80003 --confirm` (the persona confirmed with "Save locally only" after the preview of the turn before)
+> Fake clock 2026-11-23T08:00:00.000Z; 29.8 s; exit 0; 3 agent turns; session cost so far $2.4858
 
 ## Session 2: /recalculate-plan
 
@@ -571,32 +540,22 @@ Enjoy your first sessions, and keep the dumbbells quiet for the neighbours!
 
 **Claude:**
 
-Quick update: I've checked your setup and synced your plan. Here's what I found.
+Here is how this works: I look at what is new since your plan's last update and ask a short check-in, then show you every change as a preview. I change nothing until you say so. This is general fitness guidance, not medical advice.
 
-This is general fitness guidance, not medical advice.
+Your plan is **Home Start 3x**. It's saved only on this computer, not connected to Hevy, so I can't see the sessions you logged there. Nothing new reached the planner since your last run, so your plan is up to date as it stands. Any change this time comes from what you tell me.
 
-**Your plan "Home Start 3x" is saved only on this computer.** It isn't connected to Hevy, so I can't see the workouts you logged this week. That means I can't raise your weights or rep targets from what you actually lifted, because the planner only does that from logged sets. Nothing in your plan has changed.
+You don't need to wait for me to raise your weights. Each exercise note says when to add weight (once every set reaches the top of its rep range) and when to step back down. You make those changes yourself as you train.
 
-There are still things I can update from what you tell me:
-- **Pain or a health change:** lighter loads or a gentler exercise where something hurts
-- **A swap:** an exercise you'd like replaced
-- **An easy week:** a lighter week to help you recover
-- **A change in your days, session time, equipment or goals**
+For the planner to read your logged sessions and set your next weights for you, it needs a Hevy API key, which requires Hevy Pro. Say if you'd like to look into that.
 
-If something changes, I'll also update the files you use to enter the plan into Hevy by hand.
+**1. Is there anything to report, such as new pain, a health change, an exercise you'd like to swap or a schedule change?**
+- a. Report something: I'll ask a few short questions about pain and health, recovery, how the sessions felt, swaps and changes.
+- b. All good: nothing to report.
 
-If you'd like future updates to use your logged workouts, the planner needs read access to Hevy. That takes Hevy Pro and an API key, which is a password-like code from Hevy's developer page. Just tell me if you'd like to set that up and I'll walk you through it. There's one catch: if you've already typed the routines into Hevy by hand, creating them through the planner makes a second copy, and the planner can't delete anything in Hevy.
-
-**Check-in**
-
-1. Anything to report: new pain or a health change, a swap or a schedule change?
-   - a. Report something
-   - b. All good
-
-Please reply with **a** or **b**. I need your own answer here, so I won't assume one.
+Please reply with a or b. Only you can answer this, so there's no default.
 
 > Plan files: home-start-3x/runs/run-0002/reconcile.json (added)
-> Fake clock 2026-11-30T09:00:00.000Z; 41.1 s; exit 0; 8 agent turns; session cost so far $0.4497
+> Fake clock 2026-11-30T09:00:00.000Z; 54.5 s; exit 0; 11 agent turns; session cost so far $0.5368
 
 ### Turn 1 (nothing-new)
 
@@ -604,39 +563,39 @@ Please reply with **a** or **b**. I need your own answer here, so I won't assume
 
 **Claude:**
 
-Thanks. We'll stick to the check-in, and your plan stays local-only. Here are five short questions. You can skip any of them except the first. If you skip one, the plan simply stays as it is on that point.
+Thanks, that works. Here's the check-in. It's five short questions.
 
-**1. Any new pain, injury or health change since last time, or a change in an old one?** (pick all that apply)
+**1. Any new pain, injury or health change since last time, or a change in an old one?** (choose all that apply)
 - a. Something new: a new ache, pain or injury.
 - b. An old one changed: an area you told me about got better, worse or went away.
 - c. Health change: for example a pregnancy, a heart condition, chest pain or dizziness with exertion, an operation, or new advice from a doctor to limit exercise.
 - d. Nothing new: no new pain, no injury change and no health change.
 
 **2. How have recovery, sleep and energy been lately?**
-- a. About normal: Recommended. Nothing stood out.
+- a. About normal (recommended): nothing stood out.
 - b. Good: well rested and recovering well between sessions.
-- c. Poor: tired, sleeping badly or sore for days. The plan may ease off.
-- d. Skip
+- c. Poor: tired, sleeping badly or sore for days, so the plan may ease off.
+- d. Skip: leave it out.
 
 **3. How did the sessions feel overall?**
-- a. About right: Recommended. Challenging but doable.
+- a. About right (recommended): challenging but doable.
 - b. Too easy: you could have done a lot more.
 - c. Too hard: struggling to finish, or wiped out afterwards.
-- d. Skip
+- d. Skip: leave it out.
 
-**4. Any exercise you'd like to swap?**
-- a. No swaps: Recommended. Keep the current exercises.
+**4. Is there an exercise you'd like to swap?**
+- a. No swaps (recommended): keep the current exercises.
 - b. Swap something: tell me which one and why.
 
-**5. Has anything changed in your schedule, session time, equipment or goals?** (pick all that apply)
-- a. Nothing changed: Recommended. Same days, time, equipment and goals.
+**5. Has anything changed in your schedule, session time, equipment or goals?** (choose all that apply)
+- a. Nothing changed (recommended): same days, time, equipment and goals.
 - b. Days or time: training days per week, or how long a session can be.
-- c. Equipment or gym: a new gym, home setup, or something no longer available.
-- d. Goals or level: goals, focus or experience.
+- c. Equipment or gym: a new gym, a change to your home setup, or something no longer available.
+- d. Goals or level: goals (lean, strength or muscle size), focus or experience.
 
-Reply like this: "1: your answer, 2: a, 3: a, 4: a, 5: a". Question 1 has no default, so please answer it yourself.
+You can reply like this: "1: your answer, 2: a, 3: a, 4: a, 5: a". Question 1 has no default, so please pick its answer yourself.
 
-> Fake clock 2026-11-30T09:00:00.000Z; 12.9 s; exit 0; 2 agent turns; session cost so far $0.5256
+> Fake clock 2026-11-30T09:00:00.000Z; 15.9 s; exit 0; 2 agent turns; session cost so far $0.6145
 
 ### Turn 2 (checkin)
 
@@ -644,33 +603,48 @@ Reply like this: "1: your answer, 2: a, 3: a, 4: a, 5: a". Question 1 has no def
 
 **Claude:**
 
-Thanks, that's all I need from the other questions. I've noted:
-- Recovery about normal
-- Sessions felt about right
-- No swaps
-- Sessions now capped at 40 minutes, still 3 reliable days a week
+Thanks. A mild, steady ache that isn't sharp, isn't getting worse and doesn't linger after training can be trained around. Here's what I've recorded:
+- **Knee:** a mild problem.
+- **Movements:** none, because you weren't sure which ones bring it on. The planner uses what it knows about how each exercise loads the knee. If you notice which movements set it off, tell me next time.
+- **Session length:** 40 minutes, still 3 days a week. Recovery and effort are about normal, and there are no swaps.
 
-**About your knee.** A mild, steady ache that isn't getting worse is something we can work around. I'll record it as mild. Until the plan is updated, follow the pain rule:
+**The pain rule:** Pain-free or mild, non-worsening discomfort is fine. Sharp, increasing or lingering pain means stop that exercise and use its swap. If its note names no swap, or the swap hurts too, skip that exercise for today, carry on with the rest of the session under the same rule, and report the pain the next time you run recalculate-plan.
 
-> Pain-free or mild, non-worsening discomfort is fine. Sharp, increasing or lingering pain means stop that exercise and use its swap. If its note names no swap, or the swap hurts too, skip that exercise for today, carry on with the rest of the session under the same rule, and report the pain the next time you run recalculate-plan.
+**Warning signs:**
+- **Before training the knee again, see a doctor or physio if you have:** sudden sharp pain with swelling, locking or giving way; numbness, tingling or weakness spreading down the leg; or pain that wakes you at night or keeps getting worse.
+- **For anyone, these mean stop now:** chest pain or pressure, fainting, feeling faint or dizzy, breathlessness out of proportion to the effort, palpitations, or back pain with numbness around the groin, new bladder or bowel problems, or weakness or numbness in both legs. If it's happening now, call your local emergency number; otherwise see a doctor promptly, before you train again.
 
-Watch for these signs:
-- **Chest pain or pressure, fainting or feeling faint, dizziness, unusual breathlessness, palpitations:** stop now. If it's happening at that moment, call your local emergency number; otherwise see a doctor before you train again.
-- **Back pain with numbness around the groin, new bladder or bowel problems, or weakness or numbness in both legs:** treat these the same way.
-- **Sudden sharp knee pain with swelling, locking or giving way; numbness, tingling or weakness spreading down the leg; or pain that wakes you at night or keeps getting worse:** see a doctor or physio before you train that knee again.
+The planner has two choices for you. Nothing is saved yet.
 
-Nothing you've described matches any of these.
+**1. Goblet Squat and your knee**
+The Goblet Squat works the knee, where you reported the ache. Your plan has it at 12.5 kg for 2 sets of 8–15 reps.
 
-**One follow-up.** You're not sure what brings the ache on, so pick which knee movements the plan should go easy on. In your plan, the exercises that bend the knee most under load are the **Split Squat** (sessions A and C) and the **Goblet Squat** (session B).
+The planner has already made it easier for now:
+- 10 kg, stopping 4 reps before you'd fail ("reps in reserve": how many more you could still do)
+- squatting down to a box, only as deep as stays pain-free
+- no weight increases while the ache lasts
 
-1. Which knee movements should the plan go easy on?
-   - a. All knee movements: deep knee bending (squats), lunge-type movements (split squats), bending the knee against load (like leg curls) and straightening it against load (like leg extensions).
-   - b. Squats and split squats only: deep knee bending and lunge-type movements.
-   - c. None for now: just note the knee, and you'll tell me if you spot the movement.
+After that, the plan's own setting is 10 kg, stopping 3 reps short.
 
-If you noticed the ache during or after a particular exercise, tell me which one instead. This one needs your own answer.
+- a. **Keep reduced** (recommended): 10 kg becomes the plan's own weight for the Goblet Squat, and the temporary "for now" hold ends. Your knee stays on record with its precautions.
 
-> Fake clock 2026-11-30T09:00:00.000Z; 34.1 s; exit 0; 3 agent turns; session cost so far $0.6569
+A swap to Split Squat (Dumbbell) isn't possible. Session B would run longer than the planner plans for, and Split Squat is already in sessions A and C. Dropping the squat isn't possible either, because its muscles would get too few sets a week. If you'd rather not choose now, the lighter hold stays as it is and I'll ask again next time.
+
+**2. Fitting your sessions into 40 minutes**
+At a 40-minute limit, all three sessions as they are now run longer than the planner allows. It plans each session a little under your limit to leave a safety margin.
+
+- a. **Generated** (recommended): each session takes about 37 minutes (the planner's estimate).
+  - Single Leg Standing Calf Raise (Dumbbell) is removed from C - Full Body, and some exercises lose a set.
+  - Total sets per week go from 44 to 36. By muscle: abs 5→4, biceps 3.5→3, calves 6→2, chest 6→5, front delts 5→4.5, lats 7→6, rear delts 5.5→4, triceps 4→3.5, upper back 7.5→6. Half sets come from exercises that work a muscle indirectly.
+  - Calves would be trained only once a week, in session B.
+  - Abs, biceps, calves, chest, rear delts and triceps would sit below their usual weekly minimum.
+- b. **Cap 45 min**: keep a 45-minute limit. Each session takes about 42 minutes, which is more than the 40 you have, but nothing is removed.
+- c. **Undo change**: undo the time change and keep your earlier 45-minute limit.
+
+You can reply like this: "1: a, 2: a". Before anything is saved, I'll show you every exercise change.
+
+> Plan files: _inbox/answers.json (added), home-start-3x/runs/run-0002/answers.json (added), home-start-3x/runs/run-0002/preview.json (added), home-start-3x/runs/run-0002/questions.json (added)
+> Fake clock 2026-11-30T09:00:00.000Z; 134.9 s; exit 0; 12 agent turns; session cost so far $1.3916
 
 ### Turn 3 (proposal)
 
@@ -678,58 +652,50 @@ If you noticed the ache during or after a particular exercise, tell me which one
 
 **Claude:**
 
-Your preview is ready. As you asked, I used the "Fit 40 minutes" layout, and for the one other choice I took the planner's recommendation. Here's everything that would change. Under "Unchanged", I list exercises whose sets, weight and rest stay the same.
+Here's the full preview. Nothing is saved yet.
 
-**A - Full Body** (about 37 min)
-- **Floor Press (Dumbbell):** 3 → 2 sets, to fit 40 minutes.
-- **Chest Supported Reverse Fly (Dumbbell):** 3 → 2 sets, rest 70 s → 60 s.
-- **Chest Supported Incline Row (Dumbbell):** 3 → 2 sets. It's no longer paired with Reverse Crunch, so rest goes from 0 s to 2 min.
-- **Reverse Crunch:** 3 → 2 sets, no longer paired with the row.
-- **Split Squat (Dumbbell):** for the knee, its note adds "Longer stance, pain-free depth."
-- Unchanged: Romanian Deadlift (Dumbbell)
+**What changes and why**
+- **Your knee:** some exercises get a knee-friendly cue at the start of their how-to (HOW) note. The Goblet Squat stays lighter, as you chose.
+- **Your 40-minute limit:** some exercises lose a set, a few rests get shorter or longer, and one exercise leaves session C. The planner estimates each session at about 37 minutes, and total sets per week go from 44 to 36.
 
-**B - Full Body** (about 37 min)
-- **Goblet Squat:** 12.5 kg → 10 kg, and you now stop 3 reps short of failure instead of 2 (3 reps in reserve), because of the knee.
-  - The planner offered either making this lighter setting the exercise's normal level or holding it lighter for now. Swapping or dropping the exercise wasn't possible here. I took the recommendation: 10 kg is now the normal level, and you build up from there.
-  - Its note now starts "Squat to a box, pain-free depth." in place of "Sit between the heels."
-- **Standing Calf Raise:** 4 → 2 sets, to fit 40 minutes.
-- **Single Leg Romanian Deadlift (Dumbbell):** for the knee, its note adds "Hold a support, soft knee."
-- Unchanged: Shoulder Press (Dumbbell), Negative Pull Up, Crunch
+**A - Full Body**
+- Split Squat (Dumbbell): HOW now starts with "Longer stance, pain-free depth.", for your knee.
+- Floor Press (Dumbbell): 3 → 2 sets, to fit 40 minutes.
+- Chest Supported Reverse Fly (Dumbbell): 3 → 2 sets, rest 70 s → 60 s, to fit 40 minutes.
+- Chest Supported Incline Row (Dumbbell): 3 → 2 sets. It's no longer paired with Reverse Crunch, so rest goes from 0 to 2 min.
+- Reverse Crunch: 3 → 2 sets, no longer paired (rest stays 1 min).
+- Unchanged: Romanian Deadlift (Dumbbell).
 
-**C - Full Body** (about 37 min)
-- **Romanian Deadlift (Dumbbell):** rest 2 min 30 s → 2 min.
-- **Chest Supported Incline Row (Dumbbell):** no longer paired with a partner exercise, so rest goes from 0 s to 2 min.
-- **Single Leg Standing Calf Raise (Dumbbell):** removed, to fit 40 minutes.
-- **Split Squat (Dumbbell):** for the knee, its note adds "Longer stance, pain-free depth."
-- Unchanged: Floor Press (Dumbbell), Lateral Raise (Dumbbell)
+**B - Full Body**
+- Goblet Squat: 12.5 kg → **10 kg**, still 2 × 8–15. Stop 3 reps before failure instead of 2. This lighter setting is now the plan's own, as you chose.
+  - HOW: the cue "Sit between the heels" is replaced by "Squat to a box, pain-free depth."
+  - PROGRESS: the week-1 calibration line becomes "all sets at 15 -> add 2.5 kg, restart at 8; under 8 twice -> back." You make that step yourself.
+- Standing Calf Raise: 4 → 2 sets, to fit 40 minutes.
+- Single Leg Romanian Deadlift (Dumbbell): HOW now starts with "Hold a support, soft knee.", for your knee.
+- Unchanged: Shoulder Press (Dumbbell), Negative Pull Up, Crunch.
 
-Each changed exercise's "DO" line (its sets and rest instructions in the note) is updated to match.
+**C - Full Body**
+- Split Squat (Dumbbell): the same knee cue as in A.
+- Romanian Deadlift (Dumbbell): rest 2 min 30 s → 2 min.
+- Chest Supported Incline Row (Dumbbell): its partner leaves, so it's no longer paired, and rest goes from 0 to 2 min.
+- Single Leg Standing Calf Raise (Dumbbell): **removed**, to fit 40 minutes. Calves are now trained only in B.
+- Unchanged: Floor Press (Dumbbell), Lateral Raise (Dumbbell).
 
-**What fitting into 40 minutes costs:**
-- You'd do 36 working sets a week instead of 44.
-- Calves are trained only in session B now: 2 sets a week instead of 6.
-- Abs, biceps, calves, chest, rear delts and triceps would sit below their usual weekly minimum.
-- Front delts, lats and upper back also get a little less.
+The DO lines of the changed exercises are updated to match. The plan's rules check passed.
 
-The other layout kept everything at about 42 minutes a session, which is over your 40-minute limit.
+Your knee notes and the new 40-minute limit are kept only in the local plan. The notes you'll type into Hevy say nothing about your knee. Shared routines, shared folders and public profiles do show routine titles and notes.
 
-**One note line to read differently.** Goblet Squat's PROGRESS line (the note line that says when to add weight) reads "all sets at 15 -> add 2.5 kg, restart at 5; big step, ask first." Your routine's range is 8-15, though, and a local-only plan can't ask you anything. So when every set reaches 15 at 10 kg:
-- Move to 12.5 kg and restart at **8 reps**, the bottom of the routine's range.
-- If you get fewer than 8 reps in two sessions in a row, go back to 10 kg.
+If you ever want this back, an undo can restore the current version.
 
-The pain rule still comes first.
+**Apply these changes?** This saves the updated plan files on this computer (`plan.md` and `hevy-entry.md`). Nothing is sent to Hevy.
+- a. Change something: tell me what to change, and I'll preview again.
+- b. Apply changes: save the updated plan files on this computer.
+- c. Not now: nothing is saved.
 
-**What gets saved:** only the local plan files on this computer: `plans/home-start-3x/plan.md` and `hevy-entry.md`. Nothing is sent to Hevy. Your knee details stay in the local plan, and the Hevy notes only say things like "pain-free depth". All three routines change, so afterwards you'd re-enter them in Hevy by hand from the new `hevy-entry.md`.
+Please reply with a, b or c. If you choose b, Claude Code may also ask you to approve the save command.
 
-**Apply these changes?**
-- a. Change something
-- b. Apply changes
-- c. Not now
-
-Please reply with your choice. I'll only save on an explicit "Apply changes".
-
-> Plan files: _inbox/answers.json (added), home-start-3x/runs/run-0002/answers.json (added), home-start-3x/runs/run-0002/preview.json (added), home-start-3x/runs/run-0002/questions.json (added)
-> Fake clock 2026-11-30T09:00:00.000Z; 126.5 s; exit 0; 6 agent turns; session cost so far $1.3406
+> Plan files: _inbox/answers.json (changed), home-start-3x/runs/run-0002/answers.json (changed), home-start-3x/runs/run-0002/preview.json (changed)
+> Fake clock 2026-11-30T09:00:00.000Z; 55.0 s; exit 0; 4 agent turns; session cost so far $1.7066
 
 ### Turn 4 (confirm, scripted confirmation)
 
@@ -737,48 +703,38 @@ Please reply with your choice. I'll only save on an explicit "Apply changes".
 
 **Claude:**
 
-Your plan is saved as version 2. Nothing was sent to Hevy.
+I've saved the update as version 2 of your plan. Nothing was sent to Hevy.
 
-**What changed**
-- **For your knee:**
-  - Goblet Squat drops to 10 kg, stopping 3 reps short of failure. That is now its normal level, and you build up from there.
-  - The notes on Split Squat (A and C), Goblet Squat and Single Leg Romanian Deadlift now carry knee-friendly cues.
+**Putting it into Hevy**
+The updated files are `plans/home-start-3x/hevy-entry.md` (what to type in) and `plans/home-start-3x/plan.md` (the readable plan). The sessions were reshaped this time, so update all three routines (A, B and C - Full Body) to match `hevy-entry.md` in full: exercise order, sets, reps, weights, rest timers, pairings, and every exercise and routine note.
+
+**What changed and why**
 - **To fit 40 minutes:**
-  - These now have fewer sets: Floor Press in A, Reverse Fly, Incline Row in A, Reverse Crunch, and Standing Calf Raise.
-  - Romanian Deadlift in C rests a little less.
-  - The Incline Rows and Reverse Crunch are no longer paired.
-  - Single Leg Calf Raise is gone from C.
-- **Session times:** each session is now about 37 minutes.
-- **The cost:** chest, rear delts, biceps, triceps, abs and calves are now below their usual weekly minimum. Side delts already were.
+  - Fewer sets for Floor Press (A only), Chest Supported Reverse Fly, Chest Supported Incline Row (A), Reverse Crunch and Standing Calf Raise.
+  - Incline Row (A and C) and Reverse Crunch are no longer paired, and some rest times changed.
+  - Single Leg Standing Calf Raise leaves C.
+  - The planner estimates each session at about 37 minutes.
+- **For your knee:**
+  - The Goblet Squat is now 10 kg, stopping 3 reps before failure.
+  - Knee-friendly cues are added to Split Squat (A and C), Goblet Squat and Single Leg Romanian Deadlift.
+- **Left open:** which movements bother your knee. Tell me if you notice a pattern.
 
-**Entering it into Hevy:** all three routines changed. Update each one in full from `plans/home-start-3x/hevy-entry.md`:
-- exercise order, sets, reps, weights, rest timers and pairings
-- every exercise note and the routine notes
+You make the weight increases yourself, as each note's progression (PROGRESS) line says. For the Goblet Squat, once every set reaches 15 reps, add 2.5 kg and restart at 8. If you then fall under 8 reps in two sessions in a row, go back to the earlier weight.
 
-If you share routines or have a public profile, others can see the titles and notes. That's why the notes stay general and never mention your knee.
+**For your knee meanwhile:** Pain-free or mild, non-worsening discomfort is fine. Sharp, increasing or lingering pain means stop that exercise and use its swap. If its note names no swap, or the swap hurts too, skip that exercise for today, carry on with the rest of the session under the same rule, and report the pain the next time you run recalculate-plan.
 
-**Taking the next steps yourself:** a local-only plan can't see your workouts, so follow each exercise's PROGRESS line yourself. For Goblet Squat, once every set reaches 15 at 10 kg:
-- Go to 12.5 kg and restart at 8 reps, not the 5 the note says.
-- If you get fewer than 8 reps in two sessions in a row, go back to 10 kg.
+See a doctor or physio before training the knee again if it:
+- gives you sudden sharp pain with swelling, or locks or gives way
+- sends numbness, tingling or weakness down the leg
+- wakes you at night or keeps getting worse
 
-**Your knee:** you left the movements open. If you notice which one brings the ache on, tell me next time. Until then:
+If you connect this plan to Hevy later, logging RPE (rate of perceived exertion: how hard a set felt) gives the planner better data. In Hevy it's under Profile > Settings (gear icon) > Workouts > RPE Tracking.
 
-> Pain-free or mild, non-worsening discomfort is fine. Sharp, increasing or lingering pain means stop that exercise and use its swap. If its note names no swap, or the swap hurts too, skip that exercise for today, carry on with the rest of the session under the same rule, and report the pain the next time you run recalculate-plan.
-
-See a doctor or physio before training that knee again if you get:
-- sudden sharp pain with swelling, locking or giving way
-- numbness, tingling or weakness spreading down the leg
-- pain that wakes you at night or keeps getting worse
-
-If you get chest pain, fainting, dizziness, unusual breathlessness or palpitations, stop now. If it's happening at that moment, call your local emergency number; otherwise see a doctor before training again.
-
-**Tip:** if you connect Hevy later, logging RPE (rate of perceived exertion: how hard a set felt) gives the planner better data. You can turn it on in Hevy under Profile > Settings (gear icon) > Workouts > RPE Tracking.
-
-**Next time:** run this again whenever something changes; every week or two is ideal. I'll ask how your knee is doing then. If you want to undo this update, I can roll back to version 1.
+**Next update:** any time; every week or two works well, or sooner if your knee, schedule or equipment changes. I'll ask about the knee then. Enjoy week two.
 
 > Plan files: home-start-3x/history/v0001.json (added), home-start-3x/hevy-entry.md (changed), home-start-3x/plan.json (changed), home-start-3x/plan.md (changed)
-> Permission request: allow Bash `node engine/cli.mjs apply --plan home-start-3x --run run-0002 --token b612e451887c817d --confirm` (the persona confirmed with "Apply changes" after the preview of the turn before)
-> Fake clock 2026-11-30T09:00:00.000Z; 31.1 s; exit 0; 4 agent turns; session cost so far $1.6356
+> Permission request: allow Bash `node engine/cli.mjs apply --plan home-start-3x --run run-0002 --token 7bbc4a59ee7e292b --confirm` (the persona confirmed with "Apply changes" after the preview of the turn before)
+> Fake clock 2026-11-30T09:00:00.000Z; 35.6 s; exit 0; 4 agent turns; session cost so far $1.9462
 
 ## Session 3: /recalculate-plan
 
@@ -790,22 +746,20 @@ If you get chest pain, fainting, dizziness, unusual breathlessness or palpitatio
 
 **Claude:**
 
-This is general fitness guidance, not medical advice.
+Here is how this works: I look at what is new since your plan's last update and ask a short check-in, then show you every change as a preview. I change nothing until you say so. This is general fitness guidance, not medical advice.
 
-I found one plan, **Home Start 3x**. It's saved on this computer only, and you enter it into Hevy by hand, so there are no logged workouts for me to read.
+I checked your plan, **Home Start 3x**. Nothing new since your last run; your plan is up to date.
 
-Nothing new since your last run; your plan is up to date.
+This plan is saved only on this computer and isn't connected to Hevy, so I can't read your logged workouts and the weights don't progress on their own. What you tell me in the check-in is what can change it.
 
-One quick check-in question:
+**1. Check-in: Anything to report: new pain or a health change, a swap or a schedule change?**
+- a) Report something: pain, a health change, a swap, or a change to your schedule, time, equipment or goals.
+- b) All good: nothing to report this time.
 
-**1. Anything to report: new pain or a health change, a swap or a schedule change?**
-- a. **Report something**: new pain or an injury change, a health change, an exercise you'd like to swap, or a change in your days, session time, equipment or goals.
-- b. **All good**: nothing to report.
-
-Reply with your choice, for example "1: your answer". Only you can answer this one.
+Please reply with your own answer (for example "1: a" or "1: b"). I need your choice here, so I won't assume one.
 
 > Plan files: home-start-3x/runs/run-0003/reconcile.json (added)
-> Fake clock 2026-11-30T09:30:00.000Z; 17.7 s; exit 0; 7 agent turns; session cost so far $0.3415
+> Fake clock 2026-11-30T09:30:00.000Z; 19.2 s; exit 0; 7 agent turns; session cost so far $0.3457
 
 ### Turn 1 (nothing-new)
 
@@ -813,23 +767,17 @@ Reply with your choice, for example "1: your answer". Only you can answer this o
 
 **Claude:**
 
-Thanks. Your knee being about the same means nothing in the plan needs to change. The mild knee ache you told me about is still on file and stays local to this computer. Your plan is still active, with no easy week (a lighter week to recover) running.
+Thanks. Your knee is about the same, so it stays on record as before. With nothing else to report, there's nothing to change. Your plan stays as it is, and I saved nothing and changed no files.
 
-**I changed nothing and saved nothing.** Home Start 3x stays exactly as it is, so there's nothing new to enter in Hevy. Keep training the three sessions as they are.
+Since your knee came up, here's the pain rule again: Pain-free or mild, non-worsening discomfort is fine. Sharp, increasing or lingering pain means stop that exercise and use its swap. If its note names no swap, or the swap hurts too, skip that exercise for today, carry on with the rest of the session under the same rule, and report the pain the next time you run recalculate-plan.
 
-**For your knee:** Pain-free or mild, non-worsening discomfort is fine. Sharp, increasing or lingering pain means stop that exercise and use its swap. If its note names no swap, or the swap hurts too, skip that exercise for today, carry on with the rest of the session under the same rule, and report the pain the next time you run recalculate-plan.
+Watch for these warning signs:
+- **Sudden sharp pain in the knee or any joint with swelling, locking or giving way; numbness, tingling or weakness spreading into a limb; or pain that wakes you at night or keeps getting worse:** have a doctor or physio look at it before you train that area again.
+- **Chest pain or pressure, fainting, feeling faint or dizzy, breathlessness out of proportion to the effort, or palpitations; or back pain with numbness around the groin, new bladder or bowel problems, or weakness or numbness in both legs:** stop now. If it is happening now, call your local emergency number; otherwise see a doctor promptly, before you train again.
 
-You weren't sure which movements bring the ache on. If you notice an exercise that sets it off, tell me next time and the plan can protect your knee during those movements.
+**Next steps**
+- Keep training sessions A, B and C as they are in `plans/home-start-3x/plan.md`.
+- If you connect this plan to Hevy later, logging RPE helps the planner set your weights. RPE is the rate of perceived exertion, meaning how hard a set felt. You turn it on in Hevy under Profile > Settings (gear icon) > Workouts > RPE Tracking.
+- You can run this again any time; every week or two is ideal. If your knee changes, or your schedule, equipment or goals change, tell me then and I'll update the plan.
 
-**See a doctor or physio before training your legs again** if you get any of these:
-- sudden sharp knee pain with swelling, locking or the knee giving way
-- numbness, tingling or weakness spreading into a leg
-- pain that wakes you at night or keeps getting worse
-
-If you ever get chest pain, feel faint or dizzy, or get breathless out of proportion to the effort, stop at once and get medical help.
-
-**One tip:** RPE (rate of perceived exertion: how hard a set felt) is worth logging in Hevy. Turn it on at Profile > Settings (gear icon) > Workouts > RPE Tracking. Your plan is local-only, so I can't read your workouts now, but if you connect Hevy later the RPE you've logged will give the planner better data.
-
-**Next check:** run this again any time; every week or two is ideal. It's also the place to report knee changes, swaps or a new schedule.
-
-> Fake clock 2026-11-30T09:30:00.000Z; 33.4 s; exit 0; 6 agent turns; session cost so far $0.5412
+> Fake clock 2026-11-30T09:30:00.000Z; 31.8 s; exit 0; 6 agent turns; session cost so far $0.5456

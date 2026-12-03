@@ -17,7 +17,7 @@ import {
   onGridEasier, rangeCap, recordLoadSet, refreshBackoff, rpeStreakOf, scaleTrackLoad, setCeiling, shownRange,
 } from './decide.mjs';
 import {
-  RESERVE_OWED_MARK, coversTrack, easyWeekOverlay, easyWeekProgress, nextOverlayId, owedReserve, painOverlay, painReducedLoad, renderTrack,
+  RESERVE_OWED_MARK, coversTrack, easyWeekOverlay, easyWeekProgress, nextOverlayId, owedReserve, painOverlay, painReducedLoad, renderTrack, sparedTracks,
 } from './overlays.mjs';
 import { ALWAYS_SHOWN, compareTrackProposals, makeProposal, option, planPriority, proposalId, rankStall } from './proposals.mjs';
 import { planSignals, planWorkouts, stalledTracks } from './signals.mjs';
@@ -192,6 +192,7 @@ export function recalculate(x) {
   applySwapRequests(run);
   applyNoteRequests(run);
   applyEnteredWeights(run);
+  newBlocksForSetCounts(run);
   decideTracks(run);
   countSkips(run);
   progressOverlays(run);
@@ -2013,7 +2014,16 @@ function adoptPrescription(run, prescription, reason, rule, instructions = null)
       remap.set(t.trackId, id);
       origin.set(id, split.trackId);
       for (const [oid, o] of Object.entries(p.overlays ?? {})) {
-        if (o?.scope === 'plan' || !strings(o?.scope?.tracks).includes(split.trackId)) continue;
+        if (o?.scope === 'plan') {
+          // A plan easy week that spares the head track (Stage 6 finding p2-intermediate N1) spares its split-off side too.
+          const spared = sparedTracks(o);
+          if (spared.includes(split.trackId) && !spared.includes(id)) {
+            o.reason = { ...o.reason, params: { ...(o.reason?.params ?? {}), spared: [...spared, id].sort(cmp) } };
+            extended.add(oid);
+          }
+          continue;
+        }
+        if (!strings(o?.scope?.tracks).includes(split.trackId)) continue;
         o.scope = { ...o.scope, tracks: [...new Set([...strings(o.scope.tracks), id])].sort(cmp) };
         extended.add(oid);
       }
@@ -2134,7 +2144,11 @@ function addSlotItems(run, headSessions, headTracks, reason, rule, origin = new 
 
 // A track that continues into a restructure option keeps its progression state (load, target, counters, ceiling,
 // history), as a rebuild does [PRO 2.21], and takes the option's set counts, which are what an option such as "fewer
-// sets" changes [GEN 2.12].
+// sets" changes [GEN 2.12]. A changed working-set count starts a new block [PRO 2.11], as an accepted set change does
+// (`changeSets`): the block best is a total over the prescribed sets, so a 4-set best would call every 2-set session
+// after a cut "no progress" however the reps rose, and a cut the other way would count as progress with no gain
+// (Stage 6 finding P5L-01: a rear-delt fly cut from 4 to 2 sets by RETURN_TO_LEVEL was called stalled and swapped away
+// while its reps rose each session).
 function continuedTrack(old, generated, slots) {
   const track = { ...structuredClone(old), slots };
   const sets = (v, fallback) => (Number.isInteger(v) && v >= 1 ? v : fallback);
@@ -2146,7 +2160,27 @@ function continuedTrack(old, generated, slots) {
     else if (isObject(track.rx.backoff)) track.rx.backoff = { ...track.rx.backoff, sets: n - 1 };
     else if (isObject(generated.rx?.backoff)) track.rx.backoff = { ...structuredClone(generated.rx.backoff), sets: n - 1, load: null };
   }
+  if (workingSets(track) !== workingSets(old)) newBlock(track);
   return track;
+}
+
+// Stage 6 finding P5L-01 ([PRO 2.11]: the block best is a total over the prescribed sets): before the run's decisions,
+// every active track whose working-set count differs from the head's starts a new block, so the improvement walk never
+// compares sessions of one count with a best of another. This covers a count the sync adopted from an app edit
+// ([SYN 2.4] step 3; also on slots it moved to a track of their own, whose adopted record names `splitFrom`, the head's
+// track they left) that no "Put plan's back" answer took back, besides the restructures `continuedTrack` already
+// restarts. A track the head does not hold (a new or swapped-in exercise) has no block to compare.
+function newBlocksForSetCounts(run) {
+  const head = isObject(run.head.prescription?.tracks) ? run.head.prescription.tracks : {};
+  const splitFrom = new Map();
+  for (const a of arrayOf(run.rebased.adopted)) {
+    if (isObject(a) && typeof a.splitFrom === 'string' && typeof a.scope?.trackId === 'string') splitFrom.set(a.scope.trackId, a.splitFrom);
+  }
+  for (const track of Object.values(run.plan.prescription.tracks)) {
+    if (track.state === 'RETIRED') continue;
+    const was = Object.hasOwn(head, track.trackId) ? head[track.trackId] : head[splitFrom.get(track.trackId)];
+    if (isObject(was) && workingSets(was) !== workingSets(track)) newBlock(track);
+  }
 }
 
 // The checks of DESIGN.md section 9 that the run's plan fails under its profile and the current inputs, on the
@@ -3130,8 +3164,15 @@ function planLevel(run) {
   const windowIndex = Number.isFinite(firstApply) ? Math.floor((run.runAtMs - firstApply) / MS_PER_DAY / R.get('signals.window').minAgeDays) : 0;
   const poor = run.checkin.recovery === 'poor';
   const reactive = poor ? 'POOR_RECOVERY' : signals.broadDrop.holds ? 'BROAD_DROP' : (signals.stalledShare ?? 0) >= R.get('signals.stalledShareForEasyWeek') ? 'MANY_STALLS' : null;
+  // Stage 6 finding p2-intermediate N1: a plan easy week leaves out each track whose own easy week is in force or ended
+  // within `easyWeek.minGapDays` (`easyWeekSpared`); its reason names them (`params.spared`), so the skill says those
+  // exercises have had their lighter week and stay on their plan. When it would leave out every active track it is no
+  // easy week at all: the reactive one is then answered as one within the gap is (a set cut), and the planned one waits.
+  const spared = easyWeekSpared(run);
+  const sparedParams = spared.length > 0 ? { spared } : {};
+  const coversNone = spared.length > 0 && spared.length >= activeTracks(run).length;
   if (reactive && !easyActive) {
-    if (recentEasy) {
+    if (recentEasy || coversNone) {
       run.suggestions.push({ code: 'FATIGUE_AFTER_RECENT_EASY_WEEK', params: { reason: reactive } });
       found.push(planShell('VOLUME_DOWN', { reason: reactive, headVersion: run.head.header.version }, { code: reactive, params: {} }, () => fewerSetsProposal(run, reactive, signals)));
     } else {
@@ -3145,7 +3186,7 @@ function planLevel(run) {
             code: reactive,
             params: {
               regressing: signals.broadDrop.regressing, eligible: signals.broadDrop.eligible, ...(reactive === 'MANY_STALLS' ? { stalled: signals.stalled } : {}),
-              ...(held.length > 0 ? { held } : {}),
+              ...(held.length > 0 ? { held } : {}), ...sparedParams,
             },
           },
           options: [option('EASY_WEEK', { scope: 'plan' })], recommended: 'EASY_WEEK', openedIn: run.version,
@@ -3179,10 +3220,10 @@ function planLevel(run) {
   const back = returnToLevelShell(run, signals);
   if (back) found.push(back);
   found.push(planShell('VOLUME_UP', { kind: 'VOLUME_UP', window: windowIndex }, { code: 'GOING_WELL', params: {} }, () => volumeUpProposal(run, signals, windowIndex)));
-  if (signals.plannedEasyDue && !reactive && !easyActive) {
+  if (signals.plannedEasyDue && !reactive && !easyActive && !coversNone) {
     // The reason says how long the lifter has trained since the last recovery (Stage 6 finding CR-01): `weeks` of
     // training since `since` (easy_week, returning_block, break or plan_start; signals.mjs `trainingSince`).
-    const planned = { code: 'PLANNED', params: { weeks: signals.trainingSince.weeks, since: signals.trainingSince.from } };
+    const planned = { code: 'PLANNED', params: { weeks: signals.trainingSince.weeks, since: signals.trainingSince.from, ...sparedParams } };
     run.suggestions.push({ code: 'PLANNED_EASY_WEEK_DUE', params: {} });
     found.push(planShell('EASY_WEEK', { kind: 'EASY_WEEK', window: windowIndex }, planned, () => makeProposal({
       kind: 'EASY_WEEK', scope: {}, trigger: { kind: 'EASY_WEEK', window: windowIndex },
@@ -3281,23 +3322,31 @@ function generatorProposal(run, x) {
 //
 // Stage 6 finding p3-advanced/final/N8 (§1: the cap is a hard constraint; §9: restructure to fit real life): when the
 // options carry their minutes at the lifter's logged pace (`effect.paced`, RESTRUCTURE_SHORTER), a layout is recommended
-// only when every session fits the cap at that pace, before the rules above; when none fits, the passing layout whose
-// longest session comes closest at that pace is recommended (ties in the order above), and every option says it does
+// only when every session fits the cap at that pace, before the rules above; when none fits, every option says it does
 // not fit (`paced.fits` false), so the skill never presents one as the answer to sessions that run long.
+//
+// Stage 6 finding p3-advanced/last/N16 (§1: no layout then meets the hard constraint, so nothing outweighs the
+// lifter's volume; §6 Time budget): when none fits, the rules above still come first, so a layout that needs a
+// trade-off (a muscle below its floor) is never recommended over one that needs none, nor one that lowers a muscle's
+// sets over one that lowers none; within the first of those groups that holds a passing layout, the one whose longest
+// session comes closest at that pace is recommended (ties in the generator's order). A layout that breaks a floor and
+// still runs long is the costliest answer that answers nothing.
 function recommendedLayout(options, given) {
   // A longer session cap is the user's call (§1: the cap is a hard constraint), so a layout that raises it is offered
   // but never recommended over one that keeps it.
   const passing = options.filter((o) => o.validatorOk && !Number.isFinite(o.effect?.profile?.sessionCapMin));
-  const ranked = (list) => {
+  const tiers = (list) => {
     const free = list.filter((o) => arrayOf(o.effect?.decisions).length === 0);
     const keeps = free.filter((o) => !isObject(o.effect?.volume) || arrayOf(o.effect.volume.lowered).length === 0);
-    return [...keeps, ...free.filter((o) => !keeps.includes(o)), ...list.filter((o) => !free.includes(o))];
+    return [keeps, free.filter((o) => !keeps.includes(o)), list.filter((o) => !free.includes(o))];
   };
+  const ranked = (list) => tiers(list).flat();
   if (passing.some((o) => isObject(o.effect?.paced))) {
     const fitting = passing.filter((o) => o.effect?.paced?.fits === true);
     if (fitting.length > 0) return ranked(fitting)[0].id;
     const longest = (o) => (isObject(o.effect?.paced?.minutes) ? Math.max(...Object.values(o.effect.paced.minutes)) : Infinity);
-    const closest = ranked(passing).reduce((a, b) => (longest(b) < longest(a) ? b : a), ranked(passing)[0]);
+    const best = tiers(passing).find((tier) => tier.length > 0) ?? [];
+    const closest = best.reduce((a, b) => (longest(b) < longest(a) ? b : a), best[0]);
     if (closest) return closest.id;
   }
   const free = passing.filter((o) => arrayOf(o.effect?.decisions).length === 0);
@@ -3946,11 +3995,18 @@ function withdrawOverlaysOf(run, trackId) {
 // exercise change starts a block): the streak that opened the stall is answered, so the run that ends the easy week
 // cannot reopen the stall from the count that began before it (Stage 6 finding P5F-02: a plank's easy week ended and
 // the same stall came back at once, from the sessions before it).
+//
+// The plan's easy week (plan scope) spares every track whose own easy week is in force or ended within
+// `easyWeek.minGapDays` (`easyWeekSpared`, Stage 6 finding p2-intermediate N1): its reason lists them
+// (`params.spared`), so it does not cover them (`coversTrack`) and each keeps or returns to its base prescription, and
+// the OVERLAY_ADDED item names them, so the changelog says which exercises stay on their plan.
 function addEasyWeek(run, scope, reason, track) {
   const p = run.plan.prescription;
   const id = nextOverlayId(p);
+  const spared = scope === 'plan' ? easyWeekSpared(run) : [];
+  const why = spared.length > 0 ? { code: reason.code, params: { ...(reason.params ?? {}), spared } } : reason;
   p.overlays[id] = easyWeekOverlay({
-    id, scope, daysPerWeek: run.plan.profile.schedule?.days ?? 1, appliedIn: run.version, appliedAt: run.writeAt, reason,
+    id, scope, daysPerWeek: run.plan.profile.schedule?.days ?? 1, appliedIn: run.version, appliedAt: run.writeAt, reason: why,
   }, run.R);
   p.overlays = sortedObject(p.overlays);
   if (track) {
@@ -3960,8 +4016,28 @@ function addEasyWeek(run, scope, reason, track) {
   }
   addItem(run, {
     kind: 'OVERLAY_ADDED', scope: { overlay: id, ...(scope === 'plan' ? {} : { tracks: scope.tracks }) }, paths: [`/overlays/${id}`], from: null,
-    to: { kind: 'EASY_WEEK' }, reason, rule: 'progression.easyWeek', auto: false,
+    to: { kind: 'EASY_WEEK', ...(spared.length > 0 ? { spared } : {}) }, reason: why, rule: 'progression.easyWeek', auto: false,
   });
+}
+
+// Stage 6 finding p2-intermediate N1 ([PRO 2.14]; `easyWeek.minGapDays`: "a fatigue signal within 14 days of an easy
+// week gets a set cut ..., not a second easy week"): the active tracks, in track-id order, that a plan easy week
+// starting now leaves out: each one a track-scope easy week covers now (its own lighter week, which runs its course
+// and ends as it would) or whose own easy week ended within `easyWeek.minGapDays` (its EASY_WEEK_ENDED mark,
+// `reverseOverlay`). A stalled squat's easy week ended in the run that started the planned one, and the squat had four
+// light weeks in a row.
+function easyWeekSpared(run) {
+  const own = Object.values(run.plan.prescription.overlays).filter((o) => o?.kind === 'EASY_WEEK' && o.scope !== 'plan');
+  return activeTracks(run)
+    .filter((t) => own.some((o) => coversTrack(o, t.trackId)) || ownEasyWeekRecent(run, t))
+    .map((t) => t.trackId);
+}
+
+// Whether the last easy week that covered this track alone (its EASY_WEEK_ENDED mark) ended within
+// `easyWeek.minGapDays` of the run.
+function ownEasyWeekRecent(run, track) {
+  const ended = parseInstant(arrayOf(track.counters?.loadDowns).find((e) => e?.kind === EASY_WEEK_ENDED_MARK)?.at);
+  return Number.isFinite(ended) && run.runAtMs - ended < run.R.get('easyWeek.minGapDays') * MS_PER_DAY;
 }
 
 function setCounts(run, effect, reason) {
@@ -5266,8 +5342,7 @@ function rankingInputs(run, track, entry) {
 function easyWeekAllowedFor(run, track) {
   if (easyWeekActive(run) || easyWeekRecent(run)) return false;
   if (Object.values(run.plan.prescription.overlays).some((o) => o.kind === 'EASY_WEEK' && coversTrack(o, track.trackId))) return false;
-  const ended = parseInstant(arrayOf(track.counters?.loadDowns).find((e) => e?.kind === EASY_WEEK_ENDED_MARK)?.at);
-  return !(Number.isFinite(ended) && run.runAtMs - ended < run.R.get('easyWeek.minGapDays') * MS_PER_DAY);
+  return !ownEasyWeekRecent(run, track);
 }
 
 // Stage 6 finding P2F-04 (§1: stated preferences rank above optimality; §6 Goals: a strength goal trains its main

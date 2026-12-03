@@ -1317,3 +1317,149 @@ Otherwise this is the careful plan a coach would write for an uncleared heart co
 
 After P6L-01's fix, a record check of the estimates against cap minus margin, with the cool-down counted, is enough to
 close it.
+
+## Close-out (2026-12-03)
+
+Reviewer: an independent re-checker and critical coach for the close-out. I wrote none of the engine, skills, driver,
+record or earlier reviews.
+
+**Basis.** The refreshed record and the current files.
+
+- The run started 2026-12-03T18:22:38Z on a worktree of 4a8fb9c with uncommitted changes (Claude Code 2.1.335,
+  settings `.tmp/stage5/settings.json`, sha256 1365…d1ef, the 192 built-ins the database maps). Outcome pass, `failure`
+  null, `keyLeaks` 0.
+- Against the committed last-round record (`git diff`), the plans changed in only two places:
+  - The warm-up line now names the lifts its ramp sets go before: A the Smith squat and the bench, B the Smith squat
+    and the overhead press, C the bench and the leg press.
+  - v1's body-weight back extension shows target 10 instead of "week 1: see note".
+  - Exercises, sets, ranges, loads, rests and every other note line are the same.
+
+**Findings checked.** `.tmp/stage6/last-findings.json` holds one finding for this persona, P6L-01.
+
+**Commands.**
+
+- `python3 -I` scripts that only read the record's JSON: `requests.json` (every POST and PUT body), `run.json`,
+  `turns.json`, `script.json`, `events.json`, `permissions.jsonl` and `permission-trail.json`. I checked the
+  `apiKey` field by type only; it reads "present" on all 82 requests.
+- `git diff`, `grep` and `sed` on the record, engine, rules, docs, DECISIONS.md and `.tmp/stage6/last-result.json`.
+- `node --test test/personas/p6-health-flag.test.mjs test/unit/time.test.mjs test/unit/notes-render.test.mjs
+  test/personas/skill-driver.test.mjs`: 516 tests, 516 pass, 0 fail.
+- No engine command against a plan, no Hevy request and no scratch file.
+
+### 1. Open finding
+
+- **P6L-01 (correctness): not resolved.**
+  - **Nothing changed for it.**
+    - `engine/plan/time.mjs` `sessionSec` (166-183) still starts from `time.generalWarmupSec` and adds only the
+      exercises and their ramp sets.
+    - `data/rules.json` has no cool-down time key.
+    - `routine.cooldown` is still the fixed "Cool-down: 5 min easy." (`data/notes/en.json` 99), added under the health
+      flag (`engine/notes/render.mjs` 327).
+    - DECISIONS.md has no entry for it; D-069 only keeps the line health-flag only.
+    - The last round's fix list (`.tmp/stage6/last-result.json` `fixes`) never mentions it, and no test checks it.
+  - **The record shows the same gap.**
+    - All 9 routine bodies carry the cool-down line.
+    - plan.md gives A 55, B 54 and C 51 minutes in v1, v2 and v3.
+    - The build says "Sessions run about 55, 54 and 51 minutes against your 60-minute limit; the planner aims to stay
+      under 57. That includes the warm-up" (transcript 353). It lists "a 5-minute easy cool-down at the end"
+      separately (430). The interview defines session length as including warm-up and rest (68).
+  - **Recomputed from the rules, the cap itself is passed.**
+    - Rules used: transitions of 60, 90 and 120 s by setup class; 15 s set overhead; 3 s a rep at mid-range; 90 s for
+      each described ramp set; 300 s general warm-up.
+    - These reproduce plan.md exactly: A 3301.5 s (55 min), B 3265.5 s (54 min), and A 3316.5 s in v2 and v3 with the
+      35 s plank.
+    - With the 300 s cool-down the note prescribes, A comes to 3601.5 s in v1 and 3616.5 s in v2 and v3. By the
+      engine's own model that is over the user's 60-minute cap (3600 s), not just inside §6's margin.
+    - B comes to 3565.5 s, 2 min 25.5 s over the 57-minute budget (3420 s).
+  - **Fix and closing check:** as the last round's suggested fix says.
+
+### 2. Validator, sessions and record checks
+
+- **Every plan version passed the plan validator.**
+  - `plan-preview` and `recalc-preview` issue no token while `validatePlan` has a blocking finding
+    (`plan-preview.mjs` 140-153, `recalc-preview.mjs` 1185), and `apply` validates again (`engine/store/apply.mjs`).
+  - v1, v2 and v3 were each applied with the token of their own run, run-0001 to run-0003 (`permissions.jsonl`).
+  - Each plan.md reads "Read-back: verified" (line 10).
+  - The skill reported that the plan "passed every check" (298).
+  - Limit: the engine's JSON outputs are not in the record.
+- **The scenario ran every session.**
+  - Sessions 1 to 4 ran 11, 4, 4 and 2 turns. All 21 recorded turns exit 0, with no timeout and no error.
+  - The only skipped turn is session 3's optional "Refresh notes" (turn 3), which that run did not ask (D-076).
+  - No confirmation turn in `script.json` is optional.
+- **Every record check passed.**
+  - `writesOnlyAfterConfirmation`, `confirmApprovalsOnlyInConfirmationTurns`, `generalGuidanceInFirstAnswer` and
+    `keyHidden` all pass in `run.json`.
+  - The opener of every session ends "This is general fitness guidance, not medical advice." (23, 641, 820, 960).
+- **Requests and approvals.**
+  - 82 requests: 72 GET, 4 POST at s1t10, and 3 PUT each at s2t3 and s3t4. Session 4 sent only GETs.
+  - `permissions.jsonl` holds 4 allows: the dry-run `apply` at s1t9 and the three `apply --confirm` calls, each in its
+    confirmation turn.
+
+### 3. Coach's review of v1 to v3 and the recalculations
+
+**What holds (checked again on this record).**
+
+- **Medical prescription (D-052).**
+  - All 144 written sets are `normal`, and every rep range starts at 8 or more.
+  - Every DO line except the plank's says "stop 2-3 reps before failure".
+- **Breathing rule (D-069).** It is in all 9 routine notes, on the one STOP line of each routine and on the braced
+  lifts' DO lines. The hand-over says it once (603).
+- **Clearance and red flags.**
+  - Clearance is advised at once and repeated (138, 219, 579), and nothing is diagnosed.
+  - The health questions carry no recommended option (105).
+  - The hand-over names the red flags (606).
+- **Privacy.** No write body contains a personal or health term; "medical" appears only in the guidance line.
+- **Recalculations.**
+  - B's calf-raise failure set was asked in the safety form (830-832) and is `normal` again at s3t4.
+  - The user's "Breathe out on the way up." is kept on A's squat.
+  - Missing C drew no scolding (822, 862), and session 4 changed nothing.
+- **New in this run, and correct.**
+  - The warm-up line names exactly the lifts whose ramp sets the estimate counts.
+  - The body-weight back extension is no longer listed under "find your working weight" (370, 404), which resolves
+    P6F-03.
+
+**New safety, requirement or correctness problems: none.**
+
+**Optional items.**
+
+- **P6L-03: not seen this run, but not fixed at the root.** Turn 3 (138) gave no reassurance about the condition.
+  However, section 3 of `docs/skills/safety.md` did not change, so this is run variance.
+- **P6L-02: open.**
+  - Week 1 again offered the refresh for "updated wording" in the HOW and SWAP lines (725).
+  - The actual change was the squat's third cue, and no SWAP line changed (744).
+  - v2's changelog does not list it.
+- **New, optional (owners S4-15 and recalculate-plan):** v3's "Changes in this version" does not record the
+  reconciliation that put B's calf-raise set 3 back from failure to normal. Only the transcript says so (937). The
+  prescription did not change, so this is record-keeping polish.
+- **Still open from earlier rounds:**
+  - P6F-02 (in part)
+  - P6F-04: the explanation's calibration rule (372) differs from the notes; the skill corrects it at 556
+  - P6F-05
+  - the residuals of P6-01 and P6-09
+  - P6-13
+  - N1's residual: `grep` with quoted patterns 4 times (s1 twice, s2, s3), all allowed
+  - N5
+
+### Not verified
+
+- **Logged sets.** The simulated sets are not in the record, so I could not check the calibrations, the 105 kg cable
+  pull-through (the simulator's default strength) or week 1's unchanged row. A's back extension stayed unchanged in
+  week 1 because of the documented ticked check (`progression.tickedAskAfter` 2), which session 3 then asked about.
+- **Engine outputs.** The engine's JSON outputs and validation stamps are not in the record (section 2).
+- **The Hevy app.** Whether the phone shows the routine-level note (H-APP-5, H-RT-9).
+
+### Close-out verdict
+
+**Not passed, on one open correctness finding: P6L-01.** Every session estimate still leaves out the 5-minute
+cool-down that the health flag writes into every routine note. In this record that takes session A past the user's
+60-minute cap by the engine's own time model (3601.5 s in v1, 3616.5 s in v2 and v3).
+
+Everything else passes:
+
+- every version passed the validator
+- the scenario ran every session
+- all four record checks pass, including the opener in every session
+- no new safety, requirement or correctness problem
+
+The plan is otherwise the careful plan this persona needs. Once the fix lands, P6L-01 closes with a record check that
+the estimates, with the cool-down counted, stay within cap minus margin.

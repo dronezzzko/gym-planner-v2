@@ -1,41 +1,36 @@
-The new targets are ready. I haven't sent anything to Hevy yet. The changes are below.
+Your answers are in and the preview is ready. Nothing has been sent to Hevy yet.
 
-## What changes
+Your reps went up at the same weights on most exercises. Single Leg Press and Rear Delt Reverse Fly also move up a weight step, and your plank gets longer.
 
-Most lifts stay at the same weight with a higher rep target. Each new target is one more than your weakest set at that weight. Hevy's set rows keep the rep range, and the new target shows in the exercise note as "aim for N".
+The **aim** is the number of reps to go for in each set, within the range. In Hevy the sets keep showing the range, and the new aim appears in each exercise's note. For "same weight, more reps" below, the new aim is one more than your weakest set at that weight.
 
-**A - Full Body**
-- **Exercise order:** Bench Press (Barbell) stays first. That was your change in the app, and I've kept it.
-- **Bench Press (Barbell):** 45 kg, 6-10 reps, aim for 8 (was 6). Its note also gets the pain-rule line: "STOP: sharp, rising or lingering pain -> stop and swap."
-- **Leg Press (Machine):** 100 kg, 8-10 reps, aim for 10 (was 8).
-- **Lateral Raise (Dumbbell):** 5 kg per dumbbell, 12-30 reps, aim for 13 (was 12).
-- **Bent Over Row (Barbell):** 42.5 kg, 6-10 reps, aim for 7 (was 6).
-- **Back Extension (Hyperextension):** 10-15 reps, aim for 11 (was 10).
-- **Bicep Curl (Dumbbell):** 7.5 kg per dumbbell, 10-24 reps, aim for 12 (was 10).
-- **Standing Calf Raise (Machine):** 45 kg, 12-20 reps, aim for 14 (was 12).
-- **Hanging Leg Raise:** 10-15 reps, aim for 11 (was 10).
+**A - Full Body**: Bench Press stays first, as you set it in the app.
+- Bench Press (Barbell): 45 kg, 3 x 6-10, aim 6 → 8. Same weight, more reps.
+- Leg Press (Machine): 100 kg, 3 x 8-10, aim 8 → 10. Same weight, more reps.
+- Lateral Raise (Dumbbell): 5 kg per dumbbell, 3 x 12-30, aim 12 → 13. Same weight, more reps.
+- Bent Over Row (Barbell): 42.5 kg, 2 x 6-10, aim 6 → 7. Same weight, more reps.
+- Back Extension (Hyperextension): 3 x 10-15, aim 10 → 11. More reps.
+- Bicep Curl (Dumbbell): 7.5 kg per dumbbell, 3 x 10-24, aim 10 → 12. Same weight, more reps.
+- Standing Calf Raise (Machine): 45 kg, 4 x 12-20, aim 12 → 14. Same weight, more reps.
+- Hanging Leg Raise: 2 x 10-15, aim 10 → 11. More reps.
 
 **B - Full Body**
-- **Overhead Press (Barbell):** 25 kg, 6-10 reps, aim for 8 (was 6).
-- **Single Leg Press (Machine):** no set weight before, now **110 kg**, 8-10 reps, starting at 8. Every set reached the top of the range, so it moves up a weight step.
-- **Calf Press (Machine):** your working weight comes from what you logged: **65 kg**, 12-20 reps, aim for 14 (was 12).
-- **Back Extension (Weighted Hyperextension):** your working weight comes from what you logged: **0 kg added**, 8-10 reps, aim for 10 (was 8).
-- **Lat Pulldown (Cable):** 35 kg, 8-14 reps, aim for 10 (was 8).
-- **Plank:** 4 × 30 s goes to **4 × 35 s**, because every set held the full time.
-- **Bench Press (Barbell):** 45 kg, 6-10 reps, aim for 8 (was 6).
-- **Rear Delt Reverse Fly (Machine):** no set weight before, now **25 kg**, starting at 12 reps. The range goes from 12-20 to **12-21**: the machine's next step (5 kg) is a big jump at this weight, so you get a little more room before taking it.
+- Overhead Press (Barbell): 25 kg, 2 x 6-10, aim 6 → 8. Same weight, more reps.
+- Single Leg Press (Machine): now 110 kg, 2 x 8-10 per side, starting at 8. Every set reached 10, so it moves up a weight step and the reps go back to the bottom of the range.
+- Calf Press (Machine): now 65 kg, 2 x 12-20, aim 12 → 14. This working weight comes from what you logged.
+- Back Extension (Weighted Hyperextension): now 0 kg added, 2 x 8-10, aim 8 → 10. This working weight also comes from what you logged.
+- Lat Pulldown (Cable): 35 kg, 4 x 8-14, aim 8 → 10. Same weight, more reps.
+- Plank: 4 sets, 30 s → 35 s. Every set lasted the full 30 s, so each set gets 5 s longer.
+- Bench Press (Barbell): 45 kg, 2 x 6-10, aim 6 → 8. Same weight, more reps.
+- Rear Delt Reverse Fly (Machine): now 25 kg, range 12-20 → 12-21, starting at 12. Every set reached 20, so it moves up a weight step. The range now goes one rep higher because the next step on this machine (5 kg) is a big jump at 25 kg, so you get a little more room before it.
 
-**Notes:** I've updated the DO and PROGRESS lines in both routines to match. The first-week calibration instructions ("week 1 = calibration", "Start light: find a weight") are replaced by normal progression lines. Two of them are worth knowing:
-- **Lateral Raise:** the note says "a big step, so recalculate-plan asks first". Once every set reaches 30, I'll offer you the jump to the next dumbbell at the following update, so don't take it on your own.
-- **Hanging Leg Raise:** the note says "stay there" at 15 reps. Once you hit 15 on every set, stay there and the next update will look for a next step.
+**Notes:** in both routines, the aim and next-step lines are updated to match. The week-one "find your weight" instructions are gone now that your weights are set. Bench Press in A also gets the pain-rule line: "STOP: sharp, rising or lingering pain -> stop and swap."
 
-**What gets written:** the two existing routines, "A - Full Body" and "B - Full Body", are updated in place. Nothing new is created, so nothing permanent is added to Hevy.
+**What gets written:** your two existing routines, A - Full Body and B - Full Body, are updated in place, and the local plan is saved. Nothing new is created in Hevy.
 
-## Apply these changes?
+**Apply these changes?**
+- a) Change something: go back and adjust an answer before anything is saved.
+- b) Apply changes: update A - Full Body and B - Full Body in Hevy and save the local plan.
+- c) Not now: nothing is sent or saved, and your next update starts from these same workouts.
 
-**Apply:** this updates the two routines in Hevy and saves the new version of your local plan.
-- a) **Change something:** go back and change an answer, then I'll show a new preview.
-- b) **Apply changes:** write both routines to Hevy and save the plan.
-- c) **Not now:** nothing is sent or saved, and the next run starts from these same workouts.
-
-Reply with a letter or a label.
+Reply with the letter or the label.

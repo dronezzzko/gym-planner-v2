@@ -1,16 +1,16 @@
-Two things came up in the recalculation, plus one small option, before I show the full set of changes:
+Thanks, that's all recorded. The planner raised one check and one suggestion:
 
-**1. Plan check: Bent Over Row (A - Upper).** Taking that set out leaves your rear delts (the back of the shoulders) with 9.5 sets a week. The plan's minimum for your profile is 10, so the change can't stay as part of the plan. You can put the set back, or keep the row exactly as you have it and take it out of the plan's management.
-- a) Put plan's back. *Recommended:* the plan's version goes back into Hevy, and the row keeps progressing with the plan.
-- b) Keep mine unmanaged. The row stays exactly as you set it in Hevy, and the planner stops setting its weight, reps and note. You can hand it back to the plan later by asking me to undo that change.
+**1. Plan check (A - Upper, Bent Over Row (Barbell)):** Keeping the 4th set out (your "Keep them out" answer) leaves your rear delts (the back of your shoulders) with 9.5 sets a week. The plan's minimum for you is 10, so the change can't stay as part of the plan.
+- a) **Put plan's back**: Recommended: the 5th set goes back into A - Upper in Hevy.
+- b) **Keep mine unmanaged**: your rows stay exactly as you have them in Hevy, with 4 sets. The planner stops setting this exercise's weight, reps and note, so it won't progress it any more. You can give it back to the plan later by asking me to undo the change.
 
-**2. Good news: Hanging Leg Raise (C - Push).** You're now at the most reps this exercise allows in the plan (15 on every set), and there's no weight to add. Adding a sixth set isn't possible because it's already at the most sets the plan uses for one exercise.
-- a) Swap variation. *Recommended:* switch to Cable Crunch, which you can keep making heavier.
-- b) Not now. The plan carries on as it is, and I'll ask again next update.
-- c) No thanks. Hanging Leg Raise stays at 15 reps, and I won't ask again for a while.
+**2. Hanging Leg Raise (C - Push), good news:** you've outgrown it. It's at the most reps the plan sets for it (15), so it has no further step. Adding a sixth set isn't possible because it already has the most sets the plan allows per exercise.
+- a) **Swap variation**: Recommended: swap in **Cable Crunch**, which can take more weight as you get stronger.
+- b) **Not now**: the plan stays as it is, and I'll ask again at the next update.
+- c) **No thanks**: Hanging Leg Raise stays at 5 x 15, and the planner won't suggest this again for a while.
 
-**3. Notes:** two of your exercise notes have older how-to or swap lines. Refresh them?
-- a) Refresh notes: update those lines to the planner's current wording.
-- b) Keep them: leave those lines as they are.
+**3. Notes:** 2 exercises have exercise notes with older how-to (HOW) and swap (SWAP) lines than the planner now writes. Should I refresh them?
+- a) **Refresh notes**: the planner rewrites those HOW and SWAP lines to its current wording.
+- b) **Keep them**: the notes stay as they are.
 
-Reply like `1: a, 2: a, 3: a`.
+Reply like `1: a, 2: a, 3: a`. Next I'll show you the full preview of the changes. Nothing is sent to Hevy until you confirm.

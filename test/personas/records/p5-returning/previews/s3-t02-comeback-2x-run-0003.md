@@ -1,37 +1,57 @@
-Your choice is in, and no other suggestions came up. This is what would change.
+I've re-run the preview with your choice and checked the notes against the numbers. Here's the full list of changes. Nothing has been sent yet.
 
-**Terms:** RIR (reps in reserve) is how many more reps you could have done. "Last set to failure" means your final set goes until you can't do another clean rep.
+No other suggestions came up, so there was nothing else to pick for you. Your notes were already up to date, so "Refresh notes" didn't change any technique or swap lines.
 
-**A - Full Body**: Leg Press and Lateral Raise (still a superset) come first, and Bench Press moves to third.
-- **Leg Press (Machine):** 100 kg, 3 × 8-10, unchanged. Moves to first; effort 2-3 → 1-2 RIR. It now carries the pain-rule STOP line.
-- **Lateral Raise (Dumbbell):** 5 kg per dumbbell, aim 13 → 14 reps. Effort 1-3 → 0-2 RIR, last set to failure.
-- **Bench Press (Barbell):** 45 kg, aim 8 → 9. Effort 2-3 → 1-2 RIR. First → third. You'd put it first yourself; you can move it back in the app after saving.
-- **Bent Over Row (Barbell):** 42.5 kg, aim 7 → 8. Effort 2-3 → 1-2 RIR.
-- **Back Extension (Hyperextension):** aim 11 → 13. Effort 2-3 → 1-2 RIR.
-- **Bicep Curl (Dumbbell):** 7.5 kg per dumbbell, aim 12, unchanged. Effort 1-3 → 0-2 RIR, last set to failure.
-- **Standing Calf Raise (Machine):** 45 kg, aim 14, unchanged. Effort 1-3 → 0-2 RIR, last set to failure.
-- **Hanging Leg Raise:** aim 11 → 13. Effort 2-3 → 1-2 RIR.
+Effort is measured in reps in reserve (RIR): how many more clean reps you could have done. "To failure" means you couldn't do one more clean rep.
 
-**B - Full Body**: the new order is Bench Press, Single Leg Press, Weighted Back Extension, Lat Pulldown + Plank (superset), Overhead Press, Calf Press, Rear Delt Reverse Fly.
-- **Bench Press (Barbell):** 45 kg, aim 8 → 9. Effort 2-3 → 1-2 RIR. Last → first, and it now carries the STOP line.
-- **Single Leg Press (Machine):** 110 kg, 2 × 8-10 per side. The skipped set goes back, as you chose. It's no longer in a superset with Calf Press, so rest goes 0 s → 2 min. Effort 2-3 → 1-2 RIR.
-- **Back Extension (Weighted Hyperextension):** 0 kg added → **1.25 kg added**, starting again at 8 reps. Sets 2 → 3. Effort 2-3 → 1-2 RIR.
-- **Lat Pulldown (Cable):** 35 kg, aim 10 → 11. Effort 2-3 → 1-2 RIR.
-- **Plank:** 4 × 35 s, unchanged. Effort 2-3 → 1-2 RIR.
-- **Overhead Press (Barbell):** 25 kg, aim 8 → 9. Effort 2-3 → 1-2 RIR. First → sixth.
-- **Calf Press (Machine):** 65 kg, aim 14 → 16. Effort 1-3 → 0-2 RIR, last set to failure. No longer in a superset; rest 1 min 10 s → 1 min.
-- **Rear Delt Reverse Fly (Machine):** 25 kg. Sets 4 → 2; aim 12 → 14. Effort 1-3 → 0-2 RIR, last set to failure.
+```text
+A - Full Body (new order: Leg Press + Lateral Raise pair, Bench Press, Bent Over Row,
+Back Extension + Bicep Curl pair, Standing Calf Raise, Hanging Leg Raise)
+- Leg Press (Machine): moves from 2nd to 1st; effort 2-3 -> 1-2 RIR. 100 kg, 3 x 8-10, aim 10.
+- Lateral Raise (Dumbbell): moves from 3rd to 2nd; aim 13 -> 14 reps; effort 1-3 -> 0-2 RIR
+  (last set to failure). 5 kg per dumbbell, 3 x 12-30.
+- Bench Press (Barbell): moves from 1st to 3rd (this replaces the order you set in the app);
+  aim 8 -> 9; effort 2-3 -> 1-2 RIR. 45 kg, 3 x 6-10.
+- Bent Over Row (Barbell): aim 7 -> 8; effort 2-3 -> 1-2 RIR. 42.5 kg, 2 x 6-10.
+- Back Extension (Hyperextension): aim 11 -> 13; effort 2-3 -> 1-2 RIR. 3 x 10-15.
+- Bicep Curl (Dumbbell): effort 1-3 -> 0-2 RIR (last set to failure). 7.5 kg per dumbbell, 3 x 10-24, aim 12.
+- Standing Calf Raise (Machine): effort 1-3 -> 0-2 RIR (last set to failure). 45 kg, 4 x 12-20, aim 14.
+- Hanging Leg Raise: aim 11 -> 13; effort 2-3 -> 1-2 RIR. 2 x 10-15.
+
+B - Full Body (new order: Bench Press, Single Leg Press, Weighted Back Extension,
+Lat Pulldown + Plank pair, Overhead Press, Calf Press, Rear Delt Reverse Fly)
+- Bench Press (Barbell): moves from 7th to 1st; aim 8 -> 9; effort 2-3 -> 1-2 RIR. 45 kg, 2 x 6-10.
+- Single Leg Press (Machine): no longer paired with Calf Press, so rest 0 s -> 2 min;
+  effort 2-3 -> 1-2 RIR. 110 kg, 2 x 8-10 per side. The set removed in Hevy goes back, as you chose.
+- Back Extension (Weighted Hyperextension): 0 kg -> 1.25 kg added, starting at 8 reps (was aim 10).
+  Every set reached the top of the range. Sets 2 -> 3; effort 2-3 -> 1-2 RIR; moves from 4th to 3rd.
+- Lat Pulldown (Cable): aim 10 -> 11; effort 2-3 -> 1-2 RIR; moves from 5th to 4th, still paired with Plank. 35 kg, 4 x 8-14.
+- Plank: effort 2-3 -> 1-2 RIR; moves from 6th to 5th. 4 x 35 s.
+- Overhead Press (Barbell): moves from 1st to 6th; aim 8 -> 9; effort 2-3 -> 1-2 RIR. 25 kg, 2 x 6-10.
+- Calf Press (Machine): moves from 3rd to 7th; no longer paired, so rest 1 min 10 s -> 1 min;
+  aim 14 -> 16; effort 1-3 -> 0-2 RIR (last set to failure). 65 kg, 2 x 12-20.
+- Rear Delt Reverse Fly (Machine): sets 4 -> 2; aim 12 -> 14; effort 1-3 -> 0-2 RIR
+  (last set to failure). 25 kg, 2 x 12-21.
+```
 
 **Why these changes:**
-- **Heavier Weighted Back Extension:** all your sets reached 10, the top of the 8-10 range. So it moves up one weight step and the reps start again at 8.
-- **Higher rep aims at the same weight:** each new aim is one more than your weakest set logged at that weight. In Hevy the new aim appears in the exercise note's DO line; the set rows keep the range.
-- **Effort, sets, rests, order and supersets:** these all come from the normal-level layout you chose. That works out to 44 weekly sets instead of 45 and about 57 minutes per session, inside your 60-minute limit.
-- **Notes:** the DO lines are updated to match, and so is Lateral Raise's PROGRESS line. The HOW and SWAP lines were already up to date, so "Refresh notes" changed nothing there.
-- **One line left out:** the planner's change list stops at 40 lines and left one out. The new values for every exercise above match the note lines it printed.
+- **Higher rep targets:** your reps went up at the same weight. Each new target is one more than your weakest set at that weight, which is why some jump by 2.
+- **Effort, order, pairs and set counts:** these come from the normal-level layout you accepted.
+  - Effort: most exercises now stop 1-2 reps short of failure. Lateral Raise, Bicep Curl, both calf exercises and Rear Delt Reverse Fly now take their last set to failure.
+  - Set counts: Weighted Back Extension gains a set for lower back, glutes and hamstrings. Rear Delt Reverse Fly drops two sets, which is the rear delts going from 5 to 3 sets a week.
 
-**What gets written:** *A - Full Body* and *B - Full Body* are updated in place in Hevy, and the plan is saved on this computer. Nothing new is created in Hevy. Once saved, the full layout is in `plans/comeback-2x/plan.md`, and an undo can bring back the current version.
+**Notes:**
+- Each exercise's instruction line (what to do and the effort) now matches the new numbers.
+- The Lateral Raise note now says to restart at 10 reps after its next weight step, instead of 9. That step is a big one, so I'll still ask you first.
+- The pain-rule line goes on each routine's new first exercise: Leg Press in A and Bench Press in B.
 
-**1. Apply these changes?**
-- a) Change something: go back and change an answer, for example to stay at the current level.
-- b) Apply changes: update both routines in Hevy and save the plan on this computer.
-- c) Not now: nothing is sent or saved, and the next run starts from these same workouts.
+**One thing to know:** the planner prints at most 40 changes, and it left one line out this time. Every exercise above has its new numbers and its updated note, and they agree, so nothing that gets written is missing from this list. Once it's saved, the full plan is also in `plans/comeback-2x/plan.md`.
+
+**What gets written:** the two existing routines in Hevy, **A - Full Body** and **B - Full Body**, are updated, and the local plan is saved. No new routine or folder is created, so nothing permanent is added. You can undo this later by rolling back to the current version.
+
+**2. Apply these changes?**
+- a) **Change something**: tell me what to adjust, and I'll preview again.
+- b) **Apply changes**: update A - Full Body and B - Full Body in Hevy and save the local plan.
+- c) **Not now**: nothing is sent or saved. The next run starts from these same workouts.
+
+If you choose "Apply changes", Claude Code may also ask you to approve the save command.

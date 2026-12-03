@@ -24,7 +24,7 @@ Plan type: upper lower.
 | 4 | Bicep Curl (Cable) | 5 x 10-15 | week 1: see note | empty | 0-2 RIR | 1 min | pair 2 |
 | 5 | Chest Supported Reverse Fly (Dumbbell) | 3 x 12-20 | week 1: see note | empty | 0-2 RIR | off | pair 3 |
 | 6 | Overhead Triceps Extension (Cable) | 4 x 10-15 | week 1: see note | empty | 0-2 RIR | 1 min | pair 3 |
-| 7 | Reverse Crunch | 2 x 10-20 | week 1: see note | bodyweight | 1-2 RIR | 1 min | - |
+| 7 | Reverse Crunch | 2 x 10-20 | 10 | bodyweight | 1-2 RIR | 1 min | - |
 
 Exercise notes, as written to Hevy:
 
@@ -96,7 +96,7 @@ Routine note:
 
 ```text
 Upper Lower 4x (2) v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Bench Press (Dumbbell).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -107,7 +107,7 @@ General guidance, not medical advice.
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Bulgarian Split Squat (Dumbbell) | 5 x 8-10 | week 1: see note | empty | 1-2 RIR | off | pair 1 |
-| 2 | Crunch | 5 x 12-30 | week 1: see note | bodyweight | 1-2 RIR | 1 min | pair 1 |
+| 2 | Crunch | 5 x 12-30 | 12 | bodyweight | 1-2 RIR | 1 min | pair 1 |
 | 3 | Romanian Deadlift (Dumbbell) | 5 x 8-10 | week 1: see note | empty | 1-2 RIR | off | pair 2 |
 | 4 | Single Leg Standing Calf Raise (Dumbbell) | 5 x 12-20 | week 1: see note | empty | 0-2 RIR | 1 min | pair 2 |
 | 5 | Seated Leg Curl (Machine) | 3 x 10-15 | week 1: see note | empty | 0-2 RIR | 1 min 30 s | - |
@@ -164,7 +164,7 @@ Routine note:
 
 ```text
 Upper Lower 4x (2) v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Bulgarian Split Squat (Dumbbell).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -242,7 +242,7 @@ Routine note:
 
 ```text
 Upper Lower 4x (2) v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Kettlebell Shoulder Press.
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -310,7 +310,7 @@ Routine note:
 
 ```text
 Upper Lower 4x (2) v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Barbell).
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.

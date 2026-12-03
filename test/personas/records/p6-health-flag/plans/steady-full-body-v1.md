@@ -21,7 +21,7 @@ Plan type: full body.
 | 1 | Squat (Smith Machine) | 3 x 8-10 | week 1: see note | 50 kg | 2-3 RIR | 2 min 30 s | - |
 | 2 | Bench Press (Barbell) | 3 x 8-10 | week 1: see note | 50 kg | 2-3 RIR | 2 min 30 s | - |
 | 3 | Bent Over Row (Barbell) | 3 x 8-11 | week 1: see note | 47.5 kg | 2-3 RIR | 2 min 30 s | - |
-| 4 | Back Extension (Hyperextension) | 2 x 10-15 | week 1: see note | bodyweight | 2-3 RIR | 2 min 30 s | - |
+| 4 | Back Extension (Hyperextension) | 2 x 10-15 | 10 | bodyweight | 2-3 RIR | 2 min 30 s | - |
 | 5 | Rear Delt Reverse Fly (Machine) | 3 x 12-20 | week 1: see note | empty | 2-3 RIR | 1 min 15 s | - |
 | 6 | Plank | 3 x 30 s | - | bodyweight | 2-3 RIR | 1 min | - |
 
@@ -86,7 +86,7 @@ Routine note:
 
 ```text
 Steady Full Body v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Squat (Smith Machine) and before Bench Press (Barbell).
 Breathe out as you lift; never hold your breath.
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
@@ -166,7 +166,7 @@ Routine note:
 
 ```text
 Steady Full Body v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Squat (Smith Machine) and before Overhead Press (Barbell).
 Breathe out as you lift; never hold your breath.
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
@@ -246,7 +246,7 @@ Routine note:
 
 ```text
 Steady Full Body v1.
-Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Warm-up: 5 min easy, then 2 light ramp sets before Bench Press (Barbell) and before Leg Press (Machine).
 Breathe out as you lift; never hold your breath.
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.

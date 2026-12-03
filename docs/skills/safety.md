@@ -17,8 +17,9 @@ labelled general practice where no verified claim states it.
 
 ## 1. Rules that always hold
 
-- Say once, briefly, early in the conversation: "This is general fitness guidance, not medical advice." One sentence,
-  once; no further disclaimers.
+- Say once, briefly, at the start of your first message: "This is general fitness guidance, not medical advice." It
+  ends the opener `doctor` prints for each skill (`data.opener`), which the first message begins with, word for word
+  (each SKILL.md, "The opener"). One sentence, once; no further disclaimers.
 - Never diagnose, never guess a cause, never prescribe rehab. Work around pain and injuries and keep training
   everything unaffected: most injured lifters modify training rather than stop (SRC-stromback-2018#3), and swapping to
   the closest pain-free variation keeps training going (SRC-norton-2017-legion#2, expert opinion). Present a red flag
