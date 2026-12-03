@@ -79,9 +79,12 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
     the validator, S1 app edits breaking it are safety class, P3-05 and grip audit (noteReplaces, V8), N6 knee tags,
     p7 N6 local-only note changes; decisions D-052 to D-066 (D-065 and D-066 are owner questions). Lead run:
     `npm test` 9205/9218 (1 fail + 12 skipped = settings file, D-050); db-validate ok (committed c1c090b).
-  - [ ] Final round (wf_7cd2f944-d09, task w4ztcsiu5): 23 correctness findings plus S1 and grip follow-ups by owner in
-    three waves, suite, all 9 personas re-run through claude -p with a final critical-coach review (§12 item 4 evidence),
-    one bounded fix round for safety and requirement findings.
+  - [x] Final round (wf_7cd2f944-d09): 23 correctness findings plus follow-ups fixed; all 9 personas re-run with final
+    coach reviews: 2 safety (breathing rule, calf-raise support) and 5 requirement findings fixed; 33 correctness open;
+    decisions D-067 to D-076. Lead run: `npm test` 9368/9381 (settings file only); db-validate ok (committed b8e7364).
+  - [ ] Last round (wf_e0615f16-4be, task wrerg2cz3): the 32 open correctness findings (P3-10 stays rejected, D-073) by
+    owner in four waves, suite, all 9 personas re-run to the end of their scenarios, re-checks plus a safety and
+    requirement scan. Residual findings after this round go to the final report (bounded loop).
   - §12 item 7 key scan, 2026-12-02 (owner supplied the test key in chat; the lead wrote it to a scratch pattern file,
     never on a command line, then deleted it): `git grep -F -f <pattern>` over the tracked tree, every one of 38
     commits and all commit messages, plus untracked non-ignored files: 0 matches; the only copy is the git-ignored
@@ -96,7 +99,7 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   order loses its cache after the first unfinished call, so engine work continues in a fresh continuation script
   built from the journal instead of a resume; linear workflows are resumed.
 - Done: `wf_61583db5-8d2` stage2-close (see Stage 2 above).
-- Running: `wf_7cd2f944-d09` stage6-final (task w4ztcsiu5). The project `.claude/settings.json` is drafted in
+- Running: `wf_e0615f16-4be` stage6-last (task wrerg2cz3). The project `.claude/settings.json` is drafted in
   `.tmp/stage5/settings.json` (validated against the hooks docs; hook pipe-tested) and installed in the finishing step (D-050). Next: stage4e (S4-16 CLI and hook, S4-19 e2e and persona
   tests, full-suite loop) in parallel with Stage 5 (skills, settings, README, CLAUDE.md).
 - Done: `wf_af74c343-117` stage3b-slices. Running: `wf_0817b67f-962` stage3c-db-close (task wofia0uhz).
