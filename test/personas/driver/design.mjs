@@ -215,6 +215,22 @@ const ROUTINE_NOTE_LINES = Object.freeze({
   disclaimer: 'General guidance, not medical advice.',
 });
 export const STOP_LINE = 'STOP: sharp, rising or lingering pain -> stop and swap.';
+/** 10.1 under the breathing rule (Stage 6 P6F-01): the STOP line also says never to hold the breath. */
+export const STOP_LINE_BREATHING = 'STOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.';
+const BREATHE_ON_DO = /Breathe out as you lift\./;
+const BRACING = /\bbrac(?:e|ed|es|ing)\b/i;
+// DESIGN.md 8.12 (D-052): the medical conservative reasons.
+const MEDICAL_REASONS = new Set(['health_flag', 'pregnancy', 'recent_surgery', 'minor', 'older_beginner']);
+
+/** 10.1, 10.3: the breathing rule holds under the health flag or a medical reason of 8.12 (Stage 6 P6F-01). */
+export function breathingRule(profile) {
+  return profile?.health?.flag === true || (profile?.conservative?.reasons ?? []).some((r) => MEDICAL_REASONS.has(r));
+}
+
+/** The STOP line of the plan's notes (10.1). */
+export function stopLineOf(plan) {
+  return breathingRule(plan.profile) ? STOP_LINE_BREATHING : STOP_LINE;
+}
 
 /** DESIGN.md 8.8: every active session has kind FB. */
 export function isFullBodyPlan(plan) {
@@ -226,16 +242,17 @@ export function activeSessions(plan) {
 }
 
 /**
- * DESIGN.md 10.3: the routine-level note for a plan at a note version (the name line as the plan name). Under a
- * health flag (8.12) the note also says to breathe out on the lift, after the warm-up line, and to cool down, after
- * the pain line (review finding P6-03; SRC-izquierdo-2025#3).
+ * DESIGN.md 10.3: the routine-level note for a plan at a note version (the name line as the plan name). Under the
+ * breathing rule (the health flag or a medical reason, 8.12) the note also says to breathe out on the lift, after the
+ * warm-up line, and under a health flag to cool down, after the pain line (review findings P6-03, P6F-01;
+ * SRC-izquierdo-2025#3).
  */
 export function routineNote(plan, session, noteVersion) {
   const healthFlag = plan.profile.health?.flag === true;
   const lines = [
     `${plan.name} v${noteVersion}.`,
     plan.profile.warmupSets ? ROUTINE_NOTE_LINES.warmupSets : ROUTINE_NOTE_LINES.warmup,
-    ...(healthFlag ? [ROUTINE_NOTE_LINES.breathing] : []),
+    ...(breathingRule(plan.profile) ? [ROUTINE_NOTE_LINES.breathing] : []),
     isFullBodyPlan(plan) ? ROUTINE_NOTE_LINES.missedFullBody : ROUTINE_NOTE_LINES.missedSplit,
     ROUTINE_NOTE_LINES.pain,
     ...(healthFlag ? [ROUTINE_NOTE_LINES.cooldown] : []),
@@ -272,7 +289,8 @@ export function checkExerciseNote(plan, slot, note, { userLines = [] } = {}) {
     if (!ours[i]?.startsWith(label)) problems.push(`${where}: line ${i + 1} should start with "${label}", got ${JSON.stringify(ours[i])}`);
   });
   const extra = ours.slice(4);
-  if (extra.length > 1 || (extra.length === 1 && extra[0] !== STOP_LINE)) {
+  const stopLine = stopLineOf(plan);
+  if (extra.length > 1 || (extra.length === 1 && extra[0] !== stopLine)) {
     problems.push(`${where}: only the STOP line may follow SWAP, got ${JSON.stringify(extra)}`);
   }
   const track = plan.prescription.tracks[slot.trackId];
@@ -292,11 +310,17 @@ export function checkExerciseNote(plan, slot, note, { userLines = [] } = {}) {
   if (!rests.some((rest) => doLine.includes(rest))) {
     problems.push(`${where}: DO line should state ${rests.map((rest) => `"${rest}"`).join(' or ')} (R-08-009), got ${JSON.stringify(doLine)}`);
   }
+  // 10.1 (Stage 6 P6F-01): under the breathing rule a note whose HOW line coaches bracing says on DO to breathe out.
+  const how = ours[1] ?? '';
+  if (breathingRule(plan.profile) && BRACING.test(how) && !BREATHE_ON_DO.test(doLine)) {
+    problems.push(`${where}: HOW cues bracing under the breathing rule, but DO does not say to breathe out as you lift, got ${JSON.stringify(doLine)}`);
+  }
+  if (!breathingRule(plan.profile) && BREATHE_ON_DO.test(doLine)) problems.push(`${where}: DO line has the breathing phrase without the breathing rule`);
   if (r.overlay && !doLine.includes('Lighter this week.')) problems.push(`${where}: DO line under an overlay lacks "Lighter this week."`);
   if (!r.overlay && doLine.includes('Lighter this week.')) problems.push(`${where}: DO line says "Lighter this week." without an overlay`);
   const budget = designData().value('notes.exerciseBudgetChars');
   const generated = ours.slice(0, 4).join('\n');
-  const withStop = extra.length === 1 ? `${generated}\n${STOP_LINE}` : generated;
+  const withStop = extra.length === 1 ? `${generated}\n${stopLine}` : generated;
   if (noteLength(withStop) > budget && noteLength(generated) > budget) {
     problems.push(`${where}: generated note is ${noteLength(withStop)} characters, over the ${budget} budget (10.2)`);
   }
@@ -373,7 +397,7 @@ export function checkRoutineBody(plan, sessionKey, body, { folderId, noteVersion
     }
     const ranged = (exercise.sets ?? []).map((s) => 'rep_range' in s);
     if (ranged.some(Boolean) && !ranged.every(Boolean)) problems.push(`${sessionKey}: ${exercise.exercise_template_id} mixes ranged and unranged sets (C18)`);
-    if (typeof exercise.notes === 'string' && exercise.notes.split('\n').includes(STOP_LINE)) stops += 1;
+    if (typeof exercise.notes === 'string' && exercise.notes.split('\n').includes(stopLineOf(plan))) stops += 1;
   }
   if (stops !== 1) problems.push(`${sessionKey}: ${stops} exercise notes carry the STOP line; exactly one must (10.1, D-016)`);
   const totalSets = r.exercises.reduce((n, e) => n + (e.sets?.length ?? 0), 0);

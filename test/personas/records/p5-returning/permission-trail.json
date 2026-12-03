@@ -85,16 +85,6 @@
         "hooks": []
       },
       {
-        "tool": "Bash",
-        "command": "grep -n -i \"balanced\" docs/skills/engine.md .claude/skills/build-plan/reference/building.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
         "tool": "Write",
         "file_path": "<clone>/plans/_inbox/profile.json",
         "decision": {
@@ -157,6 +147,16 @@
         "hooks": []
       },
       {
+        "tool": "Bash",
+        "command": "node engine/cli.mjs taxonomy-terms --kind muscles",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "subcommandResults"
+        },
+        "hooks": []
+      },
+      {
         "tool": "Edit",
         "file_path": "<clone>/plans/_inbox/profile.json",
         "decision": {
@@ -170,16 +170,6 @@
       {
         "tool": "Bash",
         "command": "node engine/cli.mjs plan-generate --plan comeback-2x --profile plans/_inbox/profile.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Bash",
-        "command": "node engine/cli.mjs taxonomy-terms --kind muscles",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -209,7 +199,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan comeback-2x --run run-0001 --token 2b94b15931dbbc5b",
+        "command": "node engine/cli.mjs apply --plan comeback-2x --run run-0001 --token 4c895e2506c55439",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -238,7 +228,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan comeback-2x --run run-0001 --token 2b94b15931dbbc5b --confirm",
+        "command": "node engine/cli.mjs apply --plan comeback-2x --run run-0001 --token 4c895e2506c55439 --confirm",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -257,7 +247,7 @@
       },
       {
         "tool": "Bash",
-        "command": "grep -n -i \"not_readable\\|routineNote\" docs/skills/engine.md",
+        "command": "grep -n -i \"not_readable\\|routineNote\" docs/skills/engine.md docs/PLATFORM-FACTS.md",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -384,7 +374,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs plan-show --plan comeback-2x --handover",
+        "command": "node engine/cli.mjs plan-show --plan comeback-2x",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -424,8 +414,29 @@
         "hooks": []
       },
       {
+        "tool": "Write",
+        "file_path": "<clone>/plans/_inbox/answers.json",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "rule",
+          "ruleSource": "cliArg"
+        },
+        "hooks": []
+      },
+      {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan comeback-2x --run run-0002 --token 856f0eb0a4a6ae12 --confirm",
+        "command": "node engine/cli.mjs recalc-preview --plan comeback-2x --run run-0002 --answers plans/_inbox/answers.json",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "subcommandResults"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Bash",
+        "command": "node engine/cli.mjs apply --plan comeback-2x --run run-0002 --token 2e8343f483bb3635 --confirm",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -441,6 +452,16 @@
             "reason": "This command can save changes to your Hevy account (apply). Approve it only after you said \"Save to Hevy\" or \"Apply changes\" for the preview just shown: nothing created in Hevy can be deleted through its API."
           }
         ]
+      },
+      {
+        "tool": "Bash",
+        "command": "node engine/cli.mjs plan-show --plan comeback-2x --handover",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "subcommandResults"
+        },
+        "hooks": []
       }
     ]
   },
@@ -603,7 +624,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan comeback-2x --run run-0003 --token 907d700482a4d615 --confirm",
+        "command": "node engine/cli.mjs apply --plan comeback-2x --run run-0003 --token 3a09bf3cc39447f8 --confirm",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -689,16 +710,6 @@
       },
       {
         "tool": "Read",
-        "file_path": "<clone>/docs/skills/safety.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "mode"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Read",
         "file_path": "<clone>/.claude/skills/recalculate-plan/reference/checkin.md",
         "decision": {
           "decision": "accept",
@@ -708,18 +719,8 @@
         "hooks": []
       },
       {
-        "tool": "Bash",
-        "command": "grep -rn \"unreadable\" docs/skills .claude/skills/recalculate-plan",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
         "tool": "Read",
-        "file_path": "<clone>/docs/skills/engine.md",
+        "file_path": "<clone>/docs/skills/safety.md",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -738,13 +739,22 @@
         "hooks": []
       },
       {
-        "tool": "Write",
-        "file_path": "<clone>/plans/_inbox/answers.json",
+        "tool": "Bash",
+        "command": "grep -rn \"unreadable\" docs/skills/engine.md .claude/skills/recalculate-plan/reference/",
         "decision": {
           "decision": "accept",
           "source": "config",
-          "reasonType": "rule",
-          "ruleSource": "cliArg"
+          "reasonType": "subcommandResults"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Read",
+        "file_path": "<clone>/docs/skills/engine.md",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "mode"
         },
         "hooks": []
       },
@@ -755,6 +765,17 @@
           "decision": "accept",
           "source": "config",
           "reasonType": "mode"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Write",
+        "file_path": "<clone>/plans/_inbox/answers.json",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "rule",
+          "ruleSource": "cliArg"
         },
         "hooks": []
       },
@@ -770,7 +791,7 @@
       },
       {
         "tool": "Bash",
-        "command": "grep -n -E \"C5\\b|\\| *C5|C5 \" docs/skills/engine.md",
+        "command": "grep -n -E \"\\bC5\\b|C5 \" docs/skills/engine.md",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -790,7 +811,7 @@
       },
       {
         "tool": "Bash",
-        "command": "grep -rn \"C5\" docs/skills .claude/skills/recalculate-plan",
+        "command": "grep -rn -E \"C5[^0-9]\" docs/skills/ .claude/skills/recalculate-plan/",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -800,7 +821,7 @@
       },
       {
         "tool": "Bash",
-        "command": "grep -n -i -E \"blockedBy|TIME_CAP|check id|checks \\(\" docs/skills/engine.md",
+        "command": "grep -rn -E \"\\| *C[0-9]+ *\\||C1[0-9]|C2[0-9]|validator check\" docs/skills/engine.md",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -809,18 +830,18 @@
         "hooks": []
       },
       {
-        "tool": "Read",
-        "file_path": "<clone>/docs/skills/engine.md",
+        "tool": "Bash",
+        "command": "grep -rln -E \"\\bC5\\b\" docs",
         "decision": {
           "decision": "accept",
           "source": "config",
-          "reasonType": "mode"
+          "reasonType": "subcommandResults"
         },
         "hooks": []
       },
       {
         "tool": "Bash",
-        "command": "grep -rn -E \"\\bC5\\b\" docs",
+        "command": "grep -n -E \"\\bC5\\b\" docs/DESIGN.md",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -851,7 +872,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan comeback-2x --run run-0004 --token 376e085dd3f228c4 --confirm",
+        "command": "node engine/cli.mjs apply --plan comeback-2x --run run-0004 --token 8d0774633d3d1860 --confirm",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -896,6 +917,16 @@
         "hooks": []
       },
       {
+        "tool": "Read",
+        "file_path": "<clone>/docs/skills/safety.md",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "mode"
+        },
+        "hooks": []
+      },
+      {
         "tool": "Bash",
         "command": "node engine/cli.mjs plans-list",
         "decision": {
@@ -937,16 +968,6 @@
       },
       {
         "tool": "Read",
-        "file_path": "<clone>/docs/skills/safety.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "mode"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Read",
         "file_path": "<clone>/.claude/skills/recalculate-plan/reference/checkin.md",
         "decision": {
           "decision": "accept",
@@ -957,7 +978,7 @@
       },
       {
         "tool": "Bash",
-        "command": "grep -rn \"unreadable\" docs/skills .claude/skills/recalculate-plan",
+        "command": "grep -n -i \"unreadable\" <clone>/.claude/skills/recalculate-plan/reference/reconcile.md <clone>/.claude/skills/recalculate-plan/reference/preview-apply.md <clone>/docs/skills/engine.md",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -976,12 +997,83 @@
         "hooks": []
       },
       {
+        "tool": "Write",
+        "file_path": "<clone>/plans/_inbox/answers.json",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "rule",
+          "ruleSource": "cliArg"
+        },
+        "hooks": []
+      },
+      {
         "tool": "Read",
         "file_path": "<clone>/.claude/skills/recalculate-plan/reference/preview-apply.md",
         "decision": {
           "decision": "accept",
           "source": "config",
           "reasonType": "mode"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Bash",
+        "command": "node engine/cli.mjs recalc-preview --plan comeback-2x --run run-0005 --answers plans/_inbox/answers.json",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "subcommandResults"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Bash",
+        "command": "node engine/cli.mjs plan-show --plan comeback-2x",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "subcommandResults"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Bash",
+        "command": "grep -n -E \"\\bC5\\b|TIME_CAP|EASY_WEEK_EXPIRED|PROPOSAL_OPENED\" <clone>/docs/skills/engine.md",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "subcommandResults"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Bash",
+        "command": "grep -rn -E \"\\bC5\\b\" <clone>/docs <clone>/.claude/skills",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "subcommandResults"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Bash",
+        "command": "grep -rn -E \"\\| *C5 *\\||C5[:)] |C5 \\(\" <clone>/docs/DESIGN.md <clone>/docs/design",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "subcommandResults"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Bash",
+        "command": "node engine/cli.mjs versions --plan comeback-2x",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "subcommandResults"
         },
         "hooks": []
       },
@@ -1008,27 +1100,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs plan-show --plan comeback-2x",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Bash",
-        "command": "grep -n \"C5\\b\\|C5 \\|\\`C5\\`\" docs/skills/engine.md",
-        "decision": {
-          "decision": "reject",
-          "source": "user_reject",
-          "reasonCode": "bashMiss:no-rule-match"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan comeback-2x --run run-0005 --token bebfb81bf548d755 --confirm",
+        "command": "node engine/cli.mjs apply --plan comeback-2x --run run-0005 --token 2b980af5222b0405 --confirm",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -1073,16 +1145,6 @@
         "hooks": []
       },
       {
-        "tool": "Read",
-        "file_path": "<clone>/docs/skills/safety.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "mode"
-        },
-        "hooks": []
-      },
-      {
         "tool": "Bash",
         "command": "node engine/cli.mjs plans-list",
         "decision": {
@@ -1124,6 +1186,16 @@
       },
       {
         "tool": "Read",
+        "file_path": "<clone>/.claude/skills/recalculate-plan/reference/reconcile.md",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "mode"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Read",
         "file_path": "<clone>/.claude/skills/recalculate-plan/reference/checkin.md",
         "decision": {
           "decision": "accept",
@@ -1134,7 +1206,7 @@
       },
       {
         "tool": "Read",
-        "file_path": "<clone>/.claude/skills/recalculate-plan/reference/reconcile.md",
+        "file_path": "<clone>/docs/skills/safety.md",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -1185,7 +1257,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs plan-show --plan comeback-2x",
+        "command": "grep -n -E \"C5\\b|blockedBy|TIME_CAP\" docs/skills/engine.md",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -1195,27 +1267,7 @@
       },
       {
         "tool": "Bash",
-        "command": "grep -n -E \"C5|TIME_CAP|blockedBy\" docs/skills/engine.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Read",
-        "file_path": "<clone>/docs/skills/engine.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "mode"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Bash",
-        "command": "grep -rn -E \"\\bC5\\b\" docs/skills .claude/skills",
+        "command": "grep -n -E \"\\| *C[0-9]+|C[0-9]+ \\(|check C|codes? C\" docs/skills/engine.md",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -1225,7 +1277,7 @@
       },
       {
         "tool": "Bash",
-        "command": "grep -rn -E \"\\| *C5 *\\||\\bC5\\b[ :—-]\" docs/DESIGN.md docs/DECISIONS.md",
+        "command": "grep -rn -E \"\\bC5\\b\" docs .claude/skills",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -1256,7 +1308,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan comeback-2x --run run-0006 --token ed54d8b7c4a73894 --confirm",
+        "command": "node engine/cli.mjs apply --plan comeback-2x --run run-0006 --token 69e7284a86308936 --confirm",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -1362,7 +1414,7 @@
       },
       {
         "tool": "Bash",
-        "command": "grep -rn \"unreadable\" .claude/skills/recalculate-plan/reference docs/skills",
+        "command": "grep -rn \"unreadable\" docs/skills/engine.md .claude/skills/recalculate-plan/reference/",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -1377,16 +1429,6 @@
           "decision": "accept",
           "source": "config",
           "reasonType": "mode"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Bash",
-        "command": "grep -n \"NOTHING_NEW\" docs/skills/engine.md .claude/skills/recalculate-plan/reference/preview-apply.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
         },
         "hooks": []
       },
@@ -1417,56 +1459,6 @@
           "decision": "accept",
           "source": "config",
           "reasonType": "mode"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Bash",
-        "command": "grep -n -i \"PROGRESS_BEYOND\\|blockedBy\\|NO_HEAVIER_LOAD\\|validatorOk\" .claude/skills/recalculate-plan/reference/preview-apply.md docs/skills/engine.md .claude/skills/recalculate-plan/reference/checkin.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Read",
-        "file_path": "<clone>/.claude/skills/recalculate-plan/reference/preview-apply.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "mode"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Bash",
-        "command": "grep -rn \"\\bC5\\b\" docs/skills .claude/skills/recalculate-plan/reference",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Bash",
-        "command": "grep -n \"C5\" docs/DESIGN.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Bash",
-        "command": "node engine/cli.mjs plan-show --plan comeback-2x --handover",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
         },
         "hooks": []
       }

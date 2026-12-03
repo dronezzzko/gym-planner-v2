@@ -15,6 +15,11 @@
 //   A tuned compound rest.ranges [150, 210] re-fits the three 120 s rests to 150 s: + 3 x 2 x 30 = 180 s (2,286 s and
 //   2,511 s), and one more compound set costs 45 + 120 = 165 s before the re-fit and 45 + 150 = 195 s after it.
 //   Budgets: cap x 60 - max(180, 5 % of it): 42 min 2,340 s, 45 min 2,520 s, 49 min 2,760 s.
+// The routine note describes 2 ramp sets before the first upper-body compound (the chest press) and the first
+// lower-body one (the leg press), and every session estimate counts them (D-062, Stage 6 finding P8-03): 4 x
+// time.warmupSetSec 90 = 360 s more in every session. Every figure in this file is the session's time without them,
+// and `capPlan` gives the profile the named cap plus 6 minutes, which raises each budget by exactly those 360 s (the
+// margin stays 180 s up to a 60-minute cap), so every comparison holds as written.
 // The press and the row stall in this run (three exposures of 50 x 10, 9, 8 against a block best of 27 reps at 50 kg,
 // E6's pattern), so each STALL lists SET_COUNT +1 (4 sets). Between two STALLs the budget order is the track id
 // ([PRO 2.12] "Budgets"): the row (tr-0393F233-1) before the press (tr-7EB3F7C3-1).
@@ -36,6 +41,8 @@ const RUN_AT = '2026-11-17T09:00:00Z';
 const EARLIER = ['10-21', '10-23', '10-25', '10-28', '10-30', '11-04', '11-06', '11-11', '11-13'];
 const PLATE = { kind: 'linear', unit: 'kg', base: 0, step: 250, max: null };
 const TUNED = makeRules({ 'rest.ranges': { compound: [150, 210], heavyStrength: [180, 300], isolation: [60, 120] } });
+// The described ramp sets' 360 s as whole minutes of cap (see the header; D-062).
+const DESCRIBED_RAMP_MIN = 6;
 
 function capPlan({ cap, crunch = false, profile = {} }) {
   const keys = ['A', 'B', 'C'];
@@ -60,7 +67,7 @@ function capPlan({ cap, crunch = false, profile = {} }) {
   // checked by C5 alone.
   const acceptedDecisions = [{ code: 'BALANCE_OUT_OF_TOLERANCE', scope: { check: 'pushPull' }, choice: 'accept', at: '2026-09-01' }];
   return makePlan({
-    tracks, sessions, profile: { sessionCapMin: cap, acceptedDecisions, ...profile }, planState: { lastEasyWeekEnd: '2026-10-20T09:00:00Z' },
+    tracks, sessions, profile: { sessionCapMin: cap + DESCRIBED_RAMP_MIN, acceptedDecisions, ...profile }, planState: { lastEasyWeekEnd: '2026-10-20T09:00:00Z' },
     runtime: { activeFrom: '2026-10-01T10:00:00Z', ledger }, header: { createdAt: '2026-11-01T09:00:00Z' },
   });
 }
@@ -95,6 +102,28 @@ function offerAndAccept({ cap, crunch, rules, stalls, answer = () => 'SET_COUNT'
   const accepted = runRecalc({ plan: head, exposures, runAt: RUN_AT, rules, decisions });
   return { head, offer, accepted, ids };
 }
+
+// Stage 6 finding P8-03 (D-062): recalculation's own time gate, the one a run without the validator relies on (here no
+// catalog resolution), counts the ramp sets the routine note describes. capPlan({cap: 40}) is a 46-minute cap, budget
+// 2,760 - 180 = 2,580 s: one more press set gives 2,271 + 360 = 2,631 s, past it, so SET_COUNT +1 is blocked TIME_CAP;
+// without the described ramp sets (a routine that writes its ramp sets, warmupSets true, and none written here) it
+// gives 2,271 s and passes.
+describe('recalculation\'s time gate counts the described ramp sets (Stage 6 P8-03, D-062)', () => {
+  const offered = (profile) => {
+    const head = capPlan({ cap: 40, profile });
+    return setCount(stallOf(runRecalc({ plan: head, exposures: stallExposures([PRESS]), runAt: RUN_AT, resolution: false }), PRESS));
+  };
+
+  test('warm-ups described: one more press set (2,631 s) is past the 2,580 s budget, blocked TIME_CAP', () => {
+    const o = offered({});
+    assert.equal(o.validatorOk, false);
+    assert.equal(o.blockedBy, 'TIME_CAP');
+  });
+
+  test('warm-ups written (none here): the same set (2,271 s) fits', () => {
+    assert.equal(offered({ warmupSets: true }).validatorOk, true);
+  });
+});
 
 describe('an option checked on the re-fitted candidate (edge case 81, DESIGN.md 8.1 change 114)', () => {
   test('under the head\'s rules (no re-fit) SET_COUNT +1 on the press fits: 2,271 s under 2,340 s, offered as passing', () => {

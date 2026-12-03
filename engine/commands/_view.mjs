@@ -6,7 +6,8 @@ import { slotSets } from '../store/writeplan.mjs';
 
 /**
  * Prescription views shared by the commands that describe a plan's routines (DESIGN.md 5.3): `plan-show`, the plan
- * summary of `plan-generate` and `plan-evaluate`, and the previews' `changes`. Each reads a slot through `slotSets`,
+ * summary of `plan-generate` and `plan-evaluate`, the previews' `changes` and the proposals' swap targets
+ * (`swapTarget`). Each reads a slot through `slotSets`,
  * the function `desiredRoutine` builds the routine payload from, with the plan's overlays rendered, so what the user
  * is shown is what the write plan sends. Every load is text in the exercise's own unit ("62.5 kg", "25 kg per
  * dumbbell", "10 kg added", "30 kg assistance"), never a whole number of C (hundredths of the unit).
@@ -197,6 +198,44 @@ export function repsText(row) {
 export function effortText(effort) {
   if (!isObject(effort) || !Number.isInteger(effort.rirMin)) return null;
   return effort.rirMin === effort.rirMax || !Number.isInteger(effort.rirMax) ? `${effort.rirMin} RIR` : `${effort.rirMin}-${effort.rirMax} RIR`;
+}
+
+// The options that put another exercise in the exercise's place: a track's swap to a variation (`SWAP_VARIATION`), a
+// pain or skip proposal's `SWAP`, and a safety swap's candidates in order (`SWAP`, `SWAP_2`, ...).
+const SWAP_OPTION = /^SWAP(?:_VARIATION|_\d+)?$/;
+
+/**
+ * The exercise a swap option puts in the exercise's place (DESIGN.md 5.3 `swapTo`; Stage 6 finding p2 N6), so the
+ * skill names it before the user chooses, not in the next preview: `{entryId, name}`, `name` the exact Hevy title as
+ * `nameOf` gives it, and `method: {from, to}` when the option's effect gives the progression method the exercise
+ * swapped in gets (`effect.method`) and it differs from the replaced track's (a top set with back-off sets that
+ * becomes straight sets). Null for any other option, a swap with no eligible exercise and a generated layout.
+ * @param {{id?: string, effect?: object} | null | undefined} o a proposal option as the plan stores it
+ * @param {{method?: string} | null | undefined} track the track the option swaps out, when known
+ * @param {(entryId: string, templateId: string | null) => string} nameOf
+ * @returns {{entryId: string, name: string, method?: {from: string, to: string}} | null}
+ */
+export function swapTarget(o, track, nameOf) {
+  const effect = isObject(o?.effect) ? o.effect : {};
+  if (typeof o?.id !== 'string' || !SWAP_OPTION.test(o.id) || effect.generated === true || typeof effect.entryId !== 'string') return null;
+  const out = { entryId: effect.entryId, name: nameOf(effect.entryId, typeof effect.templateId === 'string' ? effect.templateId : null) };
+  const from = isObject(track) ? track.method : undefined;
+  if (typeof effect.method === 'string' && typeof from === 'string' && effect.method !== from) out.method = { from, to: effect.method };
+  return out;
+}
+
+/**
+ * The track of the slot a slot-scoped proposal names (a safety swap's `{session, slot}`), in the plan's active sessions.
+ * @param {object} plan
+ * @param {{session?: string, slot?: string} | null | undefined} scope
+ * @returns {object | null} null when the scope names no slot of an active session, or the slot no track
+ */
+export function slotTrack(plan, scope) {
+  if (typeof scope?.session !== 'string' || typeof scope?.slot !== 'string') return null;
+  const sessions = Array.isArray(plan?.prescription?.sessions) ? plan.prescription.sessions : [];
+  const session = sessions.find((s) => isObject(s) && s.status !== 'retired' && s.key === scope.session);
+  const slot = (Array.isArray(session?.slots) ? session.slots : []).find((x) => x?.key === scope.slot);
+  return typeof slot?.trackId === 'string' ? (plan.prescription?.tracks?.[slot.trackId] ?? null) : null;
 }
 
 function withoutOverlays(plan) {

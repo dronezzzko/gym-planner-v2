@@ -9,7 +9,7 @@
     "experience": { "stated": "beginner", "confirmed": "beginner", "returning": false },
     "goals": ["mass"],
     "schedule": { "days": 3, "reliable": true },
-    "sessionCapMin": 55,
+    "sessionCapMin": 62,
     "exercisesPerSession": 7,
     "focus": null,
     "injuries": [],

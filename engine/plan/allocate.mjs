@@ -155,7 +155,7 @@ function cloneState(structure) {
 }
 
 function estimate(G, st, session) {
-  return sessionTime(session, pairsFor(G, session, st.supersets, G.P), G.P);
+  return sessionTime(G, session, pairsFor(G, session, st.supersets, G.P));
 }
 
 function fits(G, st, session) {
@@ -314,12 +314,30 @@ function focusRoom(G, st) {
   }
 }
 
+// Fit the minimum (generator.md 2.9 step 2), session by session: while the session does not fit, one set off its fixed
+// main lift above `sets.min` whose cut saves the most time; else drop one rotation, flex or count exercise by `[reason
+// rank, loved last, the largest time saving, the latest created]`, never one whose removal would leave a checked major
+// muscle at zero. An exercise the user loves is a stated preference (BRIEF §1 rank 3, §7 question 10), which outranks
+// the time a drop saves (rank 4) among slots of one reason (Stage 6 P4-05: a loved exercise gave way to a filler of the
+// same standing). Only when nothing else can go does it drop a pinned exercise that holds no anchor and is not a
+// must-include (an `overrides.pin` placed in an extra slot, structure.mjs `placePinned`) by `[loved last, the largest
+// time saving, the latest created]`, under the same never-zero guard: a pin is a stated preference or, at a
+// restructure, the continuity of an exercise the plan already holds (GeneratorApi's `pinned`), and the time cap, a hard
+// constraint, outranks both (BRIEF §1 ranks 2 and 3; §6 "the time cap wins unless the user decides otherwise"), so the
+// session keeps its cap with the drop as a decision (`COUNT_REDUCED`, its `params.pinned` naming the dropped entries)
+// and the cap options (2.12) keep the pin at a longer cap, where the session was CAP_TOO_SHORT before (Stage 6
+// p7-local-only: a check-in that shortened the cap from 45 to 40 minutes found no layout within 40, because every
+// continuing exercise was pinned and none could go, while a fresh build fits). The anchors, pinned or locked, and the
+// must-includes stay. A session that cannot fit even so is restored to its structure (its drops and main-set cuts
+// undone) and reports `CAP_TOO_SHORT` for that session alone, so a hopeless session's drops never thin the other
+// sessions or the cap options.
 function fitMinimum(G, st) {
   let ok = true;
   for (const session of st.sessions) {
     if (fits(G, st, session)) continue;
     const saved = session.slots.map((x) => ({ slot: x, sets: x.sets }));
     let dropped = 0;
+    const pinned = [];
     let feasible = true;
     while (!fits(G, st, session)) {
       const before = estimate(G, st, session);
@@ -335,22 +353,33 @@ function fitMinimum(G, st) {
         mains[0].sets -= 1;
         continue;
       }
-      const options = session.slots.filter((x) => DROPPABLE.has(x.type) && !x.pinned && !wouldZero(G, st.sessions, x));
-      if (options.length > 0) {
-        const saving = (x) => {
-          const i = session.slots.indexOf(x);
-          session.slots.splice(i, 1);
-          assignWarmups(G, session);
-          const t = estimate(G, st, session);
-          session.slots.splice(i, 0, x);
-          assignWarmups(G, session);
-          return before - t;
-        };
-        const ranked = options.map((x) => ({ x, s: saving(x) }));
-        ranked.sort((a, b) => (DROP_RANK[a.x.reason] ?? 0) - (DROP_RANK[b.x.reason] ?? 0) || b.s - a.s || b.x.uid - a.x.uid);
-        session.slots.splice(session.slots.indexOf(ranked[0].x), 1);
+      const saving = (x) => {
+        const i = session.slots.indexOf(x);
+        session.slots.splice(i, 1);
+        assignWarmups(G, session);
+        const t = estimate(G, st, session);
+        session.slots.splice(i, 0, x);
+        assignWarmups(G, session);
+        return before - t;
+      };
+      const drop = (x) => {
+        session.slots.splice(session.slots.indexOf(x), 1);
         assignWarmups(G, session);
         dropped += 1;
+      };
+      const options = session.slots.filter((x) => DROPPABLE.has(x.type) && !x.pinned && !wouldZero(G, st.sessions, x));
+      if (options.length > 0) {
+        const ranked = options.map((x) => ({ x, key: [DROP_RANK[x.reason] ?? 0, G.loved.has(x.entry.id) ? 1 : 0, -saving(x), -x.uid] }));
+        ranked.sort((a, b) => compareKeys(a.key, b.key));
+        drop(ranked[0].x);
+        continue;
+      }
+      const pins = session.slots.filter((x) => x.type === 'pinned' && x.reason === 'pinned' && !wouldZero(G, st.sessions, x));
+      if (pins.length > 0) {
+        const ranked = pins.map((x) => ({ x, key: [G.loved.has(x.entry.id) ? 1 : 0, -saving(x), -x.uid] }));
+        ranked.sort((a, b) => compareKeys(a.key, b.key));
+        pinned.push(ranked[0].x.entry.id);
+        drop(ranked[0].x);
         continue;
       }
       feasible = false;
@@ -365,7 +394,9 @@ function fitMinimum(G, st) {
       st.findings.push(finding('CAP_TOO_SHORT', 'decision', { session: session.key }, { estimatedSec: estimate(G, st, session), budgetSec: G.budgetSec, capMin: G.capMin }));
       ok = false;
     } else if (dropped > 0) {
-      st.findings.push(finding('COUNT_REDUCED', 'decision', { session: session.key }, { count: session.slots.length, cause: 'time' }));
+      const params = { count: session.slots.length, cause: 'time' };
+      if (pinned.length > 0) params.pinned = pinned.sort();
+      st.findings.push(finding('COUNT_REDUCED', 'decision', { session: session.key }, params));
     }
   }
   return ok;
@@ -402,7 +433,16 @@ function water(G, st, level, open, only = null) {
 // One action of water-filling for muscle m (generator.md 2.9 step 3): Grow the best candidate that every guard admits,
 // else Open a new exercise for m in a session with a free slot, admitted by the admission test (which, in L1 and L2,
 // includes the balance guard), else, on the way to a floor (`floor`), grow a high-fatigue exercise held at the main-lift
-// set count (`fatigueHeld`) in candidate order, else record the muscle's cause.
+// set count (`fatigueHeld`) in candidate order, else record the muscle's cause. Grow tries the exercises with m as a
+// primary first, then those that train m indirectly while one of their own banded primary muscles is still below its
+// target, so the set serves the exercise's own purpose too; an exercise whose own muscles are all at their targets
+// grows for m's half credit only after Open, so a free slot gives m direct work (a curl, where more sets of a row
+// already at its muscles' targets would add a back set for every half set of biceps) instead of more volume that m
+// gets at half credit and the row's muscles do not need (BRIEF §5: stimulus for the joint and fatigue cost; Stage 6
+// P7-05: the option of one more exercise, offered for biceps below their floor, reached the floor through half credits
+// of rows past their own targets and an upright row, with no curl). A row whose muscles still want volume keeps growing
+// for biceps before any opening, so a muscle that can only gain through other exercises never takes a free slot that a
+// muscle without such help needs for its floor.
 function act(G, st, m, guard, open, floor = false) {
   const candidates = [];
   for (const s of st.sessions) {
@@ -410,20 +450,25 @@ function act(G, st, m, guard, open, floor = false) {
     const position = positions(G, s);
     for (const x of s.slots) {
       const w = weightOf(x.entry, m);
-      if (w > 0) candidates.push({ x, key: [w === 2 ? 0 : 1, half, x.sets, s.index, position.get(x)] });
+      if (w > 0) candidates.push({ x, direct: w === 2, key: [w === 2 ? 0 : 1, half, x.sets, s.index, position.get(x)] });
     }
   }
   candidates.sort((a, b) => compareKeys(a.key, b.key));
   const reasons = new Set();
-  for (const { x } of candidates) {
-    const r = refusal(G, st, x, guard);
-    if (r === null) {
-      x.sets += 1;
-      st.causes.delete(m);
-      return true;
+  const grow = (list) => {
+    for (const { x } of list) {
+      const r = refusal(G, st, x, guard);
+      if (r === null) {
+        x.sets += 1;
+        st.causes.delete(m);
+        return true;
+      }
+      reasons.add(r);
     }
-    reasons.add(r);
-  }
+    return false;
+  };
+  const ownWants = (x) => bandedPrimaries(G, x.entry).some((p) => weeklyHalf(st, p) < G.bands.get(p).target);
+  if (grow(candidates.filter((c) => c.direct || ownWants(c.x)))) return true;
   if (open) {
     const order = st.sessions
       .filter((s) => hasFreeSlot(st, s) && muscleCandidates(G, G.pool, s, m).length > 0)
@@ -435,6 +480,7 @@ function act(G, st, m, guard, open, floor = false) {
       }
     }
   }
+  if (grow(candidates.filter((c) => !c.direct && !ownWants(c.x)))) return true;
   if (floor) {
     for (const { x } of candidates) {
       if (!fatigueHeld(G, x) || refusal(G, st, x, guard, false) !== null) continue;
@@ -447,6 +493,12 @@ function act(G, st, m, guard, open, floor = false) {
   const cause = candidates.length === 0 && reasons.size === 0 ? 'no_exercise' : (CAUSE_ORDER.find((c) => reasons.has(c)) ?? 'no_exercise');
   st.causes.set(m, cause);
   return false;
+}
+
+// The primary muscles of an entry that have a band (checked majors and focus-promoted muscles), whose target says
+// whether the exercise's own purpose still wants sets.
+function bandedPrimaries(G, entry) {
+  return creditedPrimaries(entry).filter((p) => G.bands.get(p)?.ceiling !== null && G.bands.get(p)?.ceiling !== undefined);
 }
 
 // generator.md 2.9 step 3: `session_cap` is the cause of a muscle whose sessions are all at `sessionDirectCap` and that
@@ -484,6 +536,11 @@ function balanceRepair(G, st) {
   }
 }
 
+// The agreed-count top-up (generator.md 2.9 step 4): each session below its count takes exercises for the muscles
+// ranked `[positive deficit to target first, a muscle the selection key would fill with an exercise the user loves
+// first, not yet trained directly in the session first, the largest relative deficit, priority]`, each added only if it
+// passes the admission test. A loved exercise is a stated preference, which BRIEF §1 ranks above the relative deficit
+// (Stage 6 P4-05: a free slot went to a filler while the loved curl fitted the kit).
 function topUp(G, st) {
   for (const session of st.sessions) {
     while (session.slots.length < st.caps[session.index]) {
@@ -495,7 +552,8 @@ function topUp(G, st) {
           const deficit = band.target - half;
           const rel = band.target > 0 ? deficit / band.target : 0;
           const direct = session.slots.some((x) => creditedPrimaries(x.entry).includes(m));
-          return { m, key: [deficit > 0 ? 0 : 1, direct ? 1 : 0, -rel, G.priorityIndex(m)] };
+          const loved = G.loved.size > 0 && G.loved.has(chooseMuscle(G, G.pool, session, m, st.usage)?.entry.id);
+          return { m, key: [deficit > 0 ? 0 : 1, loved ? 0 : 1, direct ? 1 : 0, -rel, G.priorityIndex(m)] };
         })
         .sort((a, b) => compareKeys(a.key, b.key));
       let added = false;
@@ -516,7 +574,7 @@ function topUp(G, st) {
 function relax(G, st) {
   st.sessions.forEach((session, i) => {
     const pairs = st.pairs[i];
-    const time = () => sessionTime(session, pairs, G.P);
+    const time = () => sessionTime(G, session, pairs);
     if (time() > G.budgetSec) return;
     const forced = (p) => G.forcedPairs.some(([a, b]) => (p[0].entry.id === a && p[1].entry.id === b) || (p[0].entry.id === b && p[1].entry.id === a));
     const saving = (p) => singleTime(p[0], G.P) + singleTime(p[1], G.P) - pairTime(p[0], p[1], G.P).sec;

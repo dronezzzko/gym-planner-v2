@@ -22,6 +22,7 @@
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { canonicalJson, sha256Hex } from '../../engine/util/canonical.mjs';
@@ -686,6 +687,17 @@ describe('privacy: the caches stay local and git-ignored (brief §10, R-10-041, 
     assert.equal(cacheFile(real), path.join(real.root, '.cache', 'hevy', 'workouts.json'));
     const ignore = readFileSync(path.join(real.root, '.gitignore'), 'utf8').split(/\r?\n/).map((line) => line.trim());
     assert.ok(ignore.includes('.cache/') || ignore.includes('.cache'), '.gitignore lists .cache/');
+  });
+
+  // §12 item 7 and DESIGN.md 13.5 (review finding FR-01): the planner's own plans/ folder at the repository root holds
+  // the user's profile and history and stays ignored; the persona records' plans/ hold the synthetic plan.md of every
+  // version that the reviews cite, and are committed.
+  test('.gitignore ignores the root plans/ folder only, not the persona records\' plans/', () => {
+    const real = statePaths({});
+    const ignored = (rel) => spawnSync('git', ['-C', real.root, 'check-ignore', '--no-index', '-q', rel]).status === 0;
+    assert.equal(ignored('plans/full-body-3x/plan.json'), true, 'the planner\'s own plans/ stays out of git');
+    assert.equal(ignored('plans/_inbox/profile.json'), true);
+    assert.equal(ignored('test/personas/records/p9-app-edits/plans/full-body-3x-v5.md'), false, 'a persona record\'s plan.md is committed');
   });
 });
 

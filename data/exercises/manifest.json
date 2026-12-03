@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "databaseVersion": "1.0.0",
-  "contentHash": "sha256:03679744b26cf5cf3d468862d0a40120aafb6eaec88c8ba66718612bd97432cd",
+  "contentHash": "sha256:590880230f30d40d6de4da388c2e2fcd8e9f398aa0649752ac8fa8a7fd5c7905",
   "taxonomyVersion": "1.2.0",
   "registryVersion": "1.2.0",
   "slices": [
@@ -17,7 +17,7 @@
   "releases": [
     {
       "databaseVersion": "1.0.0",
-      "contentHash": "sha256:03679744b26cf5cf3d468862d0a40120aafb6eaec88c8ba66718612bd97432cd"
+      "contentHash": "sha256:590880230f30d40d6de4da388c2e2fcd8e9f398aa0649752ac8fa8a7fd5c7905"
     }
   ],
   "releasedIds": [

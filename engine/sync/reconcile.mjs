@@ -158,6 +158,14 @@ const NOT_ASKED_CODES = new Set([
 const INJURY_KEY = 'INJURY_CHECK:';
 const SLOT_EDIT_KINDS = new Set(['swap', 'add', 'rest', 'superset', 'move', 'unmanage']);
 const TRACK_EDIT_KINDS = new Set(['sets', 'range', 'values']);
+// The validator's codes whose checks read a track's load (validate.mjs): C15's `LOAD_NOT_ROUND`, C23's
+// `PROGRESSION_INVARIANT` (a double-progression range's top comes from the load) and `RX_RENDER_FAILED` (the render
+// scales the load). They are the only findings an adopted edit of weights alone can cause: C5's session time and C13's
+// set total (`time.mjs` times ranges, sets, ramp sets and rests), the counts, rests, pairs, rep schemes, effort, safety
+// and volume checks never read a load (Stage 6 finding p9 C-01). A load-reading check missing here leaves its finding
+// without a cause, so the preview fails loudly (2.5 step 2) instead of reverting a weight for a reason it cannot cause.
+const LOAD_CODES = new Set(['LOAD_NOT_ROUND', 'PROGRESSION_INVARIANT', 'RX_RENDER_FAILED']);
+const WEIGHT_FIELD = 'weightKg';
 const LOW_VOLUME_CODES = new Set(['VOLUME_BELOW_FLOOR', 'MUSCLE_ZERO']);
 
 const SAFETY_LINE = Object.freeze({ restore: 'restore-line', notNow: 'not-now' });
@@ -2469,14 +2477,18 @@ function applyValues(track, parts, params, nextVersion) {
 function adoptedValues(valueItems) {
   const adopted = new Map();
   for (const x of valueItems) {
-    const fields = arrayOf(x.residual).length > 0
-      ? x.residual
-      : arrayOf(x.fields).filter((f) => !arrayOf(x.displayFields).includes(f) && !arrayOf(x.autoFields).includes(f));
     const at = adopted.get(x.set) ?? {};
-    for (const f of fields) at[f] = x.to?.[f] ?? null;
+    for (const f of adoptedFields(x)) at[f] = x.to?.[f] ?? null;
     adopted.set(x.set, at);
   }
   return adopted;
+}
+
+// The value fields an adopted value item takes over (`adoptedValues`).
+function adoptedFields(x) {
+  return arrayOf(x.residual).length > 0
+    ? x.residual
+    : arrayOf(x.fields).filter((f) => !arrayOf(x.displayFields).includes(f) && !arrayOf(x.autoFields).includes(f));
 }
 
 // Ramp sets from the final set list: an existing ramp set keeps its reps and load percentage unless a value of it
@@ -3189,9 +3201,11 @@ function linesRecord(value) {
  * session's slots or of a track the session holds, and for a finding of the whole week (a muscle's weekly sets, a
  * group, a balance) an adopted set count, swap or addition that can move it: a raised count or an addition only past a
  * ceiling, a lowered count only under a floor or to zero, and with `x.volume` only an exercise that credits the
- * muscle), or when it is about a value the user set in an earlier run that no diff item of this run raised: a rest with
- * `restSource` `user` (C16) or a pair with `supersetSource` `user` (C17). Any other finding is not this function's
- * (the note step's C14 and C26, C20, or the head's own values, which the progression's re-fit already handles).
+ * muscle; an adopted edit of weights alone, a load or an assistance, causes only a finding whose check reads the load,
+ * `LOAD_CODES`, never C5's time: Stage 6 finding p9 C-01), or when it is about a value the user set in an earlier run
+ * that no diff item of this run raised: a rest with `restSource` `user` (C16) or a pair with `supersetSource` `user`
+ * (C17). Any other finding is not this function's (the note step's C14 and C26, C20, or the head's own values, which
+ * the progression's re-fit already handles).
  *
  * One question per value, listing every code it fails: the findings an adopted edit causes are grouped by the diff
  * items that cause them (`itemKeys` those items' ids), one question per routine those items are in, so a finding an
@@ -3200,8 +3214,9 @@ function linesRecord(value) {
  * the strictest class among its codes: a safety code (C2, C3, C19), or a finding of the medical prescription whatever
  * its code (D-052: a `medical_*` problem, C18's `REP_SCHEME` on heavy low reps under a medical reason), "Put plan's
  * back" then "Drop it", its text giving the medical reason in plain words (`medicalReason`, the candidate's
- * `profile'`); any other code that cannot be kept "Put plan's back" then "Keep mine unmanaged" ("Drop it" when the
- * exercise is already unmanaged); C17's `SUPERSET_HEAVY` "Put plan's back" then "Keep my change"; only
+ * `profile'`; C3's and C19's health side in the same words, `healthText`); any other code that cannot be kept "Put
+ * plan's back" then "Keep mine unmanaged" ("Drop it" when the exercise is already unmanaged); C17's `SUPERSET_HEAVY`
+ * "Put plan's back" then "Keep my change"; only
  * `REST_OUTSIDE_RANGE`, `SUPERSET_COMPETING`, `SUPERSET_DECLINED` and C5's `CAP_TOO_SHORT` while the session's estimate stays within the
  * user's cap itself (or an accepted `CAP_OVERRIDE`; past only the margin the plan keeps for its own estimate, as the
  * validator's `decisionFor` reads it; Stage 6 finding P2-04) "Keep my change" then "Put plan's back", except that "Put
@@ -3216,9 +3231,11 @@ function linesRecord(value) {
  * there, and "Drop it" (or "Not now"). Ids follow 2.3.10's rule over the session's routine and `C` (`questionId`).
  * A finding of a track (`{trackId}`, as C18's) is the question's about the slots of that track in the session of the
  * adopted edit that causes it, and the text names the exercise (`nameOf`): the title Hevy gave an exercise swapped in
- * or added this run, else the slot's database entry or its template in the synced catalog, read from `x.volume`.
- * `x.price`, the caller's trial of 2.22 step 5, prices "Put plan's back" on an earlier value: when it says the
- * session would then be reshaped to fit, the question and the option say so (progression design edge case 79).
+ * or added this run, else the slot's database entry or its template in the synced catalog, read from `x.volume`. The
+ * text says what the user did (`subjectOf`): each exercise changed, by name, the superset formed or split, the new
+ * exercise order; "superset" only for an adopted pairing (Stage 6 finding p9 C-02). `x.price`, the caller's trial of
+ * 2.22 step 5, prices "Put plan's back" on an earlier value: when it says the session would then be reshaped to fit,
+ * the question and the option say so (progression design edge case 79).
  * Pure: inputs are never modified.
  * @param {object} plan the candidate the validator checked (its `profile'` and final sessions)
  * @param {object} report this run's `reconcile(...)`
@@ -3247,7 +3264,7 @@ export function validatorQuestions(plan, report, rebased, findings, x = {}) {
     medical: medicalReason(plan?.profile),
     names: isObject(x?.volume) ? x.volume : null,
   };
-  const causes = { plan, sessions, adopted, volume: isObject(x?.volume) ? x.volume : null };
+  const causes = { plan, sessions, adopted, volume: isObject(x?.volume) ? x.volume : null, items: reportItems(report) };
   const values = new Map();
   const checks = new Map();
   for (const f of list) {
@@ -3336,9 +3353,11 @@ function findingSlots(scope, session) {
 // track it names, or a set count, range or values of a track one of its slots holds, made in whichever session (6c;
 // slots edited alike in several sessions keep one track, `finishTrackEdits`);
 // for a finding of a whole session, any such edit of its slots or of a track it holds; for a finding of the week,
-// `weekCauses`.
+// `weekCauses`. An edit of weights alone (`weightsOnly`) causes only a finding whose check reads the load
+// (`LOAD_CODES`): never C5's time, so a weight the user set is not put back for another edit's minutes (p9 C-01).
 function editCauses(a, f, c) {
   const scope = f.scope;
+  if (!LOAD_CODES.has(f.code) && weightsOnly(a, c.items)) return false;
   if (typeof scope.session !== 'string' && typeof scope.trackId !== 'string') return weekCauses(a, f, c);
   if (!kindCauses(a.kind, f)) return false;
   const trackEdit = isTrackEdit(a.kind) && typeof a.scope.trackId === 'string';
@@ -3407,6 +3426,32 @@ function isTrackEdit(kind) {
   return String(kind).split('+').some((p) => TRACK_EDIT_KINDS.has(p));
 }
 
+// Whether an adopted edit changes weights alone: a `values` edit (no set count or range with it) each of whose diff
+// items, read from the report by the routine of its session, takes over the weight field only (`adoptedFields`: a load,
+// or the assistance of a `bodyweight_assisted` exercise). An item the report does not hold counts as more than weight.
+function weightsOnly(a, items) {
+  if (a.kind !== 'values') return false;
+  const own = items.get(a.scope?.session);
+  const ids = arrayOf(a.items);
+  return own !== undefined && ids.length > 0 && ids.every((id) => {
+    const x = own.get(id);
+    const fields = isObject(x) && x.kind === 'value' ? adoptedFields(x) : [];
+    return fields.length > 0 && fields.every((f) => f === WEIGHT_FIELD);
+  });
+}
+
+// The report's classified diff items by session, each by id (ids are unique within a routine).
+function reportItems(report) {
+  const out = new Map();
+  for (const rr of arrayOf(report?.routines)) {
+    if (!isObject(rr) || typeof rr.session !== 'string') continue;
+    const own = out.get(rr.session) ?? new Map();
+    for (const x of arrayOf(rr.items)) if (isObject(x) && typeof x.id === 'string') own.set(x.id, x);
+    out.set(rr.session, own);
+  }
+  return out;
+}
+
 function touchesSlots(a, slots) {
   return slots !== null && editSlots(a).some((k) => slots.includes(k));
 }
@@ -3458,15 +3503,8 @@ function validatorQuestion(v, env) {
   if (rank === CLASS_RANK.safety || rank === CLASS_RANK.other) options = [putBack, giveUp];
   else if (rank === CLASS_RANK.heavy) options = [putBack, keep];
   else options = codes.includes('SUPERSET_DECLINED') && env.declinedNow ? [putBack, keep] : [keep, putBack];
-  // Slots of one track (a finding of the track, `{trackId}`, in a session that holds it twice) are one exercise.
-  const trackOf = (k) => arrayOf(session.slots).find((s) => s?.key === k)?.trackId ?? null;
-  const oneExercise = slots.length < 2 || (trackOf(slots[0]) !== null && slots.every((k) => trackOf(k) === trackOf(slots[0])));
-  const subject = v.earlier === 'rest'
-    ? `the rest you set earlier for ${nameOf(env, session.key, slots[0]) ?? 'an exercise'}`
-    : v.earlier === 'pair'
-      ? 'the superset you formed in the app earlier'
-      : !oneExercise ? 'your superset from the app' : `your change to ${nameOf(env, session.key, slots[0]) ?? 'an exercise'} in the app`;
-  const text = `In session ${session.key}, ${subject} does not pass the plan's checks: ${reasonText(found, session.key, env.medical)}.${reshaped ? ' Putting the plan\'s version back would make the session too long, so the plan would reshape it to fit.' : ''}`;
+  const subject = subjectOf(v, slots, env);
+  const text = `In session ${session.key}, ${subject.text} ${subject.plural ? 'do' : 'does'} not pass the plan's checks: ${reasonText(found, session.key, env.medical)}.${reshaped ? ' Putting the plan\'s version back would make the session too long, so the plan would reshape it to fit.' : ''}`;
   // "Keep my change" records an accepted decision for every listed finding; one that measures an amount carries the
   // value the validator's `decisionFor` records for it (C5: the session's estimate), so the decision relaxes exactly
   // this finding and nothing longer.
@@ -3582,6 +3620,53 @@ function nameOf(env, sessionKey, slotKey) {
   return typeof template?.title === 'string' && template.title !== '' ? template.title : null;
 }
 
+// What a validator question says the user did, with the verb's number (`plural`): a value set in an earlier run (the
+// rest, the pair); else this run's adopted edits in the session: the superset formed or split in the app (an adopted
+// `superset` edit, or a rest its split rule gave), the new exercise order (a reorder), and the exercises changed,
+// each named once (`nameOf`; the slots of one track are one exercise) or, when one has no known name, counted. Only an
+// adopted pairing is called a superset (Stage 6 finding p9 C-02): edits of two exercises are named as such.
+function subjectOf(v, slots, env) {
+  const key = v.session.key;
+  if (v.earlier === 'rest') return { text: `the rest you set earlier for ${nameOf(env, key, slots[0]) ?? 'an exercise'}`, plural: false };
+  if (v.earlier === 'pair') return { text: 'the superset you formed in the app earlier', plural: false };
+  const splitRest = (a) => a.kind === 'rest' && a.reason?.code === 'APP_SUPERSET_SPLIT';
+  const pairing = v.sources.filter((a) => a.kind === 'superset' || splitRest(a));
+  const parts = [];
+  if (pairing.length > 0) {
+    const formed = pairing.some((a) => a.kind === 'superset' && isObject(a.to) && Object.values(a.to).some((group) => group !== null));
+    parts.push({ text: formed ? 'the superset you formed' : 'the superset you split', plural: false });
+  }
+  if (v.sources.some((a) => a.kind === 'move')) parts.push({ text: 'your new exercise order', plural: false });
+  const edited = [...new Set(v.sources.filter((a) => a.kind !== 'move' && !pairing.includes(a)).flatMap(editSlots))];
+  const exercises = edited.length > 0 || parts.length > 0 ? edited : slots;
+  if (exercises.length > 0 || parts.length === 0) parts.push(exercisesPhrase(exercises, v.session, env));
+  return { text: `${listText(parts.map((p) => p.text))} in the app`, plural: parts.length > 1 || parts[0].plural };
+}
+
+// The exercises of a session's slots as a question names them, in session order: one exercise per track (a slot
+// without a track is its own), "your change to" one, "your changes to" several by name, or by number when one of them
+// has no known name.
+function exercisesPhrase(slotKeys, session, env) {
+  const all = arrayOf(session.slots);
+  const at = (k) => { const i = all.findIndex((s) => s?.key === k); return i < 0 ? Infinity : i; };
+  const ordered = [...slotKeys].sort((a, b) => at(a) - at(b) || (a < b ? -1 : a > b ? 1 : 0));
+  const byExercise = new Map();
+  for (const k of ordered) {
+    const trackId = all.find((s) => s?.key === k)?.trackId;
+    const id = typeof trackId === 'string' ? `track:${trackId}` : `slot:${k}`;
+    if (!byExercise.has(id)) byExercise.set(id, k);
+  }
+  const names = [...byExercise.values()].map((k) => nameOf(env, session.key, k));
+  if (names.length <= 1) return { text: `your change to ${names[0] ?? 'an exercise'}`, plural: false };
+  if (names.some((n) => n === null)) return { text: `your changes to ${names.length} exercises`, plural: true };
+  return { text: `your changes to ${listText([...new Set(names)])}`, plural: true };
+}
+
+// "a", "a and b", "a, b and c".
+function listText(parts) {
+  return parts.length <= 1 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
+}
+
 function putBackText(v, reshaped) {
   const kinds = new Set(v.sources.map((a) => a.kind));
   let text = 'The plan\'s version goes back into Hevy.';
@@ -3631,12 +3716,33 @@ function medicalText(params, reason) {
     if (p === 'medical_strength_reps') return 'no strength-range reps';
     return floor === null ? 'no low-rep ranges' : `every rep range starts at ${floor} reps or more`;
   }))];
+  return `${whoText(reason)} every exercise at moderate weights (${rules.join(', ')}), so heavy low-rep sets cannot stay`;
+}
+
+// The health side of the safety class (C3, C19) in the same words (Stage 6 finding s1 F4: never "your injury or
+// health answers" for a lifter whose age, not a health answer, keeps the plan moderate): C3's `HEALTH_EFFORT`, every
+// set at least the finding's `minimum` reps short of failure; C19's `EFFORT` refusing failure (`failure_not_allowed`)
+// under a medical reason, every set short of failure; C3's `HEALTH_EXCLUDED` (a health flag or a lifter under 18 only,
+// validate.mjs `healthLimited`), the high-skill and high-fatigue exercises kept out. Null for any other finding.
+function healthText(code, params, reason) {
+  if (code === 'HEALTH_EFFORT') {
+    const minimum = Number.isInteger(params?.minimum) && params.minimum > 0 ? params.minimum : null;
+    return `${whoText(reason)} every set ${minimum === null ? '' : `at least ${minimum} reps `}short of failure`;
+  }
+  if (code === 'EFFORT' && reason !== null && arrayOf(params?.problems).includes('failure_not_allowed')) return `${whoText(reason)} every set short of failure`;
+  if (code === 'HEALTH_EXCLUDED') return `${whoText(reason === 'minor' ? 'minor' : 'health')} high-skill and high-fatigue exercises out`;
+  return null;
+}
+
+// Who keeps the lifter moderate (`MEDICAL_WHO`), as the middle of a sentence; the health answers without a reason.
+function whoText(reason) {
   const who = MEDICAL_WHO[reason] ?? MEDICAL_WHO.health;
-  return `${who.charAt(0).toLowerCase()}${who.slice(1)} every exercise at moderate weights (${rules.join(', ')}), so heavy low-rep sets cannot stay`;
+  return `${who.charAt(0).toLowerCase()}${who.slice(1)}`;
 }
 
 // Each listed finding's reason, the question's own session first; another session, or a muscle, is named. A finding
-// of the medical prescription gives its reason (`medicalText`), by the candidate's medical reason `medical`.
+// of the medical prescription gives its reason (`medicalText`), and one of the health side of the safety class its
+// own (`healthText`), by the candidate's medical reason `medical`.
 function reasonText(findings, sessionKey, medical = null) {
   const away = (f) => typeof f.scope.session === 'string' && f.scope.session !== sessionKey;
   const reasons = [...findings.filter((f) => !away(f)), ...findings.filter(away)].map(({ code, scope, severity, params }) => {
@@ -3649,6 +3755,9 @@ function reasonText(findings, sessionKey, medical = null) {
     if (code === 'SUPERSET_DECLINED') return 'your answers say no supersets';
     if (code.startsWith(SUPERSET_PREFIX)) return 'the superset cannot stay laid out as it is';
     if (medicalFinding({ params })) return medicalText(params, medical);
+    const health = healthText(code, params, medical);
+    if (health !== null) return health;
+    if (code === 'EFFORT') return 'its effort target is outside what the plan allows for this exercise';
     if (SAFETY_CODES.has(code)) return 'it conflicts with your injury or health answers';
     if (code === 'CAP_TOO_SHORT') return timeReason({ code, scope, severity, params }, elsewhere);
     if (code === 'SESSION_TIME_UNKNOWN') return elsewhere === null ? 'the session no longer fits its time' : `session ${elsewhere}, which has the same exercise, no longer fits its time`;

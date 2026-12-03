@@ -310,6 +310,9 @@ function lockStrength(G, pool, anchorSpecs) {
   }
 }
 
+// A must-include or a pin (generator.md 2.4 step 4, 2.14 route 1) takes a free anchor that accepts its pattern, else an
+// extra pinned slot. The extra slot's reason tells them apart: `mustInclude` (never dropped) or `pinned` (an
+// `overrides.pin`, which fit-the-minimum may drop as its last rung, allocate.mjs `fitMinimum`).
 function placePinned(G, entry, anchorSpecs, sessions, only, state) {
   for (const session of sessions) {
     if (!allows(session, entry)) continue;
@@ -323,7 +326,8 @@ function placePinned(G, entry, anchorSpecs, sessions, only, state) {
   const target = only ?? sessions.find((s) => allows(s, entry));
   if (!target || !allows(target, entry)) return false;
   const rx = prescribeSlot(G, entry, { lock: null });
-  target.slots.push(makeSlot(G, target, entry, rx, { type: 'pinned', anchor: null, muscle: null, reason: 'pinned', pinned: true, lock: null }, [], 'pinned', state.uid++));
+  const reason = only === null ? 'mustInclude' : 'pinned';
+  target.slots.push(makeSlot(G, target, entry, rx, { type: 'pinned', anchor: null, muscle: null, reason, pinned: true, lock: null }, [], 'pinned', state.uid++));
   return true;
 }
 

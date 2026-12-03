@@ -76,13 +76,13 @@ describe('build-plan dry run: beginner, no history, full body 3x, commercial gym
     assert.deepEqual(expectOk(await h.cli(['plans-list'])).plans, []);
   });
 
-  test('plan-generate returns a validated plan summary: 3 sessions of 7 exercises inside the 55-minute cap, no loads', () => {
+  test(`plan-generate returns a validated plan summary: 3 sessions of 7 exercises inside the ${profile.sessionCapMin}-minute cap, no loads`, () => {
     const g = steps.generate;
     assert.equal(g.status, 'ok');
     assert.deepEqual(g.validation, { passed: true, blocking: [] });
     assert.equal(g.split.planType, 'full_body');
     assert.deepEqual(g.split.kinds, ['FB', 'FB', 'FB']);
-    assert.equal(g.budget.capMin, 55);
+    assert.equal(g.budget.capMin, profile.sessionCapMin, 'the cap the profile gives');
     assert.deepEqual(g.sessions.map((s) => s.title), ['A - Full Body', 'B - Full Body', 'C - Full Body']);
     for (const s of g.sessions) {
       assert.equal(s.exercises.length, 7, `${s.key}: the agreed count`);

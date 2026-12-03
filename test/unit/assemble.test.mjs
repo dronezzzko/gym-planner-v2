@@ -61,7 +61,9 @@ const PLAN_SCHEMA = loadSchema('plan');
 const validDef = (def, value) => validateJson({ $defs: PLAN_SCHEMA.$defs, $ref: `#/$defs/${def}` }, value, { rootPath: def });
 const LB_PER_KG = RULES.get('startingLoad.lbPerKg');
 
-const P1 = { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 45 };
+// Persona 1 (generator.md 6.11) at 51 minutes, its 45 plus the 6 that the routine note's ramp sets take in each of its
+// full-body sessions (D-062, Stage 6 P8-03), so the plan is 6.11's as generator-golden recomputes it.
+const P1 = { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 51 };
 // Persona 1 with its three floors accepted (biceps, side delts, triceps; generator-golden's recomputed 6.11).
 const P1_OK = { ...P1, acceptedDecisions: ['biceps', 'side_delts', 'triceps'].map((muscle) => accepted('VOLUME_BELOW_FLOOR', { muscle })) };
 const P2 = {
@@ -74,7 +76,8 @@ const P2 = {
   cap: 75,
   warmupSets: true,
 };
-const P3 = { level: 'advanced', goals: ['lean'], days: 5, planType: 'balanced', cap: 60, injuries: [{ region: 'knee', severity: 'moderate', tags: ['deep_knee_flexion'] }] };
+// Persona 3 (6.15) at 64 minutes, a budget 3 minutes above 6.15's for the described ramp sets of each session (D-062).
+const P3 = { level: 'advanced', goals: ['lean'], days: 5, planType: 'balanced', cap: 64, injuries: [{ region: 'knee', severity: 'moderate', tags: ['deep_knee_flexion'] }] };
 
 /**
  * A [STR 4.2] result for one exercise: `spec` is a kg number, or {value, unit, confidence, instruction} for a load in
@@ -1071,12 +1074,14 @@ describe('GENERATOR_SELF_CHECK on a deliberately corrupted ok plan (generator.md
   });
 
   test('an ok baseline whose session A is pushed past its budget by a longer rest inside its range (the validator\'s C5)', () => {
-    // A is at its 2,520 s budget exactly (6.11 as recomputed); the hack squat's rest 120 -> 150 (its default, inside the
-    // compound range 120-180) between its 3 sets adds 2 x 30 = 60 s: 2,580 s. The plan still claims ok and 2,520 s.
-    const out = generate(P1_OK);
+    // A is at its 2,880 s budget exactly (6.11 as recomputed, with its ramp sets: 2,520 + 4 x 90); the hack squat's rest
+    // 120 -> 150 (its default, inside the compound range 120-180) between its 3 sets adds 2 x 30 = 60 s: 2,940 s. The
+    // plan still claims ok and 2,880 s. The ramp sets are written (warmupSets true), which times them exactly as the
+    // routine note's described ones (D-062) and puts them in the plan's sets, where every C5 reads them.
+    const out = generate({ ...P1_OK, warmupSets: true });
     const plan = structuredClone(out.plan);
     const a = sessionOf(plan, 'A');
-    assert.equal(a.estimatedSec, 2520);
+    assert.equal(a.estimatedSec, 2880);
     assert.deepEqual([a.exercises[1].entryId, a.exercises[1].restSeconds, a.exercises[1].supersetGroup], ['hack_squat', 120, null]);
     a.exercises[1].restSeconds = 150;
     expectSelfCheck(() => assemble({ ...out, plan }), 'session A over its cap');

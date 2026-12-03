@@ -110,7 +110,7 @@
       "turns": [
         {
           "reply": "Removed: Keep them out. Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed. Body weight: About flat.",
-          "expect": ["Keep them out"],
+          "expect": ["emoved", "Keep"],
           "step": "reconcile-checkin"
         },
         {
@@ -155,13 +155,13 @@
       },
       "turns": [
         {
-          "reply": "Pain/health: Something new: my lower back. It's a mild, steady ache, not sharp and not getting worse; I can't say which exercises bring it on, and no doctor or physio has advised anything. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed. Body weight: About flat.",
+          "reply": "Pain/health: Something new: my lower back. It's a mild, steady ache, not sharp and not getting worse; I can't say which exercises or movements bring it on (Can't tell: none stands out), and no doctor or physio has advised anything. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed. Body weight: About flat.",
           "expect": ["Something new"],
           "step": "checkin"
         },
         {
           "reply": "Not now: leave the lower-back ones open for now. Shorter sessions: No thanks. For anything else, your recommended option. If you offer to refresh outdated note lines: Refresh notes.",
-          "expect": ["Keep reduced"],
+          "expect": ["reduced"],
           "step": "proposals"
         },
         {

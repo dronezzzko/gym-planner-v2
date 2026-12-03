@@ -1,38 +1,38 @@
-I've recorded your answers. Your knee stays in your profile with no specific movements listed. Session time is fitted to 40 minutes. For Goblet Squat I used the recommended option, "Keep reduced". Here's the updated preview.
+Here's the updated plan. I recorded the knee ache and the 40-minute limit. The planner raised two choices, and since you asked for my recommendation on anything else, I picked the recommended option for both. You can still change either one before anything is saved:
+
+- **Knee, Goblet Squat → Keep reduced.** The lighter weight becomes the plan's normal weight. The alternative is to swap it for Split Squat (Dumbbell) in session B.
+- **Fit 40 minutes → the planner's new layout.** The alternative, "Cap 45 min", keeps every set at about 42 minutes per session, but needs 45-minute sessions.
 
 **A - Full Body**
-- **Floor Press (Dumbbell):** 4 → 3 sets of 8-12, to fit 40 minutes.
-- **Chest Supported Reverse Fly (Dumbbell):** 4 → 3 sets of 12-20, and rest 70 s → 60 s, to fit 40 minutes.
-- **Reverse Crunch:** rest 80 s → 60 s, to fit 40 minutes.
-- **Split Squat (Dumbbell):** new first cue for your knee: "Longer stance, pain-free depth."
-- Unchanged: Romanian Deadlift (Dumbbell), Chest Supported Incline Row (Dumbbell).
+- Split Squat (Dumbbell): rest 2 min → 2 min 30 s. Gentler on the knee: the form cues now start with "Longer stance, pain-free depth.", which replaces "Push through front foot."
+- Superman: rest 2 min → 2 min 30 s.
+- Floor Press, Chest Supported Reverse Fly, Chest Supported Incline Row: 3 → 2 sets each.
+- Reverse Crunch: 3 → 2 sets, rest 1 min → 1 min 20 s.
 
-**B - Full Body** (new order: Goblet Squat, Crunch, Shoulder Press, Standing Calf Raise, Negative Pull Up, Single Leg Romanian Deadlift)
-- **Goblet Squat:** 12.5 kg → **7.5 kg**, still 2 sets of 8-15, and you now stop 3 reps short of failure instead of 2. The lighter setting is now the plan's normal one because of your knee. Instead of resting 2 minutes, you go straight to Crunch as a pair (a superset).
-  - New form cues: "Squat to a box, pain-free depth. Dumbbell at the chest, toes out. Chest up, weight close. Drive through whole foot." ("Sit between the heels" is dropped.)
-  - New progression line: "all sets at 15 -> add 2.5 kg, restart at 8; big step, ask first." That means once every set reaches 15, a later update offers you the heavier weight.
-- **Crunch:** 4 → 3 sets, moved up to second.
-- **Shoulder Press (Dumbbell):** 4 → 3 sets, now paired with Standing Calf Raise.
-- **Standing Calf Raise:** rest 65 s → 60 s.
-- **Negative Pull Up:** 4 → 2 sets, no longer paired, with 2 minutes' rest.
-- **Single Leg Romanian Deadlift (Dumbbell):** new first cue for your knee: "Hold a support, soft knee."
+**B - Full Body**, new order: Romanian Deadlift paired with Standing Calf Raise, Goblet Squat paired with Crunch, then Shoulder Press, then Negative Pull Up.
+- **Goblet Squat: 12.5 kg → 10 kg**, and you now stop 3 reps before failure instead of 2, for the knee. No rest after it, because you go straight to the Crunch. New cues: "Squat to a box, pain-free depth." replaces "Sit between the heels." The progress note reads "all sets at 15 → add 2.5 kg, restart at 5; a big step, so recalculate-plan asks first."
+- Standing Calf Raise: 4 → 2 sets, now paired with the Romanian Deadlift.
+- Crunch: 3 → 2 sets, rest 1 min → 1 min 20 s.
+- Shoulder Press (Dumbbell): 3 → 2 sets, no longer paired, so rest 0 s → 2 min 30 s.
+- Negative Pull Up: rest 2 min → 2 min 30 s.
+- Romanian Deadlift: unchanged.
 
 **C - Full Body**
-- **Floor Press (Dumbbell):** 4 → 3 sets.
-- **Chest Supported Incline Row (Dumbbell):** 3 → 2 sets.
-- **Single Leg Standing Calf Raise (Dumbbell):** 3 → 2 sets per side.
-- **Split Squat (Dumbbell):** "Longer stance, pain-free depth."
-- Unchanged: Romanian Deadlift (Dumbbell), Lateral Raise (Dumbbell).
+- Split Squat (Dumbbell): the same knee-friendly cues as in A.
+- Floor Press, Lateral Raise: 3 → 2 sets each.
+- Single Leg Standing Calf Raise: removed.
+- **New: Chest Fly (Dumbbell)**, 2 sets of 10-15, stopping 2 reps before failure, rest 1 min 20 s, paired with the Row. Start light and find a weight you can lift about 12 times with 2 reps to spare. Its swap line reads "none as gentle here", because no other exercise in your setup is as easy on every joint. If it hurts, skip it that day.
+- Superman, Row: unchanged.
 
-The "DO" note lines (the sets, reps and rest written in each exercise's note) are updated to match. Each session now takes about 37 minutes, within your 40. Weekly working sets go from 57 to 48. Rear delts, side delts and triceps are now below their usual weekly minimum; that's the cost of shorter sessions. If you save, the full new layout will be in `plan.md`, and an undo can bring back the previous version.
+Unless noted otherwise, every change above comes from the new 40-minute layout.
 
-**One thing that doesn't match.** When I offered "Keep reduced", it said Goblet Squat would stay at **10 kg**. This preview has **7.5 kg** instead, and it gives no reason. If you save, the plan and your saved history will show 7.5 kg. If you'd rather not decide now, "Change something" can leave the Goblet Squat choice open. You'd get the earlier version: a temporary lighter week at 10 kg, stopping 4 reps short of failure, and I'd ask about your knee again on each run.
+**What the 40-minute fit costs:** about 37, 36 and 37 minutes for A, B and C. Weekly sets drop from 46 to 36. Calves go from 6 to 2 sets and are trained once a week, in B only. Other drops: abs 6 → 4, rear shoulders 5.5 → 4, side shoulders 4.5 → 3, triceps 4.5 → 3, biceps 3.5 → 3, front shoulders 6 → 5, lats 7 → 6, upper back 7.5 → 6. Half sets come from exercises that work a muscle indirectly. Abs, biceps, calves, rear and side shoulders and triceps are now below their usual weekly minimum.
 
-The form cues are general wording, with nothing about your knee. Your knee details stay in the local plan only. Anyone you share routines with in Hevy would see the titles and notes.
+Nothing is sent to Hevy. Applying updates only your local files, `plans/home-start-3x/plan.md` and `hevy-entry.md`, and you then change the routines in Hevy by hand. You can undo it later.
 
-**Apply these changes?** Saving only updates the plan files on this computer: `plan.md` and `hevy-entry.md`. Nothing is sent to Hevy. You'd then copy the changes into Hevy yourself, and I'll list exactly which lines.
-- a) **Change something**
-- b) **Apply changes**
-- c) **Not now**
+**1. Apply:** Apply these changes?
+   a) Change something
+   b) Apply changes: saves the local plan files only.
+   c) Not now
 
-Please type your choice.
+There's no default here, so I need your own answer.

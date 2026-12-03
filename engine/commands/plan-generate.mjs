@@ -10,6 +10,7 @@ import { startingLoads } from '../load/start.mjs';
 import { phrasesNeeded, validatePhrasebook } from '../notes/phrasebook.mjs';
 import { assembleDraft } from '../plan/assemble.mjs';
 import { buildGeneratorInput, generatePlan } from '../plan/generate.mjs';
+import { decisionFor } from '../plan/validate.mjs';
 import { loadBodyWeights, loadWorkoutCache } from '../sync/cache.mjs';
 import { planDirOf, readHeadOrNull } from '../store/versions.mjs';
 import { contentHash } from '../util/canonical.mjs';
@@ -99,7 +100,7 @@ function generate(ctx, x) {
     phrasebook: phrasebook === null ? null : { lang: phrasebook.lang, hash: contentHash(phrasebook) },
   });
   const truncated = {};
-  const data = planSummary({ baseline, draft, loads, profile, db, R, resolution, phrasebook, requests, truncated });
+  const data = planSummary({ baseline, draft, loads, profile, db, R, resolution, phrasebook, requests, asOf, truncated });
   return { data, warnings: catalogWarnings(inputs), truncated };
 }
 
@@ -355,14 +356,25 @@ function phrasebookRefused(file, problems) {
  * blocks it and `error` otherwise, so the skill never presents a draft the preview would refuse as ready.
  * `draftHash` (the `contentHash` of `draft.json`) is what an `edits/1` file names as the draft it edits (5.4).
  *
+ * Each open decision finding (`severity` "decision", not `accepted`) carries `decision`, the accepted decision that
+ * "Accept this" records, as section 9's `decisionFor` gives it on the build's day (`asOf`): `{code, scope, choice:
+ * "accept", value?, at}`, with the amount the user accepts as `value` where the finding measures one (C8's weekly sets
+ * under the floor or over the ceiling), so the skill appends it to `acceptedDecisions` as it is and the record relaxes
+ * exactly this finding, never a deeper one later (a higher floor at `RETURN_TO_LEVEL`, fewer sets; Stage 6 finding
+ * P5-06). It is null when no accepted decision settles the finding at a build: `CAP_TOO_SHORT`, which the generator
+ * never takes as accepted, since the cap is the user's hard limit (BRIEF §1; section 9 C5) that only a cap option or a
+ * shorter session settles.
+ *
  * Each exercise's `sets` counts every working set, a top set's back-off sets included (the track's `rx.sets`), and
  * `reps` and `load` are the first working set's; after a top set, `backoff` `{sets, reps, load}` gives the back-off
  * sets among them with their own reps and their own, lighter load in the exercise's unit, read from the set rows the
  * routine payload is built from (`_view.mjs` `exerciseSets`), so the summary never shows a top set's load for its
  * back-off sets.
  * @param {{baseline: object, draft: object, loads: object[], profile: object, db: object, R: object,
- *   resolution: object, phrasebook: object | null, requests: object[], truncated: Record<string, number>}} x
+ *   resolution: object, phrasebook: object | null, requests: object[], asOf: string,
+ *   truncated: Record<string, number>}} x
  * @returns {object}
+ * @throws {EngineError} INPUT_INVALID for an `asOf` not in YYYY-MM-DD form while a decision is open
  */
 export function planSummary(x) {
   const { baseline, draft, profile, db, resolution, truncated } = x;
@@ -370,7 +382,7 @@ export function planSummary(x) {
   const routine = { plan: { prescription: draft.prescription ?? {}, profile }, R: x.R ?? null, db };
   const slots = new Map(listOf(draft.prescription?.sessions).flatMap((s) => listOf(s.slots).map((slot) => [slot.key, slot])));
   const results = new Map(listOf(x.loads).map((r) => [r.key, r]));
-  const findings = listOf(draft.draft?.findings).map((f) => ({ code: f.code, severity: f.severity, scope: f.scope ?? {}, params: f.params ?? {}, accepted: f.accepted === true }));
+  const findings = listOf(draft.draft?.findings).map((f) => findingLine(f, x.asOf));
   const validation = draft.draft?.validation ?? { passed: false, blocking: [] };
   const name = (entryId) => entryTitle(db.entries.get(entryId), resolution, entryId);
   return {
@@ -403,6 +415,19 @@ export function planSummary(x) {
     validation: { passed: validation.passed === true, blocking: capList([...listOf(validation.blocking)], LIST_CAPS.findings, 'validation.blocking', truncated) },
     draftHash: contentHash(draft),
   };
+}
+
+// The codes no accepted decision settles at a build (the generator's own `NEVER_ACCEPTED`): the time cap is the
+// user's hard limit (BRIEF §1, section 9 C5).
+const BUILD_NEVER_ACCEPTED = new Set(['CAP_TOO_SHORT']);
+
+// A finding of the plan summary (5.3), with `decision`, the record "Accept this" appends, on an open decision.
+function findingLine(f, asOf) {
+  const out = { code: f.code, severity: f.severity, scope: isObject(f.scope) ? f.scope : {}, params: isObject(f.params) ? f.params : {}, accepted: f.accepted === true };
+  if (out.severity === 'decision' && !out.accepted) {
+    out.decision = BUILD_NEVER_ACCEPTED.has(out.code) ? null : decisionFor(out, { choice: 'accept', at: asOf });
+  }
+  return out;
 }
 
 function statusOf(generated, validation, findings) {

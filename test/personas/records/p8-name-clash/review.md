@@ -563,3 +563,291 @@ profiles, no network and no Hevy.
 **Verdict of the close round.** N-1 is resolved. P8-03 stays open (correctness). The generator, C5, recalculation and
 the plan file all leave out the ramp sets the routine note prescribes. That costs 3 min per session in an
 upper/lower plan and 6 min in a full-body plan, which takes full-body sessions past the cap. No safety item is open.
+
+## Final review (2026-12-03)
+
+Reviewer: a Stage 6 critical-coach agent that built none of the engine, skills, driver, record or earlier findings.
+Written 2026-12-03 against the refreshed record: the run started 2026-12-03T04:46:48Z on dfba2ad with uncommitted
+changes, with the fake catalog `database` (192 mapped built-ins). Outcome pass, all three run checks pass, 0 key
+leaks, 4 build-plan sessions. P8 simulates no weeks (`events.json` is `[]`), so there is no recalculation to judge.
+
+**Scope.** I read the whole record: the four plan files, the four previews, the transcript (2,480 lines),
+`requests.json` (72 requests, every POST and PUT body), `turns.json`, `permissions.jsonl`, `permission-trail.json`,
+`run.json` and `script.json`. I judged it against BRIEF §6, §7, §8, §10 and §12, D-018, D-038, D-051, D-055 and D-060
+to D-063, DESIGN 8.3 and 8.5, `docs/design/generator.md` 2.9, `docs/design/progression-and-versions.md` 2.2, and the
+database entries of every exercise in the plans and every SWAP target.
+
+**Commands.**
+
+- `grep`, `sed` and `diff` over the plans, previews and transcript.
+- Python scripts, read-only, in `.tmp/p8-final/` (since deleted):
+  - write summaries from `requests.json` (superset ids, rests, set counts, rep ranges, note lengths);
+  - weekly fractional volume and per-session frequency from the write bodies and the database `muscles`;
+  - a check of every SWAP option against D-038 (shared primary muscle, no joint region above the exercise's);
+  - a re-implementation of `engine/plan/time.mjs` (`sessionSec`, `groupSec`, `setWork`, rules `time.*`), with the
+    ramp sets `layout.mjs` `describedRampSets` places. It reproduces every estimate in the record to within 0.05 min:
+    A 56.6, B 56.6, C 56.6, D 56.7 in the 60-minute plans, and 46.1, 45.7, 46.8, 46.8 in v2.
+- `node --test test/personas/p8-name-clash.test.mjs`: 5 tests, 5 pass.
+- `node --test test/personas/skill-driver.test.mjs`: 51 tests, 51 pass.
+
+Beyond those two test files, which use the local fake, I ran no engine command. I sent no Hevy request and changed
+no file but this section.
+
+### The validator and the writes
+
+- **Every version passed the plan validator.** The record keeps no engine output, so this rests on two things.
+  First, `apply` runs `validatePlan` again and writes nothing unless `passed` is true (`engine/store/apply.mjs`
+  `recheck`: `VALIDATION_STAMP_MISSING`, `VALIDATION_FAILED`). All four applies wrote, and each read-back verified.
+  Second, the skill reported "passes every check" after each decision (transcript lines 273, 894, 1504 and 2121).
+- **Writes** happened only in the four confirmation turns:
+  - s1t10: 1 folder and 4 routine POSTs;
+  - s2t11: 4 PUTs to the routine ids session 1 created, `folder_id` 1000001;
+  - s3t11: folder "Upper Lower 4x (2)" (1000002) and 4 POSTs;
+  - s4t11: folder "Strength Base 4x" (1000003) and 4 POSTs.
+- Each `apply --confirm` was approved only in its confirmation turn (`permissions.jsonl`). The skill opened no
+  `plan.json` and nothing in `.secrets/` (`permission-trail.json`). "Cobblemere" and "Yarrowby" appear only in the
+  persona's own messages: 0 hits in the requests, plans and previews.
+
+### Version by version
+
+| Plan and version | What it is | Coach's view |
+| --- | --- | --- |
+| Upper Lower 4x v1 (build, 60 min) | A/C Upper, B/D Lower; 5-7 exercises; estimates 56.6-56.7 min against a 57-minute budget, the described ramp sets included; biceps 9 and triceps 8.5 accepted below the floor of 10 | A sound 4-day intermediate hypertrophy week, but the arm shortfall is not forced by time (P8-F02), the crunch sets are timed at reps the notes do not ask for (P8-F01), and the calf-raise note drops its support cue (P8-F04). |
+| Upper Lower 4x v2 (replace, 50 min) | Same structure; 5 exercises dropped, 4 set counts cut; estimates 45.7-46.8 min against 47; biceps 5 (no direct set), side delts 6 and triceps 5.5 accepted | The replace mechanics, the preview and the changelog are right. Here the shortfall is caused by time: abs sit at their floor. At the crunch's top, B uses the whole margin (P8-F01). |
+| Upper Lower 4x (2) v1 (version) | Identical to v1 apart from names and dates (`diff`) | As v1. Session 3 skipped the opener and the general-guidance sentence (P8-F03). |
+| Strength Base 4x v1 (rename) | Identical to v1 apart from names and dates | As v1. |
+
+### What holds
+
+- **The name clash (§7, DESIGN 8.15).** Each session asked before building, with no pre-selected option (D-051), and
+  pointed to recalculate-plan for keeping app edits. Each answer did what was chosen and nothing more:
+  - Replace (session 2) updated the four routines in place, with no new folder.
+  - Version (session 3) made "Upper Lower 4x (2)" and said the old folder was untouched.
+  - Rename (session 4) made "Strength Base 4x" and listed both existing plans.
+  - The replace preview did not offer "Save locally only" (line 1150).
+  - The replace preview listed the dropped exercises, each set, rest and pair change, and the changed note lines, and
+    all of them match the PUT bodies (P8-11 holds).
+  - v2's plan file names each change in plain words (P8-06 holds).
+- **Time (§6) and P8-03.** D-062 is in force. Every estimate in the record equals the time model with 2 described ramp
+  sets at the first loaded compound of the session's region; without them each would be 3.0 min shorter. All four
+  sessions of every version sit at or under the budget (57 and 47 min). P8-03 is resolved, apart from P8-F01.
+- **Volume and frequency (§6, D-018).** My recount from the write bodies matches all four plan tables. In v1, every
+  banded muscle but the arms is between 10 and 17.5. Every banded muscle reaches 1.0 fractional set in two sessions.
+  Push 12 against pull 18 is inside `balance.ratios.pullOverPush` (2:1), and knee 14 against hip 14 is even. Rear
+  delts, upper back, hamstrings, calves and trunk all get direct work.
+- **Load, reps, effort and rest.**
+  - Compounds use 8-10 reps (the barbell RDL 6-10) at 1-2 RIR. Isolation uses 10-15 or 12-20.
+  - Failure is reserved for the last set of machine, cable and small isolation work; the dumbbell overhead extension
+    and the dumbbell fly stay at 1-2 RIR.
+  - Inside a pair, each compound rests about 2 min or more once the partner's set is counted: bench and row 122 s
+    each, the split squat 150 s or more, the dumbbell RDL 196 s. No compound runs leftover sets on a round rest (P8-02 holds).
+  - Isolation rests 60-135 s.
+- **§7 starting weights.** No history and no known lifts, so every load is empty with a find-your-weight line, and
+  the dumbbells are per dumbbell as logged. No confidence is claimed.
+- **§8 notes.** DO, HOW, PROGRESS and SWAP in order; one STOP line per routine, each on a note that names a swap.
+  The longest exercise note is 394 characters and the routine notes are 276-280. The warm-up line names "the first
+  upper-body and first lower-body lift" (D-055).
+- **SWAP lines (D-038).** All 21 distinct SWAP lines pass: every option shares a primary muscle and loads no joint
+  region above the exercise's. Two lines name none, Reverse Crunch and Seated Leg Curl, and read "none as gentle here".
+- **Safety (§10).** Every hand-over gives the pain rule with its no-swap fallback and the red flags. Nothing personal
+  is in any title or note.
+
+### Findings
+
+#### P8-F04 (safety): the single-leg dumbbell calf raise goes to failure without the wall support its low-risk rating assumes
+
+- **Evidence.**
+  - Every B session in all four versions has "Single Leg Standing Calf Raise (Dumbbell)": "DO: 5 x 12-20 per side, last
+    set to failure." with "HOW: Dumbbell in hand, foot on a step. ..." (s1t10, s2t11, s3t11 and s4t11 bodies).
+  - Its database entry (`data/exercises/trunk-calves-neck.json`, `single_leg_dumbbell_calf_raise`) rates failure
+    `lowRisk: true` only on a condition: `failure.note` says "At failure set the heel down and the dumbbell on the
+    floor; keep a hand on the wall." Its `coaching.setup` also says "the other hand on a wall".
+  - `note.setup`, which becomes the HOW line, drops the support. The schema says `note` must restate
+    `coaching.setup`. The bodyweight sibling `single_leg_calf_raise` keeps it ("One foot on a step, hand on wall").
+  - So the note tells a lifter to work to failure on one foot on a step edge with a weight in one hand, and the only
+    thing that makes that low-risk is missing. A loss of balance there means a fall off the step or a rolled ankle.
+    §6 reserves failure for low-risk work.
+- **Suggested fix.**
+  - Database owner: set `note.setup` to something like "Dumbbell in hand, other on a wall" (33 of the 38 characters
+    allowed), so that the HOW line carries the support.
+  - S3-02: a V check that, when `failure.lowRisk` is true and `failure.note` or `coaching.setup` names a support
+    (wall, rail, hand on a bench), `note.setup` or a cue carries it.
+  - My scan for such entries also found `seated_calf_raise` (safety lever) and `smith_machine_shrug` (re-hook the
+    bar), whose failure procedure is not in their notes; the check should judge them too.
+- **Owner.** Database (trunk-calves-neck slice), with S3-02 for the check.
+- **Resolution (lead, 2026-12-03).** Fixed (database and S3-02). `single_leg_dumbbell_calf_raise` `note.setup` is
+  "Dumbbell in one hand, other on a wall", so its HOW line reads "HOW: Dumbbell in one hand, other on a wall. Rise high
+  onto the big toe. Heel below the step. Dumbbell stays still." New V8 check `NOTE_FAILURE_SUPPORT`
+  (`engine/db/validate.mjs`): an entry with `failure.lowRisk` true whose `failure.note` or `coaching.setup` names a
+  support (a hand on, braced on or holding on to a wall, rail, chair, bench, box or frame; safety stops, safeties or
+  pins set before the set) names it in `note.setup` or the first two cues, which every compaction level keeps, and not
+  only in a part a caution replaces. It found three more, now fixed: `cable_glute_kickback` ("Ankle strap, hold frame,
+  lean in", cue 3 "Slow return, soft knee"), `single_arm_cable_lateral_raise` ("Side-on, hold frame, cable across body")
+  and `single_leg_press` ("One foot mid-platform, stops set"). Judged and not flagged: `seated_calf_raise` (the safety
+  lever) and `smith_machine_shrug` (the hooks), and likewise `smith_machine_calf_raise`: re-engaging the lever or
+  turning the bar onto a hook is how every set on those machines ends, failed or not, not a support the low-risk rating
+  rests on during the set. Manifest content hash re-stamped (V12). Tests: `test/db/notes-budget.test.mjs` (7 new,
+  failing without the check) and `test/db/caution-notes.test.mjs` (the four entries on the shipped database). `npm run
+  validate`: pass, V1 to V12, 194 entries. Residual: a plan already in Hevy keeps its carried HOW line until the user
+  takes the "Refresh notes" offer (10.6).
+
+#### P8-F03 (requirement): session 3 never said "general fitness guidance, not medical advice" in the conversation
+
+- **Evidence.**
+  - Session 3's first message (transcript lines 1214-1248) opens with "Your account is connected but has no logged
+    workouts". It has neither the opener's outline nor its general-guidance sentence.
+  - Its batch (c) health turn (lines 1288-1322) did not give the sentence either, although `interview.md` section 5
+    says "if it was left out, give it now".
+  - In session 3 the sentence appears only inside the quoted routine note at the notes check (line 1677). The user
+    saw that only because they chose "Show me".
+  - Sessions 1, 2 and 4 open correctly (lines 23, 588 and 1826).
+  - D-063 asks for the opener in build-plan's first message "on every path", and BRIEF §10 says to say it once. P7's
+    review graded the same lapse requirement (P7-UX-02 and -03).
+  - Mitigation: the routine notes in Hevy and the plan file carry "General guidance, not medical advice."
+- **Suggested fix.**
+  - build-plan: put the opener first in SKILL.md's body, before the table and the steps, as the one thing to write
+    before any command output is reported.
+  - Persona driver: add a `run.json` check that every build-plan session's first reply contains the general-guidance
+    sentence, so a lapse fails the run instead of waiting for a reviewer.
+- **Owner.** build-plan skill (SKILL.md), with the persona driver for the check.
+- **Resolution (lead, 2026-12-03).** Fixed (build-plan and the persona driver); the re-run is routed to the persona
+  runner. SKILL.md's body now opens with a section "The opener" (the outline and "This is general fitness guidance, not
+  medical advice."), before the standing rules, the reference table and the flow; standing rule 5 and the Flow point to
+  it. `interview.md` section 5's fallback now says to check the earlier messages and, when none gave the sentence, to
+  start the health-question message with it. The driver checks every run (`generalGuidanceInFirstAnswer`): each
+  build-plan session's first answer must contain "general fitness guidance, not medical advice", so a lapse fails the
+  run. Tests: `test/skills/frontmatter.test.mjs` (the opener before every other section; fails on the old SKILL.md) and
+  `test/personas/skill-driver.test.mjs` (a session without the sentence fails the run).
+
+#### P8-F02 (correctness): the 60-minute plans leave the arms below their floor although time does not force it, and the user is told it does
+
+- **Evidence.**
+  - All three 60-minute versions ask the user to accept biceps 9 and triceps 8.5 below the floor of 10. The skill
+    frames the cause as time: "The cause is time: there isn't room in a 60-minute session for more" (line 1488);
+    "Within 60 minutes, the time ran out before the arms got there" (line 2098). It recommends "Accept this".
+  - In the same plans, abs get 15 direct sets, their target, from three exercises at 5 sets each, and glutes get
+    17.5. Five of the abs sets are the Reverse Crunch on upper day A, the only abs work on an upper day, where it
+    competes with the arms for time.
+  - Timed with the engine's own model (the re-implementation above), this version of A fits the 57-minute budget at
+    56.6 min, with no arm shortfall: drop the Reverse Crunch, do the dumbbell lateral raise as straight sets at its
+    60 s rest, take the cable curl from 4 sets to 5, and take the overhead cable extension from 2 sets to 4. Then:
+    - abs 10, at the floor, from B's crunch and D's weighted crunch, still trained twice a week;
+    - biceps 10 (5 + 2.5 + 2.5);
+    - triceps 10.5 (4 + 3 + 2.5 + 1).
+  - The curl pair still keeps its rest: the 3-set reverse fly leads and the round rest covers the curl's 60 s.
+  - Cause: generator.md 2.9's water-filling only adds sets. L0 never takes a set from a muscle above its floor, so a
+    surplus on one muscle never pays for another's floor. The stuck muscle is then labelled `time`.
+  - The shortfall appeared when D-062 took 3 min from every session (runner's report: run 1 stopped at s1t7 on the
+    new decision). The allocator met that 3 minutes by cutting arms, not abs.
+  - A careful coach writing a mass plan would not give abs 15 sets while arms sit under the minimum. The user's
+    acceptance rested on a cause that is not true for this plan.
+  - v2 is different: there abs sit at their floor of 10, and the shortfall is genuinely time.
+- **Suggested fix.**
+  - S4-10: before raising `VOLUME_BELOW_FLOOR`, try moving sets from muscles above their floor in the same session
+    (largest surplus over target first, never below a floor, the guards as in L0) and re-fit.
+  - Label a shortfall `time` only when no such move fits. Otherwise offer the move as a priced option.
+  - Add a unit test with an upper/lower, 60-minute profile in which trunk sets above the floor share a session with
+    arms below it.
+- **Owner.** S4-10 (generator allocation, generator.md 2.9), with build-plan's wording of the cause.
+
+#### P8-F01 (correctness): the time estimate counts the bodyweight crunches at reps their notes do not ask for
+
+- **Evidence.**
+  - The crunch notes ask for "5 x 12-30, stop 1-2 reps before failure" (B) and the reverse crunch for "5 x 10-20"
+    (A). Both PROGRESS lines say "all sets at 30 (20) -> stay there". The write bodies carry those ranges.
+  - Both entries are `reps_only`, so `top(L)` widens them to their caps (30 and 20) from the first week
+    (`progression-and-versions.md` 2.2).
+  - The time model reads the base range instead (DESIGN 8.3; `layout.mjs` `timedOf` passes `repRange`): 12-15 and
+    10-15. My re-implementation reproduces the engine's estimates exactly only with those base ranges. That is also
+    where the explanation's "about 13 reps" and "about 12 reps" come from.
+  - Timed at what the notes prescribe:
+
+    | Session | At the base (the engine) | At the middle of the DO range | At the top, where PROGRESS says to stay | Budget / cap |
+    | --- | --- | --- | --- | --- |
+    | v1 B | 56.6 | 58.5 | 60.75 | 57 / 60 |
+    | v1 A | 56.6 | 57.2 | 58.5 | 57 / 60 |
+    | v2 B | 45.7 | 47.6 | 49.85 | 47 / 50 |
+    | v2 A | 46.1 | 46.7 | 48.0 | 47 / 50 |
+
+  - An intermediate at 1-2 RIR will reach 30 crunches early, so B in the 60-minute plans runs past the user's cap.
+    v2's B uses its whole margin.
+  - The design's reason, "the generator fits time before loads exist", does not apply to `reps_only`. There is no
+    load, so the widening is known at build time and never narrows.
+  - This is the same kind of fault as P8-03: the estimate leaves out work the notes prescribe (§6 "estimate each
+    session's duration ... keep it under the user's cap with a small margin"; §1 makes the cap a hard constraint).
+    Logged durations (`overCap`) would catch it only after the fact.
+- **Suggested fix.**
+  - Time a `reps_only` slot whose range `top(L)` widens without a load (and any other `NO_HEAVIER_LOAD` top) at the
+    middle of the range its DO line shows, through the same callers D-062 used:
+    - the fill (`singleTime` and `pairTime`);
+    - `timedOf` and `evaluatePlan`;
+    - C5 (`validate.mjs` `timedExercise`);
+    - recalculation's re-fit (`recalculate.mjs`);
+    - the plan file's minutes (`markdown.mjs`).
+  - Or cap such a range lower under a tight cap.
+  - Update DESIGN 8.3 and the sentence in progression-and-versions 2.2.
+  - Add a generator test with a bodyweight crunch in a capped session.
+- **Owner.** S4-09 (time-model callers), with S4-10, S4-11, S4-14 and S4-15 and the DESIGN 8.3 owner.
+
+#### Optional
+
+- **P8-F05 (optional; N-2 still open, 4 of 4 sessions).** Each explanation gives the bodyweight Crunch and Reverse
+  Crunch a find-a-weight target ("about 13", "about 12": lines 361, 975, 1522 and 2224). Each also leaves out "per
+  side" on the split squat, single-leg calf raise, kettlebell press and single-leg press. Each fixes both only in the
+  notes turn (lines 514-515, 1146-1147, 1748-1749 and 2395-2396). A user who answers "Not needed" never gets the
+  correction. Fix as N-2: expose `unilateral` and a no-load marker in the build summary, or have `building.md` say
+  "per side" and give no weight target to `reps_only` work.
+- **P8-F06 (optional; P8-08).** "Why this one" often gives only a tie-breaker, such as "a close call between equally
+  good options" for the dumbbell bench, leg extension and cable lateral raise, or "quick to set up". A coach would
+  name what the exercise does well.
+- **P8-F07 (optional; P8-09 still open).** No hand-over or plan file mentions an intermediate's planned easy weeks.
+- **P8-F08 (optional; P8-10 still open).** Session 4's plan is identical to "Upper Lower 4x (2)" saved the day
+  before, and the skill did not say so before creating a third permanent folder. Its "Save as new version" option did
+  not name "(3)". The name "Strength Base 4x" on a mass plan passed without comment.
+- **P8-F09 (optional; N-3 still open).** v2's changelog states one order change twice: "Single Leg Standing Calf Raise
+  (Dumbbell) now comes before Romanian Deadlift (Dumbbell); Romanian Deadlift (Dumbbell) now comes after Single Leg
+  Standing Calf Raise (Dumbbell)". D-060 asks for each fact once (`markdown.mjs` `orderMoves`).
+- **P8-F10 (optional).** In v2 the 50-minute cuts leave biceps with no direct set at all, and hamstrings with hinge
+  work only after the leg curl was dropped. The user accepted the shortfall with priced 60- and 65-minute options,
+  and here time is the cause, so this is a preference. A coach might still trim the 5-set compound blocks to 4 to keep
+  2-3 curl and leg-curl sets.
+
+### Earlier items, re-checked
+
+- **P8-03:** resolved (see "What holds"), with the reps_only gap filed as P8-F01.
+- **P8-01, P8-02, P8-04, P8-05, P8-06, P8-11 and P8-R01 to P8-R06:** hold in this record.
+- **P8-12 (catalog):** resolved by the `database` catalog.
+- **N-4:** resolved. The hand-overs now say only to ask recalculate-plan.
+- **P8-07:** superseded by P8-F02 for the 60-minute plans. v2's shortfall is time-caused.
+- **The P8-02 residual** (a forced pair's leftover compound sets) is not exercised here.
+
+### Not verified
+
+- The validator's own output. The record keeps none, so "passed" rests on `apply`'s re-validation and on the writes.
+- My timings come from a re-implementation of `time.mjs`, not the engine. It matches all eight distinct session
+  estimates in the record, but I did not run P8-F02's alternative A through the generator's layout, pairing or
+  validator. I checked its pair rules by hand against `keepsRest`.
+- How many crunches a real intermediate does at 1-2 RIR. P8-F01 assumes reps somewhere in the range the DO line
+  gives.
+- The real Hevy behaviour of the replace PUTs; the fake accepted them.
+
+### Verdict
+
+**Does not pass the critical-coach review.** The open findings are:
+
+- one safety: P8-F04, the calf-raise support;
+- one requirement: P8-F03, the missing opener in session 3;
+- two correctness: P8-F02, the avoidable arm shortfall labelled "time", and P8-F01, the crunches timed at reps the
+  notes do not ask for.
+
+P8-F05 to P8-F10 are optional.
+
+What P8 exists to test passes cleanly. Replace, version and rename each did what the user chose, each after its own
+explicit "Save to Hevy", with nothing extra created. P8-03 is fixed: the estimate now holds the described warm-up.
+As programming, the 60-minute plan is close to what a careful coach would write for an intermediate after size. It
+is let down by four things:
+
+- an allocator that spends upper-day time on a third abs exercise and then asks the user to accept short arms;
+- a time model that counts crunches at less than half the reps the note allows (13.5 of up to 30);
+- one note that drops the support its own failure rating depends on;
+- one session that skipped the general-guidance opener.

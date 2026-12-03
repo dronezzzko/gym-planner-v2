@@ -833,7 +833,7 @@
           "modify": "Use a lighter stack and curl the ribs toward the pelvis through a shorter range, or swap to a floor crunch or a reverse crunch.",
           "avoid": "Heavy, jerky reps that yank the spine into full flexion.",
           "why": "When an exercise causes discomfort, a technique change or a swap with the same aim keeps the abs training, and a shorter range still works when pain limits the full one.",
-          "noteText": "Lighter stack, shorter curl.",
+          "noteText": "Shorter curl; lighter if it aches.",
           "noteReplaces": [
             "cue2"
           ],
@@ -1746,7 +1746,7 @@
           "modify": "Rest the fingertips lightly behind the ears or cross the arms, keep a fist's space under the chin and look at the ceiling.",
           "avoid": "Pulling the head forward with the hands.",
           "why": "A technique change keeps the abs training without straining the neck.",
-          "noteText": "Hands light, look at the ceiling.",
+          "noteText": "Hands resting lightly, look up.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3"
@@ -2218,7 +2218,7 @@
           "modify": "Use a light dumbbell and bend slowly only as far as stays comfortable, or swap to a reverse crunch.",
           "avoid": "Heavy, fast side bends or bouncing at the bottom of the bend.",
           "why": "Cavaliere lists the dumbbell side bend among exercises to stop doing as low reward and high risk; a lighter, shorter bend keeps the obliques training, and a swap with the same aim keeps the abs training.",
-          "noteText": "Light, slow, comfortable range.",
+          "noteText": "Slow, comfortable range.",
           "confidence": "low",
           "sources": [
             "SRC-cavaliere-2019-stop-11#2",
@@ -2450,7 +2450,7 @@
           "modify": "Carry lighter dumbbells for the distance or use lifting straps, or swap to an exercise for the same muscles that loads the wrist less.",
           "avoid": "Gripping through sharp hand or wrist pain.",
           "why": "Straps or lighter dumbbells take load off a painful grip while the traps keep working, and a swap with the same aim keeps training going.",
-          "noteText": "Lighter dumbbells or straps.",
+          "noteText": "Use straps, wrists straight.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3"
@@ -2466,7 +2466,7 @@
           "modify": "Use lighter dumbbells, stand tall and add weight in small steps from week to week.",
           "avoid": "Jumping to much heavier carries from one session to the next.",
           "why": "Norton names large, sudden jumps in load among the big risk factors for acute injury, and in the one strongman study implement training caused more injury per hour than traditional training.",
-          "noteText": "Go lighter, add weight slowly.",
+          "noteText": "Stand tall; lighter if it aches.",
           "confidence": "low",
           "sources": [
             "SRC-norton-2024-foundmyfitness#7",
@@ -3180,7 +3180,7 @@
           "modify": "Use a lighter bar, keep the arc small and pivot the feet and hips with the bar, or swap to the Pallof press.",
           "avoid": "Whipping the bar from side to side with the feet planted.",
           "why": "A shorter range or a swap with the same aim keeps the trunk training without the painful twist.",
-          "noteText": "Light bar, small arc, pivot feet.",
+          "noteText": "Small arc, pivot the feet.",
           "noteReplaces": [
             "cue1"
           ],
@@ -4075,7 +4075,7 @@
           "modify": "Set a lighter load and a start position that lets you curl the ribs toward the hips through a comfortable range, or swap to a reverse crunch.",
           "avoid": "Heavy reps that rip the trunk forward from an arched start.",
           "why": "When an exercise causes discomfort, a technique change or a swap with the same aim keeps the abs training, and a shorter range still works when pain limits the full one.",
-          "noteText": "Lighter load, comfortable range.",
+          "noteText": "Comfortable start and range.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -5696,7 +5696,7 @@
         ]
       },
       "note": {
-        "setup": "Dumbbell in hand, foot on a step",
+        "setup": "Dumbbell in one hand, other on a wall",
         "cues": [
           "Rise high onto the big toe",
           "Heel below the step",
@@ -5836,7 +5836,7 @@
           "modify": "Use a lighter sled, push from the high handles with a more upright body and shorter steps, and stop if knee pain rises during or after.",
           "avoid": "Heavy pushes from a deep knee bend that make the knee ache.",
           "why": "Norton's graded exposure finds a version that does not make pain worse and changes one lever, such as load or depth, at a time; a swap with the same aim keeps the legs training.",
-          "noteText": "Lighter sled, shorter steps.",
+          "noteText": "High handles, upright, short steps.",
           "noteReplaces": [
             "setup",
             "cue2"
@@ -6333,7 +6333,7 @@
           "modify": "Use a lighter stack and stand tall under the pads without leaning, or switch to the leg-press or seated calf raise, which keep the load off the spine.",
           "avoid": "Loading the shoulder pads heavily while the back complains.",
           "why": "A technique change or a swap with the same aim keeps the calves training without the uncomfortable spinal load.",
-          "noteText": "Lighter stack, stand tall.",
+          "noteText": "Stand tall; lighter if it aches.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3"
@@ -6561,7 +6561,7 @@
           "modify": "Carry a lighter dumbbell, switch hands each length or use a lifting strap, or swap to a Pallof press to keep the side-bracing without gripping.",
           "avoid": "Gripping through sharp hand or wrist pain.",
           "why": "A technique change or a swap with the same aim keeps the trunk training without the painful grip.",
-          "noteText": "Lighter weight, switch hands often.",
+          "noteText": "Switch hands each length.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3"
@@ -6577,7 +6577,7 @@
           "modify": "Carry a lighter dumbbell, stand tall without leaning toward or away from it and add weight in small steps from week to week, or swap to a Pallof press.",
           "avoid": "Heavy one-hand carries, leaning to balance the weight, or big jumps in weight between sessions.",
           "why": "Norton names large, sudden jumps in load among the big risk factors for acute injury, and a technique change or a swap with the same aim keeps the trunk training.",
-          "noteText": "Go lighter, add weight slowly.",
+          "noteText": "Stand tall; lighter if it aches.",
           "confidence": "low",
           "sources": [
             "SRC-norton-2024-foundmyfitness#7",
@@ -6798,7 +6798,7 @@
           "modify": "Use a lighter weight and lift only the shoulder blades in a slow, short curl, or go back to unweighted crunches.",
           "avoid": "Heaving the weight up with a jerk or sitting all the way up.",
           "why": "When an exercise causes discomfort, a technique change or a swap with the same aim keeps the abs training, and a shorter range still works when pain limits the full one.",
-          "noteText": "Lighter weight, blades only.",
+          "noteText": "Blades only; lighter if it aches.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -7052,7 +7052,7 @@
           "modify": "Start with a light plate or none, move slowly through a small, comfortable range with a towel under the plate, and stop with the head level with the body.",
           "avoid": "Heavy plates, fast reps or tilting the head back past level.",
           "why": "Graded exposure, as Norton describes it, means a version that does not make pain worse and one lever changed at a time; a shorter range is a valid option. Neck pain with arm pain, numbness or weakness needs a professional to check it.",
-          "noteText": "Light plate, slow, small range.",
+          "noteText": "Slow, small, comfortable range.",
           "confidence": "low",
           "sources": [
             "SRC-norton-2024-foundmyfitness#10",
@@ -7269,7 +7269,7 @@
           "modify": "Start with a light plate or none, move slowly through a small, comfortable range with a towel under the plate, and end the set early.",
           "avoid": "Heavy plates, fast reps or forcing the end of the range.",
           "why": "Graded exposure, as Norton describes it, means a version that does not make pain worse and one lever changed at a time; a shorter range is a valid option. Neck pain with arm pain, numbness or weakness needs a professional to check it.",
-          "noteText": "Light plate, slow, small range.",
+          "noteText": "Slow, small, comfortable range.",
           "noteReplaces": [
             "cue1"
           ],

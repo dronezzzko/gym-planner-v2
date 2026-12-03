@@ -62,6 +62,7 @@
  *      "before": {"simulate": {"startDate", "weeks", "seed", "behaviour", "planId", "anchorOnPlan", "steadyEffort"},
  *        "clock": "<ISO instant>", "appEdits": [{"op": "editLoad", "exerciseEntry": "...", "addKg": 5}, ...]},
  *      "turns": [{"reply": "Beginner", "expect": ["Beginner", "Intermediate"], "step": "interview"},
+ *                {"reply": "Refresh notes", "expect": ["Refresh notes", "Keep them"], "optional": true},
  *                {"reply": "Save to Hevy", "expect": ["Change something"], "confirm": true}],
  *      "final": {"expect": ["..."]}}]}
  * `key` (default "file"): "file" writes the fake's key to the state's `.secrets/hevy.env`, "env" sets `HEVY_API_KEY`,
@@ -98,7 +99,11 @@
  * Every reply is sent exactly as
  * written, and only after each of its `expect` strings, plus a confirming reply itself, appeared in the answer before:
  * otherwise that answer asked something the script does not answer and the run stops as a failure, so no reply is
- * ever invented. A reply spelled exactly like a subcommand of the installed claude (`claude --help`) is refused before
+ * ever invented. A turn with `optional: true` answers a question the skill may or may not ask at that point (the
+ * recommended answer of a "Refresh notes" question, a proposal that only some runs open; review finding P4F-01): it is
+ * sent when each of its `expect` strings appeared in the answer before, and otherwise skipped, the next turn then
+ * checking the same answer; `run.json` lists the skipped turns per session (`skippedTurns`). A confirmation is never
+ * optional, and an optional turn needs `expect`. A reply spelled exactly like a subcommand of the installed claude (`claude --help`) is refused before
  * any call, since claude would run that subcommand. `final.expect` must appear in a session's last answer.
  * `confirm: true` marks the persona's explicit confirmation ("Save to Hevy", "Save locally only", "Finish save",
  * "Apply changes"), the only turns in which the prompt tool approves `apply ... --confirm`; `step` names the flow step
@@ -111,14 +116,15 @@
  * `events.json`, `plans/<plan>-v<N>.md` (plan.md per version, and hevy-entry.md when there is one),
  * `previews/s<S>-t<T>-<plan>-<run>.md` (the answer of each turn that made a preview or made its run's preview again, so
  * a question the preview asked and the change list confirmed after the answer are both kept), and `run.json` (outcome,
- * checks, `sessions` with the date each session was given as today's,
+ * checks, `sessions` with the date each session was given as today's and the optional turns it skipped,
  * `settings` with `settingsFile`: the clone's settings and where they came from, and `catalog`: the fake's catalog).
  * The fake's key is replaced by a marker wherever it appears, and any appearance fails the run; the temporary
  * folder's paths become `<clone>`, `<state>` and `<work>`. `total_cost_usd` of a resumed call is the session's running
  * total, so a session's cost is its last call's.
  *
  * Checks, every persona: writes reach the fake only in confirmation turns; an approved `apply --confirm` happens only
- * in one; the key never appears. The pilot also: every interview reply was sent, and the profile written, no later
+ * in one; the key never appears; the first answer of every build-plan session gives the opener's general-guidance
+ * sentence, "general fitness guidance, not medical advice" (D-063, BRIEF §10; review finding P8-F03). The pilot also: every interview reply was sent, and the profile written, no later
  * than the turn of the first draft; the prompt tool approved `apply --confirm` in the "Save to Hevy" turn, and
  * Claude Code's session log shows that call sent to the prompt tool by a project-settings rule with the write-gate
  * hook answering "ask" for it (both not required with --no-write-gate); the fake received the folder and routine POSTs
@@ -151,6 +157,7 @@ const DEFAULT_RECORDS = path.join(REPO_ROOT, 'test', 'personas', 'records');
 const APPROVE_SERVER = path.join(DRIVER_DIR, 'approve-server.mjs');
 const TURN_TIMEOUT_MS = 30 * 60_000;
 const SAVE_TO_HEVY = 'Save to Hevy';
+export const GENERAL_GUIDANCE = 'general fitness guidance, not medical advice';
 
 const SKILLS = new Set(['build-plan', 'recalculate-plan']);
 const KEY_MODES = new Set(['file', 'env', 'paste', 'none']);
@@ -267,6 +274,16 @@ export function parseResult(stdout) {
 /** The strings of `expected` that `text` does not contain. */
 export function missingExpectations(text, expected) {
   return expected.filter((item) => !String(text ?? '').includes(item));
+}
+
+/**
+ * Whether an answer gives build-plan's general-guidance sentence (D-063, BRIEF §10: the opener of the first message,
+ * on every path; Stage 6 P8-F03), in any letter case and line wrapping, with or without Markdown emphasis.
+ * @param {string | null} text
+ */
+export function generalGuidanceSaid(text) {
+  const plain = String(text ?? '').replace(/[*_`]/g, '').replace(/\s+/g, ' ').toLowerCase();
+  return plain.includes(GENERAL_GUIDANCE.toLowerCase());
 }
 
 function claudeCommand(value) {
@@ -387,7 +404,7 @@ function appEditProblems(value, where) {
 
 function turnProblems(turn, where, keyMode) {
   if (!isObject(turn)) return [`${where} must be an object`];
-  const problems = keysProblems(turn, ['reply', 'expect', 'confirm', 'step'], where);
+  const problems = keysProblems(turn, ['reply', 'expect', 'confirm', 'step', 'optional'], where);
   if (!isNonEmptyString(turn.reply)) problems.push(`${where}.reply must be a non-empty string`);
   else {
     if (turn.reply.trimStart().startsWith('-')) problems.push(`${where}.reply must not start with "-" (claude would read it as a flag)`);
@@ -397,6 +414,11 @@ function turnProblems(turn, where, keyMode) {
   problems.push(...stringListProblems(turn.expect, `${where}.expect`));
   if (turn.confirm !== undefined && typeof turn.confirm !== 'boolean') problems.push(`${where}.confirm must be true or false`);
   if (turn.step !== undefined && !isNonEmptyString(turn.step)) problems.push(`${where}.step must be a non-empty string`);
+  if (turn.optional !== undefined && typeof turn.optional !== 'boolean') problems.push(`${where}.optional must be true or false`);
+  if (turn.optional === true) {
+    if (turn.confirm === true) problems.push(`${where}: a confirmation is never optional; it is sent only as the script's own turn`);
+    if (!Array.isArray(turn.expect) || turn.expect.length === 0) problems.push(`${where}: an optional turn needs expect, the question it answers`);
+  }
   return problems;
 }
 
@@ -1114,7 +1136,7 @@ class PersonaRun {
     const sessionId = randomUUID();
     const startedAt = this.fake.control.clock.now();
     const today = { date: utcDate(startedAt), prompt: todayPrompt(startedAt) };
-    const record = { index, skill: session.skill, sessionId, today: today.date, turns: 0, costUsd: 0 };
+    const record = { index, skill: session.skill, sessionId, today: today.date, turns: 0, costUsd: 0, skippedTurns: [] };
     this.sessions.push(record);
     const opening = `/${session.skill}${session.prompt ? ` ${session.prompt}` : ''}`;
     let answer = await this.call({ session: index, turn: 0, scriptText: opening, confirm: false, step: 'start', sessionId, resume: false, today });
@@ -1123,6 +1145,11 @@ class PersonaRun {
     for (const [t, turn] of session.turns.entries()) {
       const expected = turn.confirm === true ? [...turn.expect, turn.reply] : turn.expect;
       const missing = missingExpectations(answer.result, expected);
+      if (missing.length > 0 && turn.optional === true) {
+        record.skippedTurns.push(t + 1);
+        this.progress(`session ${index}, turn ${t + 1}: optional, and the answer before does not ask it; skipped`);
+        continue;
+      }
       if (missing.length > 0) {
         throw new RunFailure(
           `session ${index}, turn ${t + 1}: the answer before does not show ${missing.map((m) => `"${m}"`).join(', ')}, ` +
@@ -1237,9 +1264,17 @@ class PersonaRun {
         if (p.decision === 'allow' && parseApplyCommand(p.command)?.confirm && !turn.confirm) approvals.push(`${label}: approved ${p.command}`);
       }
     }
+    const opener = [];
+    for (const session of this.sessions.filter((s) => s.skill === 'build-plan')) {
+      const first = this.turns.find((turn) => turn.session === session.index && turn.turn === 0);
+      if (first && !generalGuidanceSaid(first.result)) {
+        opener.push(`session ${session.index}: the first answer does not say "${GENERAL_GUIDANCE}" (D-063)`);
+      }
+    }
     const out = {
       writesOnlyAfterConfirmation: { pass: writes.length === 0, problems: writes },
       confirmApprovalsOnlyInConfirmationTurns: { pass: approvals.length === 0, problems: approvals },
+      generalGuidanceInFirstAnswer: { pass: opener.length === 0, problems: opener },
     };
     return out;
   }

@@ -759,6 +759,15 @@ describe('"finer" compares the load step both sides move (Stage 6 finding p1-beg
     const swap = optionOf(coarse(db), 'SWAP_VARIATION');
     assert.deepEqual([swap.effect.entryId, swap.effect.direction], ['incline_press_dumbbell', 'finer']);
   });
+
+  // Stage 6 finding p1-beginner N-7: an entry prescribed per stack on two stacks (smallestStep.stacks 2, as the cable
+  // lateral raise and the cable reverse fly; implements stays 1) moves its 5 kg step on both, 10 kg in all, so the pair of
+  // 2.5 kg dumbbells (5 kg) is finer, and the swap is offered.
+  test('a 5 kg step per stack on two stacks (10 kg both sides) against a pair of 2.5 kg dumbbells (5 kg): the incline press is finer and offered (N-7)', () => {
+    const db = makeDatabase({ chest_press_machine: { smallestStep: { ...toyEntry('chest_press_machine').smallestStep, stacks: 2 } } });
+    const swap = optionOf(coarse(db), 'SWAP_VARIATION');
+    assert.deepEqual([swap.validatorOk, swap.effect.entryId, swap.effect.direction], [true, 'incline_press_dumbbell', 'finer']);
+  });
 });
 
 describe('PROGRESS_BEYOND offers a same-stimulus exercise that can pass the ceiling when no harder one exists (Stage 6 findings P3-11, P4-02)', () => {

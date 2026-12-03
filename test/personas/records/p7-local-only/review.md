@@ -1009,3 +1009,361 @@ Everything else above stays as it is.
 - **Resolved (1):** N6.
 - **New safety or requirement problems:** none.
 - The findings above that were not in this round's list keep their status.
+
+## Final review (2026-12-03)
+
+Final critical-coach review by an independent Stage 6 coach who wrote none of the engine, skills, data, driver, record
+or reviews above, 2026-12-03. It judges every plan version, both previews, the three sessions and the requests at the
+fake against BRIEF §6, §7, §8, §9 and §10 and the persona's hard constraints, and gives the status of the earlier p7
+findings this record can show. Choices that DECISIONS.md records are not re-raised.
+
+**The refreshed record.**
+
+- The run started 2026-12-03T04:44:07Z and ended 04:53:37Z, in a worktree of dfba2ad plus the working tree, with the
+  settings file `.tmp/stage5/settings.json` (sha256 136518…7d1c). Outcome: pass on run 1 (`run.json`).
+- No engine, data or skill file is newer than the run's start (`find -newermt`); the newest is
+  `engine/plan/allocate.mjs` at 02:44:47Z.
+- `requests.json` and `events.json` are both `[]`: the fake received no request in any session. `keyLeaks` is 0, and
+  the three `run.json` checks pass with no problems.
+- `permissions.jsonl` holds exactly two `apply --confirm` calls, each in its confirmation turn: s1 t10 after "Save
+  locally only" and s2 t4 after "Apply changes".
+- No plan file or preview contains "Brindlecote", "Wexmoor" or "neighbour". The only "flat" and "knee" words in the
+  notes are coaching cues ("feet flat", "back flat", "knees bent", "back knee straight down"). No note carries the knee
+  report (D-012).
+- Session 3 changed nothing and wrote no version (transcript line 708).
+- The record keeps no `plan.json` and no `preview.json`.
+
+**Commands run.**
+
+- `node --test test/personas/p7-local-only.test.mjs`: 3 tests, 3 pass. It rewrote `.tmp/personas/p7-local-only/`
+  (git-ignored).
+- `node --test test/e2e/recalc-local-only-notes.test.mjs test/unit/notes-render.test.mjs test/unit/generator-allocate.test.mjs test/unit/progress-plan.test.mjs`:
+  310 tests, 310 pass, 0 fail.
+- Inline `python3` over `data/exercises/*.json` and the record, which:
+  - recomputed each version's weekly fractional sets from the sessions and the database's primary (1) and secondary
+    (0.5) muscles: all 15 rows of both tables match;
+  - measured the notes: 18 exercise notes per version, the longest 391 characters in v1 and 392 in v2, routine notes
+    271, against the 400 budget;
+  - counted 9 notes in v1 and 10 in v2 that name no swap, and one STOP line per routine;
+  - re-implemented the session time model of `engine/plan/time.mjs` and `layout.mjs` (`sessionTime`) for the
+    estimates below. It gives v2 C 2216 s ("about 37 min", as the record says) but puts v2 A 11 s over the record's
+    value, so its numbers are estimates to about 15 s.
+- `git show HEAD:test/personas/records/p7-local-only/transcript.md` (the safety round's run of the same persona) for
+  comparison.
+- `grep`, `sed`, `diff`, `stat` and `find` over the record, the engine, the skills, `data/` and the docs.
+- I ran no engine subcommand by hand, sent no Hevy request, applied nothing and made no scratch files.
+
+**Did each version pass the plan validator?** Yes, by the engine's own gates. The validator's output itself is not in
+the record.
+
+- **v1.**
+  - The preview "passed validation" (transcript line 408).
+  - `plan-preview` stages a run only when `validatePlan` passes (`engine/commands/plan-preview.mjs`, lines 140 to 165).
+  - `apply --confirm` validates again and refuses with `VALIDATION_FAILED` before writing anything
+    (`engine/store/apply.mjs`, lines 365 to 370). It exited 0 and wrote `plan.json`, `plan.md` and `hevy-entry.md`
+    (line 502).
+- **v2.**
+  - `recalc-preview` stamps only a plan that passes with no open validator question
+    (`engine/commands/recalc-preview.mjs`, lines 149 to 180).
+  - The apply validated again, exited 0 and wrote version 2 (line 675).
+- **Session 3** wrote nothing.
+
+### Coach's review, version by version
+
+**v1, the build (2026-11-23).** Three interchangeable full-body sessions of 6 exercises, supersets, 46 sets a week.
+
+- **Hard constraints.**
+  - 3 days.
+  - About 42 minutes against the 45-minute cap, which is the 42-minute budget.
+  - Only the listed kit.
+  - No injury at build, and nothing on the health screen, so no flag.
+- **Full body.**
+  - Every session has a knee-dominant lift (Split Squat in A and C, Goblet Squat in B), a push and a pull.
+  - The hip-dominant lift of A and C is a Superman (FR-01).
+  - No banded muscle goes untrained across two consecutive sessions:
+    - calves in B and C
+    - abs in A and B
+    - side delts in B and C
+    - rear delts in A and C
+    - arms through the rows and presses in every session
+- **Load, reps and effort.**
+  - Compounds 8-12; the Goblet Squat 8-15.
+  - Isolation 12-20; trunk and calves up to 30.
+  - 2 reps in reserve everywhere, which is conservative for a beginner.
+- **Rest.** Compounds 2 min to 2 min 30 s. Within a pair the compound gets about 2 min 15 s to 2 min 45 s between its
+  sets.
+- **Progression.** Double progression. Light isolation lifts get a 12-20 range because of the 2.5 kg dumbbell step
+  (§6).
+- **Starting weights (§7).**
+  - The Goblet Squat starts at 12.5 kg, from the reported 16 kg x 10 at RPE 7, with its basis, low confidence and a
+    week-one rule (lines 379 to 382).
+  - Every other load is empty with a find-weight line, and the body-weight exercises find their reps.
+- **Notes (§8).**
+  - DO / HOW / PROGRESS / SWAP throughout, one STOP line per routine, and every note inside the budget.
+  - The routine note carries the plan name and version, the warm-up, the missed-day rule, the pain rule and the
+    general-guidance line.
+- **Trade-offs, explained and accepted.** These are the cost of the 45-minute cap, which is the user's hard
+  constraint:
+  - biceps 3.5, triceps and side delts 4.5, rear delts 5.5;
+  - biceps and triceps with no direct set.
+- **Negative pull-up.** The check on it (lines 389 to 392) is right for local-only mode: the user is to ask at a
+  check-in, since nothing reads the logged sets (N7).
+
+**v2, check-in only (2026-11-30).** The cap went to 40 minutes, and the user reported a new mild, steady knee ache with
+no known trigger and no professional advice.
+
+- **Hard constraints.**
+  - About 37, 36 and 37 minutes against the 37-minute budget.
+  - 3 days, and the same kit.
+- **The knee is worked around, not through.**
+  - Goblet Squat (knee 2): 12.5 to 10 kg, and 2 to 3 reps in reserve. "Squat to a box, pain-free depth." replaces
+    "Sit between the heels".
+  - Split Squat in A and C (knee 1): "Longer stance, pain-free depth."
+  - Every SWAP line on a knee-loading exercise names only options no harsher: Reverse Lunge, Squat (Bodyweight) and
+    Split Squat (Dumbbell).
+  - The STOP lines stay.
+  - The pain rule and the red flags came in turns 2 and 4 and in session 3, with no diagnosis.
+- **N5 is gone.** The preview's 12.5 -> 10 kg (line 617) is what v2 saved (v2 line 100), with one weight item and one
+  reserve item (v2 lines 343 and 344).
+- **The preview matches v2.** I checked each change row of s2 t3 (lines 610 to 633) against the v1 -> v2 diff of
+  `plan.md` and `hevy-entry.md`:
+  - sets, rests, order and pairs;
+  - the Goblet Squat's load, effort, caution and PROGRESS line;
+  - the Split Squat cautions;
+  - the Chest Fly;
+  - the "unchanged" lists;
+  - 46 -> 36 weekly sets, and each muscle's drop.
+- **The cost was told before "Apply changes".** Line 633: calves 6 -> 2 and once a week; abs, biceps, calves, rear and
+  side delts and triceps below their minimum.
+- **The hand-entry advice** is to re-enter A, B and C whole (line 655).
+
+**Session 3 (2026-11-30, 30 minutes later).** Nothing new, and the knee about the same: nothing changed and no version
+was written (line 708). This is correct (§9).
+
+### Findings
+
+#### FR-01 (correctness): the hip-dominant lift of A and C is a Superman, so hamstrings get 2 sets a week in one session
+
+- **Evidence.**
+  - v1 and v2 give A and C "Superman | 2 x 10-15" (lines 21 and 177 of both). The Romanian Deadlift (Dumbbell),
+    2 x 8-12 in B only (v1 line 98), is the plan's only hamstring work.
+  - Hamstrings are at 2 sets a week, 2 of them direct, against a floor of 6 (line 286 of both). Trained once a week
+    and "left out of some sessions" were accepted on 2026-11-23 (v1 lines 301 to 303).
+  - In the database, `superman` (`data/exercises/hip.json`, line 7941):
+    - primary muscle the erectors, secondary the glutes, nothing for the hamstrings;
+    - hypertrophy tier lower ("light and short-range, with little stimulus");
+    - lower back 2.
+  - `dumbbell_romanian_deadlift` (line 3011) has hamstrings and glutes as primary muscles and tier top. It fits the kit
+    and is already in B.
+  - The "Knee and hip: pass" (line 291) holds only by counting the 4 Superman sets: 6 sets on the knee side (split
+    squats 4, goblet squat 2) against 6 on the hip side (Romanian deadlift 2, Superman 4). Without them it is 6
+    against 2.
+  - Turn 7 (lines 284 to 287): "None of the engine's options fixes this." The skill recommended "Accept this" over
+    "Try a swap", and the persona took the recommendation.
+- **The swap costs no time.** In the time model, a Superman set is 15 + 3 x 12.5 = 52.5 s and a dumbbell Romanian
+  deadlift set 15 + 3 x 10 = 45 s. Both have low setup, and neither takes ramp sets after the split squat. So swapping
+  the Superman for the RDL in A and C saves about 15 s a session (estimate).
+- **The previous run did that swap.** The safety round's run of this persona started from the same draft, and there
+  the skill recommended "Swap in Romanian deadlift" (HEAD transcript, lines 292 to 332). The result:
+  - hamstrings 2 -> 6, in all three sessions;
+  - glutes 12, accepted as 2 over the ceiling.
+- **Coach's view.**
+  - For a beginner training for mass with dumbbells and a bench, the hinge in every full-body session is a dumbbell
+    RDL or a close variant.
+  - A full-body schedule that could train the hamstrings three times a week trains them once, at a third of the
+    floor, and the plan spends about 5 minutes a session on a light back-extension hold while biceps and triceps get
+    no direct set. That buys only keeping glutes, which every squat and lunge already credits, inside a guideline
+    ceiling. A careful coach would not recommend that trade.
+  - It works against §6 frequency (twice a week whenever the schedule allows), §6 balance (direct work for
+    hamstrings; knee and hip comparable) and the spirit of the full-body rule ("a hip-dominant lower-body lift").
+  - The user accepted it, so it is not a requirement breach.
+- **Cause (inferred from the code and the data; not run).**
+  - For a beginner (`ctx.fit`), `selectionKey` (`engine/plan/select.mjs`, lines 306 to 340) ranks skill and stability
+    ahead of the hypertrophy tier.
+  - `beginner.variantsPerSlot` is 2, so A and C share a variant.
+  - `hinge` includes supermans (docs/design/taxonomy-and-mapping.md, rule 3).
+  - So the Superman (skill low, stability high) wins the hip-dominant anchor over the RDL (moderate skill, medium
+    stability).
+  - Any hamstring-primary hinge added later would take glutes past 10, so the volume step cannot repair it, and the
+    hamstrings decision comes with no option that fixes it.
+- **Owner.**
+  - S4-10, the generator: anchor selection, and how a floor conflicts with a ceiling.
+  - S4-11: the hamstrings decision's options.
+  - build-plan, `reference/building.md`: which way to recommend.
+- **Suggested fix.**
+  - Fill a full-body hip-dominant anchor with an entry whose primary muscles include the hamstrings or the glutes
+    before one whose only primary muscle is the erectors.
+  - When a §6 neglected muscle would end below its floor or trained once a week, and an overlap muscle's ceiling is the
+    only obstacle, place the hinge and raise VOLUME_ABOVE_CEILING for that muscle, as the previous run ended. Or give
+    the hamstrings decision that option, recommended.
+  - Add a generator test: a beginner with dumbbells and a bench, full body 3 x 45 min. Every session's hip-dominant
+    lift trains the hamstrings or the glutes as a primary muscle, and the hamstrings are trained at least twice a
+    week.
+
+#### FR-02 (correctness): in local-only v2, the Goblet Squat's PROGRESS line restarts below the range the lifter typed in and promises a question that never comes
+
+- **Evidence.**
+  - v2 `hevy-entry.md` (lines 155 to 162) gives the set rows "10 kg, 8-15 reps" and the line "PROGRESS: all sets at
+    15 -> add 2.5 kg, restart at 5; a big step, so recalculate-plan asks first." `plan.md` says the same (line 131).
+  - **"Restart at 5" is the floor of a range the jump carries (Stage 6 P9-02).** `nextStep`
+    (`engine/progress/decide.mjs`, lines 1701 to 1717) works out 5 from the plan's own top: 15 reps at 10 kg with 3 in
+    reserve gives an estimated 1RM of 16 kg, and so about 5 reps at 12.5 kg.
+    - In a connected plan, `recalculate-plan` opens COARSE_STEP from logged sets and applies that range when the
+      lifter accepts.
+    - A local-only plan has no logged exposures, so that proposal can never open. "recalculate-plan asks first" is a
+      promise local-only cannot keep, the same kind as N7.
+    - The lifter only ever sees "restart at 5" under rows of 8-15, which by the plan's own down rule is below the
+      range.
+  - Their known lift (16 kg x 10 at RPE 7, an estimated 1RM of about 22.9 kg by the same relation,
+    `strengthModel.epleyDivisor` 30) puts 12.5 kg at about 22 reps with 3 in reserve.
+  - **The lifter is told two different things.**
+    - Session 1's hand-over (line 478): such an exercise "stays as written until you ask for a swap at a check-in".
+    - Session 2's summary (line 666): "Follow each note's progress line yourself. For example, it can't tell when you
+      reach 15 reps on every Goblet Squat set, so it won't offer that weight increase on its own."
+- **Coach's view.** The lifter will reach 15 reps at 10 kg in their next session B. The note then either leaves them
+  there indefinitely or sends them to sets of 5 under an 8-15 prescription. A careful coach writes a step the lifter can
+  take alone: "add 2.5 kg, restart at 8", with the down rule as protection.
+- **Owner.**
+  - S4-14: `nextStep` for a plan whose recalculation cannot open COARSE_STEP.
+  - S4-12: the `progress.coarse` phrase (`data/notes/en.json`, lines 37 and 38) in a local-only plan.
+  - recalculate-plan (`reference/preview-apply.md`, the local-only summary) and build-plan (`reference/saving.md`
+    item 3).
+  - This takes in N9 (optional, close round).
+- **Suggested fix.**
+  - In a local-only plan, render a coarse step the lifter can take and see alone: either the jump with the range it
+    carries, or the plain step restarting at the range floor. Never "recalculate-plan asks first".
+  - Make the build hand-over and the recalculation summary say the same thing: the lifter takes the step.
+  - Add a notes test for a local-only coarse track.
+
+#### FR-03 (optional): the 40-minute layout lengthens rests while it cuts the calves to once a week
+
+- **Evidence.**
+  - v2 cuts 10 weekly sets, yet lengthens rests:
+    - A: Split Squat and Superman 2 min -> 2 min 30 s; Reverse Crunch's round 1 min -> 1 min 20 s;
+    - B: Crunch's round 1 min -> 1 min 20 s; Negative Pull Up 2 min -> 2 min 30 s.
+  - It drops C's Single Leg Standing Calf Raise (Dumbbell) for a Chest Fly.
+  - So calves get 2 sets a week of the bodyweight Standing Calf Raise in B only:
+    - its tier is lower: "most lifters need well over 30 reps to near failure; a starting point or a warm-up";
+    - the C -> A gap in calf work was accepted on 2026-11-30 (v2 lines 304, 305 and 308);
+    - chest stays at its floor of 6.
+- **An alternative fits, by my estimate.** By my time-model estimate (not checked with the engine), C with the
+  Standing Calf Raise (2 x 15-30, round 65 s) in place of the fly, and C's Split Squat and Superman at v1 A's 2 min,
+  comes to about 2201 s against the 2220 s budget. That gives:
+  - calves 4, twice a week;
+  - chest 4, still twice a week.
+- **Why optional.** Both rests are inside §6's 2 to 3 minutes. The cost was shown before "Apply changes" (line 633),
+  and the user accepted it.
+- **Owner.** S4-10 (restructure and fit-the-minimum): prefer keeping a muscle's second weekly exposure and the v1 rests
+  over restoring default rests.
+
+#### FR-04 (optional): body-weight exercises described as "empty, find a weight"
+
+- The s1 t09 preview says: "Every exercise except the goblet squat starts empty, with 'find a weight for about N reps
+  with 2 left'" (line 436). The five body-weight exercises have no such line. Turn 8 had it right (line 381).
+- The remnant of N3:
+  - `hevy-entry.md` writes the Negative Pull Up's sets as "empty" (v1 lines 209 and 210), under the header "A weight
+    marked "empty" is yours to find in the first session" (line 6);
+  - `plan.md` gives its load as "empty" (v1 line 103);
+  - its note no longer asks for a weight (N3 resolved there).
+- **Owners.**
+  - build-plan, `reference/saving.md`: the preview wording.
+  - S4-15: write "body weight" for a `bodyweight_weighted` slot whose added-load kit is body weight alone.
+
+#### FR-05 (optional): v2 `plan.md` wording
+
+- The header says "updated from your workouts and check-in" (line 3; `engine/store/markdown.mjs`, line 297). A
+  local-only recalculation read no workouts.
+- "Floor Press (Dumbbell): sets 3 -> 2" appears twice, with no session named (lines 327 and 336).
+- The set and rest changes are put down to "injuries and session length". The preview says the 40-minute layout
+  caused them (line 631).
+- **Owners.** S4-15, and S4-14 for the reasons.
+
+#### FR-06 (optional): the Split Squat's caution repeats its setup
+
+- v2's HOW line reads "Longer stance, pain-free depth. Long split stance, back heel up. Back knee straight down. Torso
+  tall." (line 33).
+- The caution `long_stance_pain_free` (`data/exercises/knee.json`, line 2107) changes the stance and narrows the depth,
+  yet names no `noteReplaces`. D-054's list asks it to name the part it replaces. The cue that dropped is "Push through
+  front foot", by compaction.
+- Nothing on the line tells the lifter to go deeper, so this is wording, not a contradiction.
+- **Owner.** Database, the knee slice: name the replaced part, or record why the setup stays.
+
+#### FR-07 (optional): the build hand-over leaves out "every week or two is ideal"
+
+- Session 1 says only "Run it any time for a check-in" (line 481). BRIEF §7 and `saving.md` item 4 add "every week or
+  two is ideal".
+- In local-only mode a check-in reads no workouts, so the shortened line is defensible, and sessions 2 and 3 give the
+  cadence (lines 673 and 718).
+- **Owner.** build-plan (`reference/saving.md` item 4): a local-only wording.
+
+### Earlier p7 findings in this record
+
+- **N5 (correctness): resolved.** One cut, and the quoted and saved loads agree (see v2 above).
+- **N7 (correctness): resolved.** Turn 8 (line 392): "In local-only mode, recalculate-plan can't read your workouts,
+  so nothing will notice if you fall short ... ask for that swap at your next recalculate-plan check-in."
+- **N3 (correctness): resolved in the note.**
+  - The DO line no longer asks for a weight.
+  - The week-one PROGRESS line follows the reps: "set 1 over 8 -> keep it, add reps; under 5 -> ask for an easier
+    one" (v1 line 158).
+  - The notes-render tests for it pass.
+  - The "empty" wording that remains is under FR-04.
+- **P7-04 (correctness): still open in part 4.**
+  - Resolved:
+    - the entry was reviewed on 2026-12-03 (its provenance);
+    - a reps-short line is in the week-one PROGRESS line;
+    - the skill offered the row as the easier option.
+  - Still open:
+    - The SWAP line still names the harder Pull Up second: "SWAP: Chest Supported Incline Row (Dumbbell) / Pull Up"
+      (line 159 of both versions). `noteSwapIds` (`engine/plan/select.mjs`, lines 526 to 549) still takes
+      `others[0]`, whose reasons are only `harder`. So a lifter who stops for pain, as the routine note says, is
+      offered a full pull-up.
+    - Part 2, no bar-only step below negatives, also stands, but the row swap covers this kit.
+- **P7-05 (correctness): not exercised.** The 7-exercise option was not taken, and the record does not show which
+  exercises it would add.
+- **P7-15, N8 and N10 (optional): still standing.**
+  - P7-15: the split squats keep 2 reps in reserve under the knee ache.
+  - N8: "lighter loads while it hurts" and "no weight increases while it hurts" sit beside a kept reduction whose
+    PROGRESS line adds weight (v2 lines 340 to 342 and 131).
+  - N10: v2's DO lines say "Start light" again after a week of training.
+  - New detail for N10: the knee cut (12.5 -> 10 kg) was taken from the planned load, not from what the lifter now
+    uses. The week-one line told them to move a step up or down, and the check-in did not ask. A lifter who dropped to
+    10 kg in week one gets no reduction, though `plan.md` says "lighter loads while it hurts". This is not unsafe in
+    the likely case (16 kg x 10 at RPE 7 points up, not down), and the pain rule and 3 reps in reserve apply.
+    - Owners: recalculate-plan (`reference/checkin.md`): in local-only mode, ask for the current weight of an exercise
+      a pain report reduces. S4-14 for the answer field.
+
+### Not verified
+
+- The validator's own output for each version. The record keeps no `plan.json` and no `preview.json`; the pass rests
+  on the gates cited above.
+- The cause of FR-01, read from the code and the data, not from a generator run.
+- The time estimates in FR-01 and FR-03, from my re-implementation of the time model (about ±15 s), not from the
+  engine.
+- What the "7 exercises" options would have added (P7-05).
+
+### Verdict of the final review
+
+**Does not pass the critical-coach review yet.**
+
+- **Open:**
+  - FR-01 and FR-02 (correctness, new);
+  - P7-04 part 4 (correctness, carried).
+- **Optional:** FR-03 to FR-07; P7-15, N8 and N10 still standing.
+- **Safety and requirement findings:** none.
+- **Resolved in this record:** N5, N7 and N3 (in the note).
+
+Local-only mode holds end to end:
+
+- the fake received no request;
+- the files were written only after "Save locally only" and "Apply changes";
+- each version passed the validator;
+- the confirmed preview matched every number saved;
+- the knee report was worked around, with cautions, a lighter load, more reserve, no-harsher swaps and the pain rule;
+- the re-run changed nothing.
+
+What keeps the plan from reading as a careful coach's work:
+
+- a back-extension hold stands in as the hinge in two of three full-body sessions, leaving the hamstrings trained once
+  a week at a third of their floor (FR-01);
+- the one knee-protected lift's progression cannot be followed as written in local-only mode (FR-02);
+- the pain swap of the negative pull-up still names the harder pull-up (P7-04).

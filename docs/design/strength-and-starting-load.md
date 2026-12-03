@@ -363,6 +363,20 @@ With `mCal` 0.05 the first set lands about two reps above `start` at `rirT` (exa
   at the heaviest load the user has: even at the top of the range the sets end more than `rirT + 2` reps from
   failure, and `expectedReps` is the reps that leave `rirT` there. This module reports it and never changes the
   exercise or the rep range; a capped start whose `fit` is `in_range` still meets the target.
+- **K2a** `reach` (review finding P4-01, D-061): null on every start except a load or added load held at the heaviest
+  load (`above_equipment_maximum`) whose `fit` is `above_range`, where it is `{repsCap, repRange}`. `repsCap` is the
+  most reps the entry's ranges may reach: `loadReps.smallIsolationMaxReps` (30) for the rep class `smallIsolation`,
+  else `loadReps.maxReps` (15), lowered by `progression.repsCap` for the class and by the entry's own `repsCap`
+  (`DESIGN.md` 6a, C18; a row without a rep class takes 15). `repRange` is the highest range `[hi − w, hi]` of the
+  prescription's width `w = end − start`, with `end < hi ≤ repsCap`, whose own start (steps I to K for that range, the
+  same sources, margins and effort target) is still that heaviest load with `fit` `in_range`; tried from `hi =
+  repsCap` down, so the effort target lands nearest the bottom of the range and the reps have the most room to grow
+  at a load that cannot. A prescription given that range gets exactly that start. `repRange` is null when no range
+  within the cap does: no rep range meets the effort target at the heaviest load, and the lift needs a harder
+  variation or another prescription. Choosing between them stays with the generator and the skill; this module
+  never applies `reach`. Example: E3 on 5-50 lb dumbbells at 8-12 (expected 16 at 50 lb) reaches 11-15 (T = 80 × 30
+  / 43 × 0.95 = 53.02 lb, still 50 lb, and 16 ≤ 15 + 2); at a fixed 5 reps it reaches none (13 keeps 50 lb but 16 >
+  15; 14 and 15 start at 45 lb).
 - **K3** `noteInstruction`: `{kind: "find_working_weight", reps: floor((start + end) / 2), rir: rirT}` whenever the
   weight is empty; `{kind: "calibrate", upIfRepsAbove: end, downIfRepsBelow: start, rir: rirT, step}` when confidence
   is below high, `fit` is not `in_range`, or the flags include `rounded_up_to_minimum` or `jump_cap`; otherwise null.
@@ -612,7 +626,7 @@ caches and plan files only (§10), never in a repository file.
   "database": {
     "50DFDFAB": { "loadClass": "barbell", "implements": 1, "unilateral": false, "bodyweightFraction": null,
                   "movementPattern": "horizontal_press", "loadModel": "standard", "durationKind": null, "aliases": [],
-                  "addedLoadKit": null,
+                  "addedLoadKit": null, "repClass": "compound", "repsCap": null,
                   "proxies": [ { "templateId": "79D0BB3A", "ratio": 0.80, "kind": "related" } ] }
   },
   "knownLifts": [ { "templateId": "D57C2EC7", "weightKg": 100, "reps": 10, "rpe": null, "date": "2026-10-22" } ],
@@ -625,7 +639,9 @@ caches and plan files only (§10), never in a repository file.
 The ratio above is a synthetic test value, not a sourced one. `addedLoadKit` is `"plates"`, `"dumbbells"`,
 `"kettlebells"` or `"bodyweight"` on a `bodyweight_weighted` entry (what this user can add to it, `DESIGN.md` 4.16,
 computed by `buildStrengthInput` from the profile's closed inventory) and null on every other entry; J3 grids the
-added load by it, and the input holds no item list of its own. `excludeSets` and `keepSets` hold
+added load by it, and the input holds no item list of its own. `repClass` is the entry's rep class (`DESIGN.md` 6a:
+`compound`, `isolation` or `smallIsolation`; null without the taxonomy) and `repsCap` its own cap (null when it states
+none); both bound `reach` (K2a), and absent they read as null. `excludeSets` and `keepSets` hold
 `{workoutId, exerciseIndex, setIndex}`. `dumbbellConvention` is `per_dumbbell`, `pair_total` or `unknown`.
 `experienceStated` is one of §7's four answers or null; `experienceApparent` comes from the history-profile module.
 `olderAdult` is `isOlderAdult(profile.population)` (`DESIGN.md` 4.6): true for `ageYears` of 65 or more, or for
@@ -651,7 +667,7 @@ array position) and `orderKnown` is false.
     "target": { "anchorReps": 8, "rir": 2 }, "rawDisplay": 75.5625, "targetDisplay": 71.7844, "lossPct": 2.49,
     "margins": [ { "kind": "calibration", "pct": 5 } ], "expectedReps": 11, "fit": "in_range",
     "nextUp": { "value": 72.5, "expectedReps": 9 }, "experienceUsed": "intermediate", "experienceNote": null,
-    "confidence": "high", "confidenceReasons": [], "flags": [], "noteInstruction": null, "hint": null
+    "confidence": "high", "confidenceReasons": [], "flags": [], "noteInstruction": null, "hint": null, "reach": null
   }
 }
 ```
@@ -666,6 +682,8 @@ array position) and `orderKnown` is false.
   `assistance_not_needed`, `assistance_exceeds_equipment`, `rounded_up_to_minimum`, `below_equipment_minimum`,
   `above_equipment_maximum`, `large_rounding_loss`, `unit_differs_from_account`, `unit_differs_from_history`,
   `logged_below_bar`. `confidenceReasons` adds `above_equipment_maximum` when that flag lowered the confidence (G).
+- `reach`: null, or on a start held at the heaviest load whose `fit` is `above_range`, `{repsCap, repRange}` with
+  `repRange` `[lo, hi]` or null (K2a). Every start block carries it.
 - Into the Hevy routine set: `weight_kg` = `start.weightKg` (null when empty; H-APP-7 shows "-"), with the
   prescription's `rep_range` and `reps: null`; holds write `duration_seconds`, carries `weight_kg` and
   `distance_meters`. Nothing else comes from this module.
@@ -713,7 +731,7 @@ array position) and `orderKnown` is false.
 | Weighted target at or below body weight | Added load 0, `bodyweight_exceeds_target`; the expected reps at body weight show whether the skill should swap (E5b) |
 | Assistance not needed; more than the machine offers | 0 with `assistance_not_needed`; empty with `assistance_exceeds_equipment` |
 | Target below the empty bar or lightest dumbbell | The minimum if it is at most the pre-margin load, else empty with `below_equipment_minimum` (E11) |
-| Target above the heaviest dumbbell, kettlebell or stack load the user has (logged 80 lb rows, dumbbells up to 50 lb) | At least one last step past it: the heaviest load, `above_equipment_maximum`, confidence `low`, `calibrate`, no `large_rounding_loss`, `nextUp` null; `fit` `above_range` with `expectedReps` shows the effort target cannot be met there, for the generator and the skill to act on (J4, K2) |
+| Target above the heaviest dumbbell, kettlebell or stack load the user has (logged 80 lb rows, dumbbells up to 50 lb) | At least one last step past it: the heaviest load, `above_equipment_maximum`, confidence `low`, `calibrate`, no `large_rounding_loss`, `nextUp` null; `fit` `above_range` with `expectedReps` shows the effort target cannot be met there, and `reach` names the highest rep range within the entry's cap that meets it at that load, or none, for the generator and the skill to act on (J4, K2, K2a) |
 | Coarse steps (light dumbbells, 5-kg stacks) | Round down; `lossPct`, `large_rounding_loss`, `nextUp` with its expected reps; `calibrate` when the fit is off (E17) |
 | Pounds user, or one exercise logged in pounds | Unit vote; rounding in that unit; stored as `lb / 2.20462` (E3) |
 | Equipment unit differs from history or account | The equipment's unit wins (the load must be makeable); flags for the skill to confirm |
@@ -1049,7 +1067,14 @@ exact outputs.
     and at 50 kg is not; a list of one dumbbell flags any target above it; an added load is flagged on a held
     dumbbell's list (E5a on 2 and 4 kg dumbbells: +4 kg, `fit` `in_range`) and on the grid `[0]`, but not when body
     weight alone meets the target (E5b); a carry is flagged the same way (E14 on dumbbells up to 25 kg), and not when
-    the target is less than a step past the top (27.5 kg).
+    the target is less than a step past the top (27.5 kg). `reach` (K2a): E3 on 5-50 lb at 8-12 reaches 11-15, and
+    E3 at 11-15 starts at 50 lb in range without the flag; E16 at a 45 kg top reaches 16-21 as small isolation (17-22
+    would start at 40 kg) and 15-20 with an entry `repsCap` of 20, none as a compound or isolation entry (10-15 ends at
+    the cap), none with an entry `repsCap` of 12 on E3, and none for E3 at a fixed 5 reps; E5a at body weight alone
+    (grid `[0]`, expected 9 above 4-6) reaches 9-11; null on an uncapped start, a capped start in range, an empty start
+    and every path without a load to raise (capacity, hold, carry, nominal); `buildStrengthInput`'s rows carry the rep
+    class and the entry's `repsCap`; and over dumbbell tops, ranges, efforts and experience `reach` is exactly the
+    highest range whose own start, run as a prescription, is the capped load in range.
 13. Storage and display: `lb / 2.20462` unrounded; `round2(weight_kg × 2.20462)` equals the grid value; both pound
     factors over 0 to 1,500 lb (6.1).
 14. Unit vote and dumbbell vote (6.2); pair-total routine values (E15); `needs_input` for the convention (E15) and for

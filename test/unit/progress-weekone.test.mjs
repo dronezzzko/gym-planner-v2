@@ -226,4 +226,46 @@ describe('an added reserve on an empty load raises the week-one instruction\'s r
     assert.ok(!Object.values(kept.plan.prescription.overlays).some((o) => o.kind === 'PAIN_REDUCTION' && o.scope.tracks.includes(PULL)), 'the reduction ended');
     assert.deepEqual(after.weekOne, { ...FIND, rir: 4 }, 'the lighter pick is the plan\'s own');
   });
+
+  // Stage 6 finding P3-06 (the empty load): a new injury and new pain in the same region are one complaint, also when
+  // the re-fit has no load to cut. The reserve's +1 is owed to the reduction (a RESERVE_OWED mark of 1), so the hold
+  // renders the pre-report 1-2 plus the reduction's 2, 3-4, not the re-fitted 2-3 plus 2 (4-4 at the cap); the base
+  // keeps 2-3 for C2, and the instruction's reserve is the rendered 4. "Better" and "keep reduced" spend the mark.
+  const reportedTogether = () => runRecalc({
+    plan: headWith(pulldown(startOf(null, clone(FIND)))), exposures: [], runAt, profileChanges: { injuries: [SHOULDER] }, checkin: pain('new'),
+  });
+  const owed = (track) => track.counters.loadDowns.filter((e) => e?.kind === 'RESERVE_OWED');
+  const renderedEffort = (candidate) => api('renderTrack')(candidate.plan.prescription.tracks[PULL], Object.values(candidate.plan.prescription.overlays), R).effort;
+
+  test('a new injury and new pain in one run on the empty load: base 2-3, the hold renders 3-4, the reserve owed (P3-06)', () => {
+    const candidate = reportedTogether();
+    const pull = candidate.plan.prescription.tracks[PULL];
+    assert.equal(pull.state, 'PAIN_HOLD');
+    assert.equal(pull.rx.load, null);
+    assert.deepEqual(pull.rx.effort, { rirMin: 2, rirMax: 3 }, 'the injury reserve is on the base');
+    assert.deepEqual(owed(pull), [{ kind: 'RESERVE_OWED', rir: 1 }]);
+    assert.deepEqual(renderedEffort(candidate), { rirMin: 3, rirMax: 4 }, 'the pre-report effort plus the reduction\'s 2');
+    assert.deepEqual(pull.weekOne, { ...FIND, rir: 4 });
+    assertSchema('track', pull, 'the held track');
+  });
+
+  test('"better" after the joint report: the mark is spent and the base effort 2-3 renders unchanged (P3-06)', () => {
+    const better = runRecalc({ plan: commit(reportedTogether()), exposures: [], runAt: '2026-11-25T09:00:00Z', checkin: pain('better') });
+    const pull = better.plan.prescription.tracks[PULL];
+    assert.equal(pull.state, 'PROGRESSING');
+    assert.deepEqual(owed(pull), []);
+    assert.deepEqual(renderedEffort(better), { rirMin: 2, rirMax: 3 });
+  });
+
+  test('"keep reduced" on the empty load spends the owed mark (P3-06)', () => {
+    const opened = reportedTogether();
+    const painId = opened.proposals.find((p) => p.kind === 'PAIN' && p.scope.trackId === PULL).proposalId;
+    const kept = runRecalc({
+      plan: commit(opened), exposures: [], runAt: '2026-11-25T09:00:00Z', checkin: pain('same'), decisions: { [painId]: { action: 'accept', option: 'KEEP_REDUCED' } },
+    });
+    const pull = kept.plan.prescription.tracks[PULL];
+    assert.equal(pull.rx.load, null);
+    assert.deepEqual(owed(pull), [], 'no mark outlives the hold');
+    assert.deepEqual(pull.weekOne, { ...FIND, rir: 4 });
+  });
 });

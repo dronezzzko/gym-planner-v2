@@ -1,7 +1,8 @@
 import { loadCatalog } from '../catalog/sync.mjs';
+import { breathingRule } from '../notes/render.mjs';
 import { MANUAL_ENTRY_FILE, PLAN_MARKDOWN_FILE, planFileLabel, readHeadOrNull, readVersion } from '../store/versions.mjs';
 import { fail } from '../util/errors.mjs';
-import { exerciseSets, shownLoads, trackLoadShower } from './_view.mjs';
+import { exerciseSets, shownLoads, slotTrack, swapTarget, trackLoadShower } from './_view.mjs';
 import { historySummaryOf } from './history-summary.mjs';
 import { planExists } from './plan-new.mjs';
 
@@ -26,7 +27,8 @@ const FULL_BODY = 'FB';
  * unit ("62.5 kg", "25 kg per dumbbell", "10 kg added"; null for an empty load or a bodyweight exercise), `effort` null
  * for a carry, `backoff` `{sets, reps, load}` after a top set (`sets` then counts the top set alone); an exercise the
  * user keeps unmanaged has `managed: false` and no prescription. A proposal's `reason` shows its loads in the
- * exercise's unit too. Retired sessions are left out. `verification.routines` lists, for an `unverified`
+ * exercise's unit too, and a swap option names the exercise it swaps to (`swapTo`, 5.3). Retired sessions are left
+ * out. `verification.routines` lists, for an `unverified`
  * version, each routine whose read-back did not match, with the fields that differed.
  *
  * `--version N` shows that version's prescription and read-back; everything that is runtime and never rolled back
@@ -34,9 +36,10 @@ const FULL_BODY = 'FB';
  *
  * `--handover` adds the hand-over facts (11.3 step 11): `folder: {title, inHevy}`, `routines: [{session, title,
  * inHevy}]`, `retired` (the titles of the routines this head version retired, to delete in the app), `fullBody`,
- * `supersets`, `files: {plan, manualEntry?}` and `rpe: {share, suggestTracking}` from the history summary of the
+ * `supersets`, `files: {plan, manualEntry?}`, `rpe: {share, suggestTracking}` from the history summary of the
  * caches as of today (4.6: `suggestTracking` false when `share` is at least `history.prefill.rpeLoggedShare`,
- * R-07-180).
+ * R-07-180) and `breathing`, whether the head's profile carries the breathing rule (`breathingRule`, 10.1 and 10.3:
+ * the hand-over's safety point then says to breathe out as you lift and never hold the breath; Stage 6 P6F-01).
  * @param {{plan: string, version?: string, handover?: true, profile?: true}} flags
  * @param {import('./_context.mjs').CommandContext} ctx
  * @throws {import('../util/errors.mjs').EngineError} PLAN_NOT_FOUND (exit 2, also for a build never saved);
@@ -147,20 +150,29 @@ function verificationOf(plan) {
   return { status, routines };
 }
 
+// The head's open proposals: `{id, kind, scope, slots?, name?, reason, options, recommended}`, each option `{id,
+// validatorOk, blockedBy?, swapTo?}`, a swap option with the exercise it swaps to by its exact Hevy title (`swapTo`,
+// `_view.mjs` `swapTarget`; DESIGN.md 5.3; Stage 6 finding p2 N6), so an open swap is named before the user takes it.
 function openProposals(head, c) {
   const open = Object.values(isObject(head.runtime?.proposals) ? head.runtime.proposals : {})
     .filter((p) => isObject(p) && p.status === OPEN)
     .sort((a, b) => compareText(String(a.proposalId), String(b.proposalId)));
+  const nameOf = (entryId, templateId) => titleOf({ entryId, templateId, key: entryId }, c);
   return open.map((p) => {
     const trackId = p.scope?.trackId;
     const slots = typeof trackId === 'string' ? activeSessions(head).flatMap((s) => listOf(s.slots).filter((slot) => slot?.trackId === trackId)) : [];
+    const track = typeof trackId === 'string' ? (head.prescription?.tracks?.[trackId] ?? null) : null;
+    const swapped = track ?? slotTrack(head, p.scope);
     return {
       id: p.proposalId ?? null,
       kind: p.kind ?? null,
       scope: structuredClone(isObject(p.scope) ? p.scope : {}),
       ...(slots.length > 0 ? { slots: slots.map((slot) => slot.key), name: titleOf(slots[0], c) } : {}),
-      reason: shownLoads(p.reason ?? null, trackLoadShower(typeof trackId === 'string' ? head.prescription?.tracks?.[trackId] : null, c.db, head)),
-      options: listOf(p.options).map((o) => ({ id: o?.id ?? null, validatorOk: o?.validatorOk !== false, ...(o?.blockedBy ? { blockedBy: o.blockedBy } : {}) })),
+      reason: shownLoads(p.reason ?? null, trackLoadShower(track, c.db, head)),
+      options: listOf(p.options).map((o) => {
+        const swapTo = swapTarget(o, swapped, nameOf);
+        return { id: o?.id ?? null, validatorOk: o?.validatorOk !== false, ...(o?.blockedBy ? { blockedBy: o.blockedBy } : {}), ...(swapTo ? { swapTo } : {}) };
+      }),
       recommended: p.recommended ?? null,
     };
   });
@@ -191,6 +203,7 @@ function handover(head, planId, ctx) {
     supersets: sessions.some((s) => listOf(s.slots).some((slot) => Number.isInteger(slot?.supersetGroup))),
     files,
     rpe: { share: summary.rpe?.share ?? null, suggestTracking: summary.rpe?.suggestTracking !== false },
+    breathing: breathingRule(head.profile),
   };
 }
 

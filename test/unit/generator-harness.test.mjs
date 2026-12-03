@@ -572,12 +572,37 @@ export function oracleRoundRest(a, b, R = RULES, db = DB) {
   return oracleSnapRest(Math.max(R.get('superset.minRoundRestSec'), ia.rest - (ib.works[0] + changeover), ib.rest - (ia.works[0] + changeover)), R);
 }
 
-/** generator.md 2.8 applied to a session as the plan prints it (pairs: first member a, last member b, R its rest). */
-export function oracleSessionSec(session, R = RULES, db = DB) {
+/**
+ * D-062 (DESIGN.md 8.3, 8.5; Stage 6 P8-03): the ramp sets the routine note describes when the routine writes none
+ * (profile.warmupSets false), per exercise in session order: the note's number, warmup.ramp.default's length (2),
+ * before the first compound of each region (upper: a push or pull side; lower: a knee or hip side) when that exercise
+ * is weight_reps or bodyweight_weighted, also before a strength main lift; 0 everywhere when warm-up sets are written.
+ */
+export function oracleDescribedRamps(session, warmupSets, R = RULES, db = DB) {
+  if (typeof warmupSets !== 'boolean') throw new Error('test setup: oracleDescribedRamps needs the profile\'s warmupSets');
+  const n = R.get('warmup.ramp').default.length;
+  const regions = new Set();
+  return session.exercises.map((x) => {
+    const p = TAXONOMY.pattern(entryOf(x.entryId, db).movementPattern);
+    if (warmupSets || p.kind !== 'compound') return 0;
+    const region = ['push', 'pull'].includes(p.side) ? 'upper' : ['knee', 'hip'].includes(p.side) ? 'lower' : null;
+    if (region === null || regions.has(region)) return 0;
+    regions.add(region);
+    return ['weight_reps', 'bodyweight_weighted'].includes(x.templateType) ? n : 0;
+  });
+}
+
+/**
+ * generator.md 2.8 applied to a session as the plan prints it (pairs: first member a, last member b, R its rest), with
+ * the ramp sets the routine note describes timed like written ones (`oracleDescribedRamps`; `warmupSets` the profile's,
+ * which the caller must give).
+ */
+export function oracleSessionSec(session, R = RULES, db = DB, { warmupSets } = {}) {
   const changeover = R.get('time.changeoverSec');
   const warmSet = R.get('time.warmupSetSec');
   const info = (x) => timedInfo(x, R, db);
   let total = R.get('time.generalWarmupSec');
+  for (const n of oracleDescribedRamps(session, warmupSets, R, db)) total += warmSet * n;
   const xs = session.exercises;
   for (let i = 0; i < xs.length; i += 1) {
     if (groupOf(xs[i]) === null) {
@@ -976,7 +1001,7 @@ export function checkPlanInvariants(o, out, label = JSON.stringify(o)) {
     const shortHere = findingsWith(plan, 'CAP_TOO_SHORT', { session: s.key }).length > 0;
     if (shortHere) assert.ok(s.estimatedSec > plan.budget.budgetSec, `${where}: CAP_TOO_SHORT although ${s.estimatedSec} is within ${plan.budget.budgetSec}`);
     else assert.ok(s.estimatedSec <= plan.budget.budgetSec, `${where}: ${s.estimatedSec} within ${plan.budget.budgetSec}`);
-    assert.equal(s.estimatedSec, oracleSessionSec(s, R, db), `${where}: the 2.8 time model`);
+    assert.equal(s.estimatedSec, oracleSessionSec(s, R, db, { warmupSets: profile.warmupSets === true }), `${where}: the 2.8 time model`);
     if (N !== null) {
       const want = Math.max(N, plan.exerciseCount.smallestCount);
       if (s.exercises.length !== want) {
@@ -1413,7 +1438,11 @@ if (IS_MAIN) {
           x('cable_crunch', 4, 10, 15, 60, 1),
         ],
       };
-      assert.equal(oracleSessionSec(a), 2520);
+      assert.equal(oracleSessionSec(a, RULES, DB, { warmupSets: true }), 2520);
+      // D-062 (Stage 6 P8-03): described in the routine note instead, the note's 2 ramp sets before A's first lower
+      // compound (the RDL) and its first upper one (the row) are timed like written ones: 2,520 + 4 x 90.
+      assert.deepEqual(oracleDescribedRamps(a, false), [2, 0, 2, 0, 0, 0]);
+      assert.equal(oracleSessionSec(a, RULES, DB, { warmupSets: false }), 2880);
       const c = {
         key: 'C',
         exercises: [
@@ -1425,7 +1454,7 @@ if (IS_MAIN) {
           x('lat_raise_cable', 4, 12, 20, 60, null),
         ],
       };
-      assert.equal(oracleSessionSec(c), 2506);
+      assert.equal(oracleSessionSec(c, RULES, DB, { warmupSets: true }), 2506);
     });
 
     test('the balance oracle reproduces the generator.md 6.10 table', () => {
@@ -1450,8 +1479,8 @@ if (IS_MAIN) {
       const db = makeDb([walk, hold]);
       const session = (x) => ({ key: 'A', exercises: [{ warmupSets: 0, supersetGroup: null, restSeconds: 90, ...x }] });
       // 300 + 60 + 3 x (40 x 1 + 15) + 2 x 90 = 300 + 405; 300 + 60 + 2 x (35 + 15) + 90 = 300 + 250.
-      assert.equal(oracleSessionSec(session({ entryId: 'toy_walk_m', templateType: 'short_distance_weight', workingSets: 3, distanceM: { start: 40, end: 40 } }), RULES, db), 705);
-      assert.equal(oracleSessionSec(session({ entryId: 'toy_walk_s', templateType: 'weight_duration', workingSets: 2, durationSec: { start: 35, end: 35 } }), RULES, db), 550);
+      assert.equal(oracleSessionSec(session({ entryId: 'toy_walk_m', templateType: 'short_distance_weight', workingSets: 3, distanceM: { start: 40, end: 40 } }), RULES, db, { warmupSets: false }), 705);
+      assert.equal(oracleSessionSec(session({ entryId: 'toy_walk_s', templateType: 'weight_duration', workingSets: 2, durationSec: { start: 35, end: 35 } }), RULES, db, { warmupSets: false }), 550);
     });
 
     test('the compatibility oracle reproduces generator.md 6.7 row by row', () => {

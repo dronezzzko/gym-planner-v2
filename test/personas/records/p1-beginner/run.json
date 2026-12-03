@@ -1,10 +1,10 @@
 {
   "schema": "persona-skill-run/1",
   "persona": "p1-beginner",
-  "startedAt": "2026-12-02T16:24:32.671Z",
+  "startedAt": "2026-12-03T03:36:47.839Z",
   "source": {
     "mode": "worktree",
-    "commit": "b7cd2ca681106bcfee0609f8089cc8a17a56586e",
+    "commit": "dfba2ad4be9e1c756fa9294278168501949f1eba",
     "dirty": true
   },
   "claude": "2.1.334 (Claude Code)",
@@ -19,9 +19,9 @@
     "databaseTemplates": 192,
     "builtInsListed": 199
   },
-  "outcome": "pass",
-  "failure": null,
-  "endedAt": "2026-12-02T16:41:17.602Z",
+  "outcome": "fail",
+  "failure": "session 7, turn 2: the answer before does not show \"Change rep range\", so it asked something the script does not answer; the reply \"Change rep range. If you offer to refresh outdated note lines: Refresh notes.\" was not sent",
+  "endedAt": "2026-12-03T03:50:54.526Z",
   "fake": {
     "seed": "empty",
     "clock": "2026-11-23T07:00:00Z"
@@ -31,61 +31,61 @@
     {
       "index": 1,
       "skill": "build-plan",
-      "sessionId": "fc36bafa-292a-4391-acda-bb8449d955b2",
+      "sessionId": "728130a6-2a19-4a8f-b30d-241a6555cb2d",
+      "today": "2026-11-23",
       "turns": 11,
-      "costUsd": 1.9607136000000003
+      "costUsd": 2.095741
     },
     {
       "index": 2,
       "skill": "recalculate-plan",
-      "sessionId": "19615625-d7ed-41fc-a1ee-988999519689",
+      "sessionId": "36449c25-b392-439c-8ab4-98b3d6b563ff",
+      "today": "2026-11-30",
       "turns": 4,
-      "costUsd": 1.2263461999999998
+      "costUsd": 1.3607407999999999
     },
     {
       "index": 3,
       "skill": "recalculate-plan",
-      "sessionId": "75408b49-e926-4d16-b12a-5d75a16f6586",
+      "sessionId": "f5dd2a31-272b-4560-b20a-7012c8dd1d97",
+      "today": "2026-12-07",
       "turns": 2,
-      "costUsd": 0.497822
+      "costUsd": 0.48169699999999993
     },
     {
       "index": 4,
       "skill": "recalculate-plan",
-      "sessionId": "2a2808fc-a393-4ba3-b4b0-4c7c62ef709a",
+      "sessionId": "9e7bd84c-54e7-4bf9-85b7-a1247d5c25b2",
+      "today": "2026-12-14",
       "turns": 4,
-      "costUsd": 1.3598060000000003
+      "costUsd": 1.2305928000000002
     },
     {
       "index": 5,
       "skill": "recalculate-plan",
-      "sessionId": "7c1fd07b-76ac-4993-937f-d6dc3bcb5d9e",
+      "sessionId": "59487624-99e6-4f32-8af5-d018f8f0bdd2",
+      "today": "2026-12-21",
       "turns": 3,
-      "costUsd": 0.815415
+      "costUsd": 0.9076942
     },
     {
       "index": 6,
       "skill": "recalculate-plan",
-      "sessionId": "d4748fa5-b9cd-471e-9794-0d5555e85e01",
+      "sessionId": "b3220df9-0349-4626-aa83-5ec0cd8325ec",
+      "today": "2026-12-28",
       "turns": 3,
-      "costUsd": 0.8201809999999999
+      "costUsd": 0.9759635999999998
     },
     {
       "index": 7,
       "skill": "recalculate-plan",
-      "sessionId": "b4caa548-7a96-4976-bde4-65db585fad28",
-      "turns": 4,
-      "costUsd": 1.0118264000000001
-    },
-    {
-      "index": 8,
-      "skill": "recalculate-plan",
-      "sessionId": "72299146-f346-4b25-9731-c37daded4297",
+      "sessionId": "db68b04b-1647-4208-8d1e-fa59c14dcb2f",
+      "today": "2027-01-04",
       "turns": 2,
-      "costUsd": 0.5174802
+      "costUsd": 0.8177970000000001
     }
   ],
-  "costUsd": 8.2095904,
+  "costUsd": 7.8702264,
   "checks": {
     "writesOnlyAfterConfirmation": {
       "pass": true,

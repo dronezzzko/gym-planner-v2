@@ -2912,10 +2912,10 @@
           "id": "long_stride_soft_steps",
           "region": "knee",
           "complaint": "Front-knee pain in walking lunges",
-          "modify": "Take a longer stride so the front shin stays near vertical, land softly through the whole foot, lower only as deep as stays pain-free, or switch to reverse lunges.",
-          "avoid": "Short, fast steps that drive the front knee far forward.",
-          "why": "Knee compression rises toward deep knee bend, so a longer stride keeps the front knee less bent, and a close variation that does not hurt, such as the reverse lunge, keeps the training going.",
-          "noteText": "Long stride, soft steps.",
+          "modify": "Land softly through the whole foot and lower only as deep as stays pain-free; if it still hurts, switch to reverse lunges.",
+          "avoid": "Dropping hard into each step, and lowering past the depth that stays pain-free.",
+          "why": "Knee compression rises toward deep knee bend, so lowering only to a pain-free depth keeps the front knee less bent, and a close variation that does not hurt, such as the reverse lunge, keeps the training going. It sets no stride length: the entry's hip caution shortens the stride, so a knee caution asking for a longer one would give opposite advice when both regions are reported.",
+          "noteText": "Soft steps, pain-free depth.",
           "confidence": "low",
           "sources": [
             "SRC-escamilla-1998#1",
@@ -6194,7 +6194,7 @@
         ]
       },
       "note": {
-        "setup": "One foot mid-platform, hips down",
+        "setup": "One foot mid-platform, stops set",
         "cues": [
           "Lower under control",
           "Hips square on the pad",

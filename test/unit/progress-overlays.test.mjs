@@ -362,7 +362,9 @@ describe('the real next step ([PRO 4.8] next): a normal step, a coarse step and 
     assert.deepEqual(render(raise, []).next, { allSetsAt: 25, load: 750, restartAt: 6, coarse: 'JUMP_TOO_LARGE' });
     const result = runDecide(raise, [makeExposure({ id: 'w-501', trackId: 'tr-422B08F1-1', at: '2026-11-10T17:00:00Z', sets: at(5, 25, 25, 25) })]);
     const jump = proposalOf(result, 'COARSE_STEP').options.find((o) => o.id === 'TAKE_THE_JUMP');
-    assert.deepEqual(jump.effect, { load: 750, target: 6, repRange: [6, 12], expectedReps: 6 });
+    // Stage 6 findings P1R-04 and N7: the option carries the range shown at 7.5 kg under its base 6-12 (need = ceil((1000 x
+    // (30 + 6 + 2) - 750 x 32) / 750) = 19, past the cap of 15 without a rep class, so 6-15) and the base as baseRange.
+    assert.deepEqual(jump.effect, { load: 750, target: 6, repRange: [6, 15], baseRange: [6, 12], expectedReps: 6 });
   });
 
   test('no heavier load: at the heaviest dumbbell (30 kg) there is no next step', () => {

@@ -305,3 +305,130 @@ test('with every caution of an entry in the caution set at once, its HOW line st
   }
   assert.deepEqual(short, []);
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// Two cautions of one entry against each other (grip audit 2026-12-03, finding grip/F1, safety). A lifter who reports
+// two regions an entry loads gets both cautions on one HOW line, so their advice must not point opposite ways: the
+// walking lunge's knee caution asked for a longer stride ("Long stride, soft steps.", "Take a longer stride") while its
+// hip caution shortened it ("Shorten the stride a little"). D-054 holds a caution against its own note; this holds the
+// cautions of an entry against one another. Each caution's advice is its noteText and its modify, read without the
+// phrases they rule out ("rather than flared out", "never tipped down", "not the back arched"). A pair opposes when one
+// caution moves a dimension one way and the other the other way, neither naming both; two cautions whose noteTexts each
+// name a grip oppose when they name no grip in common.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** The dimensions two cautions could move in opposite directions: [id, one way, the other way]. */
+const OPPOSITES = [
+  ['stride length', /\blong(er)? (stride|step)|lengthen the (stride|stance)|long(er)? stance|step (back )?far enough|front foot further forward/i, /\bshort(er)? (stride|step)s?\b|shorten the (stride|step|stance)|shorter stance/i],
+  ['stance width', /\bwid(e|er) (stance|step)|step wide|feet (a little |slightly )?wider|stance wider/i, /narrow(er)? (the )?(stance|step)|stance only as wide|step out less/i],
+  ['grip width', /\bwid(e|er|en) (the )?(palms-up )?grip|widen the (palms-up )?grip/i, /narrow(er)? grip|close grip|grip no wider|moderate grip/i],
+  ['depth', /\b(go|squat|sit|lower) deeper\b|full depth|below parallel|as deep as you can/i, /shallower|less deep|stop above|pain-free (depth|bend|height)|comfortable depth|only as deep|short(en|er)? (the )?range|less knee bend/i],
+  ['tempo', /\b(fast(er)?|explosive(ly)?|quick(ly|er)?|speed up)\b/i, /\bslow(ly|er|ing)?\b/i],
+  ['torso angle', /more upright|stand taller|torso (stays |more )?upright|lean (back )?less|higher torso/i, /lean(ing)? (slightly |further |more )?forward|hinge further|more forward lean/i],
+  ['elbow position', /elbows? tucked|tuck(ing)? (the |them )?elbows|elbows? (in|close)\b/i, /elbows? (out|wide|flared)|flare (the )?elbows/i],
+  ['support height', /raise the (box|bench|bar|pins|support)|higher (box|bench|support)|bench higher/i, /lower (the )?(box|bench|step|rear support|support|bar)\b|\blow(er)? (box|bench)\b/i],
+  ['foot height', /feet (a little |slightly )?higher/i, /feet (a little |slightly )?lower/i],
+  ['lockout', /\block out\b|full lockout|lock the (arms|knees)/i, /soft lockout|short of a hard lockout|knees soft|not locked|no hard lockout/i],
+  ['assistance', /add assistance|more assistance/i, /less assistance|remove assistance/i],
+];
+
+/** A caution's advice with the phrases it rules out removed (each up to the end of its clause). */
+const adviceOf = (caution) => `${caution.noteText}. ${caution.modify}`.replace(/\b(rather than|instead of|never|not|no|without)\b[^,;.]*/gi, ' ');
+
+/** The dimensions on which the cautions `a` and `b` of one entry point opposite ways, and "grip" for disjoint grips. */
+function opposed(a, b) {
+  const [x, y] = [adviceOf(a), adviceOf(b)];
+  const out = [];
+  for (const [id, one, other] of OPPOSITES) {
+    const [x1, x2, y1, y2] = [one.test(x), other.test(x), one.test(y), other.test(y)];
+    if ((x1 && !x2 && y2 && !y1) || (x2 && !x1 && y1 && !y2)) out.push(id);
+  }
+  const [ga, gb] = [gripsOf(a.noteText), gripsOf(b.noteText)];
+  if (ga.size > 0 && gb.size > 0 && ![...ga].some((grip) => [...gb].some((other) => sameGrip(new Set([other]), grip)))) out.push('grip');
+  return out;
+}
+
+const pairsOf = (entry) => {
+  const cautions = entry.cautions ?? [];
+  return cautions.flatMap((a, i) => cautions.slice(i + 1).map((b) => [a, b]));
+};
+
+test('no two cautions of an active entry give opposite advice when both regions are reported (grip audit F1, safety)', () => {
+  const found = [];
+  let pairs = 0;
+  for (const entry of ACTIVE) {
+    for (const [a, b] of pairsOf(entry)) {
+      pairs += 1;
+      // Rendered together, as a plan does for a lifter who reports both regions: both texts are on the HOW line.
+      const note = renderWith(entry, [a.id, b.id]);
+      assert.ok(note.level < 3, `${entry.id}: ${a.id} and ${b.id} render with both cautions (level ${note.level})`);
+      for (const caution of [a, b]) assert.ok(note.lines.HOW.includes(sentence(caution.noteText)), `${entry.id}: HOW holds ${caution.id}: ${note.lines.HOW}`);
+      for (const dimension of opposed(a, b)) found.push(`${entry.id}: ${a.region} ${a.id} against ${b.region} ${b.id}: ${dimension}`);
+    }
+  }
+  assert.ok(pairs >= 150, `caution pairs rendered: ${pairs}`);
+  assert.deepEqual(found, []);
+});
+
+test('the scan finds the walking lunge as the grip audit found it: a knee caution asking for a longer stride beside the hip caution that shortens it', () => {
+  const lunge = DB.entries.get('dumbbell_walking_lunge');
+  const knee = lunge.cautions.find((c) => c.region === 'knee');
+  const hip = lunge.cautions.find((c) => c.region === 'hip');
+  assert.ok(/shorten the stride/i.test(hip.modify), 'test setup: the hip caution shortens the stride');
+  const before = {
+    ...knee,
+    noteText: 'Long stride, soft steps.',
+    modify: 'Take a longer stride so the front shin stays near vertical, land softly through the whole foot, lower only as deep as stays pain-free, or switch to reverse lunges.',
+  };
+  assert.deepEqual(opposed(before, hip), ['stride length']);
+  // As shipped the knee caution sets no stride: depth and a soft landing, which the hip caution's advice shares.
+  assert.deepEqual(opposed(knee, hip), []);
+  assert.equal(
+    renderWith(lunge, [knee.id, hip.id]).lines.HOW,
+    'HOW: Soft steps, pain-free depth. Stride and depth you own. Dumbbells at sides, clear path. End with steps to spare. Back knee straight down.',
+  );
+  // A lifter who reports only the knee keeps the note's own "Long stride", which nothing then contradicts.
+  assert.equal(
+    renderWith(lunge, [knee.id]).lines.HOW,
+    'HOW: Soft steps, pain-free depth. Dumbbells at sides, clear path. Long stride. End with steps to spare. Back knee straight down.',
+  );
+});
+
+test('the scan also finds opposite grips, grip widths and rest positions on a pair, and leaves advice that only rules a direction out', () => {
+  const caution = (noteText, modify) => ({ id: 'x', region: 'shoulder', noteText, modify });
+  assert.deepEqual(opposed(caution('Neutral grip, slow lowering.', 'Switch to a neutral grip.'), caution('Palms toward you.', 'Keep the palms toward you.')), ['grip']);
+  assert.deepEqual(opposed(caution('Wider grip on the bar.', 'Take a wider grip.'), caution('Moderate grip.', 'Grip no wider than 1.5 shoulder widths.')), ['grip width']);
+  assert.deepEqual(opposed(caution('Elbows tucked.', 'Keep the elbows tucked in.'), caution('Elbows out.', 'Let the elbows flare out.')), ['elbow position']);
+  // "rather than flared out" rules flaring out; it does not ask for it.
+  assert.deepEqual(opposed(caution('Elbows tucked.', 'Keep the elbows tucked in rather than flared out.'), caution('Chest up.', 'Keep the chest up.')), []);
+});
+
+test('grip audit F2: the pike push-up shoulder caution that replaces "Hips high" says where the hips go', () => {
+  const pike = DB.entries.get('pike_push_up');
+  const shoulder = pike.cautions.find((c) => c.region === 'shoulder');
+  assert.deepEqual(shoulder.noteReplaces, ['setup']);
+  assert.equal(renderWith(pike, [shoulder.id]).lines.HOW, 'HOW: Hips lower, comfortable depth. Head just ahead of hands. Elbows angled back. Press to straight arms.');
+});
+
+// Stage 6 P8-F04 (safety; §6 failure only on low-risk work; DESIGN.md 6a V8): the one-legged dumbbell calf raise on a
+// step goes to failure only because the free hand holds a wall, so its HOW line names the wall at every compaction
+// level (the setup, which level 3 keeps), and so does each other entry whose low-risk failure rests on a support the
+// note had dropped: the cable glute kickback's and single-arm cable lateral raise's frame, and the single-leg press's
+// stops.
+test('P8-F04: every compaction level of the notes whose low-risk failure rests on a support names it', () => {
+  const cases = [
+    ['single_leg_dumbbell_calf_raise', /\bwall\b/],
+    ['cable_glute_kickback', /\bframe\b/],
+    ['single_arm_cable_lateral_raise', /\bframe\b/],
+    ['single_leg_press', /\bstops\b/],
+  ];
+  for (const [id, support] of cases) {
+    const entry = DB.entries.get(id);
+    assert.equal(entry.failure.lowRisk, true, `${id}: a low-risk failure`);
+    assert.match(entry.note.setup, support, `${id}: the setup, which every level keeps, names the support`);
+    const how = renderWith(entry, []).lines.HOW;
+    assert.match(how, support, `${id}: ${how}`);
+  }
+  assert.equal(renderWith(DB.entries.get('single_leg_dumbbell_calf_raise'), []).lines.HOW,
+    'HOW: Dumbbell in one hand, other on a wall. Rise high onto the big toe. Heel below the step. Dumbbell stays still.');
+});

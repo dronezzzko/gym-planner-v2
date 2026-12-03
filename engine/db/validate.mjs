@@ -8,6 +8,7 @@ import { validateJson } from '../util/json-schema.mjs';
 import { coverageReport } from './coverage.mjs';
 import {
   REPOSITORY_ROOT,
+  addedLoadKit,
   checkTaxonomy,
   entryList,
   indexTaxonomy,
@@ -36,6 +37,34 @@ const CAUTION_NOTE_MAX = 36;
 const NOTE_REPLACES_SETUP = 'setup';
 const NOTE_REPLACES_CUE = /^cue([1-9][0-9]*)$/;
 const HOW_MIN_CUES = 2;
+// DESIGN.md 10.1 (D-054; review finding P3-12): wording in a caution's noteText that sets the load, the reps or the
+// sets, which are the prescription's (the set rows in Hevy, the DO line, an overlay's " Lighter this week.").
+const LOAD_WORDING = [
+  /\b(?:light|lighter|lightest|heavy|heavier|heaviest)\b/i,
+  /\b(?:less|more|reduce|cut|drop|moderate|half|halve)\s+(?:the\s+)?(?:added\s+)?(?:load|weight|stack|plates?|resistance)\b/i,
+  /\badd\s+(?:the\s+)?(?:load|weight|plates?)\b/i,
+  /\bsmall(?:er)?\s+jumps\b/i,
+  /\b(?:fewer|more|less|cut(?:\s+the)?)\s+(?:reps|sets)\b/i,
+  /\b(?:more|less)\s+assistance\b/i,
+  /\b(?:thicker|thinner|stronger|weaker)\s+band\b/i,
+];
+// The clause marks of a noteText, and the condition that makes load wording advice the set rows never contradict.
+const CLAUSE_MARKS = /[,;:.!?]/;
+const CONDITION = /\bif\b/i;
+// DESIGN.md 6a V8 (Stage 6 P8-F04): a support that a low-risk failure rating rests on, as failure.note or
+// coaching.setup names it: a hand on, braced on or holding on to a wall, rail, chair, bench, box or frame ("keep a hand
+// on the wall", "hold on to a rail or wall", "holding the frame"), with "or" naming alternatives; and safety stops,
+// safeties or pins that are set before the set ("with the stops set"). The note the lifter reads beside "last set to
+// failure" must name one of the alternatives in a part every compaction level keeps. A device that ends every set the
+// same way (a Smith bar's hooks, a seated calf raise's safety lever) is not one: it is how each set on that machine ends,
+// failed or not.
+const SUPPORT_NOUN = '(wall|rail|chair|bench|box|frame)';
+const SUPPORT_PHRASE = new RegExp(
+  `\\b(?:hands?\\s+(?:braced\\s+)?on|hold(?:ing)?\\s+on\\s+to|hold(?:ing)?)\\s+(?:a|an|the)\\s+(?:[a-z-]+\\s+)?${SUPPORT_NOUN}(?:\\s+or\\s+(?:a\\s+|an\\s+|the\\s+)?(?:[a-z-]+\\s+)?${SUPPORT_NOUN})?\\b`,
+  'gi',
+);
+const SAFETY_STOPS = /\b(?:safeties|(?:the|safety)\s+(?:stops|pins))\b[^.;]*?\bset\b|\bset\s+the\s+(?:safeties|(?:safety\s+)?(?:stops|pins))\b/i;
+const SAFETY_STOPS_WORDS = ['safeties', 'stops', 'pins'];
 const WORST_CASE_SETS = 5;
 const NOTE_LABELS = ['DO', 'HOW', 'PROGRESS', 'SWAP'];
 const SAFETY_LABEL = 'STOP';
@@ -683,10 +712,17 @@ function checkSmallestStep(entry, s, grids, error) {
   const loadClass = loadClassFor(entry, s.ix);
   if (loadClass === null || !s.ix.loadClasses.has(loadClass)) return;
   const step = entry.smallestStep;
+  const bodyweightOnly = isBodyweightOnly(entry, loadClass, s.ix);
   for (const unit of UNITS) {
     const actual = step?.[unit];
     if (loadClass === 'none') {
       if (actual !== null) error('SMALLEST_STEP', `smallestStep.${unit} must be null for the load class none.`);
+      continue;
+    }
+    if (bodyweightOnly) {
+      if (actual !== null) {
+        error('SMALLEST_STEP', `smallestStep.${unit} must be null: no requires clause lists weight plates, dumbbells, kettlebells or a dip belt, so its added load is body weight alone for every user and it has no load step (it progresses by reps).`);
+      }
       continue;
     }
     const expected = defaultStep(grids?.[loadClass]?.[unit]);
@@ -696,6 +732,16 @@ function checkSmallestStep(entry, s, grids, error) {
       error('SMALLEST_STEP', `smallestStep.${unit} is ${String(actual)}, but the default step of the load class ${loadClass} is ${expected} ${unit}.`);
     }
   }
+}
+
+/**
+ * Whether an `added_load` entry can carry nothing but body weight (DESIGN.md 4.16 `addedLoadKit`; review finding
+ * p7-local-only N3): its kit is `bodyweight` even for an inventory holding every item of the taxonomy, because no
+ * `requires` clause lists weight plates, dumbbells, kettlebells or a dip belt. Its added load is 0 for every user (the
+ * grid `[0]` of 4.7 `gridFor`), so it has no load step and progresses by reps up to its `repsCap`.
+ */
+function isBodyweightOnly(entry, loadClass, ix) {
+  return loadClass === 'added_load' && addedLoadKit(entry, new Set(ix.items.keys()), ix) === 'bodyweight';
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -937,6 +983,8 @@ function runV8(s, sink) {
   if (!needTaxonomy(s, sink) || !needDb(s, sink)) return;
   for (const entry of s.entries) checkNoteLengths(entry, sink);
   for (const entry of s.entries) checkNoteReplaces(entry, sink);
+  for (const entry of s.entries) checkCautionLoadWording(entry, sink);
+  for (const entry of s.entries) checkFailureSupport(entry, sink);
   const textRules = ruleValues(s, V8_TEXT_RULE_KEYS, sink, 'the note character rules of V8');
   if (textRules !== null) for (const entry of s.entries) checkNoteCharacters(entry, textRules, sink);
   const renderer = rendererFor(s, sink);
@@ -994,6 +1042,95 @@ function checkNoteReplaces(entry, sink) {
   if (replacedCues.size > 0 && left < HOW_MIN_CUES) {
     error('NOTE_REPLACES_CUES', `its cautions together replace ${[...replacedCues].sort((a, b) => a - b).map((i) => `cue${i}`).join(', ')}, which could leave ${left} of its ${cueCount} cues on the HOW line; at least ${HOW_MIN_CUES} must stay (DESIGN.md 10.1, R-08-011).`);
   }
+}
+
+/**
+ * DESIGN.md 10.1 (D-054; review finding P3-12): a caution's noteText gives technique, range or setup and never an
+ * unconditional load instruction. The load, the reps and the sets are the prescription's: the set rows in Hevy, the DO
+ * line's range and effort target, an overlay's " Lighter this week.", and the engine already lowers them for an
+ * injury (the injury reserve, C2; the PAIN proposals). So "Lighter weight, no rocking." beside the unchanged set rows
+ * reads as a contradiction. Wording about the load, reps or sets ("lighter", "light", "less added load", "small jumps",
+ * "add weight slowly", "fewer reps", "more assistance", "thicker band") is accepted only as a condition written after
+ * it in the same clause ("No rocking; lighter if it aches."), which the set rows never contradict. Clauses end at a
+ * comma, semicolon, colon or full stop, so "Lighter dumbbells or straps." and "If it aches, go lighter." are refused.
+ */
+function checkCautionLoadWording(entry, sink) {
+  for (const caution of listOf(entry.cautions)) {
+    const found = unconditionalLoadWording(caution?.noteText);
+    if (found.length === 0) continue;
+    sink.error(
+      'NOTE_LOAD_INSTRUCTION',
+      `${entry.id}: the noteText of the caution ${String(caution?.id)} gives a load instruction without a condition after it (${found.map((w) => JSON.stringify(w)).join(', ')}); a caution gives technique, range or setup, and advice about the load reads as a condition, such as "lighter if it aches" (DESIGN.md 10.1, D-054).`,
+      { entryId: entry.id },
+    );
+  }
+}
+
+/** The load, rep or set wording of `text` that no "if" after it in the same clause makes conditional. */
+function unconditionalLoadWording(text) {
+  if (typeof text !== 'string') return [];
+  const found = [];
+  for (const clause of text.split(CLAUSE_MARKS)) {
+    for (const pattern of LOAD_WORDING) {
+      const match = pattern.exec(clause);
+      if (match !== null && !CONDITION.test(clause.slice(match.index + match[0].length))) found.push(match[0]);
+    }
+  }
+  return found;
+}
+
+/**
+ * DESIGN.md 6a V8 (Stage 6 P8-F04; §6 failure only on low-risk work): an entry whose `failure.lowRisk` is true rests
+ * that rating on its failure procedure, so a support the procedure or the setup names (`failureSupports`) must be on the
+ * note the lifter reads beside "last set to failure": in `note.setup` or the first two cues, the parts every compaction
+ * level keeps (10.2), and not in a part a caution of the entry replaces unless that caution's own text names it too
+ * (10.1 `noteReplaces`). "Dumbbell in hand, foot on a step" beside a one-legged calf raise to failure whose rating
+ * needs a hand on the wall is refused.
+ */
+function checkFailureSupport(entry, sink) {
+  if (entry.failure?.lowRisk !== true) return;
+  const supports = failureSupports(entry);
+  if (supports.length === 0) return;
+  const kept = keptNoteParts(entry);
+  for (const alternatives of supports) {
+    const names = (text) => alternatives.some((word) => new RegExp(`\\b${word}\\b`, 'i').test(text));
+    if (kept.some((variants) => variants.every(names))) continue;
+    sink.error(
+      'NOTE_FAILURE_SUPPORT',
+      `${entry.id}: its low-risk failure rests on ${alternatives.map((w) => JSON.stringify(w)).join(' or ')} (failure.note or coaching.setup), which neither note.setup nor its first two cues name, so the note beside "last set to failure" drops the support (DESIGN.md 6a V8, Stage 6 P8-F04).`,
+      { entryId: entry.id },
+    );
+  }
+}
+
+/** The supports a low-risk failure rests on, each a list of alternative words (see SUPPORT_PHRASE, SAFETY_STOPS). */
+function failureSupports(entry) {
+  const out = [];
+  const seen = new Set();
+  const add = (words) => {
+    const key = [...words].sort().join('|');
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(words);
+    }
+  };
+  for (const text of [entry.failure?.note, entry.coaching?.setup]) {
+    if (typeof text !== 'string') continue;
+    for (const match of text.matchAll(SUPPORT_PHRASE)) add([match[1], match[2]].filter(Boolean).map((w) => w.toLowerCase()));
+  }
+  if (typeof entry.failure?.note === 'string' && SAFETY_STOPS.test(entry.failure.note)) add(SAFETY_STOPS_WORDS);
+  return out;
+}
+
+/**
+ * note.setup and the first two cues, each as the texts the lifter may read in its place: the part itself, and the
+ * text of each caution that replaces it, which stands there while that caution applies. A part carries a support only
+ * when every one of its texts names it.
+ */
+function keptNoteParts(entry) {
+  const replacers = (part) => listOf(entry.cautions).filter((c) => listOf(c?.noteReplaces).includes(part)).map((c) => String(c?.noteText ?? ''));
+  const parts = [['setup', entry.note?.setup], ...listOf(entry.note?.cues).slice(0, HOW_MIN_CUES).map((cue, i) => [`cue${i + 1}`, cue])];
+  return parts.filter(([, text]) => typeof text === 'string').map(([part, text]) => [text, ...replacers(part)]);
 }
 
 function checkNoteCharacters(entry, textRules, sink) {
@@ -1058,8 +1195,11 @@ function trialRender(entry, s, renderer, textRules, sink) {
   for (const variant of variants) {
     for (const safetyLine of [false, true]) {
       let result;
+      // The STOP-room warning measures the plain STOP line: the breathing rule's longer one (10.1) more often goes on
+      // another exercise or outside the budget, as 10.1's placement provides, which is no fault of the entry.
+      const breathing = safetyLine ? false : variant.ctx.breathing;
       try {
-        result = renderer.render(variant.slot, { ...variant.ctx, swaps: swapTitles, safetyLine, phrasebook: s.notesEn, R: renderer.R });
+        result = renderer.render(variant.slot, { ...variant.ctx, breathing, swaps: swapTitles, safetyLine, phrasebook: s.notesEn, R: renderer.R });
       } catch (thrown) {
         sink.error('NOTE_RENDER_FAILED', `${entry.id}: the trial render failed (${messageOf(thrown)}).`, { entryId: entry.id, details: variant.describe });
         return;
@@ -1081,7 +1221,7 @@ function trialRender(entry, s, renderer, textRules, sink) {
           sink.error(findings[0].code, `${entry.id}: the rendered note ${findings[0].message}`, { entryId: entry.id, details: variant.describe });
         }
       }
-      const measured = { length, level: result.level, over, ...variant.describe };
+      const measured = { length, level: result.level, over, ...variant.describe, breathing };
       if (safetyLine) {
         if (over && (worstWithStop === null || length > worstWithStop.length)) worstWithStop = measured;
       } else if (worst === null || (over && !worst.over) || (over === worst.over && length > worst.length)) {
@@ -1262,6 +1402,9 @@ function variantFor(entry, v) {
     because: 'tier',
     clearedRegions: [],
   };
+  // The breathing rule (10.1, Stage 6 P6F-01) only lengthens a note (a braced lift's DO line, the STOP line), so the
+  // worst case carries it wherever it can apply: under a medical reason, which never takes a top set (8.12, D-052).
+  const breathing = shape.scheme !== 'top_backoff';
   return {
     slot,
     ctx: {
@@ -1271,6 +1414,7 @@ function variantFor(entry, v) {
       instruction,
       cautionIds,
       stressByRegion: v.caution === null ? {} : { [v.caution.region]: entry.joints[v.caution.region] },
+      breathing,
       carried: {},
     },
     describe: {
@@ -1283,6 +1427,7 @@ function variantFor(entry, v) {
       caution: v.caution?.id ?? null,
       step: v.step?.display ?? null,
       reserve: v.extraRir > 0,
+      breathing,
     },
   };
 }

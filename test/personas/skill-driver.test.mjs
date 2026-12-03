@@ -42,6 +42,8 @@ const SETTINGS = {
   hooks: { PreToolUse: [{ matcher: 'Bash|PowerShell', hooks: [{ type: 'command', command: 'node', args: ['${CLAUDE_PROJECT_DIR}/engine/guard/write-gate-hook.mjs'], timeout: 10 }] }] },
 };
 
+const OPENER = 'Here is how this works: I ask you some questions, build your plan and explain it, then show you a preview of what will be saved. Nothing reaches Hevy until you say so. This is general fitness guidance, not medical advice.';
+
 const PILOT_SCRIPT = {
   persona: 'p1-beginner',
   about: 'driver test: a three-reply build-plan session',
@@ -63,7 +65,8 @@ const PILOT_SCENARIO = {
   answers: {
     '/build-plan I want a gym plan': {
       actions: [{ request: 'GET /v1/user/info' }],
-      result: 'How much training experience do you have?\n1. Beginner\n2. Intermediate\n3. Advanced',
+      // build-plan's opener (D-063), which the driver checks in every build-plan session's first answer (P8-F03).
+      result: `${OPENER}\nHow much training experience do you have?\n1. Beginner\n2. Intermediate\n3. Advanced`,
     },
     Beginner: {
       actions: [
@@ -204,6 +207,8 @@ describe('persona skill driver (DESIGN.md 13.5) with a fake claude', () => {
       assert.equal(run.pilot.passed, true);
       for (const [name, check] of Object.entries(run.pilot.checks)) assert.equal(check.pass, true, `pilot ${name}: ${check.problems}`);
       assert.equal(run.sessions[0].turns, 4);
+      assert.deepEqual(run.sessions[0].skippedTurns, []);
+      assert.deepEqual(run.checks.generalGuidanceInFirstAnswer, { pass: true, problems: [] }, 'the opener of D-063 was checked (P8-F03)');
       assert.equal(run.sessions[0].costUsd, 0.04, 'a resumed call reports the running total, so the session costs its last call\'s');
       assert.equal(run.costUsd, 0.04);
     });
@@ -403,6 +408,76 @@ describe('persona skill driver (DESIGN.md 13.5) with a fake claude', () => {
     });
   });
 
+  test('a build-plan session whose first answer skips the general-guidance opener fails the run (D-063, finding P8-F03)', () => {
+    const dir = path.join(tmp, 'opener');
+    const records = path.join(dir, 'records');
+    writeJson(path.join(records, 'p1-beginner', 'run.json'), { outcome: 'pass', pilot: { passed: true } });
+    writeJson(path.join(dir, 'scripts', 'p8-name-clash.json'), {
+      persona: 'p8-name-clash',
+      fake: { seed: 'user-kg', clock: '2026-11-21T09:00:00Z', catalog: 'seed' },
+      sessions: [
+        { skill: 'build-plan', prompt: 'first plan', turns: [], final: { expect: ['connected'] } },
+        { skill: 'build-plan', prompt: 'second plan', turns: [], final: { expect: ['connected'] } },
+      ],
+    });
+    writeJson(path.join(dir, 'scenario.json'), {
+      answers: {
+        '/build-plan first plan': { result: `${OPENER.replace('not medical advice', '**not medical advice**')}\nYour account is connected.` },
+        '/build-plan second plan': { result: 'Your account is connected but has no logged workouts, so I will ask about your lifts.' },
+      },
+    });
+    const out = runDriver(['--scripts', path.join(dir, 'scripts'), '--records', records, '--source', source, '--persona', 'p8-name-clash'], {
+      scenario: path.join(dir, 'scenario.json'), log: path.join(dir, 'calls.jsonl'),
+    });
+    assert.equal(out.code, 1, out.stderr);
+    const run = readJson(path.join(records, 'p8-name-clash', 'run.json'));
+    assert.equal(run.outcome, 'fail');
+    assert.deepEqual(run.checks.generalGuidanceInFirstAnswer, {
+      pass: false,
+      problems: ['session 2: the first answer does not say "general fitness guidance, not medical advice" (D-063)'],
+    }, 'emphasis around the words still counts; only the session without the sentence fails');
+    assert.match(run.failure, /generalGuidanceInFirstAnswer: session 2/);
+  });
+
+  test('an optional turn is sent when the answer before asks it and skipped when it does not; the confirmation never is (finding P4F-01)', () => {
+    const dir = path.join(tmp, 'optional');
+    const records = path.join(dir, 'records');
+    writeJson(path.join(records, 'p1-beginner', 'run.json'), { outcome: 'pass', pilot: { passed: true } });
+    writeJson(path.join(dir, 'scripts', 'p4-pounds.json'), {
+      persona: 'p4-pounds',
+      fake: { seed: 'user-kg', clock: '2026-11-21T09:00:00Z', catalog: 'seed' },
+      sessions: [{
+        skill: 'recalculate-plan',
+        before: { clock: '2026-12-05T09:00:00Z' },
+        turns: [
+          { reply: 'Real reps', expect: ['Logged reps'], step: 'checkin' },
+          { reply: 'Refresh notes', expect: ['Refresh notes', 'Keep them'], optional: true, step: 'notes' },
+          { reply: 'Easy week', expect: ['Easy week', 'Recommended'], optional: true, step: 'proposal' },
+          { reply: 'Not now', expect: ['Apply changes', 'Not now'], step: 'confirm' },
+        ],
+        final: { expect: ['Nothing changed'] },
+      }],
+    });
+    writeJson(path.join(dir, 'scenario.json'), {
+      answers: {
+        '/recalculate-plan': { result: 'Logged reps: were these the reps you did?\n1. Real reps\n2. Use the targets' },
+        'Real reps': { result: 'Here is what would change.\nOne question first:\na. Refresh notes. Recommended.\nb. Keep them' },
+        'Refresh notes': { result: 'Here is what would change.\n1. Apply changes\n2. Change something\n3. Not now' },
+        'Not now': { result: 'Nothing changed in Hevy.' },
+      },
+    });
+    const log = path.join(dir, 'calls.jsonl');
+    const out = runDriver(['--scripts', path.join(dir, 'scripts'), '--records', records, '--source', source, '--persona', 'p4-pounds'], {
+      scenario: path.join(dir, 'scenario.json'), log,
+    });
+    assert.equal(out.code, 0, out.stderr);
+    assert.deepEqual(readLines(log).map((c) => c.prompt), ['/recalculate-plan', 'Real reps', 'Refresh notes', 'Not now']);
+    const run = readJson(path.join(records, 'p4-pounds', 'run.json'));
+    assert.equal(run.outcome, 'pass', run.failure);
+    assert.deepEqual(run.sessions[0].skippedTurns, [3], 'the easy-week reply was not asked for, so it was never sent');
+    assert.deepEqual(readJson(path.join(records, 'p4-pounds', 'turns.json')).map((t) => t.turn), [0, 1, 2, 4]);
+  });
+
   test('a preview made again in the same run keeps both answers: the question and the change list (finding N2)', () => {
     const dir = path.join(tmp, 'remade');
     const records = path.join(dir, 'records');
@@ -458,7 +533,7 @@ describe('persona skill driver (DESIGN.md 13.5) with a fake claude', () => {
       sessions: [{ skill: 'build-plan', turns: [], final: { expect: ['node engine/cli.mjs connect -> exit 0', '"isPro":true', '"source":"file"'] } }],
     });
     writeJson(path.join(dir, 'scenario.json'), {
-      answers: { '/build-plan': { actions: [{ exec: 'node engine/cli.mjs doctor' }, { exec: 'node engine/cli.mjs connect' }], result: 'Checked.' } },
+      answers: { '/build-plan': { actions: [{ exec: 'node engine/cli.mjs doctor' }, { exec: 'node engine/cli.mjs connect' }], result: `${OPENER}\nChecked.` } },
     });
     const out = runDriver(['--scripts', path.join(dir, 'scripts'), '--records', records, '--source', REPO, '--worktree', '--persona', 'p9-app-edits'], {
       scenario: path.join(dir, 'scenario.json'), log: path.join(dir, 'calls.jsonl'),
@@ -870,6 +945,26 @@ describe('driver helpers', () => {
       [[{ ...one, equipment: 'cable' }], /extraTemplates\[0\]\.equipment must be one of/],
       [[{ ...one, primary_muscle_group: 'front_delts' }], /primary_muscle_group must be one of/],
     ]) await assert.rejects(startFakeHevy({ seed: 'empty', extraTemplates: bad }), message);
+  });
+
+  test('checkScript: an optional turn is true or false, needs expect, and is never a confirmation (finding P4F-01)', () => {
+    const withTurn = (turn) => ({ ...PILOT_SCRIPT, sessions: [{ ...PILOT_SCRIPT.sessions[0], turns: [turn] }] });
+    assert.deepEqual(checkScript(withTurn({ reply: 'Refresh notes', expect: ['Refresh notes'], optional: true }), 'p1-beginner'), []);
+    assert.deepEqual(checkScript(withTurn({ reply: 'Beginner', expect: ['Beginner'], optional: false }), 'p1-beginner'), []);
+    assert.match(checkScript(withTurn({ reply: 'Save to Hevy', expect: ['Save to Hevy'], optional: true, confirm: true }), 'p1-beginner').join('\n'), /a confirmation is never optional/);
+    assert.match(checkScript(withTurn({ reply: 'Refresh notes', expect: ['Refresh notes'], optional: 'yes' }), 'p1-beginner').join('\n'), /optional must be true or false/);
+    assert.match(checkScript(withTurn({ reply: 'Refresh notes', expect: [], optional: true }), 'p1-beginner').join('\n'), /an optional turn needs expect/);
+  });
+
+  test('every committed persona script passes checkScript, so a run never stops on a script problem (DESIGN.md 13.5)', () => {
+    const dir = path.join(REPO, 'test', 'personas', 'scripts');
+    const names = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -'.json'.length));
+    assert.ok(names.length >= 9, `the persona scripts: ${names.join(', ')}`);
+    for (const name of names) assert.deepEqual(checkScript(readJson(path.join(dir, `${name}.json`)), name), [], name);
+    const p4 = readJson(path.join(dir, 'p4-pounds.json'));
+    const optional = p4.sessions.flatMap((s, i) => s.turns.filter((t) => t.optional === true).map((t) => [i + 1, t.reply]));
+    assert.deepEqual(optional.map(([session]) => session), [3, 3, 4, 4], 'runs 3 and 4 answer a question they may ask (finding P4F-01)');
+    assert.ok(p4.sessions.every((s) => s.turns.every((t) => !(t.optional === true && t.confirm === true))));
   });
 
   test('checkScript accepts the documented format', () => {

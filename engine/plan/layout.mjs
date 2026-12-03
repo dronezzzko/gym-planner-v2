@@ -1,15 +1,16 @@
 import { fail } from '../util/errors.mjs';
-import { normType } from '../db/load.mjs';
+import { indexTaxonomy, normType } from '../db/load.mjs';
 import { sessionSec } from './time.mjs';
 import { LEVEL, SKILL, listOf } from './select.mjs';
 
 /**
  * Order and layout G7 of the plan generator (docs/design/generator.md 2.8, 2.10; DESIGN.md 8.5, 8.6), with the
  * session-time model it shares with `engine/plan/time.mjs`: per-slot set times, straight sets, supersets with their
- * round rest, the superset compatibility rule, the order key, ramp sets before the first compound of each region, and
- * the final exercises in Hevy's layout (superset numbering, adjacency, rests, keys). The fill estimates sessions many
- * times, so the time model is evaluated here on the slots themselves; every laid-out session is then timed by
- * `time.mjs` and must give the same seconds (a disagreement is GENERATOR_SELF_CHECK). Pure.
+ * round rest, the superset compatibility rule, the order key, ramp sets before the first compound of each region
+ * (written, or described by the routine note, D-062), and the final exercises in Hevy's layout (superset numbering,
+ * adjacency, rests, keys). The fill estimates sessions many times, so the time model is evaluated here on the slots
+ * themselves; every laid-out session is then timed by `time.mjs` and must give the same seconds (a disagreement is
+ * GENERATOR_SELF_CHECK). Pure.
  *
  * @typedef {import('../rules/load.mjs').Rules} Rules
  */
@@ -148,18 +149,23 @@ export function pairTime(a, b, P) {
 }
 
 /**
- * The estimate of a session with its pairs (generator.md 2.8): the general warm-up, every unpaired slot as straight
- * sets and every pair as a superset.
+ * The estimate of a session with its pairs (generator.md 2.8, DESIGN.md 8.3): the general warm-up, every unpaired
+ * slot as straight sets, every pair as a superset, and the ramp sets the routine note describes when the routine writes
+ * none (`describedRampSets` on the session's Hevy order, `layoutOrder`, which is the order the validator and every
+ * later caller read the plan in; D-062), each at `time.warmupSetSec`. Written ramp sets are in the slots' own times.
+ * @param {object} G the generator context (`P`, `R`, `ix`, `warmupSets`)
  * @param {object} session
  * @param {[object, object][]} pairs
- * @param {object} P
  * @returns {number}
  */
-export function sessionTime(session, pairs, P) {
+export function sessionTime(G, session, pairs) {
+  const P = G.P;
   const paired = new Set(pairs.flat());
   let sec = P.generalWarmupSec;
   for (const slot of session.slots) if (!paired.has(slot)) sec += singleTime(slot, P);
   for (const [a, b] of pairs) sec += pairTime(a, b, P).sec;
+  const described = describedRampSets(G, layoutOrder(G, session, pairs).map((slot) => slot.entry));
+  for (const n of described) sec += P.warmupSetSec * n;
   return sec;
 }
 
@@ -378,20 +384,58 @@ export function orderedSlots(G, session) {
  * @returns {[number, number][][]} each item's ramp as [reps, % of the working load], empty for none
  */
 export function rampsInOrder(G, items) {
-  const out = items.map(() => []);
-  if (!G.warmupSets) return out;
+  if (!G.warmupSets) return items.map(() => []);
   const ramp = G.R.get('warmup.ramp');
+  return rampPlaces(G.ix, items.map((item) => item.entry)).map((place, i) => (place ? (items[i].strengthMain ? ramp.strengthMain : ramp.default).map(([reps, pct]) => [reps, pct]) : []));
+}
+
+/**
+ * The ramp sets the routine note describes instead of writing them (`profile.warmupSets` false; DESIGN.md 8.5, D-062),
+ * one count per exercise of a session in the order given: as many as the note tells the lifter, `warmup.ramp.default`'s
+ * length (2, the number `routine.warmup` in `data/notes/en.json` states; also before a strength main lift, since the
+ * note gives one number), at the places `rampsInOrder` would write ramp sets (the first compound of each region, upper
+ * and lower, when its type is `weight_reps` or `bodyweight_weighted`), and 0 everywhere when the routine writes its ramp
+ * sets (`warmupSets` true), whose sets the plan holds. Every session estimate counts them like written ramp sets, at
+ * `time.warmupSetSec` each (`time.mjs` `describedWarmupSets`): the generator's fill and layout, `evaluatePlan`, the
+ * validator's C5, recalculation's re-fit and time gate, and the plan file's minutes, so the estimate holds the warm-up
+ * the lifter is told to do. They are never sets of the plan: not in volume, the set counts or C13's 150-set limit.
+ * Callers pass the session's exercises in their Hevy order (the plan's slot order), which is the order the lifter
+ * performs them in.
+ * @param {{warmupSets: boolean, R: Rules, ix?: object, taxonomy?: object}} ctx whether ramp sets are written
+ *   (`profile.warmupSets === true`), the rules, and the taxonomy, indexed (`indexTaxonomy`, as the generator and the
+ *   validator hold it) or loaded
+ * @param {(object | null | undefined)[]} entries each exercise's database entry, in session order; null or undefined
+ *   for an exercise outside the database, which is no compound for the rule (`rampsInOrder` reads the entry's pattern)
+ * @returns {number[]} the described ramp sets before each exercise
+ * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID when `warmupSets` is not a boolean, the entries are
+ *   not a list, or the taxonomy is missing; RULES_INVALID when `warmup.ramp.default` is not a list
+ */
+export function describedRampSets(ctx, entries) {
+  if (typeof ctx?.warmupSets !== 'boolean') {
+    fail('INPUT_INVALID', `describedRampSets needs warmupSets as true or false (profile.warmupSets === true), not ${JSON.stringify(ctx?.warmupSets) ?? 'nothing'}.`, { field: 'warmupSets' });
+  }
+  if (!Array.isArray(entries)) fail('INPUT_INVALID', 'describedRampSets needs the list of a session\'s database entries in session order.', { field: 'entries' });
+  if (ctx.warmupSets) return entries.map(() => 0);
+  const ix = ctx.ix?.patterns instanceof Map ? ctx.ix : ctx.taxonomy ? indexTaxonomy(ctx.taxonomy) : null;
+  if (ix === null) fail('INPUT_INVALID', 'describedRampSets needs the taxonomy (ix or taxonomy) to find each region\'s first compound.', { field: 'taxonomy' });
+  const ramp = ctx.R.get('warmup.ramp')?.default;
+  if (!Array.isArray(ramp)) fail('RULES_INVALID', 'The rules file\'s warmup.ramp has no default ramp, whose length is the ramp sets the routine note describes.', { key: 'warmup.ramp' });
+  return rampPlaces(ix, entries).map((place) => (place ? ramp.length : 0));
+}
+
+// generator.md 2.10 step 3: which exercises of a session, in the order given, stand first among the compounds of their
+// region (upper: push or pull side; lower: knee or hip side) and take ramp sets, which only `weight_reps` and
+// `bodyweight_weighted` entries do. A region's first compound of another type takes none, and the region is done.
+function rampPlaces(ix, entries) {
   const done = new Set();
-  items.forEach((item, i) => {
-    const pattern = G.ix.patterns.get(item.entry?.movementPattern);
-    if (pattern?.kind !== 'compound') return;
+  return entries.map((entry) => {
+    const pattern = ix.patterns.get(entry?.movementPattern);
+    if (pattern?.kind !== 'compound') return false;
     const region = UPPER.has(pattern.side) ? 'upper' : LOWER.has(pattern.side) ? 'lower' : null;
-    if (region === null || done.has(region)) return;
+    if (region === null || done.has(region)) return false;
     done.add(region);
-    if (!LOADED_RAMP_TYPES.has(normType(item.entry.hevy?.type, G.ix))) return;
-    out[i] = (item.strengthMain ? ramp.strengthMain : ramp.default).map(([reps, pct]) => [reps, pct]);
+    return LOADED_RAMP_TYPES.has(normType(entry.hevy?.type, ix));
   });
-  return out;
 }
 
 /**
@@ -421,20 +465,22 @@ export function rampSets(ramp) {
 }
 
 /**
- * The final layout of one session in the baseline-plan shape (generator.md 4.2, 2.10 steps 2 and 4): exercises in the
- * order key's order, a pair at the position of its earlier member with the member with fewer sets first (in an engine
- * pair that is the earlier member, `keepsRest`; only a pair the user forces can lead with a later-ranked one), superset
- * groups 0, 1, ... in order of appearance, the first member at rest 0 and the last at the round rest, keys `<session
- * key><position>`, ramp sets before working sets. The estimate is `time.mjs`'s `sessionSec` of the laid-out session.
+ * A session's slots in their Hevy order (generator.md 2.10 step 2): the order key's order, a pair at the position of
+ * its earlier member with the member with fewer sets first (ties: the earlier one). `layoutSession` lays the session
+ * out in this order, and the fill places the routine note's described ramp sets on it (`sessionTime`), so the generator
+ * times them where every later reader of the plan finds them.
  * @param {object} G
  * @param {object} session
  * @param {[object, object][]} pairs
- * @param {object} P
- * @returns {object} the session of the baseline plan
- * @throws {import('../util/errors.mjs').EngineError} GENERATOR_SELF_CHECK when `time.mjs` and the fill's estimate
- *   disagree
+ * @returns {object[]} the slots
  */
-export function layoutSession(G, session, pairs, P) {
+export function layoutOrder(G, session, pairs) {
+  return layoutSequence(G, session, pairs).map((item) => item.slot);
+}
+
+// The Hevy order of a session's slots, each with its pair as [earlier, later] by the order key (null for a straight-set
+// slot) and whether it opens its superset group.
+function layoutSequence(G, session, pairs) {
   const order = orderedSlots(G, session);
   const pairOf = new Map();
   for (const [a, b] of pairs) {
@@ -448,27 +494,45 @@ export function layoutSession(G, session, pairs, P) {
     const pair = pairOf.get(slot);
     if (pair) {
       const [x, y] = pair;
-      const ix = order.indexOf(x);
-      const iy = order.indexOf(y);
-      const earlier = ix <= iy ? x : y;
+      const earlier = order.indexOf(x) <= order.indexOf(y) ? x : y;
       const later = earlier === x ? y : x;
-      const { roundRest } = pairTime(earlier, later, P);
       const [first, last] = later.sets < earlier.sets ? [later, earlier] : [earlier, later];
-      sequence.push({ slot: first, group: true, opens: true, rest: 0 }, { slot: last, group: true, opens: false, rest: roundRest });
+      sequence.push({ slot: first, pair: [earlier, later], opens: true }, { slot: last, pair: [earlier, later], opens: false });
       placed.add(x);
       placed.add(y);
     } else {
-      sequence.push({ slot, group: false, opens: false, rest: slot.rest });
+      sequence.push({ slot, pair: null, opens: false });
       placed.add(slot);
     }
   }
+  return sequence;
+}
+
+/**
+ * The final layout of one session in the baseline-plan shape (generator.md 4.2, 2.10 steps 2 and 4): exercises in the
+ * order key's order, a pair at the position of its earlier member with the member with fewer sets first (in an engine
+ * pair that is the earlier member, `keepsRest`; only a pair the user forces can lead with a later-ranked one), superset
+ * groups 0, 1, ... in order of appearance, the first member at rest 0 and the last at the round rest, keys `<session
+ * key><position>`, ramp sets before working sets. The estimate is `time.mjs`'s `sessionSec` of the laid-out session,
+ * the ramp sets the routine note describes included (`describedRampSets` on this order, D-062).
+ * @param {object} G
+ * @param {object} session
+ * @param {[object, object][]} pairs
+ * @param {object} P
+ * @returns {object} the session of the baseline plan
+ * @throws {import('../util/errors.mjs').EngineError} GENERATOR_SELF_CHECK when `time.mjs` and the fill's estimate
+ *   disagree
+ */
+export function layoutSession(G, session, pairs, P) {
+  const sequence = layoutSequence(G, session, pairs).map((item) => ({ ...item, rest: item.pair === null ? item.slot.rest : item.opens ? 0 : pairTime(item.pair[0], item.pair[1], P).roundRest }));
   let group = -1;
   const exercises = sequence.map((item, i) => {
     if (item.opens) group += 1;
-    return exerciseOf(G, session, item.slot, `${session.key}${i}`, item.group ? group : null, item.rest);
+    return exerciseOf(G, session, item.slot, `${session.key}${i}`, item.pair === null ? null : group, item.rest);
   });
-  const estimate = sessionTime(session, pairs, P);
-  const timed = sessionSec({ key: session.key, exercises: exercises.map((x, i) => timedOf(x, sequence[i].slot)) }, G.R);
+  const estimate = sessionTime(G, session, pairs);
+  const described = describedRampSets(G, sequence.map((item) => item.slot.entry));
+  const timed = sessionSec({ key: session.key, exercises: exercises.map((x, i) => timedOf(x, sequence[i].slot, described[i])) }, G.R);
   if (timed !== estimate) {
     fail('GENERATOR_SELF_CHECK', `Session ${session.key}: the shared time model gives ${timed} s where the fill estimated ${estimate} s.`, { session: session.key, timed, estimate });
   }
@@ -532,18 +596,21 @@ export function exerciseOf(G, session, slot, key, group, restSeconds) {
 }
 
 /**
- * A baseline exercise as `time.mjs` reads it (the entry's setup and side count added).
+ * A baseline exercise as `time.mjs` reads it (the entry's setup and side count added), with the ramp sets the routine
+ * note describes before it (`describedRampSets`; 0 when the routine writes its ramp sets or the exercise takes none).
  * @param {object} x
  * @param {object} entryOrSlot the slot or the entry
+ * @param {number} [described] the described ramp sets before the exercise (D-062)
  * @returns {object}
  */
-export function timedOf(x, entryOrSlot) {
+export function timedOf(x, entryOrSlot, described = 0) {
   const entry = entryOrSlot.entry ?? entryOrSlot;
   return {
     setup: entry.setup,
     unilateral: entry.unilateral === true,
     workingSets: x.workingSets,
     warmupSets: x.warmupSets,
+    describedWarmupSets: described,
     repRange: x.repRange,
     backoff: x.backoff ? { repRange: x.backoff.repRange } : null,
     durationSec: x.durationSec,

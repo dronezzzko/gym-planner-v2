@@ -64,7 +64,7 @@ function evaluate(ctx, planId, edits) {
   writeJsonAtomic(draftFile(paths, planId, 'evaluation'), evaluatePlan(input, edited, db, R, taxonomy));
   writeJsonAtomic(draftFile(paths, planId, 'edits'), edits);
   const truncated = {};
-  const data = planSummary({ baseline: edited, draft, loads, profile, db, R, resolution, phrasebook, requests, truncated });
+  const data = planSummary({ baseline: edited, draft, loads, profile, db, R, resolution, phrasebook, requests, asOf, truncated });
   return { data, warnings: catalogWarnings(inputs), truncated };
 }
 

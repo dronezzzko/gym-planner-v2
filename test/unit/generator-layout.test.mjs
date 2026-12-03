@@ -10,6 +10,9 @@
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+import { indexTaxonomy } from '../../engine/db/load.mjs';
 
 import {
   FIXTURE_ENTRIES,
@@ -21,6 +24,7 @@ import {
   entryOf,
   exercisesOf,
   findingsOf,
+  fn,
   generate,
   makeDb,
   oracleSessionSec,
@@ -379,16 +383,70 @@ describe('warm-up sets (DESIGN.md 8.5; generator.md 2.10 step 3; test list item 
     }
   });
 
-  test('warm-up sets cost time but never count as volume: with room to spare the working sets and weekly sets are unchanged', () => {
+  // D-062 (Stage 6 P8-03; DESIGN.md 8.3, 8.5): the ramp sets cost the same time whether the routine writes them or the
+  // routine note describes them, so the estimate holds the warm-up the lifter is told to do either way.
+  test('warm-up sets cost time but never count as volume, written or described: with room to spare the working sets, weekly sets and estimates are equal', () => {
     const base = { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 120 };
     const off = generate(base).plan;
     const on = generate({ ...base, warmupSets: true }).plan;
     for (const m of Object.keys(off.weekly.muscles ?? {})) assert.equal(weeklyOf(on, m).sets, weeklyOf(off, m).sets, m);
+    for (const s of off.sessions) assert.deepEqual(s.exercises.map((x) => [x.entryId, workingSetsOf(x)]), sessionOf(on, s.key).exercises.map((x) => [x.entryId, workingSetsOf(x)]), s.key);
     const total = (plan) => plan.sessions.reduce((t, s) => t + s.estimatedSec, 0);
     const ramps = exercisesOf(on).reduce((t, x) => t + warmupCountOf(x), 0);
     assert.ok(ramps > 0);
-    assert.equal(total(on) - total(off), 90 * ramps, 'each ramp set costs time.warmupSetSec (90 s)');
+    assert.equal(exercisesOf(off).reduce((t, x) => t + warmupCountOf(x), 0), 0, 'described ramp sets are no sets of the plan');
+    assert.equal(total(on), total(off), 'the written and the described ramp sets cost the same time');
+    const unwarmed = (plan) => plan.sessions.reduce((t, s) => t + oracleSessionSec(s, RULES, undefined, { warmupSets: true }), 0);
+    assert.equal(total(off) - unwarmed(off), 90 * ramps, 'each described ramp set costs time.warmupSetSec (90 s), as a written one');
   });
+});
+
+describe('described ramp sets (D-062; DESIGN.md 8.3, 8.5; Stage 6 P8-03)', () => {
+  const ix = indexTaxonomy(TAXONOMY);
+  const ctx = (warmupSets) => ({ warmupSets, R: RULES, taxonomy: TAXONOMY });
+
+  test('the routine note states the number the time model counts: routine.warmup names warmup.ramp.default\'s length', () => {
+    const notes = JSON.parse(fs.readFileSync(new URL('../../data/notes/en.json', import.meta.url), 'utf8'));
+    const text = notes.phrases['routine.warmup'];
+    assert.equal(typeof text, 'string', 'en.json holds routine.warmup');
+    assert.match(text, new RegExp(`\\b${RULES.get('warmup.ramp').default.length} light ramp sets before the first upper-body and first lower-body lift`));
+  });
+
+  test('two before the first compound of each region in the order given, loaded types only, also before a strength main lift; none when written', () => {
+    const ids = ['rdl_bb', 'hack_squat', 'cs_row_db', 'chest_press_m', 'face_pull', 'cable_crunch'];
+    assert.deepEqual(fn('describedRampSets')(ctx(false), ids.map((id) => entryOf(id))), [2, 0, 2, 0, 0, 0]);
+    assert.deepEqual(fn('describedRampSets')(ctx(true), ids.map((id) => entryOf(id))), [0, 0, 0, 0, 0, 0]);
+    // The order decides: the face pull is an isolation; the press first takes the upper ramp.
+    assert.deepEqual(fn('describedRampSets')(ctx(false), ['face_pull', 'chest_press_m', 'cs_row_db', 'leg_press'].map((id) => entryOf(id))), [0, 2, 0, 2]);
+    // A region whose first compound is not loaded (the pull-up, reps_only) takes none and is done.
+    assert.equal(entryOf('pull_up').hevy.type, 'reps_only');
+    assert.deepEqual(fn('describedRampSets')(ctx(false), ['pull_up', 'cs_row_db'].map((id) => entryOf(id))), [0, 0]);
+    // An exercise outside the database is no compound for the rule, and the indexed taxonomy reads like the loaded one.
+    assert.deepEqual(fn('describedRampSets')({ warmupSets: false, R: RULES, ix }, [null, undefined, entryOf('squat_bb')]), [0, 0, 2]);
+  });
+
+  test('it fails closed: warmupSets must be a boolean, the entries a list and the taxonomy given', () => {
+    for (const [c, entries] of [[{ R: RULES, taxonomy: TAXONOMY }, []], [{ warmupSets: 'no', R: RULES, taxonomy: TAXONOMY }, []], [ctx(false), null], [{ warmupSets: false, R: RULES }, []]]) {
+      assert.throws(() => fn('describedRampSets')(c, entries), (e) => e.code === 'INPUT_INVALID', JSON.stringify(c));
+    }
+  });
+
+  for (const planType of ['full_body', 'upper_lower']) {
+    test(`${planType}, warm-ups described: every estimate holds the described ramp sets on the session's order, and every session still fits its budget`, () => {
+      const out = generate({ level: 'intermediate', goals: ['mass'], days: 4, planType, cap: 45, warmupSets: false });
+      let described = 0;
+      for (const s of out.plan.sessions) {
+        const ramps = fn('describedRampSets')(ctx(false), s.exercises.map((x) => entryOf(x.entryId)));
+        described += ramps.reduce((t, n) => t + n, 0);
+        assert.equal(s.estimatedSec, oracleSessionSec(s, RULES, undefined, { warmupSets: false }), s.key);
+        assert.equal(s.estimatedSec - oracleSessionSec(s, RULES, undefined, { warmupSets: true }), 90 * ramps.reduce((t, n) => t + n, 0), s.key);
+        assert.ok(s.estimatedSec <= out.plan.budget.budgetSec || out.plan.status === 'infeasible', `${s.key} fits`);
+        for (const x of s.exercises) assert.equal(warmupCountOf(x), 0, 'no ramp set is written');
+      }
+      assert.ok(described > 0, 'the plan has ramp sets to describe');
+      assert.equal(out.plan.status === 'infeasible', false);
+    });
+  }
 });
 
 describe('a strength main lift off the barbell (generator.md 2.7, 6.8; test list item 48)', () => {
@@ -472,7 +530,7 @@ describe('carries (generator.md 2.7 carry row, 2.8, 6.6; DESIGN.md 8.3, C18)', (
     const s = sessionOf(p, 'A');
     assert.equal(workingSetsOf(s.exercises[0]), 3);
     assert.equal(s.estimatedSec, 705);
-    assert.equal(s.estimatedSec, oracleSessionSec(s, RULES, db));
+    assert.equal(s.estimatedSec, oracleSessionSec(s, RULES, db, { warmupSets: false }));
   });
 
   test('a carry by duration: 35 s per set (half of 75 s on the 5 s step), no reps; 2 x 35 s at rest 90 works 250 s', () => {
@@ -483,7 +541,7 @@ describe('carries (generator.md 2.7 carry row, 2.8, 6.6; DESIGN.md 8.3, C18)', (
     assert.deepEqual(rangeOf(x.durationSec), [35, 35]);
     for (const set of x.sets.filter((y) => y.type !== 'warmup')) assert.ok(set.repRange === undefined || set.repRange === null, 'no reps (C18)');
     assert.equal(s.estimatedSec, 300 + 60 + 2 * (35 + 15) + 90);
-    assert.equal(s.estimatedSec, oracleSessionSec(s, RULES, db));
+    assert.equal(s.estimatedSec, oracleSessionSec(s, RULES, db, { warmupSets: false }));
     assert.equal(findingsOf(p, 'REP_SCHEME').length, 0);
   });
 

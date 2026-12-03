@@ -25,6 +25,7 @@ import path from 'node:path';
 import { contentHash } from '../../engine/util/canonical.mjs';
 import { loadTaxonomy } from '../../engine/db/load.mjs';
 import { REPO, clone, deepFreeze, fixture, makeRules, store } from './store-harness.test.mjs';
+import { GRID, at, carried, decideContext, makeExposure, makeTrack, proposalOf, runDecide, timed } from './progress-harness.test.mjs';
 
 const MD = fixture('markdown');
 const R = makeRules();
@@ -376,5 +377,99 @@ describe('renderPlanMarkdown: proposals, decisions, the version line and the rol
     const copy = clone(plan);
     assert.equal(render(plan), render(plan));
     assert.deepEqual(plan, copy);
+  });
+});
+
+// Stage 6 finding P3-11: plan.md said "you have outgrown the heaviest weight available" about a reps-only exercise at
+// its rep cap (the Hanging Leg Raise). PROGRESS_BEYOND is worded by what holds the exercise, read from the proposal as
+// progression records it (reason code and the load it opened at): the proposals below are decide()'s own, so a change
+// to the record that plan.md reads shows here.
+describe('renderPlanMarkdown: PROGRESS_BEYOND in words by what holds the exercise (Stage 6 finding P3-11)', () => {
+  const day = (d) => `2026-11-${String(d).padStart(2, '0')}T17:00:00Z`;
+  const beyondOf = (spec, sets, ctx = decideContext()) => {
+    const track = makeTrack(spec);
+    return proposalOf(runDecide(track, [makeExposure({ id: 'w-951', trackId: track.trackId, at: day(10), sets })], ctx), 'PROGRESS_BEYOND');
+  };
+  const CASES = [
+    {
+      name: 'the heaviest dumbbell at the top of the range',
+      code: 'NO_HEAVIER_LOAD',
+      words: 'you have outgrown the heaviest weight available',
+      make: () => beyondOf({ templateId: '422B08F1', entryId: 'lateral_raise_dumbbell', grid: GRID.DB, range: [10, 15], repsCap: 30, role: 'accessory', load: 3000, target: 29, shownTop: 30 },
+        at(30, 30, 30, 30), decideContext({ repClass: 'smallIsolation' })),
+    },
+    {
+      name: 'a reps-only exercise at its rep cap',
+      code: 'NO_HEAVIER_LOAD',
+      words: 'you have reached the most reps this exercise allows',
+      make: () => beyondOf({ templateId: '392887AA', entryId: 'push_up', templateType: 'reps_only', grid: null, range: [8, 12], load: null, target: 14, shownTop: 15, state: 'PROGRESSING', confidence: null },
+        at(null, 15, 15, 15)),
+    },
+    {
+      name: 'body weight alone (an added-load exercise whose only load is 0) at its rep cap',
+      code: 'NO_HEAVIER_LOAD',
+      words: 'you have reached the most reps this exercise allows',
+      make: () => beyondOf({ templateId: 'BBBB0001', entryId: 'negative_pull_up', templateType: 'bodyweight_weighted', grid: { kind: 'list', unit: 'kg', loads: [0] }, range: [5, 8], repsCap: 10, load: 0, target: 9, shownTop: 10, bodyweight: 8000 },
+        at(null, 10, 10, 10), decideContext({ bodyweightC: 8000 })),
+    },
+    {
+      name: 'a hold at its most seconds',
+      code: 'AT_DURATION_CAP',
+      words: 'you have reached the most seconds this exercise allows',
+      make: () => beyondOf({ templateId: PLANK_TEMPLATE, entryId: 'plank', templateType: 'duration', method: 'duration', grid: null, range: null, load: null, target: null, durationSec: 90, state: 'PROGRESSING', confidence: null, role: 'accessory' },
+        [90, 95, 90].map((sec) => timed(sec)), decideContext({ durationCapSec: 90, entry: { id: 'plank', durationCapSec: 90, distanceCapM: null } })),
+    },
+    {
+      name: 'an assisted exercise with no assistance left',
+      code: 'NO_ASSISTANCE_LEFT',
+      words: 'you no longer need assistance',
+      make: () => beyondOf({ templateId: '2C37EC5E', entryId: 'pull_up_assisted', templateType: 'bodyweight_assisted', grid: GRID.ASSIST, range: [6, 10], load: 500, target: 8, bodyweight: 8000 },
+        at(5, 10, 10, 10), decideContext({ bodyweightC: 8000 })),
+    },
+    {
+      name: 'a carry at its distance cap with the heaviest load',
+      code: 'NO_HEAVIER_LOAD',
+      words: 'you have outgrown the heaviest weight available',
+      make: () => beyondOf({ templateId: 'AAAA0002', entryId: 'farmers_walk_dumbbell', templateType: 'short_distance_weight', method: 'carry', grid: GRID.DB25, range: null, load: 5000, target: null, distanceM: 60, role: 'accessory' },
+        [60, 60, 60].map((m) => carried(50, m)), decideContext({ distanceCapM: 60, entry: { id: 'farmers_walk_dumbbell', durationCapSec: null, distanceCapM: 60 } })),
+    },
+  ];
+
+  test('an open proposal says what holds the exercise: the heaviest weight, the most reps or seconds, or no assistance left', () => {
+    for (const c of CASES) {
+      const p = { ...c.make(), scope: { trackId: PULLDOWN } };
+      assert.equal(p.reason.code, c.code, `test setup: ${c.name}`);
+      const plan = planWith([], (x) => { x.runtime.proposals = { [p.proposalId]: p }; });
+      assert.deepEqual(section(render(plan), 'Open proposals'), [
+        `- Lat Pulldown (Cable): ${c.words}; suggested: swap to a similar exercise.`,
+        'You choose on these the next time you run recalculate-plan.',
+      ], c.name);
+    }
+  });
+
+  test('a body-weight exercise is never said to have outgrown a weight: the new suggestion and the swap the user chose', () => {
+    const p = { ...CASES[1].make(), scope: { trackId: PULLDOWN }, status: 'accepted' };
+    const plan = planWith([
+      item('PROPOSAL_OPENED', { trackId: PULLDOWN, proposalId: p.proposalId }, null, { kind: 'PROGRESS_BEYOND' }, { code: p.reason.code, params: {} }),
+      item('SWAP', { session: 'B', slot: 'B2', newSlot: 'B3', trackId: PLANK }, { entryId: 'cable_row_v', templateId: MD.hevyPlan.prescription.tracks[ROW].templateId }, { entryId: null, templateId: PLANK_TEMPLATE },
+        { code: 'PROGRESS_BEYOND_SWAP_VARIATION', params: { proposalId: p.proposalId } }, { auto: false, rule: 'progression.progress_beyond.swap' }),
+    ], (x) => { x.runtime.proposals = { [p.proposalId]: p }; });
+    const lines = section(render(plan), 'Changes in this version');
+    assert.deepEqual(lines, [
+      '- Lat Pulldown (Cable): new suggestion: you have reached the most reps this exercise allows.',
+      '- B - Full Body: Seated Cable Row - V Grip (Cable) swapped for Plank. Why: you have reached the most reps this exercise allows; you chose to swap to a similar exercise.',
+    ]);
+    assert.doesNotMatch(lines.join('\n'), /heaviest weight/);
+  });
+
+  test('a proposal the plan holds no record of keeps words true of every reason, never a weight it may not have', () => {
+    const plan = planWith([
+      item('PROPOSAL_OPENED', { trackId: PULLDOWN, proposalId: 'pr-0123456789ab' }, null, { kind: 'PROGRESS_BEYOND' }, { code: 'NO_HEAVIER_LOAD', params: {} }),
+      item('PROPOSAL_OPENED', { trackId: PLANK, proposalId: 'pr-ba9876543210' }, null, { kind: 'PROGRESS_BEYOND' }, { code: 'AT_DURATION_CAP', params: {} }),
+    ]);
+    assert.deepEqual(section(render(plan), 'Changes in this version'), [
+      '- Lat Pulldown (Cable): new suggestion: you have outgrown what this exercise can offer.',
+      '- Plank: new suggestion: you have reached the most seconds this exercise allows.',
+    ]);
   });
 });

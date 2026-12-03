@@ -659,3 +659,395 @@ is judged on the code, data, skill text and design, with engine probes on synthe
 **Verdict of the close round.** N-1, N-2 and N-3 are resolved. N-4 is resolved for the reported case. P1R-04 stays open
 in part: before the choice, the quoted range top differs from the range that is applied. N-7 is new. No safety item is
 open.
+
+## Final review (2026-12-03)
+
+Reviewer: a Stage 6 critical-coach agent giving P1's final review. I wrote none of the engine, skills, driver, script,
+record or earlier findings. Written 2026-12-03 against the refreshed record and the current working tree.
+
+**The record.** The run started 2026-12-03T03:36:47Z on dfba2ad with uncommitted changes (claude 2.1.334; fake catalog
+`database`, 192 mapped built-ins of 199 listed; $7.87). `run.json` gives outcome **fail**: session 7 stopped after its
+preview turn because the skill offered no stall proposal, so "Change rep range" was never sent, and session 8 (the
+nothing-new re-run) never ran. The record holds:
+
+- plans v1 to v5 and eight preview files
+- the transcript of seven sessions: one build-plan run and six recalculate-plan runs, one of them a nothing-new run
+  after the missed week
+- 129 requests at the fake (113 GET, 4 POST, 12 PUT, with their bodies)
+- `events.json`, the permission log and trail, and `run.json`
+- `script.json`, byte-identical to `test/personas/scripts/p1-beginner.json`
+
+It is the machine-based plan that the re-check above describes. The sections above judged an earlier run of it (v1 to
+v6).
+
+**Scope.** I read every file in the record. I judged each plan version and each recalculation against:
+
+- BRIEF §6, §7 starting weights, §8 notes and §9
+- the persona's hard constraints: 3 days, 45 minutes, full body, a commercial gym with 1.25 kg plates and 2.5 kg
+  dumbbell steps, no pain, a clear health screen, and a stated liking for machines
+
+Beyond the record I read:
+
+- DECISIONS D-018, D-021, D-037, D-038 and D-052 to D-066
+- generator design 2.10, progression design 2.11 and 2.12, and DESIGN 8.3 and its C5 row
+- the skill's `reconcile.md`, `checkin.md` and `preview-apply.md`
+- the code named in the findings
+
+**Commands.** All were read-only on the record. The two probes ran as scratch tests in `.tmp/p1-final-review/`, which I
+deleted afterwards.
+
+- `jq` over `requests.json`:
+  - requests by method and turn
+  - every POST and PUT routine body: template, set count, the first working set's weight and `rep_range`, rests,
+    superset ids and STOP placement
+  - note lengths (the longest is 393 characters)
+- `jq` over `events.json` for every workout's start time, and `diff` of consecutive plan versions.
+- `grep` of the plans, previews, requests and transcript for the sentinels, `cli.mjs`, "on your answer" and local paths,
+  and `cmp` of the script.
+- Probe 1 (`node --test`, through `runDecide` of `test/unit/progress-harness.test.mjs`): a double-progression track with
+  three non-improving exposures 14 days apart.
+  - With the last exposure at the first one's clock time:
+    `{"state":"STALLED","noProgress":3,"proposals":["STALL"]}`.
+  - With it three seconds earlier in the day: `{"state":"PROGRESSING","noProgress":3,"proposals":[]}`.
+- Probe 2 (`node --test`, `describedRampSets` of `engine/plan/layout.mjs` on the real database, rules and taxonomy):
+  session A gives `[2,0,2,0,0,0]` in its v1 to v3 order and `[0,0,2,0,0,0]` in its v4 order.
+- `node --test test/personas/p1-beginner.test.mjs test/unit/progress-counters.test.mjs test/unit/cli-proposals.test.mjs`:
+  51 tests, 51 pass.
+- `npm run validate`: ok, V1 to V12 pass, 194 entries.
+
+I sent no Hevy request and ran no skill.
+
+### What holds
+
+- **Hard constraints.**
+  - Three sessions a week.
+  - Every session is estimated at 39 to 42 min against the 45-min cap, in all five versions.
+  - The simulated sessions ran 33.9 to 37.3 min with no `overCap` event. This is simulator timing, not independent
+    evidence.
+  - The plan uses only commercial-gym kit. There is no injury, and the health screen is clear.
+- **Full-body rule.**
+  - Every session of every version holds a knee-dominant lift (Single Leg Press in A and C, Leg Press in B) and a
+    hip-dominant lift (Back Extension in A and C, Weighted Back Extension in B).
+  - It also holds a push (Chest Press in A and C, the shoulder press in B) and a pull (Seated Row in A and C, Lat
+    Pulldown in B).
+  - Calves are trained in B and C, abs in A and B, and shoulders in every session. Arms get indirect work of at least
+    one fractional set in every session (D-018). So no group goes untrained across any two sessions, in either order.
+  - The reorder in v4 changed none of this, and every routine note says "Missed a day? Just do the next session."
+- **Volume.**
+  - I recomputed v1's table from the sessions (direct 1, indirect 0.5), and every row matches. For example: rear delts
+    2 + 5 × 0.5 = 4.5, glutes 6 + 6 × 0.5 = 9, and triceps 5 × 0.5 + 3 × 0.5 = 4.
+  - Six muscles sit under the beginner floor of 6: chest (5), calves (5), rear delts (4.5), triceps (4), side delts
+    (3.5) and biceps (3.5).
+  - The skill showed each shortfall and priced seven alternatives before the user accepted them to keep the cap
+    (session 1, turns 6 and 7).
+  - Every banded muscle is trained at least twice a week.
+- **Balance and neglected areas.**
+  - Push has 8 direct sets against 9 for pull. Knee-dominant and hip-dominant work have 6 sets each.
+  - The commonly neglected areas all get direct work: rear delts and upper back (rear-delt fly, rows), hamstrings (back
+    extensions), calves (two calf exercises) and trunk (two crunches).
+- **Effort, rest and order.**
+  - Every set stops 2 reps short, which is conservative for a beginner.
+  - Compounds rest 2 min, or about 2 min round a superset. Isolation work rests 1 min to 1 min 20 s.
+  - Supersets pair only non-competing exercises and are used to fit the cap, as the user allowed. The leg press and the
+    calf press share a station.
+  - The demanding lifts lead each session.
+- **§7 starting weights.**
+  - With no history and no known lifts, every load starts empty, and the note says "Start light: find a weight for
+    about N reps with 2 left". The bodyweight exercises carry no such line, and the skill said so (session 1, turn 9).
+  - After the calibration week every load is a round grid value: 75 and 80, 35 and 40, 45, 15, and 17.5 and 20 kg;
+    5 and 7.5 kg per dumbbell; 0 kg added.
+  - No load moved more than one grid step at a time.
+- **§8 notes.**
+  - Every exercise note keeps the DO, HOW, PROGRESS, SWAP layout. Exactly one exercise per routine carries STOP, and it
+    moved with the reorder.
+  - The longest note is 393 characters.
+  - The DO line shows the aim, and the coarse-step PROGRESS lines name the jump.
+  - The one note without a swap (Reverse Crunch, a D-037 floor entry) says what to do.
+  - Titles and notes are generic. "Quillwort" and "Brambleton" appear only in the persona's own reply (transcript line
+    196), and the skill said it would keep neither.
+- **§9 mechanics.**
+  - Each workout was processed once.
+  - The missed-week run (session 3) sent only GETs and changed nothing. It did not scold, and it made no fewer-days
+    proposal.
+  - Hevy's automatic updates were recognised, and the reorder was kept as the user's choice.
+  - Both coarse steps were asked about first, with the option's own numbers.
+  - Reaching the top of the range gave one load step and a restart (chest press, pulldown, single-leg press). Two
+    misses on the linear Smith press gave one step back.
+  - Writes happened only in the five confirmation turns (s1t10, s2t3, s4t3, s5t2, s6t2). The dry-run `apply` in s1t9
+    sent nothing.
+  - All three run checks pass, and `keyLeaks` is 0.
+- **Safety.**
+  - The general-guidance line appears once per conversation.
+  - The pain rule is in every routine note and in one exercise note per routine, and the hand-over names the red flags.
+  - Nothing works through pain. I found no safety problem.
+
+### Plan validator
+
+Plans v1 to v5 each passed it.
+
+- Each was applied with a verified read-back. `apply` re-runs `validatePlan` on the staged plan and writes nothing unless
+  it passes (`engine/store/apply.mjs` `recheck`, lines 353 to 371, `VALIDATION_FAILED`).
+- The skill also reports a passing check at the build and in sessions 4 to 7.
+- Session 7's preview, the v6 candidate, reports the same but was never applied.
+- The record keeps no engine output, so I could not read the validator results themselves (P1F-11).
+
+### Version by version
+
+| Version | What changed | Coach's view |
+| --- | --- | --- |
+| v1, build (2026-11-23) | Three full-body sessions of six exercises, almost all machines and cables. A and C share their four anchors (Single Leg Press, Back Extension, Chest Press, Seated Row). B uses the Leg Press, the weighted back extension, the machine shoulder press and the Lat Pulldown. Every load starts empty. Six muscles sit under the floor, accepted to keep the cap. | A sound, safe novice template inside the cap: stable, easy to learn, and in line with the stated liking for machines. The shortfalls were disclosed and priced before the user chose. |
+| v2, after week 1 (2026-11-30) | Every load calibrated. Ranges widened where the next step is big (8-14, 12-25, 12-30). The machine shoulder press, done for 15 reps on every set at 15 kg, is swapped for Overhead Press (Smith Machine), a linear 3 × 8. | Calibration is handled well. The Smith press has finer steps and stays guided, and linear loading is §6's rule for a beginner's main lift. But the switch to a fixed 3 × 8 was not stated before the choice (P1F-03), and the skill quoted a note line that Hevy did not show (P1F-08). |
+| Run 3, missed week (2026-12-07) | Nothing new; nothing changed; only GETs were sent. | Correct and kind. |
+| v3, after week 3 (2026-12-14) | Lateral Raise 5 to 7.5 kg per dumbbell, 9-23 starting at 9 (asked first). Smith press set to 20 kg. 14 rep targets up. | Correct, and the quoted jump is the one applied (P1R-04 resolved). But it asked an extra question about the break (P1F-09), and it refused the extra-set option without a reason (P1F-06). |
+| v4, after week 4 (2026-12-21) | The user's order in A kept, with STOP moved to Back Extension. 8 rep targets up. | The edit handling is right. But A's estimate drops 3 min because its lower-body ramp sets vanish (P1F-04), and the edit is described as saved after the session (P1F-07). Seated Row makes no progress from here on. |
+| v5, after week 5 (2026-12-28) | Chest Press (A and C) and Lat Pulldown 35 to 40 kg, 8-13 starting at 8. Smith press 20 to 17.5 kg after two misses. 6 rep targets up. | Textbook §9 steps. Seated Row is unchanged for a second run. |
+| Run 7 preview (2027-01-04), not applied | Single Leg Press 75 to 80 kg in A and C. Smith press 17.5 to 20 kg. Rep targets up. Seated Row unchanged for a third run in A and C. | The changes shown are sound, but the stall proposal §9 requires is missing (P1F-01), so the run stopped here. |
+| Run 8 | Not run. | See P1F-02. |
+
+### Earlier P1 findings in this record
+
+- **P1R-04 (correctness): resolved here.**
+  - The jump option said "7.5 kg per dumbbell, 9-23 reps, starting at 9" (transcript line 841).
+  - The change applied 9-23 starting at 9 (line 878 and v3 line 179). The s4t3 PUT of C writes `rep_range` 9-23 at
+    7.5 kg.
+  - `decide.mjs` `withShownRange` now gives range options the shown range.
+- **N-7 (correctness): still open.** See P1F-05.
+- **Optional items.**
+  - P1-07 is fixed: the "Rest 0 s" line and the warm-up wording are both clear now.
+  - P1-09 is fixed: the "just ticked?" question was asked once, in session 2.
+  - P1-10 and N-5 recur, as P1F-07 and P1F-08.
+  - P1-08 recurs in a new form, as P1F-10.
+  - P1-11 is DESIGN 8.3's rule, and I do not re-raise it.
+
+### Findings
+
+#### P1F-01 (requirement): the stalled Seated Row gets no stall proposal, because the two-week span is measured to the second
+
+- **Evidence.**
+  - Seated Row (Machine) stays at 35 kg, aim 13, in A and in C for three runs in a row: "Unchanged" or "No change" in
+    sessions 5, 6 and 7 (`previews/s5-t01` lines 8 and 20, `s6-t01` lines 9 and 22, `s7-t01` lines 7 and 22).
+  - Its last improvement was in the week of 7 December (v3 changelog: target 12 -> 13). Session 7 went straight to
+    "Apply these changes?" (transcript lines 1211 to 1243).
+  - §9 says: "Stalled for several sessions: propose one change ... and give the reason." The rules ask for three
+    non-improving exposures over at least 14 days (`progression.stall`: `exposures` 3, `minSpanDays` 14).
+  - A's streak started at 2026-12-14T17:23:16Z, and its third exposure is at 2026-12-28T17:23:13Z. C's runs from
+    2026-12-18T17:34:25Z to 2027-01-01T17:13:36Z (`events.json`). Both spans are 14 calendar days, but a few seconds or
+    minutes short of 14 × 24 h.
+  - `engine/progress/decide.mjs` line 1064 has `const spanDays = Math.floor((lastMs - sinceMs) / MS_PER_DAY);`,
+    followed by `if (spanDays < stall.minSpanDays) return;`.
+  - Probe 1 shows that the same three exposures open a STALL at the same clock time, and nothing when the last one is
+    3 s earlier.
+  - The unit tests time every exposure at 17:00:00Z (`test/unit/progress-counters.test.mjs`, E6), so they cannot catch
+    this. The persona harness passes because its exposures share a clock time.
+  - This confirms the runner's attribution to `decide.mjs`. On a three-day plan with one exposure a week per track,
+    whether a stall is ever offered depends on the minute the lifter starts training.
+- **Suggested fix (S4-14).**
+  - Count the span in whole calendar days between the exposures' dates, not as a floor of milliseconds.
+    `engine/load/history.mjs` already derives such day numbers.
+  - Add a unit test with the last exposure earlier in the day than the streak start, and one with a three-day plan's
+    same-weekday exposures.
+  - Check the other exposure-to-exposure day spans for the same pattern.
+- **Resolution (lead, 2026-12-03).** Fixed (S4-14). `engine/progress/decide.mjs` `proposalsAfter` counts the stall span
+  in whole UTC calendar days between the two workouts' dates (`utcDayNumber`, the STR 2.0 day numbers
+  `engine/load/history.mjs` uses), so same-weekday exposures 14 days apart span 14 days at any clock time;
+  `reason.params.spanDays` reads the same. New tests in `test/unit/progress-counters.test.mjs`: the review's case (the
+  last exposure 3 s earlier in the day than the streak start), a 3-day plan run one workout per run at varying clock
+  times, and 13 calendar days that cover nearly 14 x 24 h (still no stall); the first two fail on the old code. The
+  persona harness's stall oracle (`test/personas/driver/harness.mjs`) counts days the same way, and
+  progression-and-versions.md 2.11 says so. Other spans checked: the re-entry gap already counts calendar days
+  (`recalculate.mjs`, `dayOf`); the remaining day comparisons are run-to-event windows (overlay expiry, cooldowns,
+  ceiling age), not exposure-to-exposure spans, and are unchanged. `npm test`: 9381 tests, 9368 pass, 1 fail (the
+  settings file, D-050), 12 skipped.
+
+#### P1F-02 (requirement): the P1 scenario did not run to the end
+
+- **Evidence.**
+  - `run.json` gives outcome `fail`. Session 7 stopped at turn 2, and session 8 never ran.
+  - So the record has no stall question, no answer, no v6, and no nothing-new re-run after an apply.
+  - BRIEF §11 asks for the stall and the re-runs. §12.4 asks every multi-week scenario to pass the validator and this
+    review.
+  - This was run 3 of the 6 allowed. The runs are deterministic, so another run without P1F-01's fix fails the same
+    way.
+- **Suggested fix (persona runner, after S4-14 fixes P1F-01).** Re-run P1 with the unchanged script. Then review
+  sessions 7 and 8, and re-check this review's findings on the new record.
+- **Resolution (lead, 2026-12-03).** Routed to the Stage 6 persona runner: the engine cause is fixed (P1F-01). Re-run P1
+  with the unchanged script (`node test/personas/driver/run.mjs --pilot`), then a fresh coach review of sessions 7 and 8
+  (the stall options, the answer's effect, v6, and the nothing-new re-run sending only GETs). Since this round the
+  driver also fails a run whose build-plan session skips the opener (P8-F03) and accepts optional turns for a question a
+  run may or may not ask (P4F-01); the P1 script does not use them.
+
+#### P1F-03 (correctness): the swap to the Smith machine press changed the progression from a rep range to a fixed 3 × 8, and the option did not say so
+
+- **Evidence.**
+  - Session 2, turn 1 offered: "Swap variation. Recommended: switch to Overhead Press (Smith Machine), a similar press
+    that's easier to progress from here" (transcript line 626).
+  - After the choice, the preview showed "a fixed 3 × 8", and the skill itself wrote: "The swap suggestion didn't
+    mention this change, and the preview doesn't say why" (line 681).
+  - v2 has "DO: 3 x 8 ..." and "PROGRESS: all sets at 8 -> add one weight step next time", where v1's machine press
+    had "3 x 8-12".
+  - The coaching itself is sound: §6 gives true beginners linear loading on main lifts. The problem is the disclosure.
+  - `preview-apply.md` lines 98 to 101 tell the skill to state a method change from `swapTo.method` before the user
+    chooses. D-057 also has options carry their own prescription.
+  - But no production path fills `swapTo.method`:
+    - `decide.mjs` line 1126 builds the swap effect as `{direction, entryId, templateId}`.
+    - The swap targets of `recalculate.mjs` `swapOptions` (line 5002) carry only `{entryId, templateId}`.
+    - `_view.mjs` `swapTarget` (line 223) adds `method` only from `effect.method`.
+  - `cli-proposals.test.mjs` (lines 143 to 151) asserts `method` on hand-built proposals whose effects already carry
+    it, so it cannot catch the gap.
+- **Suggested fix (S4-14 with S4-16).**
+  - Put the swapped-in exercise's method (`swapInMethod`) on the swap target and on the SWAP_VARIATION and SWAP effects.
+  - Test it on a computed proposal: a double track whose finer swap is a linear main lift.
+  - The skill can then name the change, with a one-line reason (§6's linear loading for a beginner's main lifts),
+    before the user chooses.
+- **Resolution.** Open.
+
+#### P1F-04 (correctness): after the user's reorder, session A's lower-body ramp sets vanish from the estimate, while the note still asks for them
+
+- **Evidence.**
+  - v4 kept the user's order in A, so the bodyweight Back Extension (Hyperextension) now leads, before Single Leg Press
+    at 75 kg per side.
+  - Session A's estimate fell from 42 to 39 min with nothing else changed (v3 and v4 "Estimated minutes"). That is
+    2 ramp sets × `time.warmupSetSec` (90 s).
+  - Probe 2: in the v1 to v3 order, the single-leg press gets the 2 ramp sets. In the v4 order, no lower-body exercise
+    gets any.
+  - `layout.mjs` `rampPlaces` says: "A region's first compound of another type takes none, and the region is done".
+    Only `weight_reps` and `bodyweight_weighted` entries take ramp sets.
+  - Every routine note still says "2 light ramp sets before the first upper-body and first lower-body lift". In A, that
+    is now the bodyweight back extension, which cannot be done lighter. The 75 kg single-leg press, the first heavy
+    lower-body lift, gets none.
+  - §6 puts ramp-up sets "before the first heavy lift for each body region". D-062 counts described ramp sets in the
+    estimate "as many as the note tells the lifter". Here the note asks for two, and the estimate counts none.
+  - Written ramp sets (generator design 2.10 step 3) follow the same rule, so a lifter who asked for them would also get
+    none.
+  - The cap is not breached: with the ramp sets, A is back at 42 min.
+  - I tag it correctness, not safety: a general warm-up and two hinge sets come first, and the leg press is a stable
+    machine worked 2 reps short of failure.
+- **Suggested fix (S4-10, with S4-12 and the generator design).**
+  - In `rampPlaces` and generator design 2.10 step 3, place a region's ramp sets before its first loaded compound
+    (`weight_reps` or `bodyweight_weighted`), skipping unloaded ones.
+  - Word `routine.warmup` in `data/notes/en.json` as "before the first weighted upper-body and lower-body lift".
+  - Add a layout test in which an unloaded hinge leads the lower region.
+- **Resolution.** Open.
+
+#### P1F-05 (correctness, carries N-7): per-stack cable entries still count one stack
+
+- **Evidence.**
+  - The code half is done:
+    - `recalculate.mjs` `sideStep` (line 5056) multiplies by `smallestStep.stacks`.
+    - `progress-swaps.test.mjs` (lines 763 to 767) covers it with a toy entry.
+    - Progression design lines 469 and 470 say `stacks` is 2 for the cable lateral raise and the cable reverse fly.
+  - The data half is not:
+    - `schemas/exercise.schema.json` allows only `kg`, `lb` and `basis` in `smallestStep`
+      (`additionalProperties: false`).
+    - Neither `cable_lateral_raise` (`push-vertical.json`) nor `cable_reverse_fly` (`pull-horizontal.json`) carries
+      `stacks`.
+  - So the real database still withholds every finer swap from those two entries. This record does not exercise it.
+- **Suggested fix (schema owner, with the push-vertical and pull-horizontal slices).** Add `stacks` (an integer, at
+  least 2) to `smallestStep` in the schema, set it to 2 on both entries, and run `npm run validate`.
+- **Resolution.** Open.
+
+#### P1F-06 (optional): blocked options are refused with "one of the plan's checks" and no reason
+
+- **Evidence.**
+  - Session 2: "Adding a fourth set to the shoulder press didn't pass one of the plan's checks, so I can't offer it"
+    (transcript line 631).
+  - Session 4: "An extra set: it doesn't pass one of the plan's checks at the moment" (line 838).
+  - Both times the skill tried to look up the check code, and the test permission tool denied it (`permissions.jsonl`
+    lines 3 and 5).
+  - Neither `preview-apply.md` nor `docs/skills/engine.md` says what a `blockedBy` code means.
+  - §9 asks for the reason. "It would take session B past your 45-minute cap" is a reason a lifter can weigh.
+- **Suggested fix (S4-16, with recalculate-plan and `docs/skills/engine.md`).** Either give a plain reason with
+  `blockedBy`, or list the codes the skill may meet with a one-line meaning each. Have `preview-apply.md` tell the skill
+  to name the reason.
+- **Resolution.** Open.
+
+#### P1F-07 (optional, P1-10 recurs): the reorder is described as saved after the session
+
+- **Evidence.**
+  - Session 5 says: "In A - Full Body you saved a new exercise order after your session" (transcript line 933).
+  - The simulated edit is an editor change on 14 December. The simulator applies it at 08:00 UTC
+    (`test/sim/simulate.mjs` line 1431), before that day's 17:23 session (`events.json`).
+  - `reconcile.md` line 24 words the `mirror` class as "Update Routine" at the end of a workout. When the workout
+    follows the new order, an edit made before it looks the same.
+- **Suggested fix (S4-13 with recalculate-plan `reconcile.md`).** When the order could have been set before or after
+  the workout, say "you changed the order in the app".
+- **Resolution.** Open.
+
+#### P1F-08 (optional, N-5 recurs): the skill quotes a note line that is not in Hevy
+
+- **Evidence.**
+  - Session 2 says: "Your exercise note in Hevy already says the next step is 'a big step, so recalculate-plan asks
+    first'" (transcript line 625).
+  - The shoulder press note in Hevy was still the week-one note: "PROGRESS: all sets at 12 -> add one weight step,
+    restart at 8." (v1 line 141, and the s1t10 POST body).
+  - `preview-apply.md` lines 157 to 164 tie that phrase to a COARSE_STEP proposal, but never say to check that the note
+    last written to Hevy carries it.
+- **Suggested fix (recalculate-plan `preview-apply.md`).** Say that the note reads so only when the routine as last
+  written carries the phrase. After a calibration week, say instead that the planner is asking because the next step
+  is big.
+- **Resolution.** Open.
+
+#### P1F-09 (optional): a check-in question about something the data shows
+
+- **Evidence.**
+  - Session 4 added: "6. You said you're back to training this week. How long were you away?" (transcript line 816).
+  - The data shows the break: the last workout was on 27 November and the next on 7 December.
+  - §9 limits the check-in to what the data cannot show, and `checkin.md` has no such question.
+  - The persona did not answer it, and nothing changed.
+- **Suggested fix (recalculate-plan `checkin.md`).** When the user says they are back, state the break the data shows
+  instead of asking.
+- **Resolution.** Open.
+
+#### P1F-10 (optional, P1-08 in a new form): the same hinge in every session, and no knee-flexion hamstring work
+
+- **Evidence.**
+  - A and C hinge with Back Extension (Hyperextension). B hinges with Back Extension (Weighted Hyperextension) at "0 kg
+    added" from v2 to v5. So it is the same movement three times a week.
+  - All 6 weekly hamstring sets come from it, with no leg curl.
+  - §6 asks to vary exercises between sessions to spread joint stress. The SWAP lines show other hinges (Cable Pull
+    Through, Glute Bridge).
+  - The numbers meet §6. This is optimality (§1 priority 4), so I tag it optional.
+- **Suggested fix (S4-10).** Prefer a different hip-dominant entry for B's hinge than A's and C's. Price a leg curl
+  where the hamstrings sit at the floor.
+- **Resolution.** Open.
+
+#### P1F-11 (optional): the record keeps no validator output
+
+- **Evidence.** The record has no `plan.json`, preview JSON or validation stamp for any version. So this review can
+  confirm the validator only from `apply`'s recheck and the skill's words.
+- **Suggested fix (persona driver, `test/personas/driver/run.mjs`).** Keep each applied version's validator summary in
+  the record: whether it passed, and its blocking and warning codes.
+- **Resolution.** Open.
+
+### Not verified
+
+- The stall options the engine would have offered, the effect of the answer, and the nothing-new re-run after an apply
+  (P1F-02).
+- The validator's own results (P1F-11).
+- The engine's reconcile class for the reorder. I know it only from the skill's wording and `reconcile.md`.
+- Which check blocked the two extra-set options (P1F-06).
+- The logged sets behind each decision: the record keeps the requests the fake received, not the workout bodies it
+  served.
+- Anything about the real Hevy app: the fake stood in for it.
+
+### Verdict
+
+**Does not pass the critical-coach review.** Two requirement findings (P1F-01, P1F-02) and three correctness findings
+(P1F-03 to P1F-05) are open. There is no safety finding. Plans v1 to v5 each passed the plan validator.
+
+As coaching, P1 is what a careful coach gives a new lifter who prefers machines:
+
+- three interchangeable full-body sessions inside the 45-minute cap
+- stable, low-skill machine and cable work, with every set stopping 2 reps short
+- a calibration week instead of guessed loads
+- double progression with honest handling of big weight steps, and a linear main press that steps back after two misses
+- correct handling of the missed week, Hevy's automatic updates and the user's own reorder
+
+What stops it from passing:
+
+- A lift stalled for three weeks gets no proposal, because the two-week test is measured to the second (P1F-01). So the
+  scenario never reached its stall answer or the final re-run (P1F-02).
+- A swap changed how the lift progresses, and the lifter accepted it before being told (P1F-03).
+- A reorder silently drops the lower-body ramp sets from session A's estimate, while the note still asks for them
+  (P1F-04).
+- N-7's per-stack step is fixed in the code, but not in the schema or the database (P1F-05).

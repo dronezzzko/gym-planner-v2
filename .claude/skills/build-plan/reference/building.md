@@ -87,12 +87,17 @@ when its `decisions` no longer name that finding's code (with its muscle, sessio
     before applying `excludedMuscles`, confirm with the user that they want no direct work for those muscles. When
     the option sets `sessionCapMin` and its `change` holds no `acceptedDecisions`, remove any `CAP_OVERRIDE` item from
     `acceptedDecisions`.
-  - **accept it as it is** (label `Accept this`; never for `CAP_TOO_SHORT`, section 5): append
-    `{code, scope, choice: "accept", at: asOf}` to `acceptedDecisions`, with `code` and the whole `scope` copied
-    exactly from the finding. Accepting changes nothing else in the plan; say in plain words what it means for the
-    user (for example "biceps stay one set a week under the minimum"), never "the finding is relaxed". If the next
-    run still shows that finding with `accepted` false, the engine does not let it be accepted: say so and offer the
-    options or a change of answers.
+  - **accept it as it is** (label `Accept this`; only for a finding whose `decision` is not null, so never for
+    `CAP_TOO_SHORT`, section 5): append the finding's `decision` record to `acceptedDecisions` exactly as the summary
+    gives it, every field unchanged (`code`, the whole `scope`, `choice`, `value` when it has one, `at`); never build
+    or edit a record yourself. When `acceptedDecisions` already holds an item with the same `code` and `scope` (a
+    smaller amount accepted earlier), the new record replaces it. The `value` is the amount the user accepts (for
+    example the weekly sets under the minimum), so a deeper shortfall later comes back as a new decision. Accepting
+    changes nothing else in the plan; say in plain words what it means for the user (for example "biceps stay one set
+    a week under the minimum"), never "the finding is relaxed". If the next run shows that finding with `accepted`
+    false again and the same record, the engine does not let it be accepted: say so and offer the options or a change
+    of answers. When it shows again with a larger `value` than the one accepted, another change deepened it: say by
+    how much and ask again.
   - **trim the extra** (label `Trim a set`; only for `VOLUME_ABOVE_CEILING`): one set fewer on the exercise in the plan
     that trains that muscle most directly, as `overrides.setsDelta` `{session, entryId, sets}` with its current `sets`
     less one (route 1, section 6); run `plan-generate` with `--profile` and repeat, one set at a time, while the
@@ -136,14 +141,14 @@ Say in plain words what the pair risks, then ask (header `Superset`) with these 
   other) and `SUPERSET_DECLINED` (the profile says no supersets): rules on how the user trains, so their wish comes
   first: `Accept this` (Recommended: your pair stays; the rest of the plan is unchanged), then `Put plan's back`.
 - One pair is one question, even with several codes or in several sessions (a `forcePair` of two exercises that
-  share more than one session), in `SUPERSET_HEAVY`'s order when it is among them; accepting records one
-  `acceptedDecisions` item per finding, each with its own scope.
+  share more than one session), in `SUPERSET_HEAVY`'s order when it is among them; accepting appends each finding's
+  own `decision` record to `acceptedDecisions` as "Accept this" above says, one per finding, each with its own scope.
 - `Put plan's back`: for a `forcePair` pair, remove it from `overrides.forcePair` and run `plan-generate` with
   `--profile`; for a route-2 pair, run `plan-evaluate` with an `{op: "unpair", slot}` edit on the latest `draftHash`.
 - `Accept this` for a route-2 pair: accepting writes the profile, and a profile change rebuilds the draft without
-  route-2 edits, so first add the pair to `overrides.forcePair` and run `plan-generate` with `--profile`, then record
-  the acceptance with the scope that run's finding gives for the same pair. If that run raises another code for it,
-  ask again.
+  route-2 edits, so first add the pair to `overrides.forcePair` and run `plan-generate` with `--profile`, then append
+  the `decision` record that run's finding gives for the same pair. If that run raises another code for it, ask
+  again.
 
 ## 5. Sessions that cannot fit (`infeasible`)
 
@@ -291,8 +296,16 @@ Plain language, short sections, numbers from the summary only:
     3. If they cannot: offer an easier option (route 2 `swap`, or route 1, section 6); with none, offer another option
        from that list, or keeping it.
     4. If they keep it, or do not answer, the plan keeps it: they do the reps they can with good control and log them.
-       `recalculate-plan` reads what they logged; two sessions in a row below the range at the lightest load bring a
-       proposal of a lower rep range or, when one fits, an easier exercise.
+       What happens next depends on the mode:
+       - **Hevy mode:** `recalculate-plan` reads what they logged; two sessions in a row below the range at the
+         lightest load bring a proposal of a lower rep range or, when one fits, an easier exercise.
+       - **Local-only mode** (connected or not): `recalculate-plan` cannot read their logged workouts
+         (`docs/skills/local-only.md`), so nothing notices the missed reps by itself. Say so, and what they do instead:
+         if they stay below the bottom of the range two sessions in a row, they ask for a swap of that exercise at the
+         next `recalculate-plan` check-in, naming the easier options from step 1 (with none, say that the planner has
+         no easier version of it that fits this plan: they keep doing the reps they can, or swap it at a check-in for
+         another option from that list). Never promise a proposal, a lower rep range or any other change from what
+         they log.
 
     State a fallback only from what the engine gave: the shortlist's `easier` options and the summary. Never say that
     the exercise's note says what to do when the reps fall short, and never offer an easier version later that the
@@ -411,10 +424,12 @@ into one line; never let a heading such as "from your own sessions" stand for lo
   the top of its range it stays at that weight while `recalculate-plan` looks for a next step. Name a harder
   variation as that step only when `node engine/cli.mjs shortlist --plan <id> --slot <key> --reason other` lists an
   option whose `reasons` include `harder`; otherwise say the lift stays at that weight, at the top of its range, until
-  heavier weights are available. Never describe adding a step above what they own. When its basis is `own_history`
-  or `variant`, their own logs went past the heaviest weight they told you about: ask once in plain chat whether
-  they have heavier ones; if they do, add them to that equipment's entry in `equipment.grids` (`interview.md`
-  section 7, "Load grids") and run `plan-generate` again with `--profile`.
+  heavier weights are available. Never describe adding a step above what they own. In local-only mode
+  `recalculate-plan` cannot read their logs, so it looks for no next step by itself: say that the lift stays at that
+  weight until they ask, at a `recalculate-plan` check-in, for a swap (to that harder variation, when the shortlist
+  names one). When its basis is `own_history` or `variant`, their own logs went past the heaviest weight they told
+  you about: ask once in plain chat whether they have heavier ones; if they do, add them to that equipment's entry in
+  `equipment.grids` (`interview.md` section 7, "Load grids") and run `plan-generate` again with `--profile`.
 - **A known lift left unused.** When an exercise the user gave a known lift for (`knownLifts`) is not in the plan but is
   in a slot's `alternatives`, and that slot's load has nothing to go on (`no_history`), say so and recommend swapping
   it in (section 6), because their lift then sets its starting weight. Otherwise, when no load's basis is `reported`,

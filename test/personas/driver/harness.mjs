@@ -966,7 +966,9 @@ export class PersonaRun {
           noProgress: walk.noProgress });
       }
       const last = runLast ?? lastMs;
-      const spanDays = walk.since === null || last === null ? null : Math.floor((last - walk.since) / DAY_MS);
+      // [PRO 2.11]: whole UTC calendar days between the two workouts' dates, not a floor of the elapsed time (Stage 6
+      // P1F-01: same-weekday sessions two weeks apart span 14 days whatever the clock time of each).
+      const spanDays = walk.since === null || last === null ? null : Math.floor(last / DAY_MS) - Math.floor(walk.since / DAY_MS);
       const moved = own.some((c) => c.auto === true && loadMove(c) !== null);
       const otherOpened = own.some((c) => c.auto === true && c.kind === 'PROPOSAL_OPENED' && c.to?.kind !== 'STALL');
       if (track.state === 'PROGRESSING' && !moved && !otherOpened && walk.noProgress >= threshold && spanDays >= rule.minSpanDays) {

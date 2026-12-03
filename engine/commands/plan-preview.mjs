@@ -6,7 +6,7 @@ import { loadCatalog } from '../catalog/sync.mjs';
 import { kgToC } from '../load/grid.mjs';
 import { noteWritten } from '../notes/merge.mjs';
 import { personalMarkers } from '../notes/phrasebook.mjs';
-import { placeStopLine, renderExerciseNote } from '../notes/render.mjs';
+import { breathingRule, placeStopLine, renderExerciseNote } from '../notes/render.mjs';
 import { analysePool, noteSwapIds } from '../plan/select.mjs';
 import { validatePlan } from '../plan/validate.mjs';
 import { ENGINE_VERSION } from '../progress/decide.mjs';
@@ -559,6 +559,7 @@ function renderNotes(plan, c) {
         cautionIds: [...listOf(slot.cautionIds)],
         stressByRegion: entry === null ? {} : (pool.mods.get(entry.id)?.stressByRegion ?? {}),
         safetyLine: false,
+        breathing: breathingRule(profile),
         carried: {},
         userOwned: [],
         phrasebook: c.phrasebook,

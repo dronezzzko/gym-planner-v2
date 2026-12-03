@@ -251,11 +251,21 @@ describe('changes: a restructure that reorders a session (p7 N1, P5-08)', () => 
     return rows;
   }
 
+  /** The overhead press in the head's B: its sets (the toy build's, D-060: taken from the plan, never fixed) and position. */
+  function headPress(head) {
+    const index = session(head, 'B').slots.findIndex((s) => s.entryId === 'ohp_bb');
+    assert.ok(index >= 0, 'the head\'s B holds the overhead press');
+    const sets = head.prescription.tracks[session(head, 'B').slots[index].trackId].rx.sets;
+    assert.ok(sets >= 2, `the press has a set to lose: ${sets}`);
+    return { sets, position: index + 1 };
+  }
+
   test('each row\'s from and to are its own exercise\'s, wherever the layout moved it', () => {
     const { head, staged } = restructured();
     const rows = assertOwnValues(head, staged);
     const ohp = rows.find((r) => r.name === nameOf('ohp_bb'));
-    assert.deepEqual([ohp.slot, ohp.from.sets, ohp.to.sets, ohp.from.position, ohp.to.position], ['B0', 4, 3, 4, 1], 'the press moved first with a set fewer');
+    const press = headPress(head);
+    assert.deepEqual([ohp.slot, ohp.from.sets, ohp.to.sets, ohp.from.position, ohp.to.position], ['B0', press.sets, press.sets - 1, press.position, 1], 'the press moved first with a set fewer');
     assert.notEqual(ohp.from.load, rows.find((r) => r.name === nameOf('rdl_bb')).from.load, 'not the values of B0 in the head (the rdl)');
     const atB2 = rows.filter((r) => r.slot === 'B2').map((r) => [r.name, r.from === null, r.to === null]);
     assert.deepEqual(atB2.sort(), [[nameOf('face_pull'), true, false], [nameOf('calf_machine'), false, true]].sort(), 'B2 is the calf raise removed and the face pull added, never one exercise\'s values on the other');
@@ -266,7 +276,8 @@ describe('changes: a restructure that reorders a session (p7 N1, P5-08)', () => 
     staged.changelog.unshift({ id: 'cm', kind: 'ADOPTED_EDIT', scope: { session: 'B' }, paths: ['/sessions/1/slots'], from: ['B0', 'B1', 'B2', 'B3', 'B4', 'B5'], to: ['B3', 'B0', 'B1', 'B2', 'B4', 'B5'], reason: { code: 'APP_EDIT', params: {} } });
     const rows = assertOwnValues(head, staged);
     assert.ok(rows.every((r) => r.slot.startsWith('B')), 'no row reaches into another session');
-    assert.deepEqual(rows.filter((r) => r.name === nameOf('ohp_bb')).map((r) => [r.slot, r.from.sets, r.to.sets]), [['B0', 4, 3]]);
+    const press = headPress(head);
+    assert.deepEqual(rows.filter((r) => r.name === nameOf('ohp_bb')).map((r) => [r.slot, r.from.sets, r.to.sets]), [['B0', press.sets, press.sets - 1]]);
   });
 });
 

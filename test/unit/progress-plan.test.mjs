@@ -297,6 +297,21 @@ describe('the planned easy week and the fewer-sets alternative ([PRO 2.13])', ()
     assert.deepEqual(candidate.plan.prescription.overlays, {});
   });
 
+  // Stage 6 finding CR-01: the reason says what the weeks are counted from, so the skill words it from the count.
+  test('the planned easy week\'s reason carries its count: 7 weeks of training since the last easy week', () => {
+    const candidate = recalc(planWith({ sessions: THREE, workouts: TWELVE, planState: { lastEasyWeekEnd: daysBefore(54, 9) } }));
+    assert.deepEqual(planShown(candidate)[0].reason, { code: 'PLANNED', params: { weeks: 7, since: 'easy_week' } });
+  });
+
+  // Stage 6 finding CR-01, a P5-like timeline: three days a week, the last easy week 54 days ago, then two weeks without
+  // a plan session (days 20 to 4: round(16 x 3 / 7) - 1 = 6 planned sessions, at least a week's 3) and training again.
+  // The break gave the recovery, so the weeks of training count from day 4 and no planned easy week is offered.
+  test('a two-week break before this run: no planned EASY_WEEK (CR-01)', () => {
+    const resumed = TWELVE.filter(([, d]) => d >= 20 || d <= 4);
+    const candidate = recalc(planWith({ sessions: THREE, workouts: resumed, planState: { lastEasyWeekEnd: daysBefore(54, 9) } }));
+    assert.deepEqual(planShown(candidate).filter((p) => p.kind === 'EASY_WEEK'), []);
+  });
+
   test('recovery "poor" five days after an easy week ended: no EASY_WEEK; one set fewer is offered on the affected tracks', () => {
     const candidate = recalc(planWith({ sessions: THREE, workouts: TWELVE, planState: { lastEasyWeekEnd: daysBefore(5, 9) } }), { checkin: { recovery: 'poor' } });
     assert.equal(planShown(candidate).filter((p) => p.kind === 'EASY_WEEK').length, 0);
@@ -694,5 +709,44 @@ describe('a restructure that splits a shared track or reorders a session (Stage 
     assert.deepEqual(moved.options[0].effect.reordered, [{ session: 'B', from: ['squat_barbell', 'bench_press_barbell'], to: ['bench_press_barbell', 'squat_barbell'] }]);
     const same = planShown(recalc(built(), { generator: generator((args) => structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks })) }))[0];
     assert.equal(Object.hasOwn(same.options[0].effect, 'reordered'), false);
+  });
+
+  // Stage 6 finding P5-07: where an order came from. The squat-then-bench order of B is the user's own (an APP_REORDER an
+  // earlier run adopted, recorded in runtime.snoozes.APP_ORDER), so the layout that reverses it says so (byUser), the
+  // generator is told the order to keep (orders), and the record stays while the plan keeps the order.
+  const reorderB = (args) => {
+    const out = structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+    const b = out.sessions.find((x) => x.key === 'B');
+    b.slots = [b.slots[1], b.slots[0]];
+    return out;
+  };
+  const USER_B = ['squat_barbell', 'bench_press_barbell'];
+
+  test('the user\'s own app order reversed by a layout: reordered names it (byUser), and the generator is given the order (P5-07)', () => {
+    const head = built();
+    head.plan.runtime.snoozes.APP_ORDER = { sessions: { B: [...USER_B] } };
+    const gen = recordingGenerator({ restructure: (args) => ({ options: [{ id: 'FEWER_SETS', prescription: reorderB(args), validatorOk: true }], recommended: 'FEWER_SETS' }) });
+    const candidate = recalc(head, { generator: gen });
+    const [p] = planShown(candidate);
+    assert.deepEqual(p.options[0].effect.reordered, [{ session: 'B', from: USER_B, to: [...USER_B].reverse(), byUser: true }]);
+    const call = gen.calls.find((c) => c.member === 'restructure');
+    assert.deepEqual(call.args.orders, [{ session: 'B', entryIds: USER_B }]);
+    assert.deepEqual(candidate.plan.runtime.snoozes.APP_ORDER, { sessions: { B: USER_B } }, 'offered, not taken: the record stays');
+    const taken = recalc(head, { generator: gen, decisions: { [p.proposalId]: { action: 'accept', option: 'FEWER_SETS' } } });
+    assert.equal(Object.hasOwn(taken.plan.runtime.snoozes, 'APP_ORDER'), false, 'taken, the layout\'s order is the plan\'s and the record ends');
+  });
+
+  test('an APP_REORDER adopted this run records the user\'s order (P5-07)', () => {
+    const head = built();
+    const rebasedPlan = structuredClone(head.plan);
+    const b = rebasedPlan.prescription.sessions.find((x) => x.key === 'B');
+    const before = b.slots.map((x) => x.key);
+    b.slots = [b.slots[1], b.slots[0]];
+    const adopted = [{
+      kind: 'move', scope: { session: 'B' }, paths: ['/sessions/B/slots', '/sessions/1/slots'], from: before, to: b.slots.map((x) => x.key),
+      reason: { code: 'APP_REORDER', params: {} }, items: [],
+    }];
+    const candidate = recalc(head, { rebased: { plan: rebasedPlan, adopted } });
+    assert.deepEqual(candidate.plan.runtime.snoozes.APP_ORDER, { sessions: { B: [...USER_B].reverse() } });
   });
 });

@@ -6,7 +6,8 @@ import { countWeek, fullBodyCheck } from './volume.mjs';
 import { analysePool, compareKeys, creditedPrimaries, creditedSecondaries, deriveProfileFlags, groupHolds, hardSetsOf, isMedical, plannedMuscleIds, slotTemplateId, stressAt } from './select.mjs';
 import { allows, buildStructure, chooseSplit, finding, medicalRange, prescribeSlot } from './structure.mjs';
 import { allocate, countCaps, stateHalf } from './allocate.mjs';
-import { competing, heavyPair, layoutSession, rampSets, rampsInOrder, sharedJointStress, snapOn, timeParams, timedOf } from './layout.mjs';
+import { competing, describedRampSets, heavyPair, layoutSession, rampSets, rampsInOrder, sharedJointStress, snapOn, timeParams, timedOf } from './layout.mjs';
+import { decisionCovers } from './validate.mjs';
 import { buildOptions } from './options.mjs';
 
 /**
@@ -25,7 +26,9 @@ const GOALS = new Set(['lean', 'strength', 'mass']);
 const SUPERSET_PREFS = new Set(['no', 'if_needed', 'preferred']);
 const CARDIO_LOWER = new Set(['quads', 'hamstrings', 'glutes', 'calves']);
 const ISOLATION_REST_KINDS = new Set(['isolation', 'trunk', 'carry']);
-// DESIGN.md C5: accepting CAP_TOO_SHORT relaxes nothing; only an accepted CAP_OVERRIDE's value raises the cap.
+// DESIGN.md C5: at a build no accepted decision relaxes CAP_TOO_SHORT (a generated session over its budget is
+// infeasible, and only an accepted CAP_OVERRIDE's value raises the cap); the validator's `decisionCovers` relaxes it
+// only for a recorded estimate within the cap itself, which an app edit at recalculation gives (D-066).
 const NEVER_ACCEPTED = new Set(['CAP_TOO_SHORT']);
 const SEVERITY_RANK = { block: 0, decision: 1, tradeoff: 2, info: 3 };
 const SCOPE_ORDER = ['session', 'slot', 'slots', 'pair', 'muscle', 'group', 'anchor', 'check', 'entryId'];
@@ -221,10 +224,11 @@ function planOf(G, input, split, base, count, st, structural) {
 
 /**
  * The evaluation of a (skill-edited) baseline plan, generator.md 4.3: the same metrics, session times, findings and
- * verdict, recomputed from the plan's exercises with the shared modules; the plan's own numbers are ignored. The
- * checks a baseline plan carries are applied (pool safety, time, count, zero, bands, frequency, neglected areas,
- * balance, the full-body rule, 150 sets, the rest grid, supersets, rep schemes, effort, must-includes, training days);
- * a passing draft is stamped by the shared validator at assembly.
+ * verdict, recomputed from the plan's exercises with the shared modules; the plan's own numbers are ignored. Session
+ * times count the ramp sets the routine note describes when the routine writes none (`describedRampSets` on each
+ * session's order, D-062). The checks a baseline plan carries are applied (pool safety, time, count, zero, bands,
+ * frequency, neglected areas, balance, the full-body rule, 150 sets, the rest grid, supersets, rep schemes, effort,
+ * must-includes, training days); a passing draft is stamped by the shared validator at assembly.
  * @param {object} input GeneratorInput
  * @param {object} plan BaselinePlan
  * @param {object} db
@@ -246,7 +250,8 @@ export function evaluatePlan(input, plan, db, rules, taxonomy) {
       if (!entry) fail('INPUT_INVALID', `The plan's exercise ${x.key} names the entry ${JSON.stringify(x.entryId)}, which is not in the database.`, { slot: x.key ?? null, entryId: x.entryId ?? null });
       return x;
     });
-    const timed = sessionSec({ key: s.key, exercises: exercises.map((x) => timedOf(normalisedExercise(x), db.entries.get(x.entryId))) }, rules);
+    const described = describedRampSets(G, exercises.map((x) => db.entries.get(x.entryId)));
+    const timed = sessionSec({ key: s.key, exercises: exercises.map((x, i) => timedOf(normalisedExercise(x), db.entries.get(x.entryId), described[i])) }, rules);
     return { ...s, exercises, estimatedSec: timed };
   });
   const { weekly, report } = metricsOf(G, sessions);
@@ -547,7 +552,10 @@ function normalize(input, db, R, taxonomy) {
   const P = timeParams(R);
 
   const accepted = listOf(profile.acceptedDecisions);
-  const isAccepted = (code, scope) => accepted.some((d) => d?.code === code && canonicalJson(d.scope ?? {}) === canonicalJson(scope));
+  // Section 9: an accepted decision relaxes a finding of its code and scope only while it covers the finding's amount
+  // (`decisionCovers`: C8's shortfall or excess no deeper than the recorded value), as the validator reads it, so a
+  // layout that deepens an accepted shortfall counts it as an open decision here too (Stage 6 finding P5-06).
+  const isAccepted = (f) => accepted.some((d) => decisionCovers(d, f));
   const override = accepted.find((d) => d?.code === 'CAP_OVERRIDE' && canonicalJson(d.scope ?? {}) === canonicalJson({}) && Number.isFinite(d.value) && d.value > 0);
   const capMin = override ? override.value : profile.sessionCapMin;
   const budget = budgetSec(capMin, R);
@@ -951,7 +959,7 @@ function deriveFindings(G, c) {
   }
 
   out.push(...planChecks(G, sessions));
-  for (const f of out) f.accepted = f.severity === 'decision' && !NEVER_ACCEPTED.has(f.code) && G.isAccepted(f.code, f.scope);
+  for (const f of out) f.accepted = f.severity === 'decision' && !NEVER_ACCEPTED.has(f.code) && G.isAccepted(f);
   return dedupe(out).sort(compareFindings);
 }
 

@@ -89,8 +89,17 @@ finer-stepped variation").
 - An option for one exercise can carry what that exercise gets from the next session if it is chosen: `load` (text in
   the user's unit, quoted as given), `repRange`, `target` (the reps to restart at), `expectedReps` (the reps the
   planner expects at that weight, given when they fall below the range) and `sets` (a set-count option's new count).
-  Quote these for that option, never the current range or this run's `changes`: `TAKE_THE_JUMP` and
-  `CHANGE_REP_RANGE` re-base the range. A swap option carries none: it changes the exercise, not its numbers.
+  Quote these for that option, never the current range or this run's `changes`.
+- A range option (`TAKE_THE_JUMP` with a `repRange`, `CHANGE_REP_RANGE`, `SWITCH_TO_DOUBLE`) re-bases the range. Its
+  `repRange` is the range the routine shows from the next session on at the option's weight, the one the note's DO
+  line and Hevy's set rows will hold. Its top can sit above the exercise's usual range, because a big next weight step
+  raises it (section 6, a rep range that moves with the weight). Quote it as given. Never give the option another
+  range, and never work one out: no "the reps build back toward 12" when the option gives 6-19.
+- A swap option carries no numbers: it changes the exercise. Its `swapTo` gives `name`, the exercise it swaps in as
+  Hevy shows it, and `method` (`from`, `to`) when the new exercise progresses another way (for example `top_backoff`
+  to `double`: a heavy top set with lighter back-off sets becomes straight sets in a rep range). Name that exercise,
+  and say that change, before the user chooses. Only for a swap option without `swapTo`, say that it swaps in a
+  similar exercise, which the next preview names before anything is saved; never name one yourself.
 - Up to 4 options: the recommended, then other passing options in the engine's order, then "Not now" (`defer`) and
   "No thanks" (`decline`) as room allows and as this table allows them (`RETURN_TO_LEVEL` also gets "More days or
   time", below).
@@ -132,35 +141,49 @@ finer-stepped variation").
   applies at once, from the next session: never describe it as a later step ("when you reach the top"). Quote the
   current range as this run's `changes` give it for that exercise; when it changed in this run, say so ("the range is
   now 12-25, it was 12-20"). Describe `TAKE_THE_JUMP` only from the option's own numbers (Options above), before the
-  user chooses: the next weight (`load`); with `repRange`, the range there, which the planner lowers so the reps the
-  lifter can do at the heavier weight fit it ("12-30 becomes 9-23 at 7.5 kg"); the reps to restart at (`target`), never
+  user chooses: the next weight (`load`); with `repRange`, the range the routine shows from the next session on: its
+  bottom comes down to the reps the lifter can do at the heavier weight, and its top leaves room to add reps before the
+  next big step ("12-25 at 5 kg becomes 6-19 at 7.5 kg, restarting at 6 reps"); the reps to restart at (`target`), never
   the current range's bottom; with `expectedReps` and no `repRange`, that the planner expects only about that many reps
-  at the heavier weight, below the range. If the reps then fall below the range in sessions in a row, the planner
-  brings the weight back down. When the reason's params carry `jumpFailed` (an earlier step up to that weight did not
-  hold the range; `reps`, the reps reached there; `at`, the last of those sessions), say so before the user chooses,
-  and what differs this time: `CHANGE_REP_RANGE` keeps the heavier weight with a lower range those reps already meet
-  (its own `repRange`, `load` and `target`); `TAKE_THE_JUMP` blocked with `JUMP_FAILED` is not repeated until the
-  lifter has done more at the current weight than before that step (`improved`); with `improved` true, say that they
-  have. When no option passes, say the weight stays where it is, with the reps at the top of the range, for now.
+  at the heavier weight, below the range. If the reps then fall below the range in sessions in a row, the planner brings
+  the weight back down. When the reason's params carry `jumpFailed` (an earlier step up to that weight did not hold the
+  range; `reps`, the reps reached there; `at`, the last of those sessions), say so before the user chooses, and what
+  differs this time: `CHANGE_REP_RANGE` keeps the heavier weight with a lower range those reps already meet (its own
+  `repRange`, `load` and `target`); `TAKE_THE_JUMP` blocked with `JUMP_FAILED` is not repeated until the lifter has done
+  more at the current weight than before that step (`improved`); with `improved` true, say that they have. When no
+  option passes, say the weight stays where it is, with the reps at the top of the range, for now.
 - A load in a proposal's reason params (`load`, also inside `jumpFailed`) is text in the exercise's unit, as Hevy
   shows it ("35 lb per dumbbell"): quote it as given, never convert it.
 - A note's PROGRESS line at a ceiling reads, for example, "all sets at 15 -> heaviest weight, so stay there;
-  recalculate-plan looks for a next step." ("least assistance, so stay there; ..." on an assisted exercise, "stay
-  there; ..." on one without a weight; shorter notes "heaviest weight, stay there", "least assistance, stay there" or
-  "stay there"). It means: keep that weight with the reps at the top of the range, and this update looks for a next
-  step (`PROGRESS_BEYOND`). A line that names the next weight and adds "a big step, so recalculate-plan asks first"
-  ("big step, ask first") means: once every set reaches that number, this update offers the jump (`COARSE_STEP`). Say
-  so when such a proposal is shown for that exercise, so the note and the choice never read as two different
-  instructions. "ask for a harder variation" and "ask for an easier one" appear only in a week-one calibration line
-  ("week 1 = calibration: set 1 over 12 -> ask for a harder variation; ..."): the next update reads set 1's logged
-  reps and the planner sets the next step from them; a swap the user wants now goes through the check-in's swap
-  question.
-- `PROGRESS_BEYOND`: once per run, list every exercise held by its equipment (this preview's `PROGRESS_BEYOND`
-  proposals and the open ones in `node engine/cli.mjs plan-show --plan <id>`'s `proposals`), the same list wherever
-  you mention it, and say once what would open more options (heavier weights, or longer sessions: both check-in
-  changes). Do not repeat that explanation in later messages of the run, the summary included (section 8). When no
-  option passes, say the exercise stays where its note says ("stay there"): the same weight, the reps at the top of
-  the range, until heavier weights or a longer session open an option.
+  recalculate-plan looks for a next step." ("least assistance, so stay there; ..." on an assisted exercise, "stay there;
+  ..." on one without a weight; shorter notes "heaviest weight, stay there", "least assistance, stay there" or "stay
+  there"). It means: stay at that limit (that weight, the least assistance, or no weight at all) with the reps at the
+  top of the range, and this update looks for a next step (`PROGRESS_BEYOND`). A line that names the next weight and
+  adds "a big step, so recalculate-plan asks first" ("big step, ask first") means: once every set reaches that number,
+  this update offers the jump (`COARSE_STEP`). Say so when such a proposal is shown for that exercise, so the note and
+  the choice never read as two different instructions. "ask for a harder variation" and "ask for an easier one" appear
+  only in a week-one calibration line ("week 1 = calibration: set 1 over 12 -> ask for a harder variation; ..."): the
+  next update reads set 1's logged reps and the planner sets the next step from them; a swap the user wants now goes
+  through the check-in's swap question.
+- `PROGRESS_BEYOND`: say what holds the exercise from the reason's `code` and `params`, as good news, and never call a
+  limit a weight limit unless the reason says so:
+  - `NO_HEAVIER_LOAD` with a `load` above zero: it has reached the heaviest weight available for it (`load`, as given,
+    such as "50 lb per dumbbell");
+  - `NO_HEAVIER_LOAD` with no `load` or a `load` of zero (such as "0 kg added"): it has reached the most reps this
+    exercise allows (`top`); with a `cap` as well (a carry), the most time or distance;
+  - `AT_DURATION_CAP`: the most seconds it allows (`cap`);
+  - `NO_ASSISTANCE_LEFT`: the user no longer needs the assistance.
+
+  Once per run, list every exercise held at such a limit (this preview's `PROGRESS_BEYOND` proposals and the open ones
+  in `node engine/cli.mjs plan-show --plan <id>`'s `proposals`), each with what holds it, the same list wherever you
+  mention it. A swap option that passes is the way forward: name the exercise its `swapTo` gives (a harder version,
+  the unassisted exercise, or a similar exercise that can take more weight). Say what would open more options only
+  for an exercise with no passing swap, once per run, and only what its options show: heavier weights (a check-in
+  equipment change) only for an exercise held by its weight (the first case above); a longer session (a check-in time
+  change) only when its `SET_COUNT` is blocked with `TIME_CAP`. Never offer heavier weights for an exercise held by
+  its reps, seconds or assistance. Do not repeat that explanation in later messages of the run, the summary included
+  (section 8). When no option passes, say the exercise stays where its note says ("stay there"): at that limit, with
+  the reps (or seconds) at the top, for now.
 - `EASY_WEEK`: give its reason from its code and params (`PLANNED`, due after a stretch of hard weeks;
   `POOR_RECOVERY`; `BROAD_DROP`; `MANY_STALLS`), naming the exercises when the params or the open proposals name them;
   never add a cause of your own. A reactive easy week's `held` lists the tracks of exercises that stalled this run
@@ -169,17 +192,26 @@ finer-stepped variation").
   `plan-show`, give no session count (the preview gives none), say that the easy week comes first, and that if the
   exercise still has not moved afterwards a later update offers a change for it. A planned easy week holds no stall
   back, so a `STALL` can appear beside it: present each as its own choice. When every stalled exercise you can name
-  is held only by its equipment (an open `PROGRESS_BEYOND` or `COARSE_STEP`), say plainly that a lighter week does not
-  change that limit, so the user can weigh it.
+  is held only at a limit (an open `PROGRESS_BEYOND` or `COARSE_STEP`), say plainly that a lighter week does not change
+  that limit, so the user can weigh it.
 - A new layout's options (`RESTRUCTURE_SHORTER`, `RESTRUCTURE_FEWER_DAYS`, `RETURN_TO_LEVEL`, `PROFILE_RESTRUCTURE`)
   can carry, besides `profile` (the profile change it makes) and `decisions` (the trade-offs accepting it records):
   `volume`, the weekly working sets before and after (`setsBefore`, `setsAfter`) and, for each muscle in `weekly`, its
   weekly sets before and after (half sets come from indirect work), with the muscles that gain (`raised`) and lose
   (`lowered`) sets; `minutes`, each session's estimated minutes under that layout, by session key; `reordered`, the
-  sessions whose exercise order changes, each with the order before and after by `entryId` (`plan-show` names them).
-  Give what an option carries, in plain words: the muscles in `lowered` as a cost, the minutes against the time limit
-  (the option's own `profile.sessionCapMin` when it raises it), and every session in `reordered`, also when the order
-  it changes is one the user set in the app. Never estimate what an option does not give.
+  sessions whose exercise order changes, each with the order before and after by `entryId` (`plan-show` names them)
+  and `byUser: true` when the order it changes is one the user set in the Hevy app. Give what an option carries, in
+  plain words: the muscles in `lowered` as a cost, the minutes against the time limit (the option's own
+  `profile.sessionCapMin` when it raises it), and every session in `reordered`. Never estimate what an option does not
+  give.
+- A `reordered` entry with `byUser: true` changes an order the user set in the Hevy app themselves: before the user
+  chooses, say that it was their own change and that this layout changes it ("In Full Body A you moved Bent Over Row
+  first in the app; this layout puts Leg Press first again"). Then say how they can keep their order, from what the
+  proposal offers: another passing option with no `byUser` entry for that session leaves their order as it is (name it);
+  "Not now" or "No thanks", where offered, keeps the current plan with their order; and after saving this layout they
+  can move the exercises back in the Hevy app, and the next update keeps that as their change (it asks only if the order
+  breaks one of the plan's rules). Add no option of your own for it (D-063). Without `byUser`, say only that the order
+  changes, never whose order it was.
 - `RESTRUCTURE_SHORTER`: each option's cost from its `decisions` and `volume`, and its minutes only when the option
   gives them (never estimate). When an option matches a preference the user stated (supersets when time is short, for
   example), say so. A longer time limit is the user's call: mention that they can report it (the check-in's
@@ -413,9 +445,9 @@ A few short lines, encouraging and specific:
   two sessions is named once with both ("Chest Press, A and C"); where a kind covers most of a session, name the
   exceptions instead ("every exercise in B except Calf Press"). Never give a number of exercises or changes. Every
   name and number comes from the confirmed preview's `changes`, the list you showed.
-- Exercises held by their equipment that this run already explained (section 3, `PROGRESS_BEYOND`): one line naming
-  them with a pointer back ("Incline Bench Press and Dumbbell Row stay at 50 lb, your heaviest dumbbells, as above"),
-  never the explanation again.
+- Exercises held at a limit that this run already explained (section 3, `PROGRESS_BEYOND`): one line naming them,
+  each with what holds it, and a pointer back ("Incline Bench Press and Dumbbell Row stay at 50 lb, your heaviest
+  dumbbells, as above"; "Hanging Leg Raise stays at its most reps, as above"), never the explanation again.
 - Stalls an easy week holds back (section 3, `EASY_WEEK`'s `held`): one line naming them; the easy week comes first,
   and a later update offers a change if they still have not moved.
 - After a change of days or session time: each session's estimated minutes against the new limit, read from the

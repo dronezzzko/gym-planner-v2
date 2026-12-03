@@ -147,7 +147,9 @@ describe('golden personas under a growing cap: no new decision for the same coun
     P1,
     { level: 'intermediate', goals: ['mass', 'strength'], focus: { kind: 'performance', entryId: 'bench_bb' }, injuries: [{ region: 'shoulder', severity: 'moderate', tags: ['overhead_press'] }], days: 4, planType: 'balanced', cap: 75, warmupSets: true },
     { level: 'advanced', goals: ['lean'], days: 5, planType: 'balanced', cap: 60, injuries: [{ region: 'knee', severity: 'moderate', tags: ['deep_knee_flexion'] }] },
-    { level: 'intermediate', goals: ['mass'], days: 3, planType: 'balanced', cap: 30, equipment: { location: 'home_gym', items: ['dumbbells', 'flat_bench'] } },
+    // Persona 4 at 36 minutes, its 30 plus the 6 that the routine note's ramp sets take in each of its full-body sessions
+    // (D-062): at 30 the anchors alone no longer fit, and an infeasible base has only CAP_TOO_SHORT to compare.
+    { level: 'intermediate', goals: ['mass'], days: 3, planType: 'balanced', cap: 36, equipment: { location: 'home_gym', items: ['dumbbells', 'flat_bench'] } },
     { level: 'intermediate', returning: true, goals: ['mass'], days: 2, planType: 'balanced', cap: 60, supersets: 'no' },
   ];
   const decisionKeys = (plan) => new Set(decisionsOf(plan).map((f) => `${f.code}:${canonical(scopeOf(f))}`));

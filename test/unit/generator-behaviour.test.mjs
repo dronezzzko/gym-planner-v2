@@ -45,15 +45,18 @@ describe('R-01-030: a loved, safe exercise is kept over a higher-tier one', () =
 });
 
 describe('R-06-083 and R-06-084: an agreed count that does not fit is flagged, with priced trade-offs', () => {
-  test('8 exercises in 30 minutes: COUNT_REDUCED decisions, every session within the cap, options with minutes per session', () => {
-    const { plan } = generate({ level: 'intermediate', goals: ['mass'], days: 3, planType: 'full_body', cap: 30, count: 8 });
+  // 30 minutes plus the 6 the routine note's described ramp sets take in every full-body session (D-062, Stage 6
+  // P8-03): at 30 the four anchors alone no longer fit with the warm-up, so the plan is CAP_TOO_SHORT, not a count
+  // that does not fit.
+  test('8 exercises in 36 minutes (30 plus the described warm-up): COUNT_REDUCED decisions, every session within the cap, options with minutes per session', () => {
+    const { plan } = generate({ level: 'intermediate', goals: ['mass'], days: 3, planType: 'full_body', cap: 36, count: 8 });
     const reduced = findingsOf(plan, 'COUNT_REDUCED');
     assert.ok(reduced.length > 0, 'the count does not fit');
     for (const f of reduced) assert.equal(f.severity, 'decision');
     if (plan.status !== 'infeasible') for (const s of plan.sessions) assert.ok(s.estimatedSec <= plan.budget.budgetSec, s.key);
     const options = plan.options ?? [];
     for (const step of [5, 10, 15]) {
-      const option = options.find((o) => canonical(o.change) === canonical({ sessionCapMin: 30 + step }));
+      const option = options.find((o) => canonical(o.change) === canonical({ sessionCapMin: 36 + step }));
       assert.ok(option, `a cap +${step} option; options were ${JSON.stringify(options.map((o) => o.change))}`);
       assert.equal(option.minutes.length, plan.sessions.length, 'minutes per session');
       assert.ok(['ok', 'needsDecision', 'infeasible'].includes(option.status));

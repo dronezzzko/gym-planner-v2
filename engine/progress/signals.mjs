@@ -38,8 +38,15 @@ import { coversTrack } from './overlays.mjs';
  *   finding P4-03)
  * @property {string[]} stalled the active tracks counted as stalled, by id
  * @property {number | null} progressShare tracks with an improved exposure in the window ÷ tracks with a usable one
- * @property {boolean} plannedEasyDue intermediate or advanced, and `plannedEveryWeeks` since the last easy week ended
- *   (or the first apply)
+ * @property {boolean} plannedEasyDue intermediate or advanced, and `plannedEveryWeeks` weeks of training since
+ *   `trainingSince`
+ * @property {{at: string, from: 'easy_week' | 'returning_block' | 'break' | 'plan_start', weeks: number} | null}
+ *   trainingSince the start of the current stretch of training a planned easy week counts from (Stage 6 finding
+ *   CR-01): the latest of the last easy week's end (else the first apply), the returning block's start while the
+ *   profile is returning or its end once it has ended (`runtime.snoozes.RETURNING_BLOCK`), and the end of the latest
+ *   break, the first plan session after a stretch without one that held at least a week's planned sessions (as
+ *   `longestBreak` counts them, over the whole history); `weeks` the whole weeks from it to `runAt`; null without
+ *   any of them
  */
 
 const MS_PER_DAY = 86_400_000;
@@ -96,6 +103,7 @@ export function planSignals(plan, ctx, R) {
   const evaluations = evaluateTracks(plan, tracks, exposures, R);
   const drop = broadDrop(evaluations, runAtMs, R);
   const stalled = stalledTracks(plan, tracks, exposures, ctx?.proposals, R);
+  const since = trainingSince(plan, workouts, runAtMs, days);
   return {
     window: { start: new Date(startMs).toISOString(), end: new Date(runAtMs).toISOString(), days: windowDays },
     performed,
@@ -111,7 +119,8 @@ export function planSignals(plan, ctx, R) {
     stalledShare: tracks.length > 0 ? stalled.length / tracks.length : null,
     stalled,
     progressShare: progressShare(evaluations, startMs, runAtMs),
-    plannedEasyDue: plannedEasyDue(plan, runAtMs, R),
+    plannedEasyDue: plannedEasyDue(plan, since, R),
+    trainingSince: since,
   };
 }
 
@@ -307,11 +316,51 @@ function progressShare(evaluations, startMs, endMs) {
   return withExposure > 0 ? improved / withExposure : null;
 }
 
-function plannedEasyDue(plan, runAtMs, R) {
-  if (!TRAINED_LEVELS.has(plan?.profile?.experience?.confirmed)) return false;
-  const since = parseInstant(plan?.prescription?.planState?.lastEasyWeekEnd ?? plan?.runtime?.activeFrom);
-  if (!Number.isFinite(since)) return false;
-  return (runAtMs - since) / MS_PER_DAY >= R.get('easyWeek.plannedEveryWeeks') * DAYS_PER_WEEK;
+// [PRO 2.13] plannedEasyDue: §6 Recovery's planned easy week "roughly every 4 to 8 weeks of training", counted in weeks
+// of training (`trainingSince`), so a break or a lighter returning block that already gave the recovery restarts the
+// count (Stage 6 finding CR-01).
+function plannedEasyDue(plan, since, R) {
+  if (!TRAINED_LEVELS.has(plan?.profile?.experience?.confirmed) || since === null) return false;
+  return since.weeks >= R.get('easyWeek.plannedEveryWeeks');
+}
+
+// The start of the current stretch of training (Signals `trainingSince`): the latest of the candidates below, ties to
+// the earlier-listed one; a candidate after `runAt` (a skewed clock) is not used.
+function trainingSince(plan, workouts, runAtMs, days) {
+  const candidates = [];
+  const add = (iso, from) => {
+    const ms = parseInstant(iso);
+    if (Number.isFinite(ms) && ms <= runAtMs) candidates.push({ ms, from });
+  };
+  const easyEnd = plan?.prescription?.planState?.lastEasyWeekEnd ?? null;
+  if (easyEnd !== null) add(easyEnd, 'easy_week');
+  else add(plan?.runtime?.activeFrom, 'plan_start');
+  const block = plan?.runtime?.snoozes?.RETURNING_BLOCK;
+  if (plan?.profile?.experience?.returning === true) add(isObject(block) && !block.ended ? block.since : plan?.runtime?.activeFrom, 'returning_block');
+  else if (isObject(block)) add(block.ended, 'returning_block');
+  const resumed = latestBreakEnd(plan, workouts, runAtMs, days);
+  if (resumed !== null) candidates.push({ ms: resumed, from: 'break' });
+  if (candidates.length === 0) return null;
+  const best = candidates.reduce((a, b) => (b.ms > a.ms ? b : a));
+  return { at: new Date(best.ms).toISOString(), from: best.from, weeks: Math.floor((runAtMs - best.ms) / MS_PER_DAY / DAYS_PER_WEEK) };
+}
+
+// The end of the latest break in the plan's history: the plan session that ends a stretch between two plan sessions
+// that held at least a week's planned sessions (`daysPerWeek`), round(L × daysPerWeek / 7) − 1 as `longestBreakIn`
+// counts them. Only a break that has ended counts (the lifter trained again); null without one.
+function latestBreakEnd(plan, workouts, runAtMs, days) {
+  if (!Number.isInteger(days) || days <= 0) return null;
+  const fromMs = parseInstant(plan?.runtime?.activeFrom);
+  const times = [...workouts.values()]
+    .filter((w) => w.planSession && w.ms <= runAtMs && !(w.ms < fromMs))
+    .map((w) => w.ms)
+    .sort((a, b) => a - b);
+  let end = null;
+  for (let i = 1; i < times.length; i += 1) {
+    const share = ((times[i] - times[i - 1]) * days) / (DAYS_PER_WEEK * MS_PER_DAY);
+    if (Math.max(0, Math.round(share) - 1) >= days) end = times[i];
+  }
+  return end;
 }
 
 function evaluateTracks(plan, tracks, exposures, R) {

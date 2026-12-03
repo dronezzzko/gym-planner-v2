@@ -16,7 +16,7 @@
       "$ref": "#/$defs/languageTag"
     },
     "phrases": {
-      "description": "Phrase text by key. Template keys are those of data/notes/en.json (label.DO to label.STOP, do.*, effort.*, rest.*, extra.*, how.general, progress.*, change.*, load.*, swap.none, stop.line, routine.*); entry text is entry.<entryId>.setup and entry.<entryId>.cue.<n> (n from 1), caution text caution.<entryId>.<cautionId>, a swap target's display name name.<entryId>, and a reported region's label region.<regionId>, which only the personal-text check reads. {name} marks a placeholder the engine fills.",
+      "description": "Phrase text by key. Template keys are those of data/notes/en.json (label.DO to label.STOP, do.*, effort.*, rest.*, extra.*, how.general, progress.*, change.*, load.*, swap.none, stop.line, stop.lineBreathing, routine.*); entry text is entry.<entryId>.setup and entry.<entryId>.cue.<n> (n from 1), caution text caution.<entryId>.<cautionId>, a swap target's display name name.<entryId>, and a reported region's label region.<regionId>, which only the personal-text check reads. {name} marks a placeholder the engine fills.",
       "type": "object",
       "propertyNames": { "$ref": "#/$defs/phraseKey" },
       "additionalProperties": { "$ref": "#/$defs/phrase" }

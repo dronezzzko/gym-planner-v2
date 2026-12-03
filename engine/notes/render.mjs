@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { aboveG, belowG } from '../load/grid.mjs';
+import { aboveG, belowG, ceilG } from '../load/grid.mjs';
 import { contextMarkers, findPersonal, phraseKey } from './phrasebook.mjs';
 
 /**
@@ -66,6 +66,12 @@ const LINE_BREAK = /[\r\n\p{Zl}\p{Zp}]/u;
 const SENTENCE_END = /\p{Sentence_Terminal}$/u;
 const REPLACED_SETUP = 'setup';
 const REPLACED_CUE = /^cue([1-9][0-9]*)$/;
+// DESIGN.md 8.12 (D-052): the medical conservative reasons, as `isMedical` of engine/plan/select.mjs lists them (a unit
+// test keeps the two lists equal; this module does not import the generator's).
+const MEDICAL_REASONS = new Set(['health_flag', 'pregnancy', 'recent_surgery', 'minor', 'older_beginner']);
+// 10.1 (Stage 6 P6F-01): a setup, cue or caution of the entry that tells the lifter to brace ("Brace, then unhook.",
+// "back braced"), read in the database's English text, whatever language the note is written in.
+const BRACING = /\bbrac(?:e|ed|es|ing)\b/i;
 
 /**
  * Renders one exercise note (DESIGN.md 10.1, 10.2): DO, HOW, PROGRESS and SWAP, plus STOP last when `safetyLine` is
@@ -74,7 +80,10 @@ const REPLACED_CUE = /^cue([1-9][0-9]*)$/;
  * rest of 0 s without its "go straight to the superset partner"; level 3: one caution, the region of highest stress,
  * ties by region order), never dropping the rest, a swap name or a cue below two. A hold or a carry whose slot carries
  * the injury reserve (`slot.extraRir` above 0) states it on DO with the reserve phrase, before any other extra (10.1,
- * 8.1 change 133). HOW leaves out the parts of the entry's note (its setup, or a cue by position) that a caution of the
+ * 8.1 change 133). A loaded type whose grid holds one load (a kit of body weight alone, [0]; one implement) has no
+ * weight to find and no load step: DO never says to find one, its week one calibrates the reps on PROGRESS, and its
+ * ceiling is the rep cap, named without a weight for an added load of 0 (10.1, review finding p7-local-only N3). HOW
+ * leaves out the parts of the entry's note (its setup, or a cue by position) that a caution of the
  * slot's caution set replaces (`caution.noteReplaces`, 10.1), whether or not that caution's own text is on the line,
  * so no setup or cue contradicts a caution. The note is measured as written: carried HOW and SWAP lines (`carried`) at
  * their written length, one the user owns (`userOwned`) not at all. A carried line
@@ -96,6 +105,10 @@ const REPLACED_CUE = /^cue([1-9][0-9]*)$/;
  * @param {string[]} ctx.cautionIds the slot's caution set, in HOW order
  * @param {Record<string, number>} ctx.stressByRegion the entry's stress at each reported region (level 3's choice)
  * @param {boolean} ctx.safetyLine whether the STOP line goes on this note
+ * @param {boolean} [ctx.breathing] the breathing rule (`breathingRule` of the current profile; Stage 6 P6F-01): the
+ *   STOP line also says to breathe out as you lift and never hold the breath (`stop.lineBreathing`), and a note whose
+ *   entry coaches bracing (its setup, a cue or a caution of the slot) states it on DO (`extra.breathe`, short from
+ *   level 2), after the injury reserve and before the other extras
  * @param {boolean} [ctx.stopOutsideBudget] with `safetyLine`: the note of 10.1's second step, rendered at level 3
  *   with the STOP line written but not counted (left out of `text` and `length`)
  * @param {Partial<Record<'HOW' | 'SWAP', string>>} ctx.carried stored lines no other trigger of 10.6 renders again
@@ -219,14 +232,31 @@ function keyed(map, key) {
 }
 
 /**
+ * Whether the breathing rule applies (DESIGN.md 8.12, 10.1, 10.3; Stage 6 P6-03 and P6F-01): the profile's health flag
+ * or a medical conservative reason (health flag, pregnancy, recent surgery, minor, older beginner; D-052) in its
+ * `conservative.reasons`, which plan-new derives and validator C27 checks. Breath-holding under effort is what the
+ * statements on heart health, older adults and youth behind `health.exclude` advise against (SRC-izquierdo-2025#3).
+ * The routine note says it on its own line, the STOP line repeats it and a braced lift's DO line states it, so the
+ * rule never lives only in the routine-level note, which a web-editor save wipes and the API cannot read back
+ * (PLATFORM-FACTS H-APP-5, H-RT-9; D-016). Every note step passes it as `ctx.breathing` from the current profile.
+ * @param {object | null | undefined} profile profile/1
+ * @returns {boolean}
+ */
+export function breathingRule(profile) {
+  if (!isObject(profile)) return false;
+  if (isObject(profile.health) && profile.health.flag === true) return true;
+  return listOf(profile.conservative?.reasons).some((reason) => MEDICAL_REASONS.has(reason));
+}
+
+/**
  * The routine-level note (DESIGN.md 10.3), rendered at payload time: the plan name and version, the warm-up, the
  * missed-day rule, the pain rule and the disclaimer, one sentence per line, then the session's `userRoutineLines`,
- * which are not counted. Under the profile's health flag (`ctx.profile.health.flag`, 8.12) the note also says to
- * breathe out on each lift and never hold the breath (after the warm-up) and to cool down (after the pain rule): a
- * heart condition, chest pain or dizziness with exertion, or medical advice to limit exercise are among the flag's
- * causes, and breath-holding under effort is what the health exclusions guard against (`health.exclude`;
- * SRC-izquierdo-2025#3; review finding P6-03). Both lines are general wording that names no condition (D-012), and
- * every caller passes the current profile. The first line reads `Plan` for the name when the name contains a
+ * which are not counted. Under the breathing rule (`breathingRule` of `ctx.profile`) the note also says to breathe
+ * out on each lift and never hold the breath (after the warm-up), and under the profile's health flag
+ * (`ctx.profile.health.flag`, 8.12) to cool down (after the pain rule): a heart condition, chest pain or dizziness with
+ * exertion, or medical advice to limit exercise are among the flag's causes, and breath-holding under effort is what
+ * the health exclusions guard against (`health.exclude`; SRC-izquierdo-2025#3; review findings P6-03, P6F-01). Both
+ * lines are general wording that names no condition (D-012), and every caller passes the current profile. The first line reads `Plan` for the name when the name contains a
  * personal marker of the current profile (10.7, D-012) or something the current character rules reject (a character of
  * `notes.forbiddenChars`, a marker of `notes.markupMarkers`, a line break), as the folder title keeps a name that
  * cannot be changed (H-RT-8).
@@ -240,7 +270,8 @@ function keyed(map, key) {
  * @param {Rules} ctx.R
  * @param {Markers} [ctx.markers] the current profile's markers (`personalMarkers`, built with the database); the name
  *   check cannot run without them, so the call is refused without them or `ctx.profile` and `ctx.taxonomy` (4.18)
- * @param {object} [ctx.profile] the current profile: its `health.flag` adds the health lines, and with
+ * @param {object} [ctx.profile] the current profile: `breathingRule` adds the breathing line and its `health.flag`
+ *   the cool-down line, and with
  *   `ctx.taxonomy` the markers are built from it when `ctx.markers` is absent
  * @param {object} [ctx.taxonomy]
  * @param {object} [ctx.db] with `ctx.profile`, the Database whose English text joins the markers' allow-list, as in
@@ -268,7 +299,7 @@ export function renderRoutineNote(session, ctx) {
   const lines = [
     fill(P.template('routine.title'), { name: writable && !personal ? planName : P.template('routine.plan'), version: ctx.noteVersion }),
     P.template(ctx.warmupSets === true ? 'routine.warmupSets' : 'routine.warmup'),
-    ...(healthFlag ? [P.template('routine.breathing')] : []),
+    ...(breathingRule(ctx.profile) ? [P.template('routine.breathing')] : []),
     P.template(ctx.fullBodyPlan === true ? 'routine.missedFullBody' : 'routine.missedSplit'),
     P.template('routine.pain'),
     ...(healthFlag ? [P.template('routine.cooldown')] : []),
@@ -308,6 +339,8 @@ function noteInput(slot, ctx) {
   const restSeconds = Number.isInteger(slot.restSeconds) ? slot.restSeconds : ctx.rx.restSeconds;
   if (!Number.isInteger(restSeconds) || restSeconds < 0) throw new TypeError('renderExerciseNote needs the rest in whole seconds (slot.restSeconds).');
   const rx = ctx.rx;
+  const loadKind = LOAD_KIND.get(type) ?? null;
+  const fixedLoad = loadKind === null ? null : onlyLoad(rx.grid);
   return {
     slot,
     entry,
@@ -315,7 +348,9 @@ function noteInput(slot, ctx) {
     type,
     scheme,
     restSeconds,
-    loadKind: LOAD_KIND.get(type) ?? null,
+    loadKind,
+    fixedLoad,
+    load: Number.isFinite(rx.load) ? rx.load : fixedLoad,
     unit: UNITS.has(ctx.unit) ? ctx.unit : UNITS.has(rx.grid?.unit) ? rx.grid.unit : null,
     unilateral: entry?.unilateral === true,
     perImplement: entry !== null && entry.implements === IMPLEMENT_PAIR ? (entry.equipment?.class === 'dumbbell' ? 'load.perDumbbell' : 'load.perHand') : null,
@@ -327,6 +362,7 @@ function noteInput(slot, ctx) {
     stressByRegion: isObject(ctx.stressByRegion) ? ctx.stressByRegion : {},
     swaps: listOf(ctx.swaps),
     safetyLine: ctx.safetyLine === true,
+    breathing: ctx.breathing === true,
     carried: isObject(ctx.carried) ? ctx.carried : {},
     R: ctx.R,
   };
@@ -336,6 +372,17 @@ function schemeForType(type) {
   if (type === 'duration') return 'duration';
   if (CARRY_TYPES.has(type)) return 'carry';
   return 'double';
+}
+
+// 10.1 (review finding p7-local-only N3): the one load of a grid that holds a single load, else null. Such a track has
+// no weight to find and no load step: its load is that one, whatever the start left in `rx.load`. An added load whose
+// kit is body weight alone has the grid [0] (4.7 `gridFor`, D-040: body weight only, 0 added), and so has an
+// assistance grid of no assistance only; an external grid of one implement holds that implement's load. Null without a
+// grid (no grid, no answer to read the ends from).
+function onlyLoad(grid) {
+  if (!isObject(grid)) return null;
+  const lowest = ceilG(grid, 0);
+  return lowest !== null && aboveG(grid, lowest) === null ? lowest : null;
 }
 
 function renderer(input, P, rules) {
@@ -349,7 +396,7 @@ function renderer(input, P, rules) {
     HOW: (level) => memo(`HOW${Math.min(level, DEEPEST_LEVEL)}`, () => labelled(P, 'HOW', howBody(input, P, level))),
     PROGRESS: (level) => memo(`PROGRESS${level >= SHORT_FORMS_FROM_LEVEL}`, () => labelled(P, 'PROGRESS', progressBody(input, P, level >= SHORT_FORMS_FROM_LEVEL))),
     SWAP: () => memo('SWAP', () => labelled(P, 'SWAP', swapBody(input, P, rules))),
-    STOP: () => memo('STOP', () => labelled(P, SAFETY_LABEL, P.template('stop.line'))),
+    STOP: () => memo('STOP', () => labelled(P, SAFETY_LABEL, P.template(input.breathing ? 'stop.lineBreathing' : 'stop.line'))),
   };
 }
 
@@ -485,6 +532,7 @@ function doExtras(input, P, short) {
   const suffix = short ? '.short' : '';
   const extras = [];
   if (input.reserve) extras.push(P.template(`extra.reserve${suffix}`));
+  if (input.breathing && braces(input)) extras.push(P.template(`extra.breathe${suffix}`));
   if (input.lighter) extras.push(P.template('extra.lighter'));
   const findWeight = findWeightText(input, P, short);
   if (findWeight !== null) extras.push(findWeight);
@@ -493,11 +541,13 @@ function doExtras(input, P, short) {
 
 // R-08-010: an empty weight always comes with the find-your-working-weight instruction, on every loaded type (10.1:
 // external, added and assistance loads alike); a type without a weight (reps_only, duration) has none to find, whatever
-// its instruction says. Without an instruction, the reps and reserve are week one's [STR 2.10, K3]: the middle of the
+// its instruction says, and nor has a loaded type whose grid holds one load (`fixedLoad`: body weight alone, no
+// assistance, one implement; review finding p7-local-only N3), whose week one calibrates the reps on PROGRESS instead
+// (`fixedWeekOneBody`). Without an instruction, the reps and reserve are week one's [STR 2.10, K3]: the middle of the
 // range and max(startingLoad.weekOne.minRir, rirMax).
 function findWeightText(input, P, short) {
   const { instruction, rx } = input;
-  if (input.loadKind === null) return null;
+  if (input.loadKind === null || input.fixedLoad !== null) return null;
   const suffix = short ? '.short' : '';
   let reps = null;
   let rir = null;
@@ -620,6 +670,17 @@ function slotCautions(input) {
   });
 }
 
+// 10.1 (Stage 6 P6F-01): whether the entry's note coaches bracing in its setup, a cue or a caution of the slot's
+// caution set, every part counted whether or not compaction or a caution's `noteReplaces` keeps it on the line, and a
+// carried HOW line came from the same text. Under the breathing rule such a note's DO line says to breathe out as you
+// lift, so a braced lift never reads as a held breath (SRC-izquierdo-2025#3).
+function braces(input) {
+  const { entry } = input;
+  if (entry === null) return false;
+  const note = noteOf(entry);
+  return [note.setup, ...note.cues, ...slotCautions(input).map((caution) => caution.noteText)].some((text) => BRACING.test(text));
+}
+
 function cautionsFor(input, one) {
   const { entry } = input;
   const cautions = slotCautions(input);
@@ -654,6 +715,7 @@ function cautionsFor(input, one) {
 function progressBody(input, P, short) {
   if (input.lighter) return P.template('progress.paused');
   if (input.instruction?.kind === 'calibrate') return calibrateBody(input, P, short);
+  if (fixedWeekOne(input)) return fixedWeekOneBody(input, P, short);
   switch (input.scheme) {
     case 'duration':
       return durationBody(input, P, short);
@@ -741,13 +803,39 @@ function calibrateBody(input, P, short) {
   return fill(P.template(`progress.calibrateAny${suffix}`), { up, down });
 }
 
+// Week one of a track with one load (`fixedLoad`, review finding p7-local-only N3) whose start found nothing to carry:
+// a find-your-working-weight instruction, or an empty load, which R-08-010 reads as one. There is no weight to find,
+// so week one calibrates the reps on the rep schemes: the double progression's lever at the only load is reps ([PRO
+// 2.2]: with no heavier load the top of the range rises to the cap), and reps that fall short at the easiest load lead
+// to an easier exercise ([PRO 2.12] `AT_MINIMUM_LOAD`). A carry, which has no reps, keeps its own line.
+function fixedWeekOne(input) {
+  if (input.fixedLoad === null || input.scheme === 'duration' || input.scheme === 'carry') return false;
+  return input.instruction?.kind === 'find_working_weight' || (input.instruction === null && !Number.isFinite(input.rx.load));
+}
+
+// 10.1's calibration line over the range DO shows (a top set's own range): "week 1 = calibration: set 1 over {hi} ->
+// keep it, add reps; under {lo} -> ask for an easier one." From level 2 its short form adds no more to PROGRESS than the
+// find-your-working-weight extra this note leaves off DO, against the step line of V8's find-your-working-weight
+// variant of a double or top-set prescription; a linear one with a load step of 4 characters ("add 5 lb next time")
+// comes out at most 2 characters longer (10.2).
+function fixedWeekOneBody(input, P, short) {
+  const { rx } = input;
+  const suffix = short ? '.short' : '';
+  const range = isRange(rx.topSet?.repRange) ? rx.topSet.repRange : rx.repRange;
+  const hi = wholeNumber(range?.[1], 'the top of the rep range', 1);
+  const lo = wholeNumber(range?.[0], 'the bottom of the rep range', 1);
+  return fill(P.template(`progress.calibrate${suffix}`), { hi, lo, up: P.template(`change.keep${suffix}`), down: P.template(`change.easier${suffix}`) });
+}
+
 // [STR K3] and 4.6: without a load step (`step` null, a carried nominal load; a reps_only exercise, which has no weight
-// whatever its instruction says) set 1 picks the variation; a hold's step is in seconds (`unit` "s", or a duration
+// whatever its instruction says) set 1 picks the variation, except at the heaviest load of the grid (no assistance
+// left), where the lever is reps, as with a step (`atGridEnd`); a hold's step is in seconds (`unit` "s", or a duration
 // exercise, which has no weight either); a load step is in the instruction's unit, else the exercise's.
 function calibrationChanges(input, P, suffix) {
   const { step, unit } = input.instruction;
   const hold = unit === SECONDS_UNIT || (input.loadKind === null && input.scheme === 'duration');
-  if (step === null || (input.loadKind === null && !hold)) return { up: P.template(`change.harder${suffix}`), down: P.template(`change.easier${suffix}`) };
+  if (input.loadKind === null && !hold) return { up: P.template(`change.harder${suffix}`), down: P.template(`change.easier${suffix}`) };
+  if (step === null) return { up: P.template(`${atGridEnd(input, true) ? 'change.keep' : 'change.harder'}${suffix}`), down: P.template(`change.easier${suffix}`) };
   if (!Number.isFinite(step) || step <= 0) {
     throw new TypeError('A calibrate instruction needs its step [STR K3]: a positive number in its unit, or null when there is no load step.');
   }
@@ -769,18 +857,19 @@ function calibrationChanges(input, P, suffix) {
 // so a calibration step that way cannot be set up (review finding P4-07: "set 1 over 10 -> add 5 lb" on the 50 lb
 // dumbbell of a 5-50 lb set). There the double progression's lever is reps ([PRO 2.2]: no heavier load lets the top of
 // the range reach the cap), so "keep it, add reps"; at the easiest load, an easier exercise ([PRO 2.12]
-// `AT_MINIMUM_LOAD`), the line 10.1 gives a calibration without a load step. False when the load or the grid is not
-// known, which leaves the step as the instruction gives it.
+// `AT_MINIMUM_LOAD`), the line 10.1 gives a calibration without a load step. A grid of one load is at both ends. False
+// when the load or the grid is not known, which leaves the step as the instruction gives it.
 function atGridEnd(input, harder) {
-  const { rx, loadKind } = input;
-  if (loadKind === null || !Number.isFinite(rx.load) || !isObject(rx.grid)) return false;
+  const { rx, loadKind, load } = input;
+  if (loadKind === null || load === null || !isObject(rx.grid)) return false;
   const heavier = loadKind === 'assistance' ? !harder : harder;
-  return (heavier ? aboveG(rx.grid, rx.load) : belowG(rx.grid, rx.load)) === null;
+  return (heavier ? aboveG(rx.grid, load) : belowG(rx.grid, load)) === null;
 }
 
 // The real next step [PRO 4.8]: one grid step of load (less assistance for assisted work; at a coarse step the jump
 // the lifter is asked about), the smallest step when the load is still empty and no grid tells it (an empty added
-// load too: it means 0, and harder is one step more, [PRO 2.10]), or the ceiling when no heavier load exists.
+// load too: it means 0, and harder is one step more, [PRO 2.10]), or the ceiling when no heavier load exists, which
+// is always so on a grid of one load (`fixedLoad`, its load in force even while `rx.load` is empty).
 function loadChange(input, P, short) {
   const kind = input.loadKind;
   const ceiling = () => ({ kind: 'ceiling', text: ceilingText(input, P, short) });
@@ -790,7 +879,7 @@ function loadChange(input, P, short) {
   if (next !== null && Number.isFinite(next.load)) {
     const stepC = nextStepC(input, next.load);
     if (stepC !== null) return { kind: 'step', text: fill(P.template(kind === 'assistance' ? 'change.less' : 'change.add'), { step: loadText(input, P, stepC / C_PER_UNIT) }) };
-  } else if (next !== null || Number.isFinite(rx.load)) {
+  } else if (next !== null || input.load !== null) {
     return ceiling();
   }
   return { kind: 'smallest', text: P.template(kind === 'assistance' ? 'change.lessSmallest' : 'change.smallest') };
@@ -802,20 +891,22 @@ function loadChange(input, P, short) {
 // none the equipment allows, no room for another set). So the line states the ceiling and that the lifter stays there,
 // and names no option the planner may not have: "all sets at 15 -> heaviest weight, so stay there; recalculate-plan
 // looks for a next step." It names "heaviest weight" (or "least assistance") only when a load is in force, the one case
-// where that is the ceiling. The short form, from level 2, is shorter than the step line V8's worst case renders with
-// the find-your-working-weight extra, so a note V8 lets fit still fits.
+// where that is the ceiling, and never for an added load of 0: that is body weight alone, the only load of a kit of
+// body weight alone (review finding p7-local-only N3), so the exercise has no weight, as at a reps_only cap. The short
+// form, from level 2, is shorter than the step line V8's worst case renders with the find-your-working-weight extra, so
+// a note V8 lets fit still fits.
 function ceilingText(input, P, short) {
   const suffix = short ? '.short' : '';
-  const { loadKind, rx } = input;
-  if (loadKind === null || !Number.isFinite(rx.load)) return P.template(`change.ceiling${suffix}`);
+  const { loadKind, load } = input;
+  if (loadKind === null || load === null || (loadKind === 'added' && load === 0)) return P.template(`change.ceiling${suffix}`);
   return P.template(`${loadKind === 'assistance' ? 'change.leastAssistance' : 'change.heaviest'}${suffix}`);
 }
 
 function nextStepC(input, nextLoad) {
-  const { rx, loadKind } = input;
+  const { rx, loadKind, load } = input;
   let step = null;
-  if (Number.isFinite(rx.load)) {
-    step = loadKind === 'assistance' ? rx.load - nextLoad : nextLoad - rx.load;
+  if (load !== null) {
+    step = loadKind === 'assistance' ? load - nextLoad : nextLoad - load;
   } else if (isObject(rx.grid)) {
     if (loadKind === 'assistance') {
       const upper = aboveG(rx.grid, nextLoad);

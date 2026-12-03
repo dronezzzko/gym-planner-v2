@@ -1,38 +1,26 @@
-The preview passed validation. Nothing has been sent to Hevy.
+Here's the preview. Nothing has been sent to Hevy.
 
 ## What would be created in Hevy
+- **Folder:** Full Body 3x
+- **Routines:** A - Full Body, B - Full Body, C - Full Body. The letters give the order, though for full body any order works.
 
-- **Folder "Full Body 3x"**
-- **Routine "A - Full Body"**
-- **Routine "B - Full Body"**
-- **Routine "C - Full Body"**
+All four are new. **Hevy's API can't delete anything it creates**, so if you ever want them gone, you delete them yourself in the Hevy app. Your account has Pro, so Hevy's free-account limits don't apply.
 
-These are all new. Nothing existing in your account is changed or renamed. Hevy's API can't delete things, so once created, the folder and routines can only be removed by you in the Hevy app. Your account has Pro, so Hevy's free-account limits don't apply.
+## What each routine holds
+Every working set: stop 2 reps before failure. No starting weights, so each exercise says to find your working weight. There are no written warm-up sets because the routine note describes the warm-up.
 
-## What's in each routine
-
-Every set stops 2 reps before failure. Every exercise starts with "find your working weight", with no starting weights entered. No warm-up sets are written in; the note describes the warm-up instead.
-- **A:** Single Leg Press 2 × 8-12 (rest 2 min 30 s). Back Extension 2 × 10-15 (2 min). Then a superset: Chest Press 3 × 8-12 (rest 0 s) with Reverse Crunch 3 × 10-20 (1 min 20 s after the pair). Seated Row 3 × 8-12 (2 min). Rear Delt Reverse Fly 3 × 12-20 (1 min).
-- **B:** A superset of Leg Press 3 × 8-12 (rest 0 s) with Calf Press 3 × 12-20 (1 min 10 s after the pair). Weighted Back Extension 2 × 8-12 (2 min). Then a superset: Seated Shoulder Press 4 × 8-12 (rest 0 s) with Crunch 4 × 12-30 (1 min after the pair). Lat Pulldown 3 × 8-12 (2 min).
-- **C:** Single Leg Press 2 × 8-12 (2 min 30 s). Back Extension 2 × 10-15 (2 min). Then a superset: Chest Press 3 × 8-12 (rest 0 s) with Dumbbell Lateral Raise 3 × 12-20 (1 min 10 s after the pair). Seated Row 3 × 8-12 (2 min). Standing Calf Raise 3 × 12-20 (1 min).
+- **A - Full Body:** Single Leg Press (Machine) 2 × 8-12, rest 2 min · Back Extension (Hyperextension) 2 × 10-15, 2 min · **Chest Press (Machine) 3 × 8-12 paired with Reverse Crunch 3 × 10-20**, 1 min after the pair · Seated Row (Machine) 2 × 8-12, 2 min · Rear Delt Reverse Fly (Machine) 2 × 12-20, 1 min 15 s
+- **B - Full Body:** **Leg Press (Machine) 2 × 8-12 paired with Calf Press (Machine) 3 × 12-20**, 1 min 10 s after the pair, with the last calf press set on its own · Back Extension (Weighted Hyperextension) 2 × 8-12, 2 min · **Seated Shoulder Press (Machine) 3 × 8-12 paired with Crunch 3 × 12-30**, 1 min 20 s after the pair · Lat Pulldown (Cable) 2 × 8-12, 2 min
+- **C - Full Body:** Single Leg Press (Machine) 2 × 8-12, 2 min · **Back Extension (Hyperextension) 2 × 10-15 paired with Lateral Raise (Dumbbell) 2 × 12-20**, 1 min after the pair · Chest Press (Machine) 2 × 8-12, 2 min · Seated Row (Machine) 3 × 8-12, 2 min · Standing Calf Raise (Machine) 2 × 12-20, 1 min
 
 ## The notes
+- **Each routine's note** has the plan name and version, the warm-up (5 easy minutes plus the ramp-up sets), what to do after a missed day, the pain rule in short form, and a line saying it's general guidance.
+- **Each exercise's note** has a DO line (sets, reps, effort, rest), a HOW line (setup and cues), a PROGRESS line (when and how to step up) and a SWAP line (one or two exercises no harsher on any joint, or none).
+- **One exercise per routine** also carries the STOP line with the pain rule.
+- **Reverse Crunch's SWAP line names none**, as explained earlier.
 
-- **Each routine's note** has these parts:
-  - the plan name and version
-  - the warm-up
-  - what to do after a missed day
-  - the pain rule
-  - a line saying it's general guidance
-- **Each exercise's note** has these lines:
-  - **DO:** sets, reps, effort and rest
-  - **HOW:** setup and form cues
-  - **PROGRESS:** the next step
-  - **SWAP:** one or two exercises that are no harder on any joint. The Reverse Crunch's line names none.
-- **One exercise per routine** also carries the **STOP** line, a short form of the pain rule.
+Nothing personal is in any title or note.
 
-The notes hold nothing personal: no name, no gym, nothing from your answers.
-
-**Before you decide, would you like to read the exact notes?**
-1. **Show me** (recommended): every note as Hevy will show it, with each lift's set layout. Nothing is sent or saved.
+**27. Notes**: before you decide, would you like to read the exact notes?
+1. **Show me**: Recommended: every note as Hevy will show it, with each lift's set layout. Nothing is sent or saved.
 2. **Not needed**

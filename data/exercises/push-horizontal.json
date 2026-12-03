@@ -1742,7 +1742,7 @@
           "modify": "Use a lighter load and lower slowly, and widen the grip slightly if the elbows still ache; if pressing still hurts, switch to the neutral-grip dumbbell floor press.",
           "avoid": "Hands closer than shoulder width, fast lowering and heavy, grinding reps while the elbow aches.",
           "why": "A narrow grip makes the triceps, which straighten the elbow, a prime mover of the press; easing load and speed, adjusting the grip or moving to a variation that does not hurt keeps pressing going without making the elbow worse.",
-          "noteText": "Slow lowering, lighter load.",
+          "noteText": "Slow lowering; lighter if it aches.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -1760,7 +1760,7 @@
           "modify": "Lower under control and touch the chest lightly; if the bottom hurts, shorten the range with a board or the safety pins.",
           "avoid": "Bouncing the bar off the chest.",
           "why": "Full range builds the most bench strength, so it stays the default; a controlled touch, and a shorter range only when the bottom hurts, keep pressing going.",
-          "noteText": "Light touch, no bounce.",
+          "noteText": "Soft touch, no bounce.",
           "confidence": "low",
           "sources": [
             "SRC-martinezcava-2022#1",
@@ -2559,7 +2559,7 @@
           "modify": "Use a moderate load, keep a soft, fixed elbow bend and stop the dumbbells a hand's width above chest level, short of the deepest stretch; a cable crossover is the gentler swap.",
           "avoid": "Heavy dumbbells, straight elbows and lowering to chest level or below.",
           "why": "Cavaliere warns that heavy loads held at arm's length raise the chance of a pec injury, and avoiding the maximum stretch on flies is advised when it causes discomfort; a moderate load and a bottom stop above chest level limit that strain.",
-          "noteText": "Moderate load, stop above chest.",
+          "noteText": "Stop a hand above chest level.",
           "confidence": "low",
           "sources": [
             "SRC-cavaliere-2014-worst-5#2",

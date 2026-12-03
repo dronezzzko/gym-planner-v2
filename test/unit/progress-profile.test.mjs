@@ -844,3 +844,54 @@ describe('case (b) restructures through validatePlan for C20 and C21 (S4-14-RR2-
     assert.deepEqual(passesUnder(kept, { db, resolution }).blocking, [], 'the candidate passes the validator');
   });
 });
+
+// Stage 6 finding P5-06 (the lead's rule): an accepted volume decision recorded without its amount covers any shortfall
+// of its muscle, whatever band it was taken under. A check-in that moves the band (here intermediate to advanced, a
+// higher floor) drops every such decision with the profile change (listed in the PROFILE_UPDATE's decisionsDropped), so
+// the deeper shortfall is a decision of this run again; a decision with its amount stays. Undoing the change restores
+// them in their place.
+describe('a band change drops the volume decisions accepted without their amount (Stage 6 P5-06)', () => {
+  const advanced = { experience: { stated: 'advanced', confirmed: 'advanced', returning: false } };
+  const valueless = (profile) => profile.acceptedDecisions.filter((d) => d.code.startsWith('VOLUME_') && d.value === undefined);
+  const generator = () => recordingGenerator({
+    restructure: (args) => ({
+      options: [{ id: 'ADVANCED_BAND', prescription: clone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks }), validatorOk: true }],
+      recommended: 'ADVANCED_BAND',
+    }),
+  });
+
+  test('the premise: the settled head holds volume decisions without their amount', () => {
+    assert.ok(valueless(plan().profile).length > 0);
+  });
+
+  test('intermediate to advanced: they are dropped and named; every other decision stays', () => {
+    const head = plan();
+    const candidate = runRecalc({ plan: head, exposures: [], runAt: RUN_AT, generator: generator(), profileChanges: advanced });
+    assert.deepEqual(valueless(candidate.plan.profile), []);
+    const others = (profile) => profile.acceptedDecisions.filter((d) => !d.code.startsWith('VOLUME_'));
+    assert.deepEqual(others(candidate.plan.profile), others(head.profile));
+    const item = candidate.changelog.find((c) => c.kind === 'PROFILE_UPDATE' && c.reason.code === 'CHECKIN_PROFILE_CHANGE');
+    assert.ok(item.scope.fields.includes('acceptedDecisions'));
+    assert.deepEqual(item.reason.params.decisionsDropped, valueless(head.profile).map((d) => `${d.code}:${d.scope.muscle}`).sort());
+  });
+
+  test('UNDO_CHANGE taken: the head\'s experience and its decisions come back, in their place', () => {
+    const head = plan();
+    const offer = runRecalc({ plan: head, exposures: [], runAt: RUN_AT, generator: generator(), profileChanges: advanced });
+    const [p] = proposalsOf(offer, 'PROFILE_RESTRUCTURE');
+    const undo = p.options.find((o) => o.id === 'UNDO_CHANGE');
+    assert.ok(undo?.validatorOk, `UNDO_CHANGE is offered (${optionIds(p).join(', ')})`);
+    assert.deepEqual(undo.effect.fields, ['experience'], 'the dropped decisions follow the field, never undone alone');
+    const undone = runRecalc({
+      plan: head, exposures: [], runAt: RUN_AT, generator: generator(), profileChanges: advanced, decisions: { [p.proposalId]: { action: 'accept', option: 'UNDO_CHANGE' } },
+    });
+    assert.deepEqual(undone.plan.profile.experience, head.profile.experience);
+    assert.deepEqual(undone.plan.profile.acceptedDecisions, head.profile.acceptedDecisions);
+  });
+
+  test('a check-in that leaves the band alone keeps them', () => {
+    const head = plan();
+    const candidate = runRecalc({ plan: head, exposures: [], runAt: RUN_AT, generator: generator(), profileChanges: { anythingElse: 'synthetic note' } });
+    assert.deepEqual(valueless(candidate.plan.profile), valueless(head.profile));
+  });
+});

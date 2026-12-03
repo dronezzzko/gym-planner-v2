@@ -43,6 +43,8 @@ const ADDED_LOAD_CLASS = 'added_load';
 // [STR J2, J3]: the equipment answer whose unit an added load without an answer of its own takes, by its kit.
 const KIT_ANSWER_CLASS = new Map([['dumbbells', 'dumbbell'], ['kettlebells', 'kettlebell']]);
 const SOURCE_ORDER = { variant: 0, related: 1, reported: 2 };
+// DESIGN.md 6a: the rep classes a database row may name (`buildStrengthInput`), each with its C18 limit.
+const REP_CLASSES = new Set(['compound', 'isolation', 'smallIsolation']);
 // [STR J4] and [STR K1] compare against x ± 1e-9 in the display unit.
 const EPSILON = 1e-9;
 const EPSILON_C = EPSILON * 100;
@@ -98,16 +100,20 @@ export function experienceForLoading(x, R) {
  * `expectedReps`, `fit`, `nextUp`, `experienceUsed`, `experienceNote`, `confidence` (null when there is no estimate),
  * `confidenceReasons`, `flags` (`jump_cap`, `bodyweight_exceeds_target`, `assistance_not_needed`,
  * `assistance_exceeds_equipment`, `rounded_up_to_minimum`, `below_equipment_minimum`, `above_equipment_maximum`,
- * `large_rounding_loss`, `unit_differs_from_account`, `unit_differs_from_history`), `noteInstruction` and `hint`.
- * `above_equipment_maximum`: a load, added load or carry whose target lies past the highest load of a bounded grid by
- * at least its last step starts at that highest load, with confidence `low` (reason `above_equipment_maximum`) and
- * without `large_rounding_loss`, since the equipment, not rounding, set it (review finding P4-01); holds add
+ * `large_rounding_loss`, `unit_differs_from_account`, `unit_differs_from_history`), `noteInstruction`, `hint` and
+ * `reach`. `above_equipment_maximum`: a load, added load or carry whose target lies past the highest load of a bounded
+ * grid by at least its last step starts at that highest load, with confidence `low` (reason `above_equipment_maximum`)
+ * and without `large_rounding_loss`, since the equipment, not rounding, set it (review finding P4-01). `reach` is null
+ * except on a load or added load held there whose `fit` is `above_range`: `{repsCap, repRange}`, the highest rep
+ * range of the prescription's width within the entry's rep cap whose own start is that heaviest load `in_range`
+ * (`repRange` null when none is), which this module reports and never applies (D-061); holds add
  * `durationSeconds`, carries `distanceMeters` and `durationSeconds`, capacity `repCapacityWeekOne`.
  * @param {object} input the StartingLoadInput of [STR 4.1] (`buildStrengthInput`); workouts may be in Hevy's shape or
  *   the cache's NWorkout shape; only `orderKnown: true` enables the RIR rules that need set order (a missing flag
  *   reads as false, the cautious reading); `profile.olderAdult` may be null, and is then derived from `profile.population`;
  *   a `database` row's `addedLoadKit` grids its added load and, without an `added_load` answer, picks the answer whose
- *   unit it takes (DESIGN.md 4.7, [STR J2, J3]; absent or null, the default step grid);
+ *   unit it takes (DESIGN.md 4.7, [STR J2, J3]; absent or null, the default step grid); its `repClass` and `repsCap`
+ *   (absent or null: the compound limit, no own cap) bound `reach`;
  *   `profile.unitByTemplate` holds units the user confirmed per template; the optional `wholeHistory`
  *   (`{lastWorkoutDate, patternLastTrained}`) adds the latest workout of any kind and the movement patterns trained
  *   recently when `workouts` holds only the relevant templates' workouts
@@ -354,6 +360,8 @@ function rowFor(t, ctx) {
       aliases: [],
       proxies: [],
       addedLoadKit: null,
+      repClass: null,
+      repsCap: null,
       confirmedOverride: false,
     };
   }
@@ -369,6 +377,8 @@ function rowFor(t, ctx) {
       (p) => isObject(p) && typeof p.templateId === 'string' && (p.kind === 'variant' || p.kind === 'related') && positiveOrNull(p.ratio) !== null,
     ),
     addedLoadKit: typeof row.addedLoadKit === 'string' ? row.addedLoadKit : null,
+    repClass: REP_CLASSES.has(row.repClass) ? row.repClass : null,
+    repsCap: Number.isInteger(row.repsCap) && row.repsCap >= 1 ? row.repsCap : null,
     confirmedOverride: row.confirmedOverride === true,
   };
 }
@@ -677,7 +687,42 @@ function loadResult(base, rx, kind, info, ctx, R) {
       start: emptyStart(info, ctx, display, fallback, unitInfo.flags),
     };
   }
-  return { ...base, status: 'ok', strength, start: loadStart(chosen, info, kind, unitInfo, ctx, R) };
+  const startFor = (rangeInfo) => {
+    const c = chooseCandidate(own, sources, reported, (x) => loadTarget(x, rangeInfo, ctx, R).T);
+    return loadStart(c, rangeInfo, kind, unitInfo, ctx, R);
+  };
+  const start = loadStart(chosen, info, kind, unitInfo, ctx, R);
+  return { ...base, status: 'ok', strength, start: { ...start, reach: reachOf(start, rx, repsCapOf(kind.row, R), startFor, R) } };
+}
+
+// Review finding P4-01: a start held at the heaviest load (ABOVE_MAXIMUM) whose fit is `above_range` cannot meet the
+// prescription's effort target there. `reach` reports the rep range that can, for the generator and the skill to
+// choose (D-061: this module never changes the exercise or the rep range): the highest range of the prescription's
+// width whose top lies past its end and within the entry's rep cap and whose start, steps I to K run again for that
+// range (the same sources, margins and effort target), is still that heaviest load with `fit` `in_range`; so a
+// prescription given that range gets exactly that start. `repRange` is null when no range within the cap does: the
+// lift needs a harder variation or another prescription. Null for every other start.
+function reachOf(start, rx, repsCap, startFor, R) {
+  if (start.weightKg === null || start.fit !== 'above_range' || !start.flags.includes(ABOVE_MAXIMUM)) return null;
+  const width = rx.range.end - rx.range.start;
+  for (let hi = repsCap; hi > rx.range.end; hi -= 1) {
+    const alternative = startFor(targetInfo({ ...rx, range: { start: hi - width, end: hi } }, R));
+    if (alternative.weightKg === start.weightKg && alternative.fit === 'in_range') return { repsCap, repRange: [hi - width, hi] };
+  }
+  return { repsCap, repRange: null };
+}
+
+// The most reps a range of the entry may reach (DESIGN.md 6a, C18): its rep class's limit
+// (`loadReps.smallIsolationMaxReps` for small isolation, else `loadReps.maxReps`) and progression cap
+// (`progression.repsCap`), and the entry's own `repsCap`. A row without a rep class (no taxonomy, a template outside
+// the database) takes `loadReps.maxReps`, the limit the generator gives such an entry.
+function repsCapOf(row, R) {
+  const small = row.repClass === 'smallIsolation';
+  let cap = R.get(small ? 'loadReps.smallIsolationMaxReps' : 'loadReps.maxReps');
+  const byClass = row.repClass === null ? undefined : R.get('progression.repsCap')?.[row.repClass];
+  if (Number.isInteger(byClass) && byClass >= 1) cap = Math.min(cap, byClass);
+  if (row.repsCap !== null) cap = Math.min(cap, row.repsCap);
+  return cap;
 }
 
 function loadTarget(c, info, ctx, R) {
@@ -939,6 +984,7 @@ function capacityResult(base, rx, kind, info, ctx, R) {
       flags: [],
       noteInstruction: chosen.tier < HIGH || fit !== 'in_range' ? calibrateInstruction(info, null, null) : null,
       hint: null,
+      reach: null,
       repCapacityWeekOne: round4(cW1),
     },
   };
@@ -975,6 +1021,7 @@ function holdResult(base, rx, kind, ctx, R) {
         flags: [],
         noteInstruction: { kind: 'find_working_weight', reps: null, rir: null, seconds: prescribed },
         hint: null,
+        reach: null,
       },
     };
   }
@@ -1013,6 +1060,7 @@ function holdResult(base, rx, kind, ctx, R) {
       flags: [],
       noteInstruction: { kind: 'calibrate', upIfRepsAbove: null, downIfRepsBelow: null, rir: null, step: hold.stepSec, unit: SECONDS },
       hint: null,
+      reach: null,
     },
   };
 }
@@ -1112,6 +1160,7 @@ function carryResult(base, rx, kind, info, ctx, R) {
         ? { kind: 'find_working_weight', reps: null, rir: null }
         : { kind: 'calibrate', upIfRepsAbove: null, downIfRepsBelow: null, rir: null, step: stepAt(grid, C), unit },
       hint,
+      reach: null,
     },
   };
 }
@@ -1175,6 +1224,7 @@ function nominalResult(base, rx, kind, info, ctx, R) {
       flags: uniqueSorted(unitInfo.flags),
       noteInstruction: carried ? calibrateInstruction(info, null, unit) : findInstruction(info),
       hint: carried ? null : { kind: 'last_logged', value: shown, unit, field },
+      reach: null,
     },
   };
 }
@@ -1229,6 +1279,7 @@ function emptyStart(info, ctx, display, noteInstruction, flags) {
     flags: uniqueSorted(flags),
     noteInstruction,
     hint: null,
+    reach: null,
   };
 }
 

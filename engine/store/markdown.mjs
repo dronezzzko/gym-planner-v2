@@ -1,5 +1,6 @@
 import { indexTaxonomy } from '../db/load.mjs';
 import { displayLoad } from '../load/grid.mjs';
+import { describedRampSets } from '../plan/layout.mjs';
 import { volumeBands } from '../plan/validate.mjs';
 import { countWeek } from '../plan/volume.mjs';
 import { sessionSec } from '../plan/time.mjs';
@@ -16,7 +17,8 @@ import { slotSets } from './writeplan.mjs';
  *
  * @typedef {object} MarkdownContext every field is optional; what is missing is left out of the text
  * @property {object} [db] the Database: exact Hevy titles, two-implement entries, set-up classes for the minutes
- * @property {object} [taxonomy] the loaded taxonomy (weekly sets per muscle)
+ * @property {object} [taxonomy] the loaded taxonomy (weekly sets per muscle; for the minutes, the first compound of each
+ *   region, before which the routine note describes ramp sets)
  * @property {object} [R] the Rules object (also accepted as `rules`): overlays rendered, minutes, weekly sets
  * @property {{templates: object[]} | null} [catalog] the synced catalog: the live titles
  * @property {object} [resolution]
@@ -268,7 +270,8 @@ function metricsSection(plan, sessions, c) {
       if (error?.name !== 'EngineError' && !(error instanceof TypeError)) throw error;
     }
     try {
-      const minutes = sessions.map((s) => `${oneLine(s.title)}: about ${Math.round(sessionSec({ key: s.key, exercises: timedExercises(plan, s, c) }, c.R) / SECONDS_PER_MINUTE)} min`);
+      const ramps = { warmupSets: plan?.profile?.warmupSets === true, R: c.R, ix: indexTaxonomy(c.taxonomy) };
+      const minutes = sessions.map((s) => `${oneLine(s.title)}: about ${Math.round(sessionSec({ key: s.key, exercises: timedExercises(plan, s, c, ramps) }, c.R) / SECONDS_PER_MINUTE)} min`);
       out.push('## Estimated minutes per session', '', ...minutes.map((m) => `- ${m}`), '');
     } catch (error) {
       if (error?.name !== 'EngineError' && !(error instanceof TypeError)) throw error;
@@ -355,7 +358,7 @@ function proposalsSection(plan, c) {
   if (open.length === 0) out.push('None.');
   for (const p of open.sort((a, b) => compare(String(a.proposalId), String(b.proposalId)))) {
     const suggested = typeof p.recommended === 'string' && p.recommended !== '' ? `; suggested: ${optionWords(p.recommended)}` : '';
-    out.push(`- ${scopeSubject(plan, p.scope, c)}: ${proposalWords(p.kind, p.reason?.code)}${suggested}.`);
+    out.push(`- ${scopeSubject(plan, p.scope, c)}: ${proposalWords(p.kind, p.reason?.code, p)}${suggested}.`);
   }
   if (open.length > 0) out.push('', 'You choose on these the next time you run recalculate-plan.');
   out.push('');
@@ -383,7 +386,7 @@ function changelogSection(plan, c) {
     if (split.removals.has(item)) return;
     x.stale = i < layoutAt;
     const { subject, what } = describeChange(plan, item, x);
-    const why = whyText(item);
+    const why = whyText(item, plan);
     if (what !== null) {
       const later = x.stale && c.parent !== null && touchesSessions(item) ? ` ${LAYOUT_LATER[items[layoutAt].kind]}` : '';
       lines.push(`${subject}: ${what}.${why === '' ? '' : ` Why: ${why}.`}${later}`);
@@ -500,7 +503,7 @@ function describeChange(plan, item, c) {
     case 'RESTRUCTURE':
       return { subject: 'The plan', what: layoutText(plan, listOf(scope.sessions), item.to?.sessions) };
     case 'PROPOSAL_OPENED':
-      return { subject, what: `new suggestion: ${proposalWords(item.to?.kind, code)}` };
+      return { subject, what: `new suggestion: ${proposalWords(item.to?.kind, code, proposalOf(plan, scope.proposalId) ?? { kind: item.to?.kind, reason: item.reason })}` };
     case 'OVERLAY_ADDED':
     case 'OVERLAY_REVERSED':
       return { subject: overlaySubject(plan, scope, c), what: overlayText(item) };
@@ -1176,11 +1179,11 @@ const FIELD_WORDS = Object.freeze({
 // Why, in words: an accepted proposal option names the proposal and the user's choice; an answered question says so;
 // any other reason by its code. An item is never called the user's answer from its `auto` flag alone, which is also
 // false for an edit adopted from the app with no question.
-function whyText(item) {
+function whyText(item, plan) {
   if (item.kind === 'PROPOSAL_OPENED') return '';
   const code = typeof item.reason?.code === 'string' ? item.reason.code : '';
   const params = isObject(item.reason?.params) ? item.reason.params : {};
-  let why = typeof params.proposalId === 'string' ? choiceWords(code) : '';
+  let why = typeof params.proposalId === 'string' ? choiceWords(code, proposalOf(plan, params.proposalId)) : '';
   if (why === '') {
     const words = REASON_WORDS[code];
     why = typeof words === 'function' ? words(params) : words ?? codeWords(code);
@@ -1206,31 +1209,76 @@ function askedInSync(code, params) {
 
 const ASKED_CLASSES = new Set(['ambiguous', 'auto-range', 'stale']);
 
-// An accepted proposal option's reason, `<KIND>_<OPTION>` (or the kind alone), as the proposal and the choice.
-function choiceWords(code) {
+// An accepted proposal option's reason, `<KIND>_<OPTION>` (or the kind alone), as the proposal and the choice; the
+// proposal record (`proposalOf`) words a `PROGRESS_BEYOND` by what held the exercise (`aboutWords`).
+function choiceWords(code, proposal = null) {
   const kind = Object.keys(PROPOSAL_WORDS).filter((k) => code === k || code.startsWith(`${k}_`)).sort((x, y) => y.length - x.length)[0];
   if (kind === undefined) return code === '' ? 'you chose this' : `you chose: ${codeWords(code)}`;
+  const about = aboutWords(kind, proposal);
   const option = code.slice(kind.length + 1);
-  if (option === '' || option === kind) return `${PROPOSAL_WORDS[kind]}; you accepted it`;
-  return `${PROPOSAL_WORDS[kind]}; you chose to ${optionWords(option)}`;
+  if (option === '' || option === kind) return `${about}; you accepted it`;
+  return `${about}; you chose to ${optionWords(option)}`;
 }
 
-function proposalWords(kind, code) {
-  const about = PROPOSAL_WORDS[kind] ?? codeWords(kind ?? 'suggestion');
+function proposalWords(kind, code, proposal = null) {
+  const about = aboutWords(kind, proposal) ?? codeWords(kind ?? 'suggestion');
   const detail = kind === 'STALL' && typeof REASON_WORDS[code] === 'string' ? REASON_WORDS[code] : '';
   return detail === '' ? about : `${about} (${detail})`;
+}
+
+// What a proposal is about: its kind's words, and a `PROGRESS_BEYOND` by what holds the exercise at its ceiling when the
+// proposal record says (`beyondWords`), so a body-weight exercise is never said to have outgrown a weight (Stage 6
+// finding P3-11).
+function aboutWords(kind, proposal) {
+  const beyond = kind === 'PROGRESS_BEYOND' && isObject(proposal) && proposal.kind === kind ? beyondWords(proposal) : null;
+  return beyond ?? PROPOSAL_WORDS[kind];
+}
+
+// A `PROGRESS_BEYOND` by its reason code [PRO 2.2, 2.8, 2.10, 2.23] and the load it opened at (its trigger's `load`, as
+// [PRO 2.12] records it): `NO_ASSISTANCE_LEFT`, no assistance left to take away; `AT_DURATION_CAP`, a hold at its most
+// seconds; `NO_HEAVIER_LOAD` at a load above 0, the heaviest weight available; `NO_HEAVIER_LOAD` with no load or an
+// added load of 0 (a reps-only exercise, or body weight alone, which is no weight; DESIGN.md 10.1 PROGRESS), the most
+// reps, or for a carry, whose reason records its time or distance cap, the most time or distance. Null when the record
+// does not tell (no load recorded, an unknown code), so the kind's own words stand.
+function beyondWords(p) {
+  const code = p.reason?.code;
+  if (code === 'NO_ASSISTANCE_LEFT') return BEYOND_WORDS.assistance;
+  if (code === 'AT_DURATION_CAP') return BEYOND_WORDS.seconds;
+  if (code !== 'NO_HEAVIER_LOAD') return null;
+  const trigger = isObject(p.trigger) ? p.trigger : {};
+  const params = isObject(p.reason?.params) ? p.reason.params : {};
+  const load = Object.hasOwn(trigger, 'load') ? trigger.load : params.load;
+  if (typeof load === 'number' && Number.isFinite(load) && load > 0) return BEYOND_WORDS.load;
+  if (load !== null && load !== 0) return null;
+  return params.cap !== undefined && params.cap !== null ? BEYOND_WORDS.carry : BEYOND_WORDS.reps;
+}
+
+const BEYOND_WORDS = Object.freeze({
+  load: 'you have outgrown the heaviest weight available',
+  reps: 'you have reached the most reps this exercise allows',
+  seconds: 'you have reached the most seconds this exercise allows',
+  carry: 'you have reached the most time or distance this exercise allows',
+  assistance: 'you no longer need assistance',
+});
+
+// The plan's record of a proposal by id (`runtime.proposals`, which keeps accepted and declined ones), else null.
+function proposalOf(plan, proposalId) {
+  const p = typeof proposalId === 'string' ? plan?.runtime?.proposals?.[proposalId] : null;
+  return isObject(p) ? p : null;
 }
 
 function optionWords(option) {
   return OPTION_WORDS[option] ?? codeWords(option);
 }
 
-// Proposal kinds ([PRO 2.12, 2.13]) and their options, in the words the recalculate-plan skill uses.
+// Proposal kinds ([PRO 2.12, 2.13]) and their options, in the words the recalculate-plan skill uses. `PROGRESS_BEYOND`'s
+// words here hold for every reason; plan.md uses them only when the proposal record does not tell what holds the
+// exercise (`beyondWords`).
 const PROPOSAL_WORDS = Object.freeze({
   STALL: 'progress has stalled',
   REPEATED_REDUCTIONS: 'the weight was lowered more than once recently',
   COARSE_STEP: 'the next weight step is a big jump',
-  PROGRESS_BEYOND: 'you have outgrown the heaviest weight available',
+  PROGRESS_BEYOND: 'you have outgrown what this exercise can offer',
   AT_MINIMUM_LOAD: 'the lightest weight available is still too heavy',
   SKIP: 'it was left out of its routine several times',
   PAIN: 'pain reported where this exercise loads',
@@ -1587,10 +1635,17 @@ function volumeExercise(plan, slot, c) {
   };
 }
 
-function timedExercises(plan, session, c) {
-  return listOf(session.slots).map((slot) => {
+// A session's exercises as `time.mjs` reads them, in the session's (Hevy) order: written ramp sets from the slot, and
+// the ramp sets the routine note describes instead when the profile has warm-up sets off, counted by the one helper
+// D-062 gives every session estimate (`layout.mjs` `describedRampSets`), so the minutes hold the warm-up the lifter is
+// told to do (Stage 6 finding P8-03).
+function timedExercises(plan, session, c, ramps) {
+  const slots = listOf(session.slots);
+  const entries = slots.map((slot) => entryOf(c.db, slot.entryId));
+  const described = describedRampSets(ramps, entries);
+  return slots.map((slot, i) => {
     const track = plan?.prescription?.tracks?.[slot.trackId];
-    const entry = entryOf(c.db, slot.entryId);
+    const entry = entries[i];
     const rx = track?.rx ?? {};
     const type = track?.templateType ?? slot.templateType;
     const out = {
@@ -1598,6 +1653,7 @@ function timedExercises(plan, session, c) {
       unilateral: entry !== null ? entry.unilateral === true : track?.unilateral === true,
       workingSets: rx.sets,
       warmupSets: listOf(slot.warmups).length,
+      describedWarmupSets: described[i],
       restSeconds: slot.restSeconds,
       supersetGroup: slot.supersetGroup ?? null,
     };

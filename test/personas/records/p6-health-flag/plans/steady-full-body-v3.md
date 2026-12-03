@@ -1,0 +1,333 @@
+# Steady Full Body
+
+Version 3: updated from your workouts and check-in; created 2026-12-07, applied 2026-12-07.
+
+General guidance, not medical advice. Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
+
+## Where it is
+
+In Hevy: the routine folder "Steady Full Body", one routine per session.
+Read-back: verified. Every routine written for this version matched what was sent (the routine note cannot be read back).
+
+## Weekly structure
+
+3 sessions a week, each once: A - Full Body; B - Full Body; C - Full Body.
+Plan type: full body.
+
+## A - Full Body
+
+| # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Squat (Smith Machine) | 3 x 8-10 | 9 | 50 kg | 2-3 RIR | 2 min 30 s | - |
+| 2 | Bench Press (Barbell) | 3 x 8-10 | 9 | 50 kg | 2-3 RIR | 2 min 30 s | - |
+| 3 | Bent Over Row (Barbell) | 3 x 8-11 | 9 | 47.5 kg | 2-3 RIR | 2 min 30 s | - |
+| 4 | Back Extension (Hyperextension) | 2 x 10-15 | 11 | bodyweight | 2-3 RIR | 2 min 30 s | - |
+| 5 | Rear Delt Reverse Fly (Machine) | 3 x 12-23 | 23 | 20 kg | 2-3 RIR | 1 min 15 s | - |
+| 6 | Plank | 3 x 35 s | - | bodyweight | 2-3 RIR | 1 min | - |
+
+Exercise notes, as written to Hevy:
+
+**Squat (Smith Machine)**
+
+```text
+DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.
+HOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes. Drive the floor away.
+PROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.
+SWAP: Leg Press (Machine) / Goblet Squat
+STOP: sharp, rising or lingering pain -> stop and swap.
+Breathe out on the way up.
+```
+
+**Bench Press (Barbell)**
+
+```text
+DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.
+HOW: Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.
+PROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.
+SWAP: Bench Press (Dumbbell) / Chest Press (Machine)
+```
+
+**Bent Over Row (Barbell)**
+
+```text
+DO: 3 x 8-11 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.
+HOW: Hinge to 45 degrees, back braced. Torso still. Bar to lower ribs. Lower with control.
+PROGRESS: all sets at 11 -> add 2.5 kg, restart at 8.
+SWAP: Chest Supported Incline Row (Dumbbell) / Dumbbell Row
+```
+
+**Back Extension (Hyperextension)**
+
+```text
+DO: 2 x 10-15 (aim for 11), stop 2-3 reps before failure. Rest 2 min 30 s.
+HOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.
+PROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.
+SWAP: Cable Pull Through / Glute Bridge
+```
+
+**Rear Delt Reverse Fly (Machine)**
+
+```text
+DO: 3 x 12-23 (aim for 23), stop 2-3 reps before failure. Rest 1 min 15 s.
+HOW: Face the pad, handles at shoulders. Sweep arms back wide. Fixed elbow bend. Slow return.
+PROGRESS: all sets at 23 -> add 5 kg, restart at 12.
+SWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)
+```
+
+**Plank**
+
+```text
+DO: 3 x 35 s. Rest 1 min.
+HOW: Forearms down, body in one line. Glutes tight, ribs down. Push the floor away. Breathe steadily.
+PROGRESS: all sets at 35 s -> add 5 s.
+SWAP: Cable Core Pallof Press / Reverse Crunch
+```
+
+Routine note:
+
+```text
+Steady Full Body v3.
+Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Breathe out as you lift; never hold your breath.
+Missed a day? Just do the next session.
+Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
+Cool-down: 5 min easy.
+General guidance, not medical advice.
+```
+
+## B - Full Body
+
+| # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Squat (Smith Machine) | 3 x 8-10 | 9 | 50 kg | 2-3 RIR | 2 min 30 s | - |
+| 2 | Overhead Press (Barbell) | 3 x 8-12 | 10 | 27.5 kg | 2-3 RIR | 2 min 30 s | - |
+| 3 | Back Extension (Weighted Hyperextension) | 2 x 8-12 | 9 | 0 kg added | 2-3 RIR | 2 min 30 s | - |
+| 4 | Lat Pulldown (Cable) | 3 x 8-13 | 10 | 45 kg | 2-3 RIR | 2 min 30 s | - |
+| 5 | Standing Calf Raise (Machine) | 3 x 12-20 | 14 | 50 kg | 2-3 RIR | 1 min 15 s | - |
+| 6 | Crunch | 2 x 12-30 | 13 | bodyweight | 2-3 RIR | 1 min | - |
+
+Exercise notes, as written to Hevy:
+
+**Squat (Smith Machine)**
+
+```text
+DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.
+HOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes. Drive the floor away.
+PROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.
+SWAP: Leg Press (Machine) / Goblet Squat
+STOP: sharp, rising or lingering pain -> stop and swap.
+```
+
+**Overhead Press (Barbell)**
+
+```text
+DO: 3 x 8-12 (aim for 10), stop 2-3 reps before failure. Rest 2 min 30 s.
+HOW: Bar at upper chest, glutes tight. Bar close to the face. Head through at the top. Ribs down, no lean back.
+PROGRESS: all sets at 12 -> add 2.5 kg, restart at 8.
+SWAP: Overhead Press (Dumbbell) / Seated Shoulder Press (Machine)
+```
+
+**Back Extension (Weighted Hyperextension)**
+
+```text
+DO: 2 x 8-12 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.
+HOW: Weight at the chest, pad below hips. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.
+PROGRESS: all sets at 12 -> add 1.25 kg, restart at 8.
+SWAP: Cable Pull Through / Glute Bridge
+```
+
+**Lat Pulldown (Cable)**
+
+```text
+DO: 3 x 8-13 (aim for 10), stop 2-3 reps before failure. Rest 2 min 30 s.
+HOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.
+PROGRESS: all sets at 13 -> add 5 kg, restart at 8.
+SWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown
+```
+
+**Standing Calf Raise (Machine)**
+
+```text
+DO: 3 x 12-20 (aim for 14), stop 2-3 reps before failure. Rest 1 min 15 s.
+HOW: Pads on shoulders, feet on the edge. Rise high onto the toes. Lower into a deep stretch. Pause at the bottom.
+PROGRESS: all sets at 20 -> add 5 kg, restart at 12.
+SWAP: Standing Calf Raise / Calf Press (Machine)
+```
+
+**Crunch**
+
+```text
+DO: 2 x 12-30 (aim for 13), stop 2-3 reps before failure. Rest 1 min.
+HOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.
+PROGRESS: all sets at 30 -> stay there; recalculate-plan looks for a next step.
+SWAP: Reverse Crunch
+```
+
+Routine note:
+
+```text
+Steady Full Body v3.
+Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Breathe out as you lift; never hold your breath.
+Missed a day? Just do the next session.
+Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
+Cool-down: 5 min easy.
+General guidance, not medical advice.
+```
+
+## C - Full Body
+
+| # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Bench Press (Barbell) | 3 x 8-10 | 9 | 50 kg | 2-3 RIR | 2 min 30 s | - |
+| 2 | Leg Press (Machine) | 2 x 8-12 | 9 | 117.5 kg | 2-3 RIR | 2 min 30 s | - |
+| 3 | Superman | 2 x 10-15 | 11 | bodyweight | 2-3 RIR | 2 min 30 s | - |
+| 4 | Seated Row (Machine) | 3 x 8-12 | 12 | 50 kg | 2-3 RIR | 2 min 30 s | - |
+| 5 | Calf Press (Machine) | 2 x 12-20 | 13 | 65 kg | 2-3 RIR | 1 min 15 s | - |
+| 6 | Lateral Raise (Dumbbell) | 3 x 12-30 | 13 | 5 kg each | 2-3 RIR | 1 min 15 s | - |
+
+Exercise notes, as written to Hevy:
+
+**Bench Press (Barbell)**
+
+```text
+DO: 3 x 8-10 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.
+HOW: Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.
+PROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.
+SWAP: Bench Press (Dumbbell) / Chest Press (Machine)
+STOP: sharp, rising or lingering pain -> stop and swap.
+```
+
+**Leg Press (Machine)**
+
+```text
+DO: 2 x 8-12 (aim for 9), stop 2-3 reps before failure. Rest 2 min 30 s.
+HOW: Hips on the pad, feet mid-platform. Lower under control. Knees in line with toes. Press through whole foot.
+PROGRESS: all sets at 12 -> add 2.5 kg, restart at 8.
+SWAP: Squat (Bodyweight) / Leg Extension (Machine)
+```
+
+**Superman**
+
+```text
+DO: 2 x 10-15 (aim for 11), stop 2-3 reps before failure. Rest 2 min 30 s.
+HOW: Face down, arms forward, gaze down. Lift arms, chest and legs. Only a few centimetres. Hold, then lower slowly.
+PROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.
+SWAP: Back Extension (Hyperextension)
+```
+
+**Seated Row (Machine)**
+
+```text
+DO: 3 x 8-12 (aim for 12), stop 2-3 reps before failure. Rest 2 min 30 s.
+HOW: Handles at mid-chest, chest on pad. Chest stays on the pad. Elbows drive back. Slow reach forward.
+PROGRESS: all sets at 12 -> add 5 kg, restart at 8.
+SWAP: Chest Supported Incline Row (Dumbbell)
+```
+
+**Calf Press (Machine)**
+
+```text
+DO: 2 x 12-20 (aim for 13), stop 2-3 reps before failure. Rest 1 min 15 s.
+HOW: Balls of feet on edge, safeties set. Press through big toes. Lower into a deep stretch. Pause at the bottom.
+PROGRESS: all sets at 20 -> add 2.5 kg, restart at 12.
+SWAP: Standing Calf Raise / Seated Calf Raise
+```
+
+**Lateral Raise (Dumbbell)**
+
+```text
+DO: 3 x 12-30 (aim for 13), stop 2-3 reps before failure. Rest 1 min 15 s.
+HOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.
+PROGRESS: all sets at 30 -> add 2.5 kg per dumbbell, restart at 9; a big step, so recalculate-plan asks first.
+SWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)
+```
+
+Routine note:
+
+```text
+Steady Full Body v3.
+Warm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.
+Breathe out as you lift; never hold your breath.
+Missed a day? Just do the next session.
+Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
+Cool-down: 5 min easy.
+General guidance, not medical advice.
+```
+
+## Ratings, cautions and their basis
+
+- Squat (Smith Machine): rated upper for hypertrophy (general evidence-based practice), middle for strength (general evidence-based practice)
+- Bench Press (Barbell): rated upper for hypertrophy (general evidence-based practice), top for strength (named expert: Layne Norton)
+- Bent Over Row (Barbell): rated upper for hypertrophy (general evidence-based practice), upper for strength (named expert: Layne Norton)
+- Back Extension (Hyperextension): rated upper for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
+- Rear Delt Reverse Fly (Machine): rated middle for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
+- Plank: rated lower for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
+- Overhead Press (Barbell): rated middle for hypertrophy (general evidence-based practice), top for strength (named expert: Layne Norton)
+- Back Extension (Weighted Hyperextension): rated upper for hypertrophy (general evidence-based practice), middle for strength (general evidence-based practice)
+- Lat Pulldown (Cable): rated upper for hypertrophy (named expert: Jeff Nippard), middle for strength (general evidence-based practice)
+- Standing Calf Raise (Machine): rated top for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
+- Crunch: rated middle for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
+- Leg Press (Machine): rated upper for hypertrophy (general evidence-based practice), middle for strength (named expert: Layne Norton)
+- Superman: rated lower for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
+- Seated Row (Machine): rated upper for hypertrophy (general evidence-based practice), middle for strength (general evidence-based practice)
+- Calf Press (Machine): rated top for hypertrophy (named expert: Jeff Nippard), lower for strength (general evidence-based practice)
+- Lateral Raise (Dumbbell): rated top for hypertrophy (named expert: Jeff Nippard), lower for strength (general evidence-based practice)
+
+## Weekly sets per muscle
+
+Fractional sets a week (a direct set counts 1, an indirect one its share) against your band, the floor and ceiling of weekly sets for your experience and health answers; the validator checked them against it before saving. A muscle without a band is a smaller muscle the plan does not count on its own, one you excluded or opted out of, or one no exercise open to you trains directly.
+
+| Muscle | Sets a week | Direct sets | Floor | Ceiling |
+| --- | --- | --- | --- | --- |
+| Chest | 6 | 6 | 4.5 | 10 |
+| Front delts | 6 | 3 | - | - |
+| Side delts | 4.5 | 3 | 4.5 | 10 |
+| Rear delts | 6 | 3 | 4.5 | 10 |
+| Lats | 9 | 9 | 4.5 | 10 |
+| Upper back | 9 | 6 | 4.5 | 10 |
+| Biceps (elbow flexors) | 4.5 | 0 | 4.5 | 10 |
+| Triceps | 4.5 | 0 | 4.5 | 10 |
+| Abs (abdominal wall) | 5 | 5 | 4.5 | 10 |
+| Spinal erectors | 6 | 6 | - | - |
+| Glutes | 12 | 10 | 4.5 | 10 |
+| Hip adductors | 4 | 0 | - | - |
+| Quadriceps | 8 | 8 | 4.5 | 10 |
+| Hamstrings | 4 | 4 | 4.5 | 10 |
+| Calves | 5 | 5 | 4.5 | 10 |
+
+## Balance
+
+Push and pull: pass. Knee and hip: pass.
+
+## Estimated minutes per session
+
+- A - Full Body: about 55 min
+- B - Full Body: about 53 min
+- C - Full Body: about 51 min
+
+## Trade-offs and accepted decisions
+
+- Glutes: more sets a week than the usual maximum for your profile; you accepted this on 2026-11-23.
+- Hamstrings: fewer sets a week than the usual minimum for your profile; you accepted this on 2026-11-23.
+
+## Open proposals
+
+None.
+
+## Changes in this version
+
+- Back Extension (Hyperextension): target reps 10 -> 11. Why: you reached the rep target.
+- Bent Over Row (Barbell): target reps 8 -> 9. Why: you reached the rep target.
+- Lat Pulldown (Cable): target reps 9 -> 10. Why: you reached the rep target.
+- Overhead Press (Barbell): target reps 9 -> 10. Why: you reached the rep target.
+- Crunch: target reps 12 -> 13. Why: you reached the rep target.
+- Standing Calf Raise (Machine): target reps 13 -> 14. Why: you reached the rep target.
+
+## How to roll back
+
+To undo a change, run recalculate-plan and ask it to roll back to an earlier version (this is version 3). It can restore the whole plan, only the layout or only the weights, and it shows you what would change before anything is saved. Workouts logged since that version stay counted and are not applied again.
+
+## Basis
+
+Every rating, caution and coaching rule here rests on general evidence-based practice unless the rules file or the exercise database names a verified expert claim for it (rules version 1.0.0, database version 1.0.0).

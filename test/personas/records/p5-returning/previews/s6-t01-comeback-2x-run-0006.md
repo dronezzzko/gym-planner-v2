@@ -1,15 +1,18 @@
-Your check-in is saved, and the planner has worked out your new targets. Most of your lifts go up this time; I'll show you the full list after one question.
+Quick update: the planner has finished recalculating. There's one choice for you to make before I show the full update.
 
-**Something the planner noticed:**
+## Looking good
 
-**Leg Press (Machine), session A:** you've been at 102.5 kg for 3 sessions over two weeks without moving forward. That's a normal plateau, and a small change usually gets things moving again. A new rep range or an extra set would push session A past your 60-minute limit, so the choices are:
+You did all 8 sessions in four weeks, and most of your lifts go up this time: bench press, bent over row, overhead press, both leg presses, the calf exercises and the back extensions. Two exercises need a word first.
 
-**1. Leg Press:** What would you like to do?
-- a) Swap variation. Recommended: a similar leg exercise takes its place in session A. The planner picks it, and I'll show you which one before anything is saved.
-- b) Easy week: a lighter week to recover. For one week's sessions you'd do fewer sets, use slightly lighter weights and leave more reps in the tank. The update after that goes back to the planned loads.
-- c) Not now: Leg Press stays as it is, and I'll ask again at the next update.
-- d) No thanks: Leg Press stays as it is, and I won't ask again for a few more Leg Press sessions.
+**Leg Press (Machine), Session A.** It hasn't moved up at 102.5 kg over your last 4 sessions (20 days). That's a normal plateau, not a problem.
+- The planner suggests an **easy week**: for one week your sessions have fewer sets, slightly lighter weights and more reps in reserve (RIR: how many more reps you could have done). The update after that goes back to the planned weights by itself. A short lighter spell often gets a stuck lift moving again.
+- The other fixes can't be used. A new rep range (10–15 at 97.5 kg), a swap to Squat (Smith Machine) or a fourth set would each take Session A past your 60-minute limit.
 
-**Some good news on Hanging Leg Raise:** you're hitting 15 reps, the top of what this exercise is set for, so you've outgrown it. A harder version or an extra set would also push session A past 60 minutes, so for now it stays as it is: 15 reps, holding there. If you can ever give sessions more time, tell me at a check-in and those options open up. There's nothing to decide here today.
+**Hanging Leg Raise, Session A.** Good news: you've reached 15 reps, the most the plan uses for this exercise. The next steps would be a swap to Cable Crunch (which can take more weight) or a third set, but both would also take Session A past 60 minutes. So for now it stays where its note says: 15 reps at the top. If you ever have more time per session, you can report a longer limit at a check-in and those steps open up. You don't need to decide anything on this one.
 
-Reply with **"1: a"** (or b, c, d).
+**1. Leg Press plateau:** Take an easy week?
+- a. Easy week: Recommended. One lighter week, then back to the planned weights. I'll preview it again so you see that week's numbers before anything is saved.
+- b. Not now: the plan carries on as it is, and I'll ask again at the next update.
+- c. No thanks: the plan carries on as it is, and I won't ask about this again for a few more leg press sessions.
+
+Reply with a, b or c.

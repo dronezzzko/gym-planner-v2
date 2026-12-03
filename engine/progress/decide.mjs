@@ -1061,7 +1061,10 @@ function proposalsAfter(action, walk, usable, env, out, before) {
   const sinceMs = streakStartMs(track, usable, env);
   const lastMs = usable.length > 0 ? Math.max(...usable.map((e) => e.ms)) : instant(track.lastExposureAt);
   if (sinceMs === null || !Number.isFinite(lastMs)) return;
-  const spanDays = Math.floor((lastMs - sinceMs) / MS_PER_DAY);
+  // Whole UTC calendar days between the two workouts' dates [STR 2.0], as `engine/load/history.mjs` numbers them, not a
+  // floor of the elapsed time: same-weekday sessions two weeks apart span 14 days whatever the clock time of each
+  // (Stage 6 P1F-01).
+  const spanDays = utcDayNumber(lastMs) - utcDayNumber(sinceMs);
   if (spanDays < stall.minSpanDays) return;
   const p = buildTrackProposal({ kind: 'STALL', reason: 'NO_PROGRESS', trigger: { since: c.noProgressSince }, params: { exposures: c.noProgress, spanDays } }, action, usable, env);
   openProposal(track, p, out, env);
@@ -1139,7 +1142,7 @@ function buildTrackProposal(spec, action, usable, env) {
     options.push(option('EASY_WEEK', { scope: 'track' }));
     if (track.method === 'linear') {
       const sw = switchToDoubleEffect(track, env);
-      options.push(sw ? option('SWITCH_TO_DOUBLE', sw) : option('SWITCH_TO_DOUBLE', {}, 'NO_DOUBLE_RANGE'));
+      options.push(sw ? option('SWITCH_TO_DOUBLE', withShownRange(track, sw, env, 'double')) : option('SWITCH_TO_DOUBLE', {}, 'NO_DOUBLE_RANGE'));
     }
     const ranking = isObject(ctx.ranking) ? ctx.ranking : {};
     const top = track.rx.repRange?.[1] ?? null;
@@ -1171,14 +1174,14 @@ function buildTrackProposal(spec, action, usable, env) {
     options.push(swapOption('finer'));
     options.push(setOption(1));
     const lower = failed === null ? null : lowerRangeAtJump(track, jump, failed.reps, env);
-    if (lower) options.push(option('CHANGE_REP_RANGE', lower));
+    if (lower) options.push(option('CHANGE_REP_RANGE', withShownRange(track, lower, env)));
     const expected = jump === null ? null : expectedAtJump(from, jump, usable, env);
     if (jump === null) options.push(option('TAKE_THE_JUMP', {}, 'NO_HEAVIER_LOAD'));
     else if (failed && !failed.improved) options.push(option('TAKE_THE_JUMP', { load: jump, target: env.lo }, 'JUMP_FAILED'));
     else if (expected !== null && env.lo !== null && expected < env.lo) {
       const reach = reachableAtJump(track, jump, expected, env);
       options.push(reach
-        ? option('TAKE_THE_JUMP', { load: jump, target: reach.target, repRange: reach.repRange, expectedReps: expected })
+        ? option('TAKE_THE_JUMP', withShownRange(track, { load: jump, target: reach.target, repRange: reach.repRange, expectedReps: expected }, env))
         : option('TAKE_THE_JUMP', { load: jump, target: env.lo, expectedReps: expected }));
     } else options.push(option('TAKE_THE_JUMP', { load: jump, target: env.lo }));
     if (failed) params = { ...params, jumpFailed: failed };
@@ -1194,7 +1197,7 @@ function buildTrackProposal(spec, action, usable, env) {
   } else if (spec.kind === 'AT_MINIMUM_LOAD') {
     options.push(swapOption('easier'));
     const lower = lowerRangeEffect(track, env);
-    if (lower) options.push(option('CHANGE_REP_RANGE', lower));
+    if (lower) options.push(option('CHANGE_REP_RANGE', withShownRange(track, lower, env)));
     recommended = 'SWAP_VARIATION';
   } else {
     options.push(option('SWAP_VARIATION', {}));
@@ -1217,21 +1220,37 @@ function buildTrackProposal(spec, action, usable, env) {
 // On a track that works around a reported injury (`ctx.reserved`) only a range at or above the current one (neither
 // end lower) whose re-anchored load is no heavier is offered (§6 Injuries: "lower the loads"; Stage 6 finding P3-04):
 // a lower range would re-anchor to a heavier load on the exercise the injury reserve protects.
+// The effect carries the range the lifter is given at its load (`withShownRange`, Stage 6 finding N7), and an
+// alternative that would give the lifter the same load and the same shown range as now changes nothing, so it is not
+// offered as the answer to the stall.
 function rangeChangeEffect(track, usable, env) {
-  if (env.ctx.reserved !== true) {
-    const next = nextAlternative(track, env, (alt, base) => !sameRange(alt, base) && fromFloor(alt, env));
-    return next ? reanchor(track, next, usable, env) : null;
-  }
   const L = track.rx.load;
+  const now = rangeOf(track.rx.repRange);
   let effect = null;
   nextAlternative(track, env, (alt, base) => {
-    if (sameRange(alt, base) || alt[0] < base[0] || alt[1] < base[1] || !fromFloor(alt, env)) return false;
-    const e = reanchor(track, alt, usable, env);
-    if (L !== null && e.load !== null && harderBy(e.load, L, env.tol, env.assisted)) return false;
+    if (sameRange(alt, base) || !fromFloor(alt, env)) return false;
+    if (env.ctx.reserved === true && (alt[0] < base[0] || alt[1] < base[1])) return false;
+    const e = withShownRange(track, reanchor(track, alt, usable, env), env);
+    if (env.ctx.reserved === true && L !== null && e.load !== null && harderBy(e.load, L, env.tol, env.assisted)) return false;
+    if (now !== null && sameRange(e.repRange, now) && (e.load ?? null) === (L ?? null)) return false;
     effect = e;
     return true;
   });
   return effect;
+}
+
+// Stage 6 findings N7 and P1R-04 (DESIGN.md 5.3: an option carries its own prescription from the next session on): a
+// range option's `repRange` is the range the lifter is given from the next session on, the shown range at the option's
+// load under the base range it sets ([PRO 2.3] invariants: on a double track `[lo', top(load)]`, which a coarse step
+// widens; the base range elsewhere), and `baseRange` is that base range, which taking the option sets. The load is the
+// option's own, else the track's.
+function withShownRange(track, effect, env, method = track.method) {
+  const base = rangeOf(effect?.repRange);
+  if (base === null) return effect;
+  const load = effect.load !== undefined ? effect.load : track.rx.load;
+  const at = { ...track, method, base: { ...track.base, repRange: base } };
+  const shown = shownRange(at, load ?? null, { repClass: env.ctx.repClass ?? null, bodyweightC: env.lctx.bodyweightC }, env.R) ?? base;
+  return { ...effect, repRange: [...shown], baseRange: [...base] };
 }
 
 function lowerRangeEffect(track, env) {
@@ -2003,6 +2022,11 @@ function laterInstant(a, b) {
 
 function instant(iso) {
   return typeof iso === 'string' ? parseInstant(iso) : NaN;
+}
+
+// The UTC calendar day number of an instant in ms [STR 2.0]; day 0 is 1970-01-01.
+function utcDayNumber(ms) {
+  return Math.floor(ms / MS_PER_DAY);
 }
 
 function zeroCounters() {

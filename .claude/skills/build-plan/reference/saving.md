@@ -79,10 +79,13 @@ Show, compactly and in this order:
    explained": the summary does not show the notes' text, which only the notes check below shows.
 3. **The notes.** On a replace, `notes` lists each note line that changes (`slot`, `label`, `before`, `after`): show
    them grouped by routine. On a create, `notes` is empty: describe the routine note once by its parts (plan name and
-   version, the warm-up, what to do after a missed day, the pain rule, the general-guidance line, and, when the
-   profile's `health.flag` is true, a line to breathe out on the effort and never hold the breath, and a 5-minute easy
-   cool-down), without quoting it as exact, and the exercise notes' lines: DO (sets, reps, effort, rest), HOW (setup and cues), PROGRESS (the next
-   step), SWAP (one or two exercises no harsher on any joint, or none), and the STOP line on one exercise per routine.
+   version, the warm-up, what to do after a missed day, the pain rule, the general-guidance line, a line to breathe
+   out on the effort and never hold the breath when the profile has a medical reason (its `health.flag`, or
+   `conservative.reasons` with `pregnancy`, `recent_surgery`, `minor` or `older_beginner`), and a 5-minute easy
+   cool-down when its `health.flag` is true), without quoting it as exact, and the exercise notes' lines: DO (sets,
+   reps, effort, rest; with a medical reason a braced lift's DO also says to breathe out as you lift), HOW (setup and
+   cues), PROGRESS (the next step), SWAP (one or two exercises no harsher on any joint, or none), and the STOP line on
+   one exercise per routine (with a medical reason it also says never to hold the breath).
    Name each exercise whose SWAP line names none (its `SWAP_NONE` finding, `building.md` section 11). Never describe a
    SWAP line from `alternatives`.
 4. **Permanence**: every write marked `permanent` creates something Hevy's API cannot delete; only the user can,
@@ -246,8 +249,9 @@ creating these. Then confirm (section 7) and apply (section 8).
 
 ## 11. Hand-over
 
-Run `node engine/cli.mjs plan-show --plan <id> --handover` and use its folder and routine titles and facts. Keep it
-short and warm; cover every point:
+Run `node engine/cli.mjs plan-show --plan <id> --handover` and use its folder and routine titles and facts. For a
+plan saved locally only, items 3, 4 and 6 to 8 change as "A local-only plan" below says. Keep it short and warm;
+cover every point:
 
 1. **Where it is.** In Hevy's Workout tab, under Routines: the folder (the plan name) with one routine per session;
    the letters in the titles give the order. In local-only mode: `plans/<id>/hevy-entry.md`.
@@ -272,7 +276,9 @@ short and warm; cover every point:
    weights, targets and notes, and changes nothing in Hevy without the user's confirmation.
 5. **Safety.** The pain rule in the words of `docs/skills/safety.md` section 5, every sentence of it, so the user
    knows what to do when a note names no swap or the swap hurts too, and its red flags (section 6). Never name an
-   exercise of your own as the one to use for pain. The general-guidance line was said once already; do not repeat
+   exercise of your own as the one to use for pain. When `plan-show` gives `breathing: true`, add one line: breathe
+   out as you lift and never hold your breath, also on braced lifts; the routine note, the exercise note with the
+   STOP line and the notes of braced lifts say so too. The general-guidance line was said once already; do not repeat
    disclaimers.
 6. **RPE tracking.** When `rpe.suggestTracking` is true: suggest turning it on (Profile > Settings > Workouts > RPE
    Tracking), because logged effort gives recalculation better data; RPE is how hard a set felt, 10 meaning no rep
@@ -300,3 +306,19 @@ short and warm; cover every point:
     unless losing API access is acceptable). The new key should not pass through the chat: the user puts it into
     `.secrets/hevy.env` themselves (and updates `HEVY_API_KEY` if it is set), and when they say it is done, run
     `node engine/cli.mjs connect` to check it.
+
+**A local-only plan** (saved as files only, in local-only mode or after "Save locally only"): `recalculate-plan`
+cannot read the workouts the user logs (`docs/skills/local-only.md`), so nothing sets targets, notices missed reps or
+proposes a change from them. Never promise otherwise:
+
+- Item 3: the user takes each PROGRESS step themselves as the line says. Where a PROGRESS line says `recalculate-plan`
+  asks first or looks for a next step, say that it cannot do that from logs it does not see: the exercise stays as
+  written until the user asks for a swap at a check-in, or until the plan is created in Hevy (section 10).
+- Item 4: any time, `recalculate-plan` updates the plan from a check-in (pain or a health change, an easy week, a
+  swap, a change of schedule, time, equipment or goals), then names the routines to edit by hand from the new
+  `hevy-entry.md`.
+- Item 6: logged RPE helps only once the plan is in Hevy. Item 7: either setting works, and the planner never sees
+  it. Item 8: the planner cannot see edits made in the app; a change meant to stay in the plan goes through
+  `recalculate-plan`.
+- When anything said earlier in this conversation promised that `recalculate-plan` reads their logs (for example
+  before "Save locally only" was chosen), correct it in one line.

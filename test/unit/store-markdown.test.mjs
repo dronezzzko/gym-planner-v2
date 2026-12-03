@@ -209,6 +209,51 @@ describe('renderPlanMarkdown, the readable twin (DESIGN.md 6c)', () => {
   });
 });
 
+// D-062 (Stage 6 finding P8-03): with warm-up sets off, the routine note tells the lifter to do 2 light ramp sets before
+// the first upper-body and the first lower-body compound, and every session estimate counts them like written ramp sets
+// at time.warmupSetSec each. In the fixture those are A0 (squat, lower) and A1 (bench press, upper) in A, and B0
+// (Romanian deadlift, lower) and B1 (incline dumbbell press, upper) in B: 4 ramp sets a session.
+describe('renderPlanMarkdown: the estimated minutes count the ramp sets the routine note describes (D-062; Stage 6 finding P8-03)', () => {
+  const RAMP_AT = ['A0', 'A1', 'B0', 'B1'];
+  const RAMP = R.get('warmup.ramp').default.map(([reps, loadPct]) => ({ reps, loadPct }));
+  const minutesOf = (plan) => {
+    const lines = store('renderPlanMarkdown')(clone(plan), ctxFor(plan)).split('\n');
+    const at = lines.indexOf('## Estimated minutes per session');
+    assert.ok(at >= 0, 'plan.md has the estimated minutes');
+    const out = {};
+    for (const line of lines.slice(at + 1)) {
+      if (line.startsWith('## ')) break;
+      const m = /^- (.+): about (\d+) min$/.exec(line);
+      if (m) out[m[1]] = Number(m[2]);
+    }
+    return out;
+  };
+  const withWarmups = (written) => {
+    const plan = clone(MD.hevyPlan);
+    plan.profile.warmupSets = true;
+    for (const session of plan.prescription.sessions) {
+      for (const slot of session.slots) slot.warmups = written && RAMP_AT.includes(slot.key) ? clone(RAMP) : [];
+    }
+    return plan;
+  };
+
+  test('warm-up sets off: each session is timed with the described ramp sets, the same minutes as the routine writing them', () => {
+    assert.equal(MD.hevyPlan.profile.warmupSets, false, 'test setup: the fixture has warm-up sets off');
+    assert.ok(MD.hevyPlan.prescription.sessions.every((s) => s.slots.every((slot) => slot.warmups.length === 0)), 'test setup: no ramp set is written');
+    const described = minutesOf(MD.hevyPlan);
+    assert.deepEqual(Object.keys(described), ['A - Full Body', 'B - Full Body']);
+    assert.deepEqual(described, minutesOf(withWarmups(true)));
+  });
+
+  test('the described ramp sets add 4 x time.warmupSetSec to each session against a routine that writes none', () => {
+    const added = (RAMP.length * 2 * R.get('time.warmupSetSec')) / 60;
+    assert.ok(Number.isInteger(added), 'test setup: the ramp sets come to whole minutes');
+    const described = minutesOf(MD.hevyPlan);
+    const none = minutesOf(withWarmups(false));
+    for (const title of Object.keys(described)) assert.equal(described[title] - none[title], added, title);
+  });
+});
+
 describe('renderManualEntry, the local-only entry guide (DESIGN.md 6c, 11.8)', () => {
   const render = (plan) => store('renderManualEntry')(clone(plan), ctxFor(plan));
 

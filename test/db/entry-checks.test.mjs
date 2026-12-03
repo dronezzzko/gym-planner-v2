@@ -515,15 +515,53 @@ describe('V3: type, load class and smallest step (DESIGN.md 6a)', () => {
     await expectV3('goblet_squat', (e) => { e.bodyweightFraction = 0.5; });
   });
 
+  // A weighted push-up: a plate on the back is its added load, so its requires lists weight plates (DESIGN.md 4.16
+  // addedLoadKit). Without a load item the entry could carry nothing but body weight; the tests below that one cover it.
+  const asWeightedPushUp = (e) => {
+    e.hevy.type = 'bodyweight_weighted';
+    e.equipment = { ...e.equipment, requires: [['floor'], ['weight_plates']] };
+  };
+
   test('a bodyweight_weighted entry: added_load steps and a body-weight fraction pass', async () => {
     await expectV3Clean('push_up', (e) => {
-      e.hevy.type = 'bodyweight_weighted';
+      asWeightedPushUp(e);
       e.smallestStep = { kg: 1.25, lb: 2.5, basis: 'the smallest plate' };
     });
   });
 
   test('a bodyweight_weighted entry with no load step fails', async () => {
-    await expectV3('push_up', (e) => { e.hevy.type = 'bodyweight_weighted'; });
+    await expectV3('push_up', asWeightedPushUp, { mention: ['SMALLEST_STEP', 'added_load'] });
+  });
+
+  // Review finding p7-local-only N3: an added-load entry whose requires lists no weight plates, dumbbells,
+  // kettlebells or dip belt carries body weight alone for every user (its kit is `bodyweight` whatever the inventory),
+  // so it has no load step and progresses by reps, as the Negative Pull Up does.
+  test('a bodyweight_weighted entry that can carry nothing but body weight has no load step: null passes', async () => {
+    await expectV3Clean('push_up', (e) => {
+      e.hevy.type = 'bodyweight_weighted';
+      e.smallestStep = { kg: null, lb: null, basis: 'no load step: body weight alone, progress by reps' };
+    });
+  });
+
+  test('a bodyweight_weighted entry that can carry nothing but body weight fails with a plate step', async () => {
+    await expectV3('push_up', (e) => {
+      e.hevy.type = 'bodyweight_weighted';
+      e.smallestStep = { kg: 1.25, lb: 2.5, basis: 'the smallest plate' };
+    }, { mention: ['SMALLEST_STEP', 'body weight alone'] });
+  });
+
+  test('a listed dip belt, dumbbells or kettlebells can carry load, so the added_load step is required', async () => {
+    for (const item of ['dip_belt', 'dumbbells', 'kettlebells']) {
+      const change = (e) => {
+        e.hevy.type = 'bodyweight_weighted';
+        e.equipment = { ...e.equipment, requires: [['floor'], [item]] };
+      };
+      await expectV3('push_up', change, { mention: ['SMALLEST_STEP'] });
+      await expectV3Clean('push_up', (e) => {
+        change(e);
+        e.smallestStep = { kg: 1.25, lb: 2.5, basis: 'the smallest plate' };
+      });
+    }
   });
 
   test('a bodyweight_assisted entry: assistance steps pass', async () => {

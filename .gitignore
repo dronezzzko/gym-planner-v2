@@ -8,7 +8,7 @@
 
 # Personal plans written by build-plan and recalculate-plan
 # (profile, injuries, training history, Hevy ids).
-plans/
+/plans/
 
 # Hevy API caches and live pulls (catalog snapshots, workout history).
 .cache/

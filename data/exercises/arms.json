@@ -137,7 +137,7 @@
           "modify": "Use a lighter band, or stand with the feet closer together, for 15 to 25 reps, and let the band back down slowly.",
           "avoid": "A band so strong that the last reps need a jerk to finish.",
           "why": "Lighter resistance taken close to failure grows small muscles about as well as heavy work, and heavy low-rep sets add joint strain without extra growth.",
-          "noteText": "Lighter band, slow return.",
+          "noteText": "Slow return; lighter if it aches.",
           "confidence": "low",
           "sources": [
             "SRC-schoenfeld-2015-load#1",
@@ -617,7 +617,7 @@
           "modify": "Use a lighter load for 12 to 20 reps and ease into the bottom of each rep; if it still hurts, switch to an EZ bar or dumbbells so the forearms can turn to a comfortable angle.",
           "avoid": "Heavy straight-bar curls with the palms forced fully up, and dropping fast into the bottom of each rep.",
           "why": "An EZ bar instead of a straight bar is the usual change when curls are uncomfortable, and heavy sets under six reps add joint strain without extra growth.",
-          "noteText": "Lighter bar, ease into the bottom.",
+          "noteText": "Ease into the bottom, no bounce.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -1126,7 +1126,7 @@
           "modify": "Use a lighter bar for 12 to 20 reps and start each rep smoothly; if it still hurts, switch to dumbbell reverse curls or hammer curls.",
           "avoid": "Heavy palms-down curls with the wrists bending and a jerky start.",
           "why": "Easing the load, or swapping to an exercise with the same goal, is the first fix when an exercise is uncomfortable, and pain that rises over time is the signal to back off.",
-          "noteText": "Lighter bar, no jerky start.",
+          "noteText": "Start each rep smoothly.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -1605,7 +1605,7 @@
           "modify": "Use a light bar for 15 to 25 reps, move only through the range that stays comfortable, and keep the forearms flat on the thighs.",
           "avoid": "A heavy bar that pulls the wrists into a deep stretch, and rolling it down to the fingertips.",
           "why": "Go only as far as stays comfortable, and light loads taken close to failure grow small muscles about as well as heavy ones.",
-          "noteText": "Light bar, comfortable range.",
+          "noteText": "Comfortable range only.",
           "noteReplaces": [
             "cue3"
           ],
@@ -1630,7 +1630,7 @@
           "modify": "Use a lighter bar for 15 to 25 slow, controlled reps, or switch to dumbbells.",
           "avoid": "Heavy, jerky reps that strain the forearm where it meets the elbow.",
           "why": "Keep to loads that do not provoke rising pain, and light loads taken close to failure grow small muscles about as well as heavy ones.",
-          "noteText": "Lighter bar, slow reps.",
+          "noteText": "Slow reps; lighter if it aches.",
           "confidence": "low",
           "sources": [
             "SRC-silbernagel-2020#2",
@@ -2116,7 +2116,7 @@
           "modify": "Use a lighter stack for 12 to 20 reps, lower over about two seconds, and try a rope handle so the forearms can turn.",
           "avoid": "Heavy sets under six reps and letting the stack yank the arms straight.",
           "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the arms about as well.",
-          "noteText": "Lighter stack, slow lowering.",
+          "noteText": "Slow lowering; lighter if it aches.",
           "confidence": "low",
           "sources": [
             "SRC-nippard-2023-5levels#2",
@@ -2579,7 +2579,7 @@
           "modify": "Use lighter dumbbells for 12 to 20 reps, lower over about two seconds, and turn the palms only as far up as feels comfortable.",
           "avoid": "Heavy sets under six reps and dropping fast into straight arms.",
           "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the arms about as well.",
-          "noteText": "Lighter dumbbells, slow lowering.",
+          "noteText": "Turn the palms only partway.",
           "noteReplaces": [
             "setup",
             "cue2"
@@ -2830,7 +2830,7 @@
           "modify": "Use a lighter dumbbell for 15 to 25 reps and straighten the arm smoothly without snapping into lockout.",
           "avoid": "Swinging a heavy dumbbell so the elbow snaps straight.",
           "why": "Lighter loads taken close to failure grow the triceps about as well as heavy ones, and heavy sets under six reps add joint strain without extra growth.",
-          "noteText": "Light dumbbell, smooth lockout.",
+          "noteText": "Smooth lockout, no snapping.",
           "confidence": "low",
           "sources": [
             "SRC-schoenfeld-2015-load#1",
@@ -3082,7 +3082,7 @@
           "modify": "Use a lighter dumbbell for 12 to 20 reps and lower it behind your head slowly.",
           "avoid": "Heavy sets under six reps and dropping the dumbbell into the bottom.",
           "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the triceps about as well.",
-          "noteText": "Lighter dumbbell, slow lowering.",
+          "noteText": "Slow lowering; lighter if it aches.",
           "confidence": "low",
           "sources": [
             "SRC-nippard-2023-5levels#2",
@@ -3568,7 +3568,7 @@
           "modify": "Use lighter dumbbells for 12 to 20 smooth reps, and switch to hammer curls if it still bothers you.",
           "avoid": "Heavy palms-down reps with the wrists bending.",
           "why": "Easing the load, or swapping to an exercise with the same goal, is the first fix when an exercise is uncomfortable, and pain that rises over time is the signal to back off.",
-          "noteText": "Lighter dumbbells, smooth reps.",
+          "noteText": "Smooth reps; lighter if it aches.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -3775,7 +3775,7 @@
           "modify": "Use very light dumbbells for 15 to 25 reps, keep to the range that stays comfortable, and keep the forearms flat on the thighs.",
           "avoid": "Heavy dumbbells that drag the wrists into a deep bend.",
           "why": "Go only as far as stays comfortable, and light loads taken close to failure grow small muscles about as well as heavy ones.",
-          "noteText": "Very light weight, slow reps.",
+          "noteText": "Comfortable range only.",
           "noteReplaces": [
             "cue2"
           ],
@@ -3800,7 +3800,7 @@
           "modify": "Use lighter dumbbells for 15 to 25 smooth reps, or swap to hammer curls.",
           "avoid": "Heavy, jerky reps that strain the forearm where it meets the outside of the elbow.",
           "why": "Keep to loads that do not provoke rising pain, and use the closest variation that does not aggravate.",
-          "noteText": "Lighter weight, smooth reps.",
+          "noteText": "Smooth reps; lighter if it aches.",
           "confidence": "low",
           "sources": [
             "SRC-silbernagel-2020#2",
@@ -4014,7 +4014,7 @@
           "modify": "Use light dumbbells for 15 to 25 reps, move only through the range that stays comfortable, and keep the forearms flat on the thighs.",
           "avoid": "Heavy dumbbells that pull the wrists into a deep stretch, and rolling a heavy weight down to the fingertips.",
           "why": "Go only as far as stays comfortable, and light loads taken close to failure grow small muscles about as well as heavy ones.",
-          "noteText": "Light weight, comfortable range.",
+          "noteText": "Comfortable range only.",
           "noteReplaces": [
             "cue3"
           ],
@@ -4039,7 +4039,7 @@
           "modify": "Use lighter dumbbells for 15 to 25 slow, controlled reps.",
           "avoid": "Heavy, jerky reps that strain the forearm where it meets the elbow.",
           "why": "Keep to loads that do not provoke rising pain, and light loads taken close to failure grow small muscles about as well as heavy ones.",
-          "noteText": "Lighter weight, slow reps.",
+          "noteText": "Slow reps; lighter if it aches.",
           "confidence": "low",
           "sources": [
             "SRC-silbernagel-2020#2",
@@ -4265,7 +4265,7 @@
           "modify": "Use a lighter load for 12 to 20 reps, lower over about two seconds, and switch to hammer curls if the elbow still objects.",
           "avoid": "Heavy sets under six reps and bouncing out of the bottom.",
           "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the arms about as well.",
-          "noteText": "Lighter load, slow lowering.",
+          "noteText": "Slow lowering; lighter if it aches.",
           "confidence": "low",
           "sources": [
             "SRC-nippard-2023-5levels#2",
@@ -4527,7 +4527,7 @@
           "modify": "Use lighter dumbbells for 12 to 20 reps and lower over about two seconds without letting them drop.",
           "avoid": "Heavy sets under six reps and swinging the dumbbells up.",
           "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the arms about as well.",
-          "noteText": "Lighter dumbbells, slow lowering.",
+          "noteText": "Slow lowering; lighter if it aches.",
           "confidence": "low",
           "sources": [
             "SRC-nippard-2023-5levels#2",
@@ -4775,7 +4775,7 @@
           "modify": "Use lighter dumbbells for 12 to 20 reps and lower slowly into straight arms without letting them drop.",
           "avoid": "Heavy sets under six reps and dropping the dumbbells into the stretched bottom position.",
           "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the arms about as well.",
-          "noteText": "Lighter dumbbells, slow lowering.",
+          "noteText": "Slow lowering; lighter if it aches.",
           "confidence": "low",
           "sources": [
             "SRC-nippard-2023-5levels#2",
@@ -5232,7 +5232,7 @@
           "modify": "Use a lighter stack for 12 to 20 reps, move smoothly into lockout without slamming it, and switch to a rope pushdown or a kickback if it still hurts.",
           "avoid": "Heavy sets under six reps and letting the stack slam the arms back.",
           "why": "Heavy sets under six reps add joint strain without extra growth, lighter loads taken close to failure grow the triceps about as well, and a same-goal exercise is the next step.",
-          "noteText": "Lighter stack, smooth lockout.",
+          "noteText": "Smooth lockout, no slamming.",
           "confidence": "low",
           "sources": [
             "SRC-nippard-2023-5levels#2",
@@ -5495,7 +5495,7 @@
           "modify": "Use a lighter stack for 12 to 20 reps, lower into the stretch slowly, and stop just short of a hard lockout.",
           "avoid": "Heavy sets under six reps and bouncing out of the stretch.",
           "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the triceps about as well.",
-          "noteText": "Lighter stack, slow stretch.",
+          "noteText": "Slow stretch; lighter if it aches.",
           "confidence": "low",
           "sources": [
             "SRC-nippard-2023-5levels#2",
@@ -5737,7 +5737,7 @@
           "modify": "Use a lighter stack for 12 to 20 reps, stop just short of a hard lockout, and if it still hurts switch to a kickback or the triceps machine.",
           "avoid": "Heavy sets under six reps and snapping the elbows straight.",
           "why": "Heavy sets under six reps add joint strain without extra growth, lighter loads taken close to failure grow the triceps about as well, and a same-goal exercise is the next step.",
-          "noteText": "Lighter stack, no hard lockout.",
+          "noteText": "No hard lockout, smooth reps.",
           "confidence": "low",
           "sources": [
             "SRC-nippard-2023-5levels#2",

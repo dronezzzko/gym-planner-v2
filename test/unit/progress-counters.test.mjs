@@ -74,6 +74,41 @@ describe('E6: a stall opens one proposal with a content-derived id', () => {
     assert.equal(proposalOf(now, 'STALL').proposalId, 'pr-cf7d4ebce70d');
   });
 
+  // Stage 6 P1F-01: the 14 days are whole UTC calendar days between the workouts' dates, never a floor of elapsed time.
+  const latAt = (id, instantText) => makeExposure({ id, trackId: LAT_ID, at: instantText, sets: at(55, 10, 9, 8) });
+
+  test('P1F-01: a last exposure a few seconds earlier in the day than the streak start, 14 calendar days later, is a stall', () => {
+    const result = runDecide(pulldown(), [
+      latAt('p1', '2026-11-02T17:23:16Z'), latAt('p2', '2026-11-09T17:30:02Z'), latAt('p3', '2026-11-16T17:23:13Z'),
+    ]);
+    assertDecision(result, { kind: 'HOLD', counters: { noProgress: 3, noProgressSince: 'p1' }, state: 'STALLED' });
+    const p = proposalOf(result, 'STALL');
+    assert.equal(p.proposalId, 'pr-cf7d4ebce70d');
+    assert.equal(p.reason.code, 'NO_PROGRESS');
+    assert.equal(p.reason.params.spanDays, 14);
+  });
+
+  test('P1F-01: a 3-day plan run one workout per run, same weekday 14 days apart at varying clock times, opens the stall', () => {
+    const groups = [
+      [latAt('p1', '2026-11-02T18:10:00Z')], [latAt('p2', '2026-11-09T19:45:00Z')], [latAt('p3', '2026-11-16T17:05:00Z')],
+    ];
+    const runAts = ['2026-11-03T09:00:00Z', '2026-11-10T09:00:00Z', '2026-11-17T09:00:00Z'];
+    const [r1, r2, r3] = runChain(pulldown(), groups, (i) => decideContext({ runAt: runAts[i] }));
+    assertDecision(r1, { counters: { noProgress: 1, noProgressSince: 'p1' }, state: 'PROGRESSING', proposals: [] });
+    assertDecision(r2, { counters: { noProgress: 2, noProgressSince: 'p1' }, state: 'PROGRESSING', proposals: [] });
+    assertDecision(r3, { counters: { noProgress: 3, noProgressSince: 'p1' }, state: 'STALLED' });
+    const p = proposalOf(r3, 'STALL');
+    assert.equal(p.proposalId, 'pr-cf7d4ebce70d');
+    assert.equal(p.reason.params.spanDays, 14);
+  });
+
+  test('P1F-01: 13 calendar days are not yet a stall, even when they cover nearly 14 x 24 h', () => {
+    const result = runDecide(pulldown(), [
+      latAt('p1', '2026-11-02T00:05:00Z'), latAt('p2', '2026-11-09T12:00:00Z'), latAt('p3', '2026-11-15T23:55:00Z'),
+    ]);
+    assertDecision(result, { counters: { noProgress: 3, noProgressSince: 'p1' }, state: 'PROGRESSING', proposals: [] });
+  });
+
   test('the stall threshold reads the rules file: progression.stall.exposures 4 needs a fourth exposure', () => {
     const rules = makeRules({
       'progression.stall': {
@@ -286,12 +321,15 @@ describe('a stall on a track that works around an injury offers no lower, heavie
   const stallWith = (alternatives, reserved) => proposalOf(runDecide(pulldown(), [P1(), P2(), P3()], decideContext({ entry: entry(alternatives), reserved })), 'STALL');
   const rangeOf = (p) => p.options.find((o) => o.id === 'CHANGE_REP_RANGE')?.effect ?? null;
 
+  // Stage 6 findings N7 and P1R-04: the effect carries the range shown at its load (here the base itself: top(55 kg) in
+  // 6-10 needs ceil((6000 x 37 - 5500 x 31) / 5500) = 10, top(50 kg) in 10-15 ceil((5500 x 41 - 5000 x 31) / 5000) = 15)
+  // and the base range it sets as baseRange.
   test('unreserved: the first other database range, 6-10 at 55 kg', () => {
-    assert.deepEqual(rangeOf(stallWith([[6, 10], [10, 15]], false)), { repRange: [6, 10], load: 5500, target: 6 });
+    assert.deepEqual(rangeOf(stallWith([[6, 10], [10, 15]], false)), { repRange: [6, 10], baseRange: [6, 10], load: 5500, target: 6 });
   });
 
   test('reserved: 10-15 at 50 kg, target 10; the lower 6-10 is skipped', () => {
-    assert.deepEqual(rangeOf(stallWith([[6, 10], [10, 15]], true)), { repRange: [10, 15], load: 5000, target: 10 });
+    assert.deepEqual(rangeOf(stallWith([[6, 10], [10, 15]], true)), { repRange: [10, 15], baseRange: [10, 15], load: 5000, target: 10 });
   });
 
   test('reserved with only a lower range: no CHANGE_REP_RANGE, and the recommendation is another option', () => {

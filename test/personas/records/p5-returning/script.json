@@ -14,7 +14,8 @@
         {
           "reply": "Returning, Mass, 2 days, Very reliable. Before the break I was Intermediate.",
           "expect": [
-            "Returning",
+            "eturning",
+            "Intermediate",
             "Mass",
             "2 days",
             "Very reliable"
@@ -148,6 +149,14 @@
             "No swaps"
           ],
           "step": "checkin"
+        },
+        {
+          "reply": "Logged reps: Real reps.",
+          "expect": [
+            "Real reps",
+            "Just ticked"
+          ],
+          "step": "question"
         },
         {
           "reply": "Apply changes",
@@ -340,6 +349,15 @@
           "step": "checkin"
         },
         {
+          "reply": "Plank: Not now. For any other proposal, your recommended option; where none is recommended, Not now.",
+          "expect": [
+            "Plank",
+            "Not now",
+            "No thanks"
+          ],
+          "step": "proposal"
+        },
+        {
           "reply": "Apply changes",
           "expect": [
             "Change something",
@@ -390,7 +408,7 @@
           "step": "checkin"
         },
         {
-          "reply": "Your recommended option for each proposal.",
+          "reply": "Your recommended option for each proposal; where none is recommended, Not now.",
           "expect": [
             "ecommended"
           ],

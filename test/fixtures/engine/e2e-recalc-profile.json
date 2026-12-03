@@ -6,7 +6,7 @@
   "experience": { "stated": "intermediate", "confirmed": "intermediate", "returning": false },
   "goals": ["mass"],
   "schedule": { "days": 3, "reliable": true },
-  "sessionCapMin": 70,
+  "sessionCapMin": 76,
   "exercisesPerSession": "auto",
   "focus": null,
   "injuries": [],

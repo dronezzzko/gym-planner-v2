@@ -10,13 +10,13 @@ import { buildStrengthInput } from '../load/history.mjs';
 import { startingLoads } from '../load/start.mjs';
 import { normText, noteWritten, userOwnedLabels } from '../notes/merge.mjs';
 import { findPersonal, personalMarkers, phrasesNeeded, validatePhrasebook, withDroppedPhrases } from '../notes/phrasebook.mjs';
-import { placeStopLine, renderExerciseNote, renderRoutineNote } from '../notes/render.mjs';
+import { breathingRule, placeStopLine, renderExerciseNote, renderRoutineNote } from '../notes/render.mjs';
 import { assembleDraft } from '../plan/assemble.mjs';
 import { buildGeneratorInput, generatePlan } from '../plan/generate.mjs';
 import {
   analysePool, buildPool, compareKeys, injuryModification, isNoHarsher, noteSwapIds, rankCandidates, selectionKey,
 } from '../plan/select.mjs';
-import { validatePlan } from '../plan/validate.mjs';
+import { decisionCovers, decisionFor, validatePlan } from '../plan/validate.mjs';
 import { coversTrack, renderTrack } from '../progress/overlays.mjs';
 import { asPrescriptionVersion, recalculate } from '../progress/recalculate.mjs';
 import { withholdDecisions } from '../store/apply.mjs';
@@ -36,7 +36,7 @@ import { validateJson } from '../util/json-schema.mjs';
 import { inputLabel } from './_context.mjs';
 import { readAccount } from './_hevy.mjs';
 import { LIST_CAPS, capList, warning } from './_output.mjs';
-import { RX_KEYS, renderedRx, shownLoads, trackLoadShower } from './_view.mjs';
+import { RX_KEYS, renderedRx, shownLoads, slotTrack, swapTarget, trackLoadShower } from './_view.mjs';
 import { PLAN_PHRASEBOOK_FILE } from './plan-generate.mjs';
 import { withDerivedKilograms } from './plan-new.mjs';
 import { readReport, runIdFor } from './recalc-sync.mjs';
@@ -878,6 +878,7 @@ function noteContext(env, session, it, track, rx, owned, pushed, head) {
     cautionIds: listOf(slot.cautionIds).filter((id) => typeof id === 'string'),
     stressByRegion: entry === null ? {} : (env.pool.mods.get(entry.id)?.stressByRegion ?? injuryModification(entry, env.pool.injuries, env.R, env.ix).stressByRegion),
     safetyLine: false,
+    breathing: breathingRule(env.profile),
     carried: carriedOf(env, it, pushed),
     userOwned: owned.filter((label) => label === 'HOW' || label === 'SWAP'),
     phrasebook: env.pb,
@@ -1576,7 +1577,8 @@ export function noteChanges(staged, head, step, entries, held, local) {
 /**
  * The preview's `proposals` (DESIGN.md 5.3): each `{id, kind, scope, slots?, name?, reason, options, recommended,
  * held?}`, the slots and name of a track's proposal from `plan`, every load as text in the exercise's unit, and the
- * options as `optionView` gives them.
+ * options as `optionView` gives them, a swap option with the exercise it swaps to (`swapTo`, named as the user sees
+ * it in Hevy; Stage 6 finding p2 N6).
  * @param {object[]} proposals the candidate's proposals
  * @param {object} plan the plan the preview is read from
  * @param {object} I the preview's inputs (`db`, `resolution`)
@@ -1585,6 +1587,7 @@ export function noteChanges(staged, head, step, entries, held, local) {
  */
 export function proposalsOf(proposals, plan, I, heldTracks) {
   const held = new Set(heldTracks);
+  const nameOf = (entryId) => entryTitle(I, I.db.entries.get(entryId)) ?? entryId;
   return listOf(proposals).map((p) => {
     const trackId = p.scope?.trackId;
     const slots = [];
@@ -1600,13 +1603,14 @@ export function proposalsOf(proposals, plan, I, heldTracks) {
     }
     const track = typeof trackId === 'string' ? (plan.prescription?.tracks?.[trackId] ?? null) : null;
     const show = trackLoadShower(track, I.db, plan);
+    const swapped = track ?? slotTrack(plan, p.scope);
     return {
       id: p.proposalId,
       kind: p.kind,
       scope: structuredClone(p.scope ?? {}),
       ...(slots.length > 0 ? { slots, name: entryTitle(I, I.db.entries.get(entryId)) ?? null } : {}),
       reason: shownLoads(p.reason ?? null, show),
-      options: listOf(p.options).map((o) => optionView(o, show)),
+      options: listOf(p.options).map((o) => optionView(o, show, swapTarget(o, swapped, nameOf))),
       recommended: p.recommended ?? null,
       ...(typeof trackId === 'string' && held.has(trackId) ? { held: true } : {}),
     };
@@ -1627,12 +1631,15 @@ const OPTION_RX_KEYS = Object.freeze(['load', 'repRange', 'target', 'expectedRep
  *   records (`decisions`), the weekly volume before and after it (`volume`: `{setsBefore, setsAfter, raised,
  *   lowered, weekly}`, `weekly` the changed muscles' `[before, after]` weekly sets), each session's estimated minutes
  *   under its layout (`minutes`, by session key) and the exercises it moves within a session (`reordered`), so the
- *   skill can say what the user gains and gives up for it.
+ *   skill can say what the user gains and gives up for it;
+ * - a swap option (`SWAP_VARIATION`, `SWAP`, a safety swap's `SWAP_n`), the exercise it swaps to (`swapTo`: `{entryId,
+ *   name, method?}`, `_view.mjs` `swapTarget`), so the skill names it before the user chooses (Stage 6 finding p2 N6).
  * @param {object} o
  * @param {(c: number) => string | null} show the proposal's track's load shower (`trackLoadShower`)
+ * @param {object | null} swapTo the option's swap target (`swapTarget`), null for an option that swaps nothing in
  * @returns {object}
  */
-function optionView(o, show) {
+function optionView(o, show, swapTo) {
   const effect = isObject(o.effect) ? o.effect : {};
   const label = typeof effect.label === 'string' && effect.label !== '' ? effect.label[0].toUpperCase() + effect.label.slice(1) : labelOf(o.id);
   const rx = {};
@@ -1649,9 +1656,10 @@ function optionView(o, show) {
     label,
     validatorOk: o.validatorOk !== false,
     ...(o.blockedBy ? { blockedBy: o.blockedBy } : {}),
+    ...(swapTo ? { swapTo } : {}),
     ...rx,
     ...(isObject(effect.profile) ? { profile: structuredClone(effect.profile) } : {}),
-    ...(effect.generated === true && listOf(effect.decisions).length > 0 ? { decisions: effect.decisions.map(decisionOf) } : {}),
+    ...(effect.generated === true && listOf(effect.decisions).length > 0 ? { decisions: decisionsOf(effect.decisions) } : {}),
     ...(effect.generated === true && isObject(effect.volume) ? { volume: structuredClone(effect.volume) } : {}),
     ...(effect.generated === true && isObject(effect.minutes) ? { minutes: structuredClone(effect.minutes) } : {}),
     ...(effect.generated === true && listOf(effect.reordered).length > 0 ? { reordered: structuredClone(effect.reordered) } : {}),
@@ -1791,16 +1799,16 @@ function pricedVariant(variant, priced, infeasible) {
   const fields = Object.keys(change).filter((k) => k !== 'acceptedDecisions').sort();
   const had = listOf(variant.profile.acceptedDecisions);
   const added = listOf(change.acceptedDecisions)
-    .filter((d) => d?.code !== 'CAP_OVERRIDE' && !had.some((h) => sameDecision(h, d)))
-    .map(decisionOf);
+    .filter((d) => d?.code !== 'CAP_OVERRIDE' && !had.some((h) => sameDecision(h, d)));
+  const decisions = decisionsOf(added);
   return {
-    id: pricedId(change, added.length > 0),
+    id: pricedId(change, decisions.length > 0),
     profile: { ...structuredClone(variant.profile), ...structuredClone(change) },
     decide: !recommended,
     effect: {
       ...(typeof o.label === 'string' ? { label: o.label } : {}),
       profile: Object.fromEntries(fields.map((k) => [k, structuredClone(change[k])])),
-      ...(added.length > 0 ? { decisions: added } : {}),
+      ...(decisions.length > 0 ? { decisions } : {}),
     },
   };
 }
@@ -1817,8 +1825,23 @@ function sameDecision(a, b) {
   return a?.code === b?.code && canonicalJson(a?.scope ?? {}) === canonicalJson(b?.scope ?? {});
 }
 
-function decisionOf(d) {
-  return { code: d.code, scope: structuredClone(d.scope ?? {}), ...(Number.isFinite(d.value) ? { value: d.value } : {}) };
+// The decisions an option lists, which the profile records when the user takes it (DESIGN.md 5.3 `decisions`), each as
+// `decisionOf` gives it, without the findings no accepted decision relaxes.
+function decisionsOf(list, at) {
+  return listOf(list).map((d) => decisionOf(d, at)).filter((d) => d !== null);
+}
+
+// A decision as an option lists it and the profile records it, `{code, scope, value?}`. For a validator finding
+// (`severity` given) the value is the amount section 9's `decisionFor` records on day `at` (C8's weekly sets under the
+// floor or over the ceiling, C5's estimate within the cap), so taking the option relaxes exactly that finding and a
+// deeper one is asked again (Stage 6 finding P5-06); null for a finding no accepted decision relaxes. A decision
+// record keeps the value it holds.
+function decisionOf(d, at) {
+  if (!isObject(d) || typeof d.code !== 'string') return null;
+  const scope = isObject(d.scope) ? d.scope : {};
+  if (typeof d.severity !== 'string') return { code: d.code, scope: structuredClone(scope), ...(Number.isFinite(d.value) ? { value: d.value } : {}) };
+  const record = decisionFor({ ...d, scope }, { choice: 'accept', at });
+  return record === null ? null : { code: record.code, scope: record.scope, ...(Number.isFinite(record.value) ? { value: record.value } : {}) };
 }
 
 function layoutVariants(x) {
@@ -1870,9 +1893,11 @@ function trackSlots(plan, trackId) {
 const MAX_DECISION_ROUNDS = 4;
 
 // One layout: `generatePlan` and `assembleDraft` under `profile`. With `decide`, a layout the validator blocks only on
-// decision-class findings is generated again with them accepted, as the build skill records them and runs the
-// generator again (11.3 step 6), until it passes or a round adds nothing; `effect.decisions` then lists the accepted
-// decisions the passing layout relies on. `priced` is the first round's [GEN 2.12] options.
+// decision-class findings is generated again with them accepted, as the build skill records them (each the record
+// section 9's `decisionFor` gives, with the amount it accepts as `value`) and runs the generator again (11.3 step 6),
+// until it passes or a round adds nothing; `effect.decisions` then lists the accepted decisions the passing layout
+// relies on, each with the amount it has there, so an amount the profile accepted earlier and this layout deepens is
+// listed again (Stage 6 finding P5-06). `priced` is the first round's [GEN 2.12] options.
 function layoutOf(I, S, profile, runAt, decide = false) {
   const asOf = String(runAt).slice(0, 10);
   let current = profile;
@@ -1916,14 +1941,15 @@ function layoutOf(I, S, profile, runAt, decide = false) {
     if (passed) {
       if (added.length === 0) return laid;
       const relied = draftFindings(I, current, draft, account).filter((f) => f.accepted === true && added.some((d) => sameDecision(d, f)));
-      return { ...laid, effect: { ...laid.effect, decisions: relied.map(decisionOf) } };
+      return { ...laid, effect: { ...laid.effect, decisions: decisionsOf(relied, asOf) } };
     }
     const open = decide && round < MAX_DECISION_ROUNDS
-      ? openDecisions(draftFindings(I, current, draft, account)).filter((f) => !added.some((d) => sameDecision(d, f)))
+      ? openDecisions(draftFindings(I, current, draft, account)).filter((f) => !added.some((d) => decisionCovers(d, f)))
       : [];
-    if (open.length === 0) return laid;
-    added = [...added, ...open];
-    current = { ...current, acceptedDecisions: [...listOf(current.acceptedDecisions), ...open.map((d) => ({ ...decisionOf(d), choice: 'accept', at: asOf }))] };
+    const records = open.map((f) => decisionFor(f, { choice: 'accept', at: asOf })).filter((d) => d !== null);
+    if (records.length === 0) return laid;
+    added = [...added, ...records];
+    current = { ...current, acceptedDecisions: [...listOf(current.acceptedDecisions), ...records] };
   }
 }
 

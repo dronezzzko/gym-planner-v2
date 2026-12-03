@@ -97,13 +97,13 @@
       "routine": {
         "title": "A - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3FD83744",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 2 x 8-12 per side, stop 2 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 10 reps with 2 left.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "rest_seconds": 120,
+            "notes": "DO: 2 x 8-12 per side, stop 2 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 2 left.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions\nSTOP: sharp, rising or lingering pain -> stop and swap.",
             "sets": [
               {
                 "type": "normal",
@@ -135,7 +135,7 @@
             "exercise_template_id": "4F5866F8",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 2 x 10-15, stop 2 reps before failure. Rest 2 min.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Cable Pull Through / Glute Bridge",
+            "notes": "DO: 2 x 10-15, stop 2 reps before failure. Rest 2 min.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.\nSWAP: Cable Pull Through / Glute Bridge",
             "sets": [
               {
                 "type": "normal",
@@ -167,7 +167,7 @@
             "exercise_template_id": "7EB3F7C3",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 3 x 8-12, stop 2 reps before failure. Rest 0 s. Start light: find a weight for about 10 reps with 2 left.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: Floor Press (Dumbbell)",
+            "notes": "DO: 3 x 8-12, stop 2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 10 reps with 2 left.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: Floor Press (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -210,8 +210,8 @@
           {
             "exercise_template_id": "7952B5CD",
             "superset_id": 0,
-            "rest_seconds": 80,
-            "notes": "DO: 3 x 10-20, stop 2 reps before failure. Rest 1 min 20 s.\nHOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: all sets at 20 -> ask for a harder variation.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "rest_seconds": 60,
+            "notes": "DO: 3 x 10-20, stop 2 reps before failure. Rest 1 min.\nHOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: all sets at 20 -> stay there; recalculate-plan looks for a next step.\nSWAP: none as gentle here; if pain says stop, skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -255,20 +255,8 @@
             "exercise_template_id": "1DF4A847",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 3 x 8-12, stop 2 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 2 left.\nHOW: Handles at mid-chest, chest on pad. Chest stays on the pad. Elbows drive back. Slow reach forward.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: Chest Supported Incline Row (Dumbbell)",
+            "notes": "DO: 2 x 8-12, stop 2 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 2 left.\nHOW: Handles at mid-chest, chest on pad. Chest stays on the pad. Elbows drive back. Slow reach forward.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: Chest Supported Incline Row (Dumbbell)",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 12
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": null,
@@ -298,21 +286,9 @@
           {
             "exercise_template_id": "D8281C62",
             "superset_id": null,
-            "rest_seconds": 60,
-            "notes": "DO: 3 x 12-20, stop 2 reps before failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Face the pad, handles at shoulders. Sweep arms back wide. Fixed elbow bend. Slow return.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)",
+            "rest_seconds": 75,
+            "notes": "DO: 2 x 12-20, stop 2 reps before failure. Rest 1 min 15 s. Start light: find a weight for about 16 reps with 2 left.\nHOW: Face the pad, handles at shoulders. Sweep arms back wide. Fixed elbow bend. Slow return.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 20
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": null,
@@ -360,26 +336,14 @@
       "routine": {
         "title": "B - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "C7973E0E",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 3 x 8-12, stop 2 reps before failure. Rest 0 s. Start light: find a weight for about 10 reps with 2 left.\nHOW: Hips on the pad, feet mid-platform. Lower under control. Knees in line with toes. Press through whole foot.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: Squat (Bodyweight) / Leg Extension (Machine)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 2 x 8-12, 2 reps short. Rest 0 s. Find a weight for 10 reps, 2 left.\nHOW: Hips on the pad, feet mid-platform. Lower under control. Knees in line with toes.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: Squat (Bodyweight) / Leg Extension (Machine)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 12
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": null,
@@ -486,20 +450,8 @@
             "exercise_template_id": "9237BAD1",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "DO: 4 x 8-12, stop 2 reps before failure. Rest 0 s. Start light: find a weight for about 10 reps with 2 left.\nHOW: Seat so handles start at shoulders. Press to straight arms. Back and head on the pad. Slow return to shoulders.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: Shoulder Press (Dumbbell) / Overhead Press (Smith Machine)",
+            "notes": "DO: 3 x 8-12, stop 2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 10 reps with 2 left.\nHOW: Seat so handles start at shoulders. Press to straight arms. Back and head on the pad. Slow return to shoulders.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: Shoulder Press (Dumbbell) / Overhead Press (Smith Machine)",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 12
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": null,
@@ -541,21 +493,9 @@
           {
             "exercise_template_id": "DCF3B31B",
             "superset_id": 1,
-            "rest_seconds": 60,
-            "notes": "DO: 4 x 12-30, stop 2 reps before failure. Rest 1 min.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> ask for a harder variation.\nSWAP: Reverse Crunch",
+            "rest_seconds": 80,
+            "notes": "DO: 3 x 12-30, stop 2 reps before failure. Rest 1 min 20 s.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> stay there; recalculate-plan looks for a next step.\nSWAP: Reverse Crunch",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 30
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": null,
@@ -598,20 +538,8 @@
             "exercise_template_id": "6A6C31A5",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 3 x 8-12, stop 2 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 2 left.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
+            "notes": "DO: 2 x 8-12, stop 2 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 2 left.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 12
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": null,
@@ -659,13 +587,13 @@
       "routine": {
         "title": "C - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3FD83744",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 2 x 8-12 per side, stop 2 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 10 reps with 2 left.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "rest_seconds": 120,
+            "notes": "DO: 2 x 8-12 per side, stop 2 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 2 left.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions\nSTOP: sharp, rising or lingering pain -> stop and swap.",
             "sets": [
               {
                 "type": "normal",
@@ -695,41 +623,9 @@
           },
           {
             "exercise_template_id": "4F5866F8",
-            "superset_id": null,
-            "rest_seconds": 120,
-            "notes": "DO: 2 x 10-15, stop 2 reps before failure. Rest 2 min.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Cable Pull Through / Glute Bridge",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 10,
-                  "end": 15
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 10,
-                  "end": 15
-                }
-              }
-            ]
-          },
-          {
-            "exercise_template_id": "7EB3F7C3",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 3 x 8-12, stop 2 reps before failure. Rest 0 s. Start light: find a weight for about 10 reps with 2 left.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: Floor Press (Dumbbell)",
+            "notes": "DO: 2 x 10-15, stop 2 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.\nSWAP: Cable Pull Through / Glute Bridge",
             "sets": [
               {
                 "type": "normal",
@@ -739,8 +635,8 @@
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 8,
-                  "end": 12
+                  "start": 10,
+                  "end": 15
                 }
               },
               {
@@ -751,20 +647,8 @@
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 8,
-                  "end": 12
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 12
+                  "start": 10,
+                  "end": 15
                 }
               }
             ]
@@ -772,8 +656,8 @@
           {
             "exercise_template_id": "422B08F1",
             "superset_id": 0,
-            "rest_seconds": 70,
-            "notes": "DO: 3 x 12-20, stop 2 reps before failure. Rest 1 min 10 s. Start light: find a weight for about 16 reps with 2 left.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
+            "rest_seconds": 60,
+            "notes": "DO: 2 x 12-20, stop 2 reps before failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
             "sets": [
               {
                 "type": "normal",
@@ -798,6 +682,26 @@
                   "start": 12,
                   "end": 20
                 }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "7EB3F7C3",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "DO: 2 x 8-12, stop 2 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 2 left.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: Floor Press (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
               },
               {
                 "type": "normal",
@@ -807,8 +711,8 @@
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 12,
-                  "end": 20
+                  "start": 8,
+                  "end": 12
                 }
               }
             ]
@@ -861,20 +765,8 @@
             "exercise_template_id": "E05C2C38",
             "superset_id": null,
             "rest_seconds": 60,
-            "notes": "DO: 3 x 12-20, stop 2 reps before failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Pads on shoulders, feet on the edge. Rise high onto the toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Standing Calf Raise / Calf Press (Machine)",
+            "notes": "DO: 2 x 12-20, stop 2 reps before failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Pads on shoulders, feet on the edge. Rise high onto the toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Standing Calf Raise / Calf Press (Machine)",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 20
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": null,
@@ -1067,13 +959,13 @@
       "routine": {
         "title": "A - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3FD83744",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 2 x 8-12 (aim for 9) per side, stop 2 reps before failure. Rest 2 min 30 s.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "rest_seconds": 120,
+            "notes": "DO: 2 x 8-12 (aim for 9) per side, stop 2 reps before failure. Rest 2 min.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions\nSTOP: sharp, rising or lingering pain -> stop and swap.",
             "sets": [
               {
                 "type": "normal",
@@ -1105,7 +997,7 @@
             "exercise_template_id": "4F5866F8",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 2 x 10-15 (aim for 11), stop 2 reps before failure. Rest 2 min.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Cable Pull Through / Glute Bridge",
+            "notes": "DO: 2 x 10-15 (aim for 11), stop 2 reps before failure. Rest 2 min.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.\nSWAP: Cable Pull Through / Glute Bridge",
             "sets": [
               {
                 "type": "normal",
@@ -1137,7 +1029,7 @@
             "exercise_template_id": "7EB3F7C3",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 3 x 8-14 (aim for 12), stop 2 reps before failure. Rest 0 s.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Floor Press (Dumbbell)",
+            "notes": "DO: 3 x 8-14 (aim for 12), stop 2 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Floor Press (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -1180,8 +1072,8 @@
           {
             "exercise_template_id": "7952B5CD",
             "superset_id": 0,
-            "rest_seconds": 80,
-            "notes": "DO: 3 x 10-20, stop 2 reps before failure. Rest 1 min 20 s.\nHOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: all sets at 20 -> ask for a harder variation.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "rest_seconds": 60,
+            "notes": "DO: 3 x 10-20, stop 2 reps before failure. Rest 1 min.\nHOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: all sets at 20 -> stay there; recalculate-plan looks for a next step.\nSWAP: none as gentle here; if pain says stop, skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -1225,20 +1117,8 @@
             "exercise_template_id": "1DF4A847",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 3 x 8-14 (aim for 12), stop 2 reps before failure. Rest 2 min.\nHOW: Handles at mid-chest, chest on pad. Chest stays on the pad. Elbows drive back. Slow reach forward.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Chest Supported Incline Row (Dumbbell)",
+            "notes": "DO: 2 x 8-14 (aim for 12), stop 2 reps before failure. Rest 2 min.\nHOW: Handles at mid-chest, chest on pad. Chest stays on the pad. Elbows drive back. Slow reach forward.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Chest Supported Incline Row (Dumbbell)",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 35,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 14
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": 35,
@@ -1268,21 +1148,9 @@
           {
             "exercise_template_id": "D8281C62",
             "superset_id": null,
-            "rest_seconds": 60,
-            "notes": "DO: 3 x 12-25 (aim for 19), stop 2 reps before failure. Rest 1 min.\nHOW: Face the pad, handles at shoulders. Sweep arms back wide. Fixed elbow bend. Slow return.\nPROGRESS: all sets at 25 -> add 5 kg, restart at 10; a big step, so recalculate-plan asks first.\nSWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)",
+            "rest_seconds": 75,
+            "notes": "DO: 2 x 12-25 (aim for 19), stop 2 reps before failure. Rest 1 min 15 s.\nHOW: Face the pad, handles at shoulders. Sweep arms back wide. Fixed elbow bend. Slow return.\nPROGRESS: all sets at 25 -> add 5 kg, restart at 10; a big step, so recalculate-plan asks first.\nSWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 15,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 25
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": 15,
@@ -1337,26 +1205,14 @@
       "routine": {
         "title": "B - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "C7973E0E",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 3 x 8-12 (aim for 9), stop 2 reps before failure. Rest 0 s.\nHOW: Hips on the pad, feet mid-platform. Lower under control. Knees in line with toes. Press through whole foot.\nPROGRESS: all sets at 12 -> add 2.5 kg, restart at 8.\nSWAP: Squat (Bodyweight) / Leg Extension (Machine)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 2 x 8-12 (aim for 9), stop 2 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: Hips on the pad, feet mid-platform. Lower under control. Knees in line with toes. Press through whole foot.\nPROGRESS: all sets at 12 -> add 2.5 kg, restart at 8.\nSWAP: Squat (Bodyweight) / Leg Extension (Machine)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 75,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 12
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": 75,
@@ -1460,10 +1316,10 @@
             ]
           },
           {
-            "exercise_template_id": "878CD1D0",
+            "exercise_template_id": "B09A1304",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "DO: 4 x 8-12, stop 2 reps before failure. Rest 0 s. Start light: find a weight for about 10 reps with 2 left.\nHOW: Bench upright, back on the pad. Press up and slightly in. Back and head on the pad. Elbows a little forward.\nPROGRESS: all sets at 12 -> add one weight step, restart at 8.\nSWAP: Seated Shoulder Press (Machine) / Overhead Press (Smith Machine)",
+            "notes": "DO: 3 x 8, stop 2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 8 reps with 2 left.\nHOW: Bar in front of face, stops set. Press straight up. Back and head on the pad. Lower to the chin.\nPROGRESS: all sets at 8 -> add one weight step next time.\nSWAP: Seated Shoulder Press (Machine) / Shoulder Press (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -1474,7 +1330,7 @@
                 "custom_metric": null,
                 "rep_range": {
                   "start": 8,
-                  "end": 12
+                  "end": 8
                 }
               },
               {
@@ -1486,7 +1342,7 @@
                 "custom_metric": null,
                 "rep_range": {
                   "start": 8,
-                  "end": 12
+                  "end": 8
                 }
               },
               {
@@ -1498,19 +1354,7 @@
                 "custom_metric": null,
                 "rep_range": {
                   "start": 8,
-                  "end": 12
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 12
+                  "end": 8
                 }
               }
             ]
@@ -1518,21 +1362,9 @@
           {
             "exercise_template_id": "DCF3B31B",
             "superset_id": 1,
-            "rest_seconds": 60,
-            "notes": "DO: 4 x 12-30, stop 2 reps before failure. Rest 1 min.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> ask for a harder variation.\nSWAP: Reverse Crunch",
+            "rest_seconds": 80,
+            "notes": "DO: 3 x 12-30, stop 2 reps before failure. Rest 1 min 20 s.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> stay there; recalculate-plan looks for a next step.\nSWAP: Reverse Crunch",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 30
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": null,
@@ -1575,20 +1407,8 @@
             "exercise_template_id": "6A6C31A5",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 3 x 8-14 (aim for 12), stop 2 reps before failure. Rest 2 min.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
+            "notes": "DO: 2 x 8-14 (aim for 12), stop 2 reps before failure. Rest 2 min.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 35,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 14
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": 35,
@@ -1643,13 +1463,13 @@
       "routine": {
         "title": "C - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3FD83744",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 2 x 8-12 (aim for 9) per side, stop 2 reps before failure. Rest 2 min 30 s.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "rest_seconds": 120,
+            "notes": "DO: 2 x 8-12 (aim for 9) per side, stop 2 reps before failure. Rest 2 min.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions\nSTOP: sharp, rising or lingering pain -> stop and swap.",
             "sets": [
               {
                 "type": "normal",
@@ -1679,76 +1499,32 @@
           },
           {
             "exercise_template_id": "4F5866F8",
-            "superset_id": null,
-            "rest_seconds": 120,
-            "notes": "DO: 2 x 10-15 (aim for 11), stop 2 reps before failure. Rest 2 min.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Cable Pull Through / Glute Bridge",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 10,
-                  "end": 15
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 10,
-                  "end": 15
-                }
-              }
-            ]
-          },
-          {
-            "exercise_template_id": "7EB3F7C3",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 3 x 8-14 (aim for 12), stop 2 reps before failure. Rest 0 s.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Floor Press (Dumbbell)",
+            "notes": "DO: 2 x 10-15 (aim for 11), stop 2 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.\nSWAP: Cable Pull Through / Glute Bridge",
             "sets": [
               {
                 "type": "normal",
-                "weight_kg": 35,
+                "weight_kg": null,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 8,
-                  "end": 14
+                  "start": 10,
+                  "end": 15
                 }
               },
               {
                 "type": "normal",
-                "weight_kg": 35,
+                "weight_kg": null,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 8,
-                  "end": 14
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 35,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 14
+                  "start": 10,
+                  "end": 15
                 }
               }
             ]
@@ -1756,8 +1532,8 @@
           {
             "exercise_template_id": "422B08F1",
             "superset_id": 0,
-            "rest_seconds": 70,
-            "notes": "DO: 3 x 12-30 (aim for 29), stop 2 reps before failure. Rest 1 min 10 s.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: all sets at 30 -> add 2.5 kg per dumbbell, restart at 9; a big step, so recalculate-plan asks first.\nSWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
+            "rest_seconds": 60,
+            "notes": "DO: 2 x 12-30 (aim for 29), stop 2 reps before failure. Rest 1 min.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: all sets at 30 -> add 2.5 kg per dumbbell, restart at 9; a big step, so recalculate-plan asks first.\nSWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
             "sets": [
               {
                 "type": "normal",
@@ -1782,17 +1558,37 @@
                   "start": 12,
                   "end": 30
                 }
-              },
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "7EB3F7C3",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "DO: 2 x 8-14 (aim for 12), stop 2 reps before failure. Rest 2 min.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Floor Press (Dumbbell)",
+            "sets": [
               {
                 "type": "normal",
-                "weight_kg": 5,
+                "weight_kg": 35,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 12,
-                  "end": 30
+                  "start": 8,
+                  "end": 14
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 35,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 14
                 }
               }
             ]
@@ -1845,20 +1641,8 @@
             "exercise_template_id": "E05C2C38",
             "superset_id": null,
             "rest_seconds": 60,
-            "notes": "DO: 3 x 12-20 (aim for 14), stop 2 reps before failure. Rest 1 min.\nHOW: Pads on shoulders, feet on the edge. Rise high onto the toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add 5 kg, restart at 12.\nSWAP: Standing Calf Raise / Calf Press (Machine)",
+            "notes": "DO: 2 x 12-20 (aim for 14), stop 2 reps before failure. Rest 1 min.\nHOW: Pads on shoulders, feet on the edge. Rise high onto the toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add 5 kg, restart at 12.\nSWAP: Standing Calf Raise / Calf Press (Machine)",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 45,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 20
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": 45,
@@ -1926,7 +1710,7 @@
     "method": "GET",
     "path": "/v1/workouts/events",
     "query": {
-      "since": "2026-11-20T18:28:23Z",
+      "since": "2026-11-20T18:22:33Z",
       "page": "1",
       "pageSize": "10"
     },
@@ -1938,7 +1722,7 @@
     "method": "GET",
     "path": "/v1/workouts/events",
     "query": {
-      "since": "2026-11-20T18:28:23Z",
+      "since": "2026-11-20T18:22:33Z",
       "page": "1",
       "pageSize": "10"
     },
@@ -2033,7 +1817,7 @@
     "method": "GET",
     "path": "/v1/workouts/events",
     "query": {
-      "since": "2026-11-20T18:28:23Z",
+      "since": "2026-11-20T18:22:33Z",
       "page": "1",
       "pageSize": "10"
     },
@@ -2045,7 +1829,7 @@
     "method": "GET",
     "path": "/v1/workouts/events",
     "query": {
-      "since": "2026-11-20T18:28:23Z",
+      "since": "2026-11-20T18:22:33Z",
       "page": "1",
       "pageSize": "10"
     },
@@ -2136,13 +1920,13 @@
       "routine": {
         "title": "A - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3FD83744",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 2 x 8-12 (aim for 11) per side, stop 2 reps before failure. Rest 2 min 30 s.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "rest_seconds": 120,
+            "notes": "DO: 2 x 8-12 (aim for 11) per side, stop 2 reps before failure. Rest 2 min.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions\nSTOP: sharp, rising or lingering pain -> stop and swap.",
             "sets": [
               {
                 "type": "normal",
@@ -2174,7 +1958,7 @@
             "exercise_template_id": "4F5866F8",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 2 x 10-15 (aim for 13), stop 2 reps before failure. Rest 2 min.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Cable Pull Through / Glute Bridge",
+            "notes": "DO: 2 x 10-15 (aim for 13), stop 2 reps before failure. Rest 2 min.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.\nSWAP: Cable Pull Through / Glute Bridge",
             "sets": [
               {
                 "type": "normal",
@@ -2206,7 +1990,7 @@
             "exercise_template_id": "7EB3F7C3",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 3 x 8-14 (aim for 14), stop 2 reps before failure. Rest 0 s.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Floor Press (Dumbbell)",
+            "notes": "DO: 3 x 8-14 (aim for 13), stop 2 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Floor Press (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -2249,8 +2033,8 @@
           {
             "exercise_template_id": "7952B5CD",
             "superset_id": 0,
-            "rest_seconds": 80,
-            "notes": "DO: 3 x 10-20 (aim for 12), stop 2 reps before failure. Rest 1 min 20 s.\nHOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: all sets at 20 -> ask for a harder variation.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "rest_seconds": 60,
+            "notes": "DO: 3 x 10-20 (aim for 12), stop 2 reps before failure. Rest 1 min.\nHOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: all sets at 20 -> stay there; recalculate-plan looks for a next step.\nSWAP: none as gentle here; if pain says stop, skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -2294,20 +2078,8 @@
             "exercise_template_id": "1DF4A847",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 3 x 8-14 (aim for 13), stop 2 reps before failure. Rest 2 min.\nHOW: Handles at mid-chest, chest on pad. Chest stays on the pad. Elbows drive back. Slow reach forward.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Chest Supported Incline Row (Dumbbell)",
+            "notes": "DO: 2 x 8-14 (aim for 13), stop 2 reps before failure. Rest 2 min.\nHOW: Handles at mid-chest, chest on pad. Chest stays on the pad. Elbows drive back. Slow reach forward.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Chest Supported Incline Row (Dumbbell)",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 35,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 14
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": 35,
@@ -2337,21 +2109,9 @@
           {
             "exercise_template_id": "D8281C62",
             "superset_id": null,
-            "rest_seconds": 60,
-            "notes": "DO: 3 x 12-25 (aim for 21), stop 2 reps before failure. Rest 1 min.\nHOW: Face the pad, handles at shoulders. Sweep arms back wide. Fixed elbow bend. Slow return.\nPROGRESS: all sets at 25 -> add 5 kg, restart at 10; a big step, so recalculate-plan asks first.\nSWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)",
+            "rest_seconds": 75,
+            "notes": "DO: 2 x 12-25 (aim for 21), stop 2 reps before failure. Rest 1 min 15 s.\nHOW: Face the pad, handles at shoulders. Sweep arms back wide. Fixed elbow bend. Slow return.\nPROGRESS: all sets at 25 -> add 5 kg, restart at 10; a big step, so recalculate-plan asks first.\nSWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 15,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 25
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": 15,
@@ -2406,26 +2166,14 @@
       "routine": {
         "title": "B - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "C7973E0E",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 3 x 8-12 (aim for 10), stop 2 reps before failure. Rest 0 s.\nHOW: Hips on the pad, feet mid-platform. Lower under control. Knees in line with toes. Press through whole foot.\nPROGRESS: all sets at 12 -> add 2.5 kg, restart at 8.\nSWAP: Squat (Bodyweight) / Leg Extension (Machine)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 2 x 8-12 (aim for 10), stop 2 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: Hips on the pad, feet mid-platform. Lower under control. Knees in line with toes. Press through whole foot.\nPROGRESS: all sets at 12 -> add 2.5 kg, restart at 8.\nSWAP: Squat (Bodyweight) / Leg Extension (Machine)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 75,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 12
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": 75,
@@ -2529,57 +2277,45 @@
             ]
           },
           {
-            "exercise_template_id": "878CD1D0",
+            "exercise_template_id": "B09A1304",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "DO: 4 x 8-15 (aim for 9), stop 2 reps before failure. Rest 0 s.\nHOW: Bench upright, back on the pad. Press up and slightly in. Back and head on the pad. Elbows a little forward.\nPROGRESS: all sets at 15 -> add 2.5 kg per dumbbell, restart at 8; a big step, so recalculate-plan asks first.\nSWAP: Seated Shoulder Press (Machine) / Overhead Press (Smith Machine)",
+            "notes": "DO: 3 x 8, stop 2 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: Bar in front of face, stops set. Press straight up. Back and head on the pad. Lower to the chin.\nPROGRESS: all sets at 8 -> add 2.5 kg next time.\nSWAP: Seated Shoulder Press (Machine) / Shoulder Press (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
-                "weight_kg": 7.5,
+                "weight_kg": 20,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
                   "start": 8,
-                  "end": 15
+                  "end": 8
                 }
               },
               {
                 "type": "normal",
-                "weight_kg": 7.5,
+                "weight_kg": 20,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
                   "start": 8,
-                  "end": 15
+                  "end": 8
                 }
               },
               {
                 "type": "normal",
-                "weight_kg": 7.5,
+                "weight_kg": 20,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
                   "start": 8,
-                  "end": 15
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 7.5,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 15
+                  "end": 8
                 }
               }
             ]
@@ -2587,21 +2323,9 @@
           {
             "exercise_template_id": "DCF3B31B",
             "superset_id": 1,
-            "rest_seconds": 60,
-            "notes": "DO: 4 x 12-30 (aim for 15), stop 2 reps before failure. Rest 1 min.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> ask for a harder variation.\nSWAP: Reverse Crunch",
+            "rest_seconds": 80,
+            "notes": "DO: 3 x 12-30 (aim for 15), stop 2 reps before failure. Rest 1 min 20 s.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> stay there; recalculate-plan looks for a next step.\nSWAP: Reverse Crunch",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 30
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": null,
@@ -2644,20 +2368,8 @@
             "exercise_template_id": "6A6C31A5",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 3 x 8-14 (aim for 13), stop 2 reps before failure. Rest 2 min.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
+            "notes": "DO: 2 x 8-14 (aim for 13), stop 2 reps before failure. Rest 2 min.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 35,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 14
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": 35,
@@ -2712,13 +2424,13 @@
       "routine": {
         "title": "C - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3FD83744",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 2 x 8-12 (aim for 11) per side, stop 2 reps before failure. Rest 2 min 30 s.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "rest_seconds": 120,
+            "notes": "DO: 2 x 8-12 (aim for 11) per side, stop 2 reps before failure. Rest 2 min.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions\nSTOP: sharp, rising or lingering pain -> stop and swap.",
             "sets": [
               {
                 "type": "normal",
@@ -2748,76 +2460,32 @@
           },
           {
             "exercise_template_id": "4F5866F8",
-            "superset_id": null,
-            "rest_seconds": 120,
-            "notes": "DO: 2 x 10-15 (aim for 13), stop 2 reps before failure. Rest 2 min.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Cable Pull Through / Glute Bridge",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 10,
-                  "end": 15
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 10,
-                  "end": 15
-                }
-              }
-            ]
-          },
-          {
-            "exercise_template_id": "7EB3F7C3",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 3 x 8-14 (aim for 14), stop 2 reps before failure. Rest 0 s.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Floor Press (Dumbbell)",
+            "notes": "DO: 2 x 10-15 (aim for 13), stop 2 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.\nSWAP: Cable Pull Through / Glute Bridge",
             "sets": [
               {
                 "type": "normal",
-                "weight_kg": 35,
+                "weight_kg": null,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 8,
-                  "end": 14
+                  "start": 10,
+                  "end": 15
                 }
               },
               {
                 "type": "normal",
-                "weight_kg": 35,
+                "weight_kg": null,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 8,
-                  "end": 14
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 35,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 14
+                  "start": 10,
+                  "end": 15
                 }
               }
             ]
@@ -2825,8 +2493,8 @@
           {
             "exercise_template_id": "422B08F1",
             "superset_id": 0,
-            "rest_seconds": 70,
-            "notes": "DO: 3 x 9-23, stop 2 reps before failure. Rest 1 min 10 s.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: all sets at 23 -> add 2.5 kg per dumbbell, restart at 9.\nSWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
+            "rest_seconds": 60,
+            "notes": "DO: 2 x 9-23, stop 2 reps before failure. Rest 1 min.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: all sets at 23 -> add 2.5 kg per dumbbell, restart at 9.\nSWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
             "sets": [
               {
                 "type": "normal",
@@ -2851,17 +2519,37 @@
                   "start": 9,
                   "end": 23
                 }
-              },
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "7EB3F7C3",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "DO: 2 x 8-14 (aim for 14), stop 2 reps before failure. Rest 2 min.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Floor Press (Dumbbell)",
+            "sets": [
               {
                 "type": "normal",
-                "weight_kg": 7.5,
+                "weight_kg": 35,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 9,
-                  "end": 23
+                  "start": 8,
+                  "end": 14
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 35,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 14
                 }
               }
             ]
@@ -2914,20 +2602,8 @@
             "exercise_template_id": "E05C2C38",
             "superset_id": null,
             "rest_seconds": 60,
-            "notes": "DO: 3 x 12-20 (aim for 15), stop 2 reps before failure. Rest 1 min.\nHOW: Pads on shoulders, feet on the edge. Rise high onto the toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add 5 kg, restart at 12.\nSWAP: Standing Calf Raise / Calf Press (Machine)",
+            "notes": "DO: 2 x 12-20 (aim for 15), stop 2 reps before failure. Rest 1 min.\nHOW: Pads on shoulders, feet on the edge. Rise high onto the toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add 5 kg, restart at 12.\nSWAP: Standing Calf Raise / Calf Press (Machine)",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 45,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 20
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": 45,
@@ -2995,7 +2671,7 @@
     "method": "GET",
     "path": "/v1/workouts/events",
     "query": {
-      "since": "2026-12-04T18:02:55Z",
+      "since": "2026-12-04T17:56:51Z",
       "page": "1",
       "pageSize": "10"
     },
@@ -3007,7 +2683,7 @@
     "method": "GET",
     "path": "/v1/workouts/events",
     "query": {
-      "since": "2026-12-04T18:02:55Z",
+      "since": "2026-12-04T17:56:51Z",
       "page": "1",
       "pageSize": "10"
     },
@@ -3077,13 +2753,13 @@
       "routine": {
         "title": "A - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v4.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v4.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "4F5866F8",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 2 x 10-15 (aim for 13), stop 2 reps before failure. Rest 2 min.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Cable Pull Through / Glute Bridge\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 2 x 10-15 (aim for 13), stop 2 reps before failure. Rest 2 min.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.\nSWAP: Cable Pull Through / Glute Bridge\nSTOP: sharp, rising or lingering pain -> stop and swap.",
             "sets": [
               {
                 "type": "normal",
@@ -3114,8 +2790,8 @@
           {
             "exercise_template_id": "3FD83744",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 2 x 8-12 (aim for 11) per side, stop 2 reps before failure. Rest 2 min 30 s.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions",
+            "rest_seconds": 120,
+            "notes": "DO: 2 x 8-12 (aim for 11) per side, stop 2 reps before failure. Rest 2 min.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions",
             "sets": [
               {
                 "type": "normal",
@@ -3147,7 +2823,7 @@
             "exercise_template_id": "7EB3F7C3",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 3 x 8-14 (aim for 14), stop 2 reps before failure. Rest 0 s.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Floor Press (Dumbbell)",
+            "notes": "DO: 3 x 8-14 (aim for 14), stop 2 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Floor Press (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -3190,8 +2866,8 @@
           {
             "exercise_template_id": "7952B5CD",
             "superset_id": 0,
-            "rest_seconds": 80,
-            "notes": "DO: 3 x 10-20 (aim for 13), stop 2 reps before failure. Rest 1 min 20 s.\nHOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: all sets at 20 -> ask for a harder variation.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "rest_seconds": 60,
+            "notes": "DO: 3 x 10-20 (aim for 13), stop 2 reps before failure. Rest 1 min.\nHOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: all sets at 20 -> stay there; recalculate-plan looks for a next step.\nSWAP: none as gentle here; if pain says stop, skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -3235,20 +2911,8 @@
             "exercise_template_id": "1DF4A847",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 3 x 8-14 (aim for 13), stop 2 reps before failure. Rest 2 min.\nHOW: Handles at mid-chest, chest on pad. Chest stays on the pad. Elbows drive back. Slow reach forward.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Chest Supported Incline Row (Dumbbell)",
+            "notes": "DO: 2 x 8-14 (aim for 13), stop 2 reps before failure. Rest 2 min.\nHOW: Handles at mid-chest, chest on pad. Chest stays on the pad. Elbows drive back. Slow reach forward.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Chest Supported Incline Row (Dumbbell)",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 35,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 14
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": 35,
@@ -3278,21 +2942,9 @@
           {
             "exercise_template_id": "D8281C62",
             "superset_id": null,
-            "rest_seconds": 60,
-            "notes": "DO: 3 x 12-25 (aim for 21), stop 2 reps before failure. Rest 1 min.\nHOW: Face the pad, handles at shoulders. Sweep arms back wide. Fixed elbow bend. Slow return.\nPROGRESS: all sets at 25 -> add 5 kg, restart at 10; a big step, so recalculate-plan asks first.\nSWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)",
+            "rest_seconds": 75,
+            "notes": "DO: 2 x 12-25 (aim for 21), stop 2 reps before failure. Rest 1 min 15 s.\nHOW: Face the pad, handles at shoulders. Sweep arms back wide. Fixed elbow bend. Slow return.\nPROGRESS: all sets at 25 -> add 5 kg, restart at 10; a big step, so recalculate-plan asks first.\nSWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 15,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 25
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": 15,
@@ -3347,26 +2999,14 @@
       "routine": {
         "title": "B - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v4.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v4.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "C7973E0E",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 3 x 8-12 (aim for 11), stop 2 reps before failure. Rest 0 s.\nHOW: Hips on the pad, feet mid-platform. Lower under control. Knees in line with toes. Press through whole foot.\nPROGRESS: all sets at 12 -> add 2.5 kg, restart at 8.\nSWAP: Squat (Bodyweight) / Leg Extension (Machine)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 2 x 8-12 (aim for 11), stop 2 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: Hips on the pad, feet mid-platform. Lower under control. Knees in line with toes. Press through whole foot.\nPROGRESS: all sets at 12 -> add 2.5 kg, restart at 8.\nSWAP: Squat (Bodyweight) / Leg Extension (Machine)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 75,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 12
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": 75,
@@ -3470,57 +3110,45 @@
             ]
           },
           {
-            "exercise_template_id": "878CD1D0",
+            "exercise_template_id": "B09A1304",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "DO: 4 x 8-15 (aim for 10), stop 2 reps before failure. Rest 0 s.\nHOW: Bench upright, back on the pad. Press up and slightly in. Back and head on the pad. Elbows a little forward.\nPROGRESS: all sets at 15 -> add 2.5 kg per dumbbell, restart at 8; a big step, so recalculate-plan asks first.\nSWAP: Seated Shoulder Press (Machine) / Overhead Press (Smith Machine)",
+            "notes": "DO: 3 x 8, stop 2 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: Bar in front of face, stops set. Press straight up. Back and head on the pad. Lower to the chin.\nPROGRESS: all sets at 8 -> add 2.5 kg next time.\nSWAP: Seated Shoulder Press (Machine) / Shoulder Press (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
-                "weight_kg": 7.5,
+                "weight_kg": 20,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
                   "start": 8,
-                  "end": 15
+                  "end": 8
                 }
               },
               {
                 "type": "normal",
-                "weight_kg": 7.5,
+                "weight_kg": 20,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
                   "start": 8,
-                  "end": 15
+                  "end": 8
                 }
               },
               {
                 "type": "normal",
-                "weight_kg": 7.5,
+                "weight_kg": 20,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
                   "start": 8,
-                  "end": 15
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 7.5,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 15
+                  "end": 8
                 }
               }
             ]
@@ -3528,21 +3156,9 @@
           {
             "exercise_template_id": "DCF3B31B",
             "superset_id": 1,
-            "rest_seconds": 60,
-            "notes": "DO: 4 x 12-30 (aim for 15), stop 2 reps before failure. Rest 1 min.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> ask for a harder variation.\nSWAP: Reverse Crunch",
+            "rest_seconds": 80,
+            "notes": "DO: 3 x 12-30 (aim for 15), stop 2 reps before failure. Rest 1 min 20 s.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> stay there; recalculate-plan looks for a next step.\nSWAP: Reverse Crunch",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 30
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": null,
@@ -3585,20 +3201,8 @@
             "exercise_template_id": "6A6C31A5",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 3 x 8-14 (aim for 14), stop 2 reps before failure. Rest 2 min.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
+            "notes": "DO: 2 x 8-14 (aim for 14), stop 2 reps before failure. Rest 2 min.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 35,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 14
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": 35,
@@ -3653,13 +3257,13 @@
       "routine": {
         "title": "C - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v4.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v4.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3FD83744",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 2 x 8-12 (aim for 11) per side, stop 2 reps before failure. Rest 2 min 30 s.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "rest_seconds": 120,
+            "notes": "DO: 2 x 8-12 (aim for 11) per side, stop 2 reps before failure. Rest 2 min.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions\nSTOP: sharp, rising or lingering pain -> stop and swap.",
             "sets": [
               {
                 "type": "normal",
@@ -3689,76 +3293,32 @@
           },
           {
             "exercise_template_id": "4F5866F8",
-            "superset_id": null,
-            "rest_seconds": 120,
-            "notes": "DO: 2 x 10-15 (aim for 13), stop 2 reps before failure. Rest 2 min.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Cable Pull Through / Glute Bridge",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 10,
-                  "end": 15
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 10,
-                  "end": 15
-                }
-              }
-            ]
-          },
-          {
-            "exercise_template_id": "7EB3F7C3",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 3 x 8-14 (aim for 14), stop 2 reps before failure. Rest 0 s.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Floor Press (Dumbbell)",
+            "notes": "DO: 2 x 10-15 (aim for 13), stop 2 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.\nSWAP: Cable Pull Through / Glute Bridge",
             "sets": [
               {
                 "type": "normal",
-                "weight_kg": 35,
+                "weight_kg": null,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 8,
-                  "end": 14
+                  "start": 10,
+                  "end": 15
                 }
               },
               {
                 "type": "normal",
-                "weight_kg": 35,
+                "weight_kg": null,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 8,
-                  "end": 14
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 35,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 14
+                  "start": 10,
+                  "end": 15
                 }
               }
             ]
@@ -3766,8 +3326,8 @@
           {
             "exercise_template_id": "422B08F1",
             "superset_id": 0,
-            "rest_seconds": 70,
-            "notes": "DO: 3 x 9-23 (aim for 11), stop 2 reps before failure. Rest 1 min 10 s.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: all sets at 23 -> add 2.5 kg per dumbbell, restart at 9.\nSWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
+            "rest_seconds": 60,
+            "notes": "DO: 2 x 9-23 (aim for 11), stop 2 reps before failure. Rest 1 min.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: all sets at 23 -> add 2.5 kg per dumbbell, restart at 9.\nSWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
             "sets": [
               {
                 "type": "normal",
@@ -3792,17 +3352,37 @@
                   "start": 9,
                   "end": 23
                 }
-              },
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "7EB3F7C3",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "DO: 2 x 8-14 (aim for 14), stop 2 reps before failure. Rest 2 min.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Floor Press (Dumbbell)",
+            "sets": [
               {
                 "type": "normal",
-                "weight_kg": 7.5,
+                "weight_kg": 35,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 9,
-                  "end": 23
+                  "start": 8,
+                  "end": 14
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 35,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 14
                 }
               }
             ]
@@ -3855,20 +3435,8 @@
             "exercise_template_id": "E05C2C38",
             "superset_id": null,
             "rest_seconds": 60,
-            "notes": "DO: 3 x 12-20 (aim for 16), stop 2 reps before failure. Rest 1 min.\nHOW: Pads on shoulders, feet on the edge. Rise high onto the toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add 5 kg, restart at 12.\nSWAP: Standing Calf Raise / Calf Press (Machine)",
+            "notes": "DO: 2 x 12-20 (aim for 16), stop 2 reps before failure. Rest 1 min.\nHOW: Pads on shoulders, feet on the edge. Rise high onto the toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add 5 kg, restart at 12.\nSWAP: Standing Calf Raise / Calf Press (Machine)",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 45,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 20
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": 45,
@@ -3958,7 +3526,7 @@
     "method": "GET",
     "path": "/v1/workouts/events",
     "query": {
-      "since": "2026-12-11T18:14:38Z",
+      "since": "2026-12-11T18:09:10Z",
       "page": "1",
       "pageSize": "10"
     },
@@ -3970,7 +3538,7 @@
     "method": "GET",
     "path": "/v1/workouts/events",
     "query": {
-      "since": "2026-12-11T18:14:38Z",
+      "since": "2026-12-11T18:09:10Z",
       "page": "1",
       "pageSize": "10"
     },
@@ -4062,13 +3630,13 @@
       "routine": {
         "title": "A - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v5.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v5.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "4F5866F8",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 2 x 10-15 (aim for 14), stop 2 reps before failure. Rest 2 min.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Cable Pull Through / Glute Bridge\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 2 x 10-15 (aim for 14), stop 2 reps before failure. Rest 2 min.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.\nSWAP: Cable Pull Through / Glute Bridge\nSTOP: sharp, rising or lingering pain -> stop and swap.",
             "sets": [
               {
                 "type": "normal",
@@ -4099,8 +3667,8 @@
           {
             "exercise_template_id": "3FD83744",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 2 x 8-12 (aim for 12) per side, stop 2 reps before failure. Rest 2 min 30 s.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions",
+            "rest_seconds": 120,
+            "notes": "DO: 2 x 8-12 (aim for 12) per side, stop 2 reps before failure. Rest 2 min.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions",
             "sets": [
               {
                 "type": "normal",
@@ -4132,7 +3700,7 @@
             "exercise_template_id": "7EB3F7C3",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 3 x 8-13, stop 2 reps before failure. Rest 0 s.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 13 -> add 5 kg, restart at 8.\nSWAP: Floor Press (Dumbbell)",
+            "notes": "DO: 3 x 8-13, stop 2 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 13 -> add 5 kg, restart at 8.\nSWAP: Floor Press (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -4175,8 +3743,8 @@
           {
             "exercise_template_id": "7952B5CD",
             "superset_id": 0,
-            "rest_seconds": 80,
-            "notes": "DO: 3 x 10-20 (aim for 14), stop 2 reps before failure. Rest 1 min 20 s.\nHOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: all sets at 20 -> ask for a harder variation.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "rest_seconds": 60,
+            "notes": "DO: 3 x 10-20 (aim for 14), stop 2 reps before failure. Rest 1 min.\nHOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: all sets at 20 -> stay there; recalculate-plan looks for a next step.\nSWAP: none as gentle here; if pain says stop, skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -4220,20 +3788,8 @@
             "exercise_template_id": "1DF4A847",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 3 x 8-14 (aim for 13), stop 2 reps before failure. Rest 2 min.\nHOW: Handles at mid-chest, chest on pad. Chest stays on the pad. Elbows drive back. Slow reach forward.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Chest Supported Incline Row (Dumbbell)",
+            "notes": "DO: 2 x 8-14 (aim for 13), stop 2 reps before failure. Rest 2 min.\nHOW: Handles at mid-chest, chest on pad. Chest stays on the pad. Elbows drive back. Slow reach forward.\nPROGRESS: all sets at 14 -> add 5 kg, restart at 8.\nSWAP: Chest Supported Incline Row (Dumbbell)",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 35,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 14
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": 35,
@@ -4263,21 +3819,9 @@
           {
             "exercise_template_id": "D8281C62",
             "superset_id": null,
-            "rest_seconds": 60,
-            "notes": "DO: 3 x 12-25 (aim for 22), stop 2 reps before failure. Rest 1 min.\nHOW: Face the pad, handles at shoulders. Sweep arms back wide. Fixed elbow bend. Slow return.\nPROGRESS: all sets at 25 -> add 5 kg, restart at 10; a big step, so recalculate-plan asks first.\nSWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)",
+            "rest_seconds": 75,
+            "notes": "DO: 2 x 12-25 (aim for 22), stop 2 reps before failure. Rest 1 min 15 s.\nHOW: Face the pad, handles at shoulders. Sweep arms back wide. Fixed elbow bend. Slow return.\nPROGRESS: all sets at 25 -> add 5 kg, restart at 10; a big step, so recalculate-plan asks first.\nSWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 15,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 25
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": 15,
@@ -4332,26 +3876,14 @@
       "routine": {
         "title": "B - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v5.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v5.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "C7973E0E",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 3 x 8-12 (aim for 11), stop 2 reps before failure. Rest 0 s.\nHOW: Hips on the pad, feet mid-platform. Lower under control. Knees in line with toes. Press through whole foot.\nPROGRESS: all sets at 12 -> add 2.5 kg, restart at 8.\nSWAP: Squat (Bodyweight) / Leg Extension (Machine)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 2 x 8-12 (aim for 11), stop 2 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: Hips on the pad, feet mid-platform. Lower under control. Knees in line with toes. Press through whole foot.\nPROGRESS: all sets at 12 -> add 2.5 kg, restart at 8.\nSWAP: Squat (Bodyweight) / Leg Extension (Machine)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 75,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 12
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": 75,
@@ -4455,57 +3987,45 @@
             ]
           },
           {
-            "exercise_template_id": "878CD1D0",
+            "exercise_template_id": "B09A1304",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "DO: 4 x 8-15 (aim for 10), stop 2 reps before failure. Rest 0 s.\nHOW: Bench upright, back on the pad. Press up and slightly in. Back and head on the pad. Elbows a little forward.\nPROGRESS: all sets at 15 -> add 2.5 kg per dumbbell, restart at 8; a big step, so recalculate-plan asks first.\nSWAP: Seated Shoulder Press (Machine) / Overhead Press (Smith Machine)",
+            "notes": "DO: 3 x 8, stop 2 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: Bar in front of face, stops set. Press straight up. Back and head on the pad. Lower to the chin.\nPROGRESS: all sets at 8 -> add 2.5 kg next time.\nSWAP: Seated Shoulder Press (Machine) / Shoulder Press (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
-                "weight_kg": 7.5,
+                "weight_kg": 17.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
                   "start": 8,
-                  "end": 15
+                  "end": 8
                 }
               },
               {
                 "type": "normal",
-                "weight_kg": 7.5,
+                "weight_kg": 17.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
                   "start": 8,
-                  "end": 15
+                  "end": 8
                 }
               },
               {
                 "type": "normal",
-                "weight_kg": 7.5,
+                "weight_kg": 17.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
                   "start": 8,
-                  "end": 15
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 7.5,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 15
+                  "end": 8
                 }
               }
             ]
@@ -4513,21 +4033,9 @@
           {
             "exercise_template_id": "DCF3B31B",
             "superset_id": 1,
-            "rest_seconds": 60,
-            "notes": "DO: 4 x 12-30 (aim for 16), stop 2 reps before failure. Rest 1 min.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> ask for a harder variation.\nSWAP: Reverse Crunch",
+            "rest_seconds": 80,
+            "notes": "DO: 3 x 12-30 (aim for 16), stop 2 reps before failure. Rest 1 min 20 s.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> stay there; recalculate-plan looks for a next step.\nSWAP: Reverse Crunch",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 30
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": null,
@@ -4570,20 +4078,8 @@
             "exercise_template_id": "6A6C31A5",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 3 x 8-13, stop 2 reps before failure. Rest 2 min.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 13 -> add 5 kg, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
+            "notes": "DO: 2 x 8-13, stop 2 reps before failure. Rest 2 min.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 13 -> add 5 kg, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 40,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 13
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": 40,
@@ -4638,13 +4134,13 @@
       "routine": {
         "title": "C - Full Body",
         "folder_id": 1000001,
-        "notes": "Full Body 3x v5.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Full Body 3x v5.\nWarm-up: 5 min easy, then 2 light ramp sets before the first upper-body and first lower-body lift.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3FD83744",
             "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 2 x 8-12 (aim for 12) per side, stop 2 reps before failure. Rest 2 min 30 s.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "rest_seconds": 120,
+            "notes": "DO: 2 x 8-12 (aim for 12) per side, stop 2 reps before failure. Rest 2 min.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions\nSTOP: sharp, rising or lingering pain -> stop and swap.",
             "sets": [
               {
                 "type": "normal",
@@ -4674,76 +4170,32 @@
           },
           {
             "exercise_template_id": "4F5866F8",
-            "superset_id": null,
-            "rest_seconds": 120,
-            "notes": "DO: 2 x 10-15 (aim for 14), stop 2 reps before failure. Rest 2 min.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Cable Pull Through / Glute Bridge",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 10,
-                  "end": 15
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 10,
-                  "end": 15
-                }
-              }
-            ]
-          },
-          {
-            "exercise_template_id": "7EB3F7C3",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 3 x 8-13, stop 2 reps before failure. Rest 0 s.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 13 -> add 5 kg, restart at 8.\nSWAP: Floor Press (Dumbbell)",
+            "notes": "DO: 2 x 10-15 (aim for 14), stop 2 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.\nSWAP: Cable Pull Through / Glute Bridge",
             "sets": [
               {
                 "type": "normal",
-                "weight_kg": 40,
+                "weight_kg": null,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 8,
-                  "end": 13
+                  "start": 10,
+                  "end": 15
                 }
               },
               {
                 "type": "normal",
-                "weight_kg": 40,
+                "weight_kg": null,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 8,
-                  "end": 13
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 40,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 13
+                  "start": 10,
+                  "end": 15
                 }
               }
             ]
@@ -4751,8 +4203,8 @@
           {
             "exercise_template_id": "422B08F1",
             "superset_id": 0,
-            "rest_seconds": 70,
-            "notes": "DO: 3 x 9-23 (aim for 11), stop 2 reps before failure. Rest 1 min 10 s.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: all sets at 23 -> add 2.5 kg per dumbbell, restart at 9.\nSWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
+            "rest_seconds": 60,
+            "notes": "DO: 2 x 9-23 (aim for 11), stop 2 reps before failure. Rest 1 min.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: all sets at 23 -> add 2.5 kg per dumbbell, restart at 9.\nSWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
             "sets": [
               {
                 "type": "normal",
@@ -4777,17 +4229,37 @@
                   "start": 9,
                   "end": 23
                 }
-              },
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "7EB3F7C3",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "DO: 2 x 8-13, stop 2 reps before failure. Rest 2 min.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 13 -> add 5 kg, restart at 8.\nSWAP: Floor Press (Dumbbell)",
+            "sets": [
               {
                 "type": "normal",
-                "weight_kg": 7.5,
+                "weight_kg": 40,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
                 "custom_metric": null,
                 "rep_range": {
-                  "start": 9,
-                  "end": 23
+                  "start": 8,
+                  "end": 13
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 40,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 13
                 }
               }
             ]
@@ -4840,20 +4312,8 @@
             "exercise_template_id": "E05C2C38",
             "superset_id": null,
             "rest_seconds": 60,
-            "notes": "DO: 3 x 12-20 (aim for 16), stop 2 reps before failure. Rest 1 min.\nHOW: Pads on shoulders, feet on the edge. Rise high onto the toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add 5 kg, restart at 12.\nSWAP: Standing Calf Raise / Calf Press (Machine)",
+            "notes": "DO: 2 x 12-20 (aim for 16), stop 2 reps before failure. Rest 1 min.\nHOW: Pads on shoulders, feet on the edge. Rise high onto the toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add 5 kg, restart at 12.\nSWAP: Standing Calf Raise / Calf Press (Machine)",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 45,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 20
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": 45,
@@ -4921,7 +4381,7 @@
     "method": "GET",
     "path": "/v1/workouts/events",
     "query": {
-      "since": "2026-12-18T17:57:18Z",
+      "since": "2026-12-18T17:51:46Z",
       "page": "1",
       "pageSize": "10"
     },
@@ -4933,7 +4393,7 @@
     "method": "GET",
     "path": "/v1/workouts/events",
     "query": {
-      "since": "2026-12-18T17:57:18Z",
+      "since": "2026-12-18T17:51:46Z",
       "page": "1",
       "pageSize": "10"
     },
@@ -4984,969 +4444,6 @@
     "method": "GET",
     "path": "/v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2",
     "at": "2027-01-04T09:00:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s7t2",
-    "method": "GET",
-    "path": "/v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1",
-    "at": "2027-01-04T09:00:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s7t2",
-    "method": "GET",
-    "path": "/v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb",
-    "at": "2027-01-04T09:00:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s7t2",
-    "method": "GET",
-    "path": "/v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2",
-    "at": "2027-01-04T09:00:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s7t3",
-    "method": "GET",
-    "path": "/v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1",
-    "at": "2027-01-04T09:00:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s7t3",
-    "method": "PUT",
-    "path": "/v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1",
-    "at": "2027-01-04T09:00:00.000Z",
-    "apiKey": "present",
-    "body": {
-      "routine": {
-        "title": "A - Full Body",
-        "folder_id": 1000001,
-        "notes": "Full Body 3x v6.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
-        "exercises": [
-          {
-            "exercise_template_id": "4F5866F8",
-            "superset_id": null,
-            "rest_seconds": 120,
-            "notes": "DO: 2 x 10-15 (aim for 15), stop 2 reps before failure. Rest 2 min.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Cable Pull Through / Glute Bridge\nSTOP: sharp, rising or lingering pain -> stop and swap.",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 10,
-                  "end": 15
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 10,
-                  "end": 15
-                }
-              }
-            ]
-          },
-          {
-            "exercise_template_id": "3FD83744",
-            "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 2 x 8-12 per side, stop 2 reps before failure. Rest 2 min 30 s.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 80,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 12
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 80,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 12
-                }
-              }
-            ]
-          },
-          {
-            "exercise_template_id": "7EB3F7C3",
-            "superset_id": 0,
-            "rest_seconds": 0,
-            "notes": "DO: 3 x 8-13 (aim for 10), stop 2 reps before failure. Rest 0 s.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 13 -> add 5 kg, restart at 8.\nSWAP: Floor Press (Dumbbell)",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 40,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 13
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 40,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 13
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 40,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 13
-                }
-              }
-            ]
-          },
-          {
-            "exercise_template_id": "7952B5CD",
-            "superset_id": 0,
-            "rest_seconds": 80,
-            "notes": "DO: 3 x 10-20 (aim for 14), stop 2 reps before failure. Rest 1 min 20 s.\nHOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: all sets at 20 -> ask for a harder variation.\nSWAP: none as gentle here; if pain says stop, skip it today.",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 10,
-                  "end": 20
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 10,
-                  "end": 20
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 10,
-                  "end": 20
-                }
-              }
-            ]
-          },
-          {
-            "exercise_template_id": "1DF4A847",
-            "superset_id": null,
-            "rest_seconds": 120,
-            "notes": "DO: 3 x 6-12, stop 2 reps before failure. Rest 2 min.\nHOW: Handles at mid-chest, chest on pad. Chest stays on the pad. Elbows drive back. Slow reach forward.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 6.\nSWAP: Chest Supported Incline Row (Dumbbell)",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 35,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 12
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 35,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 12
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 35,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 12
-                }
-              }
-            ]
-          },
-          {
-            "exercise_template_id": "D8281C62",
-            "superset_id": null,
-            "rest_seconds": 60,
-            "notes": "DO: 3 x 12-25 (aim for 23), stop 2 reps before failure. Rest 1 min.\nHOW: Face the pad, handles at shoulders. Sweep arms back wide. Fixed elbow bend. Slow return.\nPROGRESS: all sets at 25 -> add 5 kg, restart at 10; a big step, so recalculate-plan asks first.\nSWAP: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 15,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 25
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 15,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 25
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 15,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 25
-                }
-              }
-            ]
-          }
-        ]
-      }
-    }
-  },
-  {
-    "turn": "s7t3",
-    "method": "GET",
-    "path": "/v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1",
-    "at": "2027-01-04T09:00:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s7t3",
-    "method": "GET",
-    "path": "/v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb",
-    "at": "2027-01-04T09:00:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s7t3",
-    "method": "PUT",
-    "path": "/v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb",
-    "at": "2027-01-04T09:00:00.000Z",
-    "apiKey": "present",
-    "body": {
-      "routine": {
-        "title": "B - Full Body",
-        "folder_id": 1000001,
-        "notes": "Full Body 3x v6.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
-        "exercises": [
-          {
-            "exercise_template_id": "C7973E0E",
-            "superset_id": 0,
-            "rest_seconds": 0,
-            "notes": "DO: 3 x 8-12 (aim for 12), stop 2 reps before failure. Rest 0 s.\nHOW: Hips on the pad, feet mid-platform. Lower under control. Knees in line with toes. Press through whole foot.\nPROGRESS: all sets at 12 -> add 2.5 kg, restart at 8.\nSWAP: Squat (Bodyweight) / Leg Extension (Machine)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 75,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 12
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 75,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 12
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 75,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 12
-                }
-              }
-            ]
-          },
-          {
-            "exercise_template_id": "91237BDD",
-            "superset_id": 0,
-            "rest_seconds": 70,
-            "notes": "DO: 3 x 12-20 (aim for 17), stop 2 reps before failure. Rest 1 min 10 s.\nHOW: Balls of feet on edge, safeties set. Press through big toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add 2.5 kg, restart at 12.\nSWAP: Standing Calf Raise / Seated Calf Raise",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 45,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 20
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 45,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 20
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 45,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 20
-                }
-              }
-            ]
-          },
-          {
-            "exercise_template_id": "091737FA",
-            "superset_id": null,
-            "rest_seconds": 120,
-            "notes": "DO: 2 x 8-12 (aim for 12), stop 2 reps before failure. Rest 2 min.\nHOW: Weight at the chest, pad below hips. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 12 -> add 1.25 kg, restart at 8.\nSWAP: Cable Pull Through / Glute Bridge",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 0,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 12
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 0,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 12
-                }
-              }
-            ]
-          },
-          {
-            "exercise_template_id": "878CD1D0",
-            "superset_id": 1,
-            "rest_seconds": 0,
-            "notes": "DO: 4 x 8-15 (aim for 11), stop 2 reps before failure. Rest 0 s.\nHOW: Bench upright, back on the pad. Press up and slightly in. Back and head on the pad. Elbows a little forward.\nPROGRESS: all sets at 15 -> add 2.5 kg per dumbbell, restart at 8; a big step, so recalculate-plan asks first.\nSWAP: Seated Shoulder Press (Machine) / Overhead Press (Smith Machine)",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 7.5,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 15
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 7.5,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 15
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 7.5,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 15
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 7.5,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 15
-                }
-              }
-            ]
-          },
-          {
-            "exercise_template_id": "DCF3B31B",
-            "superset_id": 1,
-            "rest_seconds": 60,
-            "notes": "DO: 4 x 12-30 (aim for 17), stop 2 reps before failure. Rest 1 min.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> ask for a harder variation.\nSWAP: Reverse Crunch",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 30
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 30
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 30
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 30
-                }
-              }
-            ]
-          },
-          {
-            "exercise_template_id": "6A6C31A5",
-            "superset_id": null,
-            "rest_seconds": 120,
-            "notes": "DO: 3 x 8-13, stop 2 reps before failure. Rest 2 min.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 13 -> add 5 kg, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 40,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 13
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 40,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 13
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 40,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 13
-                }
-              }
-            ]
-          }
-        ]
-      }
-    }
-  },
-  {
-    "turn": "s7t3",
-    "method": "GET",
-    "path": "/v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb",
-    "at": "2027-01-04T09:00:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s7t3",
-    "method": "GET",
-    "path": "/v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2",
-    "at": "2027-01-04T09:00:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s7t3",
-    "method": "PUT",
-    "path": "/v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2",
-    "at": "2027-01-04T09:00:00.000Z",
-    "apiKey": "present",
-    "body": {
-      "routine": {
-        "title": "C - Full Body",
-        "folder_id": 1000001,
-        "notes": "Full Body 3x v6.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
-        "exercises": [
-          {
-            "exercise_template_id": "3FD83744",
-            "superset_id": null,
-            "rest_seconds": 150,
-            "notes": "DO: 2 x 8-12 per side, stop 2 reps before failure. Rest 2 min 30 s.\nHOW: One foot mid-platform, hips down. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions\nSTOP: sharp, rising or lingering pain -> stop and swap.",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 80,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 12
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 80,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 12
-                }
-              }
-            ]
-          },
-          {
-            "exercise_template_id": "4F5866F8",
-            "superset_id": null,
-            "rest_seconds": 120,
-            "notes": "DO: 2 x 10-15 (aim for 15), stop 2 reps before failure. Rest 2 min.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> ask for a harder variation.\nSWAP: Cable Pull Through / Glute Bridge",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 10,
-                  "end": 15
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 10,
-                  "end": 15
-                }
-              }
-            ]
-          },
-          {
-            "exercise_template_id": "7EB3F7C3",
-            "superset_id": 0,
-            "rest_seconds": 0,
-            "notes": "DO: 3 x 8-13 (aim for 10), stop 2 reps before failure. Rest 0 s.\nHOW: Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.\nPROGRESS: all sets at 13 -> add 5 kg, restart at 8.\nSWAP: Floor Press (Dumbbell)",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 40,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 13
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 40,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 13
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 40,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 13
-                }
-              }
-            ]
-          },
-          {
-            "exercise_template_id": "422B08F1",
-            "superset_id": 0,
-            "rest_seconds": 70,
-            "notes": "DO: 3 x 9-23 (aim for 12), stop 2 reps before failure. Rest 1 min 10 s.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: all sets at 23 -> add 2.5 kg per dumbbell, restart at 9.\nSWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 7.5,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 9,
-                  "end": 23
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 7.5,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 9,
-                  "end": 23
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 7.5,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 9,
-                  "end": 23
-                }
-              }
-            ]
-          },
-          {
-            "exercise_template_id": "1DF4A847",
-            "superset_id": null,
-            "rest_seconds": 120,
-            "notes": "DO: 3 x 6-12, stop 2 reps before failure. Rest 2 min.\nHOW: Handles at mid-chest, chest on pad. Chest stays on the pad. Elbows drive back. Slow reach forward.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 6.\nSWAP: Chest Supported Incline Row (Dumbbell)",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 35,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 12
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 35,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 12
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 35,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 12
-                }
-              }
-            ]
-          },
-          {
-            "exercise_template_id": "E05C2C38",
-            "superset_id": null,
-            "rest_seconds": 60,
-            "notes": "DO: 3 x 12-20 (aim for 17), stop 2 reps before failure. Rest 1 min.\nHOW: Pads on shoulders, feet on the edge. Rise high onto the toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add 5 kg, restart at 12.\nSWAP: Standing Calf Raise / Calf Press (Machine)",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": 45,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 20
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 45,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 20
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": 45,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 20
-                }
-              }
-            ]
-          }
-        ]
-      }
-    }
-  },
-  {
-    "turn": "s7t3",
-    "method": "GET",
-    "path": "/v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2",
-    "at": "2027-01-04T09:00:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s8t0",
-    "method": "GET",
-    "path": "/v1/user/info",
-    "at": "2027-01-04T09:30:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s8t0",
-    "method": "GET",
-    "path": "/v1/exercise_templates",
-    "query": {
-      "page": "1",
-      "pageSize": "100"
-    },
-    "at": "2027-01-04T09:30:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s8t0",
-    "method": "GET",
-    "path": "/v1/exercise_templates",
-    "query": {
-      "page": "2",
-      "pageSize": "100"
-    },
-    "at": "2027-01-04T09:30:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s8t0",
-    "method": "GET",
-    "path": "/v1/user/info",
-    "at": "2027-01-04T09:30:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s8t0",
-    "method": "GET",
-    "path": "/v1/body_measurements",
-    "query": {
-      "page": "1",
-      "pageSize": "10"
-    },
-    "at": "2027-01-04T09:30:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s8t0",
-    "method": "GET",
-    "path": "/v1/workouts/events",
-    "query": {
-      "since": "2026-12-25T17:54:37Z",
-      "page": "1",
-      "pageSize": "10"
-    },
-    "at": "2027-01-04T09:30:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s8t0",
-    "method": "GET",
-    "path": "/v1/workouts/events",
-    "query": {
-      "since": "2026-12-25T17:54:37Z",
-      "page": "1",
-      "pageSize": "10"
-    },
-    "at": "2027-01-04T09:30:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s8t0",
-    "method": "GET",
-    "path": "/v1/workouts/count",
-    "at": "2027-01-04T09:30:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s8t0",
-    "method": "GET",
-    "path": "/v1/routines",
-    "query": {
-      "page": "1",
-      "pageSize": "10"
-    },
-    "at": "2027-01-04T09:30:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s8t0",
-    "method": "GET",
-    "path": "/v1/routine_folders/1000001",
-    "at": "2027-01-04T09:30:00.000Z",
     "apiKey": "present"
   }
 ]

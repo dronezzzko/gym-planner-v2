@@ -807,6 +807,109 @@ describe('step J: units, grids, rounding and storage [STR 2.11, 2.15, 3.1; test 
   });
 });
 
+// Review finding P4-01: a start held at the heaviest load whose fit is above_range reports `reach`, the highest range of
+// the prescription's width within the entry's rep cap whose own start is still that load in range, or a null range
+// when none is; the module never applies it (D-061). Hand calculations: T(lo) = e1RM x 30 / (30 + lo + 2) x 0.95.
+describe('reach: the rep range a start held at the heaviest load meets its effort target in [STR K2; P4-01]', () => {
+  const LB_DUMBBELLS = (top) => ({ dumbbell: { unit: 'lb', values: Array.from({ length: top / 5 }, (_, i) => 5 * (i + 1)) } });
+  const STACK_45 = { machine: { unit: 'kg', min: 5, step: 5, max: 45 } };
+  const withRow = (inputValue, fields) => {
+    const t = inputValue.prescriptions[0].templateId;
+    inputValue.database[t] = { ...inputValue.database[t], ...fields };
+    return inputValue;
+  };
+
+  test('E3 on 5-50 lb with 8-12 (expected 16 at 50 lb): 11-15, the compound cap; that range starts at 50 lb in range', () => {
+    // 11-15: T = 80 x 30 / 43 x 0.95 = 53.02 lb, below 50 + 5, so 50 lb, where 16 <= 15 + 2.
+    const r = only(e3Input({ profile: { equipment: LB_DUMBBELLS(50) } }));
+    assert.deepEqual(r.start.reach, { repsCap: 15, repRange: [11, 15] });
+    const again = only(e3Input({ profile: { equipment: LB_DUMBBELLS(50) }, prescriptions: [rx('P1', 'dbBench', 11, 15)] }));
+    assert.equal(again.start.weightKg, r.start.weightKg, 'the same heaviest dumbbell');
+    assert.equal(again.start.display.value, 50);
+    assert.equal(again.start.expectedReps, 16);
+    assert.equal(again.start.fit, 'in_range');
+    assert.ok(!flagsOf(again).has('above_equipment_maximum'), '53.02 < 50 + 5');
+    assert.equal(again.start.reach, null, 'nothing left to reach');
+  });
+
+  test('the highest range whose start stays the heaviest load: E16 at a 45 kg top as small isolation (cap 30) gives 16-21', () => {
+    // e1RM 77, expected 19 at 45 kg. 17-22: T = 2310 / 49 x 0.95 = 44.79, which rounds to 40 kg; 16-21: T = 45.72, so
+    // 45 kg, where 16 <= 19 <= 21 + 2.
+    const r = only(withRow(e16Input({ profile: { equipment: STACK_45 } }), { repClass: 'smallIsolation' }));
+    assert.equal(r.start.expectedReps, 19);
+    assert.equal(r.start.fit, 'above_range');
+    assert.deepEqual(r.start.reach, { repsCap: 30, repRange: [16, 21] });
+    const again = only(withRow(e16Input({ profile: { equipment: STACK_45 }, prescriptions: [rx('L1', 'latPulldown', 16, 21)] }), { repClass: 'smallIsolation' }));
+    assert.equal(again.start.weightKg, 45);
+    assert.equal(again.start.fit, 'in_range');
+  });
+
+  test("the entry's own repsCap lowers the cap: small isolation with repsCap 20 gives 15-20 (T 46.69, so 45 kg)", () => {
+    const r = only(withRow(e16Input({ profile: { equipment: STACK_45 } }), { repClass: 'smallIsolation', repsCap: 20 }));
+    assert.deepEqual(r.start.reach, { repsCap: 20, repRange: [15, 20] });
+  });
+
+  test('no range within the cap: a range already at the cap (E16 10-15 as compound or isolation) or a repsCap at its end', () => {
+    const compound = only(e16Input({ profile: { equipment: STACK_45 } }));
+    assert.deepEqual(compound.start.reach, { repsCap: 15, repRange: null }, 'a row without a rep class takes loadReps.maxReps');
+    assert.deepEqual(only(withRow(e16Input({ profile: { equipment: STACK_45 } }), { repClass: 'isolation' })).start.reach, { repsCap: 15, repRange: null });
+    const ownCap = only(withRow(e3Input({ profile: { equipment: LB_DUMBBELLS(50) } }), { repsCap: 12 }));
+    assert.equal(ownCap.start.fit, 'above_range');
+    assert.deepEqual(ownCap.start.reach, { repsCap: 12, repRange: null });
+  });
+
+  test('no range at the heaviest load: E3 at a fixed 5 reps (expected 16 at 50 lb) gives none', () => {
+    // 13: T = 50.67 lb, so 50 lb, but 16 > 13 + 2; 14 and 15: T = 49.57 and 48.51 lb, so 45 lb.
+    const r = only(e3Input({ profile: { equipment: LB_DUMBBELLS(50) }, prescriptions: [rx('P1', 'dbBench', 5, 5)] }));
+    assert.ok(flagsOf(r).has('above_equipment_maximum'));
+    assert.equal(r.start.fit, 'above_range');
+    assert.deepEqual(r.start.reach, { repsCap: 15, repRange: null });
+  });
+
+  test('property: over dumbbell tops, ranges, efforts and experience, reach is exactly the highest range the definition admits', () => {
+    // Brute force through the public function: every range of the prescription's width whose top lies past its end
+    // and within the cap, highest first; the first whose own start is the capped start's load, in range, is reach.
+    let reached = 0;
+    let none = 0;
+    for (const top of [20, 25, 30, 35, 40, 45, 50]) {
+      for (const [start, end] of [[5, 5], [6, 10], [8, 12], [10, 15], [12, 20]]) {
+        for (const rir of [[0, 1], [1, 2], [2, 3]]) {
+          for (const profile of [{}, BEGINNER]) {
+            const base = { profile: { ...profile, equipment: LB_DUMBBELLS(top) }, prescriptions: [rx('P1', 'dbBench', start, end, rir)] };
+            for (const repClass of [undefined, 'smallIsolation']) {
+              const fields = repClass === undefined ? {} : { repClass };
+              const r = only(withRow(e3Input(base), fields));
+              const capped = flagsOf(r).has('above_equipment_maximum') && r.start.fit === 'above_range';
+              if (!capped) {
+                assert.equal(r.start.reach, null);
+                continue;
+              }
+              const cap = repClass === 'smallIsolation' ? 30 : 15;
+              let expected = null;
+              for (let hi = cap; hi > end && expected === null; hi -= 1) {
+                const alt = only(withRow(e3Input({ ...base, prescriptions: [rx('P1', 'dbBench', hi - (end - start), hi, rir)] }), fields));
+                if (alt.start.weightKg === r.start.weightKg && alt.start.fit === 'in_range') expected = [hi - (end - start), hi];
+              }
+              assert.deepEqual(r.start.reach, { repsCap: cap, repRange: expected }, JSON.stringify({ top, start, end, rir, profile, repClass }));
+              if (expected === null) none += 1;
+              else reached += 1;
+            }
+          }
+        }
+      }
+    }
+    assert.ok(reached > 0 && none > 0, `both outcomes occur (reached ${reached}, none ${none})`);
+  });
+
+  test('null when nothing is to be reached: an uncapped start (E1, E3), an empty start, a start below the top (E3 on 5-55 lb)', () => {
+    assert.equal(only(e1Input()).start.reach, null);
+    assert.equal(only(e3Input()).start.reach, null);
+    assert.equal(only(e3Input({ profile: { equipment: LB_DUMBBELLS(55) } })).start.reach, null);
+    const empty = only(input({ workouts: [], rows: ['hipThrust'], prescriptions: [rx('H1', 'hipThrust', 6, 9, [2, 3])] }));
+    assert.equal(empty.start.reach, null);
+  });
+});
+
 describe('step K: expected reps, fit, next step and the note instruction [STR 2.12; test list item 16]', () => {
   test("K1's 1e-9 tolerance: E3's next step at 60 lb gives 8, E11a gives 10, E16's next step at 55 kg gives 10", () => {
     assert.equal(only(e3Input()).start.nextUp.expectedReps, 8);

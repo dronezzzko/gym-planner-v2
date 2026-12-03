@@ -1,44 +1,40 @@
-I've set your choices: the harder Back Extension variation and the easy week. Two things in your reply don't apply to this update:
-- **Fewer days:** the planner didn't suggest training fewer days this time, so there was nothing to decline. Your 2 days a week stay as they are.
-- **Refresh notes:** the HOW and SWAP lines in your exercise notes are already up to date, so there's nothing to refresh.
-
-Here are the changes. The **Easy week** column is what gets written to Hevy now. The **After** column is what the next update brings back once the easy week is done.
+Here is the new preview with your choices. One part of it doesn't match what I told you about the easy week; I explain that below the list.
 
 **A - Full Body**
-
-| Exercise | Now | Easy week | After | Why |
-|---|---|---|---|---|
-| Leg Press (Machine) | 100 kg, 3 × 8-10 | 92.5 kg, 2 sets | 102.5 kg, 3 sets, start at 8 reps | every set reached 10 reps |
-| Bench Press (Barbell) | 45 kg, 4 × 6-10 | 42.5 kg, 2 sets | 47.5 kg, 4 sets, start at 6 reps | every set reached 10 reps |
-| Bent Over Row (Barbell) | 42.5 kg, 4 × 6-10 | 40 kg, 2 sets | 45 kg, 4 sets, start at 6 reps | every set reached 10 reps |
-| Back Extension (Hyperextension) → **Back Extension (Weighted Hyperextension)** | bodyweight, 3 × 10-15 | 0 kg added, 2 × 8-10 | 0 kg added, 3 × 8-10 | your choice: the harder version, because you'd outgrown the bodyweight one |
-| Lateral Raise (Dumbbell) | 5 kg per dumbbell, 3 × 12-30, aim for 14 | 5 kg, 2 sets | 5 kg, 3 sets, aim for 18 | your reps went up, so the new aim is one more than your weakest set at this weight |
-| Standing Calf Raise (Machine) | 45 kg, 3 × 12-20, aim for 14 | 40 kg, 2 sets | 45 kg, 3 sets, aim for 19 | same reason as the lateral raise |
-| Hanging Leg Raise | 3 × 10-15, aim for 13 | 2 sets | as before | at its top; no next step fits in 60 minutes yet |
+- **Leg Press (Machine):** 100 kg → 102.5 kg, range 8-10, starting again at 8 reps. All sets reached 10.
+- **Bench Press (Barbell):** 45 kg → 47.5 kg, range 6-10, starting again at 6. All sets reached 10.
+- **Bent Over Row (Barbell):** 42.5 kg → 45 kg, range 6-10, starting again at 6. All sets reached 10.
+- **Back Extension (Hyperextension) → Back Extension (Weighted Hyperextension):** this is the swap you chose, because you'd reached 15 reps on the plain version.
+  - It becomes 3 sets of 8-10 (was 3 × 10-15), starting with no added weight.
+  - Week 1 finds your weight: if set 1 goes past 10, the next update adds 1.25 kg; under 8, it looks for an easier version.
+  - New notes: HOW "Weight at the chest, pad below hips. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch." SWAP "Cable Pull Through / Glute Bridge".
+- **Lateral Raise (Dumbbell):** 5 kg per dumbbell, aim for 19 reps (was 14).
+- **Standing Calf Raise (Machine):** 45 kg, aim for 18 reps (was 16).
+- **Unchanged:** Hanging Leg Raise stays at its limit, as explained earlier.
 
 **B - Full Body**
+- **Bench Press (Barbell):** 45 kg → 47.5 kg, range 6-10, starting again at 6. All sets reached 10.
+- **Single Leg Press (Machine):** 110 kg → 115 kg, range 8-10, starting at 8. All sets reached 10.
+- **Calf Press (Machine):** 65 kg, aim for 19 reps (was 16).
+- **Back Extension (Weighted Hyperextension):** 1.25 kg → 2.5 kg added, range 8-10, starting at 8. All sets reached 10.
+- **Lat Pulldown (Cable):** 35 kg → 40 kg, range 8-14 → 8-13, starting at 8. All sets reached 14. At 40 kg the next 5 kg step is a relatively smaller jump, so the top of the range comes down.
+- **Plank:**
+  - This week (lighter): 2 × 40 s (was 3 × 35 s), finishing each hold with 3-4 reps in reserve (was 1-2). The note says "Lighter this week" and to hold steady.
+  - After the easy week: 3 × 40 s with 1-2 in reserve. The hold goes up 5 s because every set reached 35 s.
+- **Overhead Press (Barbell):** 25 kg → 27.5 kg, range 6-10, starting again at 6. All sets reached 10.
+- **Rear Delt Reverse Fly (Machine):** 25 kg, aim for 17 reps (was 14).
 
-| Exercise | Now | Easy week | After | Why |
-|---|---|---|---|---|
-| Bench Press (Barbell) | 45 kg, 2 × 6-10 | 42.5 kg, 1 set | 47.5 kg, 2 sets, start at 6 reps | every set reached 10 reps |
-| Single Leg Press (Machine) | 105 kg, 3 × 8-10 | 100 kg, 2 sets | 110 kg, 3 sets, start at 8 reps | every set reached 10 reps |
-| Calf Press (Machine) | 65 kg, 3 × 12-20, aim for 15 | 57.5 kg, 2 sets | 65 kg, 3 sets, aim for 19 | your reps went up at this weight |
-| Back Extension (Weighted Hyperextension) | 1.25 kg added, 4 × 8-10 | 0 kg added, 2 sets | 2.5 kg added, 4 sets, start at 8 reps | every set reached 10 reps |
-| Lat Pulldown (Cable) | 35 kg, 3 × 8-14 | 35 kg, 2 × 8-13 | 40 kg, 3 × 8-13, start at 8 reps | every set reached the top. The range drops to 8-13 because at a heavier weight the 5 kg step is a smaller jump |
-| Plank | 3 × 35 s | 2 × 40 s | 3 × 40 s | every set reached 35 s |
-| Overhead Press (Barbell) | 25 kg, 2 × 6-10 | 25 kg, 1 set | 27.5 kg, 2 sets, start at 6 reps | every set reached 10 reps |
-| Rear Delt Reverse Fly (Machine) | 25 kg, 4 × 12-21, aim for 14 | 20 kg, 2 sets | 25 kg, 4 sets, aim for 17 | your reps went up at this weight |
+**About the rep aims:** each new aim is one rep more than your weakest set at that weight. Hevy's set rows keep the range; the new aim shows in each exercise's note.
 
-**During the easy week:**
-- **Effort:** on the big lifts, stop 3-4 reps before failure (normally 1-2). On lateral raises, calf work and rear delts, stop 2-4 reps short instead of taking the last set to failure.
-- **Notes:** each exercise note says "Lighter this week", and its progress line says to hold steady.
-- **New exercise:** the weighted back extension in session A gets its own how-to line ("Weight at the chest, pad below hips. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.") and a swap line (Cable Pull Through / Glute Bridge).
-- **Rest times:** unchanged.
-- **Still open:** the Hanging Leg Raise suggestion. Nothing fits yet, so it stays open.
+**Notes:** The DO and PROGRESS lines are updated to match. Your HOW and SWAP lines were already up to date, so "Refresh notes" changed nothing except the new back extension's note.
 
-**What gets written:** your two existing routines, A - Full Body and B - Full Body, are updated in Hevy, and the local plan is saved. Nothing new is created, so nothing permanent.
+**What doesn't match:** I described the easy week as lighter across both sessions. This preview makes only the plank lighter, and every other exercise steps up as listed above this week. The preview gives no reason for this. Your saved history will still record that an easy week started. If you'd rather not have that, "Change something" can set the plank to "Not now" or "No thanks" instead, and I'll show you the new preview before anything is saved.
 
-**Apply these changes?**
-- a) Change something: tell me what to adjust, and I'll preview again.
-- b) Apply changes: update both routines in Hevy and save the local plan.
-- c) Not now: nothing is sent or saved. These workouts will be picked up again next time.
+Nothing here is permanent: no new routines or folders are created.
+
+**Apply these changes?** This updates your two Hevy routines, "A - Full Body" and "B - Full Body", and saves the plan on this computer.
+- a) Change something: tell me what to change, and I'll show you a new preview.
+- b) Apply changes: update both routines in Hevy and save the plan.
+- c) Not now: nothing is sent or saved, and the next update starts from these same workouts.
+
+Reply with one of these labels.

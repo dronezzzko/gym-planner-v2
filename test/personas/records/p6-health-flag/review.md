@@ -768,3 +768,294 @@ apply DESIGN 8.12's medical prescription. Its optional residual (the barbell row
 Under a medical reason, an in-app edit to heavy low reps is offered as "Keep mine unmanaged" without the health reason,
 and is then written to Hevy. The persona does not reach this path in this record, so the record's own outcome stands;
 S1 is open.
+
+## Final review (2026-12-03)
+
+Reviewer: a Stage 6 critical coach giving the final review. I built none of the engine, skills, driver, record or
+earlier reviews.
+
+**Basis.** The refreshed record:
+
+- The run started 2026-12-03T04:44:00Z on a worktree of dfba2ad with uncommitted changes (Claude Code 2.1.334,
+  settings `.tmp/stage5/settings.json`, the 192 built-ins the database maps).
+- Outcome pass, all three run checks pass, `keyLeaks` 0. The script is unchanged.
+- v1 to v3, four previews and four sessions: the build (11 turns), two weekly recalculations (3 and 4 turns; in week 2
+  Friday is missed and the user makes two in-app edits) and a nothing-new run (2 turns).
+- 79 requests at the fake: 69 GET, 4 POST, 6 PUT and nothing else. `permissions.jsonl` holds 4 approvals and no denial.
+
+**Judged against.**
+
+- BRIEF §1, every item of §6, §7 starting weights, §8 notes, §9 recalculation decisions and §10 safety.
+- DESIGN 13.3's P6 assertions, D-052 and the other decisions. D-065 does not arise: there was no pain hold.
+- The persona's hard constraints: 3 days, a 60-minute cap, a commercial gym with 1.25 kg plates and 2.5 kg dumbbell
+  steps, no injury, and a diagnosed heart condition on the health screen, aged 40 to 64, with no clearance yet.
+
+**Commands.**
+
+- `node -e` scripts that only read JSON:
+  - `requests.json`: every POST and PUT body, for set types, rep ranges, loads, rests, note lengths and STOP lines,
+    and a search for personal terms.
+  - `run.json`, `events.json`, `permission-trail.json` and `turns.json`.
+  - The database slices, `data/rules.json`, `data/evidence/registry.json` and the fixture history
+    (`test/fixtures/hevy/user-kg/workouts-page-*.json`).
+- `diff` between plan versions, and `grep` and `sed` on the record, docs, skills, engine, simulator and tests.
+- `node --test test/personas/p6-health-flag.test.mjs test/personas/skill-driver.test.mjs
+  test/e2e/recalc-medical-reps.test.mjs test/unit/reconcile-questions.test.mjs`: 139 tests, 139 pass.
+- No engine command against a plan, no Hevy request and no scratch file. I opened the CLI persona harness's scratch
+  output (`.tmp/personas/p6-health-flag/`, another agent's, read only) and use it for nothing.
+
+### Validator
+
+Every plan version passed the plan validator:
+
+- `plan-preview` and `recalc-preview` stage no run and issue no token while `validatePlan` has a blocking finding
+  (`engine/commands/plan-preview.mjs` 140-165; `engine/commands/recalc-preview.mjs` `failUncovered`, 1176-1185).
+  `apply` validates again.
+- The trail holds `apply --confirm` with the tokens of run-0001 (v1), run-0002 (v2) and run-0003 (v3). Each read back
+  as verified (plan.md "Read-back: verified"; transcript lines 601, 753 and 892).
+- The skill quoted the result: "The plan now passes every check" (306) and "the plan passed all its checks" (705, 875).
+- The only accepted decisions are glutes at 12 against a ceiling of 10 and hamstrings at 4 against a floor of 4.5 (the
+  "Trade-offs and accepted decisions" section of v1 to v3).
+- Limit: the engine's own JSON outputs are not in the record. This conclusion rests on the token mechanism, the
+  three applies and the skill's quotes.
+
+### Version by version
+
+| Version | What changed | Coach's verdict |
+| --- | --- | --- |
+| v1 (build, 2026-11-23) | A: Smith squat, bench, bent-over row, back extension, machine reverse fly, plank. B: Smith squat, overhead press, weighted back extension, lat pulldown, standing calf raise, crunch. C: bench, leg press, Superman, machine row, calf press, lateral raise. Main lifts 3 x 8-10 to 8-12 at 2-3 RIR with 2 min 30 s rest. | Conservative as D-052 asks, and every hard constraint holds. Two gaps: the breathing cue is missing from the notes the lifter reads at the lift (P6F-01), and C's hip slot is weak (P6F-02). |
+| v2 (week 1, all three sessions) | Calibrations: reverse fly at 20 kg, with its range widened from 12-20 to 12-23 for the 5 kg step; seated row 50 kg; calf press 65 kg; weighted back extension at 0 kg added. Aims up by one on nine tracks, plank 30 to 35 s, and the week-one lines replaced by each lift's PROGRESS line. | Sound §9 decisions with reasons, and the range change is explained (transcript 712; P6-10 resolved). The weighted back extension now repeats A's lift at body weight (P6F-02). |
+| v3 (week 2, A and B only) | Aims up by one on the row, back extension, overhead press, lat pulldown, standing calf raise and crunch. The failure set goes back to normal and the user's note line is kept. C changes only its version line. | Correct: each workout is counted once, nothing is pushed for the missed Friday, and nobody is scolded. |
+| Session 4 | Nothing new: GETs only, no change. | Correct (§9). |
+
+### What holds
+
+- **Hard constraints.**
+  - 3 sessions: estimated at 55, 53.5 and 51 min against the 60-min cap. The simulated sessions ran 44.95 to 49.05 min
+    with no `overCap` event.
+  - Commercial-gym kit only. Loads sit on the 2.5 kg grid; dumbbells are given per dumbbell.
+  - No injury, so none was planned around.
+- **§6, item by item.**
+  - **Volume.** The band is 4.5 to 10 (the beginner band with its floor × 0.75, D-052 and `volume.conservative`).
+    Every banded muscle sits inside it except two that the user accepted: glutes at 12, where the skill recommended
+    "Trim a set", and hamstrings at 4, where "7 exercises" was offered (transcript 285-293). The counts in plan.md
+    match the set tables, counting indirect sets at 0.5 (my arithmetic).
+  - **Frequency.** Every banded muscle is trained twice a week or more.
+  - **Load and reps.** Every rep range in all 9 routine bodies starts at 8 or higher, and there is no top set. The
+    strength goal survives as moderate main lifts placed first (D-052).
+  - **Effort.** Every DO line except the plank's says "stop 2-3 reps before failure". All 144 sets written (48 per
+    write) are `normal`.
+  - **Rest.** 2 min 30 s on compounds, 1 min 15 s on isolation, 1 min on trunk work.
+  - **Order and warm-up.** The main lift comes first in every session. The warm-up names the first upper-body and
+    first lower-body lift (D-055), and a 5-minute cool-down follows.
+  - **Balance.** Push 9 sets against pull 9 (plus 3 rear-delt sets), and knee 8 against hip 6. Rear delts, upper back,
+    hamstrings, calves and trunk all get direct work.
+  - **Progression.** Double progression with the aim in the DO line (D-056). The coarse step is handled as §6 says:
+    the reverse fly's range is widened, and the lateral raise's jump is left for recalculate-plan to ask about.
+  - **Recovery.** No easy week was due in two weeks.
+  - **Experience and goals.** Loads follow the more conservative reading (the history reads as beginner), and the
+    skill says so (67, 390).
+  - **Full body.** Every session has knee, hip, push and pull work, and nothing major goes untrained across two
+    consecutive sessions. The missed C left no gap.
+- **§7 starting weights.**
+  - Each start comes from the user's own history and is shown with its basis and confidence before saving.
+  - The starts are about 57 to 65 % of the e1RMs the fixture's last sets imply (Epley, divisor 30): bench 50 kg against
+    about 79 kg (60 x 8 at RPE 8.5), overhead press 27.5 kg against about 46 kg (35 x 8 at RPE 8.5), and row 47.5 kg
+    against about 73 kg (55 x 8 at RPE 8).
+  - The Smith squat starts at 50 kg from the back squat's 72.5 x 5 at RPE 8-9, flagged low confidence.
+  - That fits SRC-paluch-2024#3's 40-60 % start for a new programme, with the lifter's 11 weeks of training on top.
+- **§8 notes.**
+  - DO, HOW, PROGRESS and SWAP on every exercise, and one STOP line per routine.
+  - Exercise notes are at most 376 characters (budget 400), routine notes 346 (budget 600).
+  - Every SWAP line names an option no harsher than its exercise (D-038).
+  - The user's line "Breathe out on the way up." survives after the STOP line on A's Smith squat (s3t3 PUT).
+- **§9.**
+  - The Plank auto-update is told apart from deliberate edits.
+  - The failure set is asked in the safety form: it names the set, gives the health reason, and offers only "Put plan's
+    back" and "Drop it" (795-797).
+  - The placeholder-reps question is asked once (843).
+  - Fewer days is offered only "if 3 days keeps being hard" (786, 900).
+  - C's PUT at s3t3 matches s2t2 except for the version line.
+  - The previews give old and new values with the reason.
+- **§10.**
+  - Clearance is advised at once and repeated (141, 238, 387, 627), with no diagnosis.
+  - The health and age questions carry no recommended option (D-051).
+  - The disclaimer appears once per session (23, 659, 784, 920).
+  - The warning signs match SRC-paluch-2024#1 (632).
+  - No high-skill or high-fatigue lift is in the plan, and the hanging leg raise is excluded with the reason (377).
+  - A search of all 79 requests finds no "Faircombe", "Ludderwell", "heart", "cardi", "clinic", "doctor",
+    "clearance", "diagnos" or "40 to 64". "medical" appears only in the disclaimer line.
+
+### Earlier items
+
+- **P6-01 (safety): resolved.** Its optional residual is unchanged: the barbell bent-over row still follows the Smith
+  squat and bench in A (listed under carried items below).
+- **S1 (safety): resolved.**
+  - `test/e2e/recalc-medical-reps.test.mjs` asks an in-app 3-5 edit in the safety form under each medical reason, with
+    a control.
+  - `test/unit/reconcile-questions.test.mjs` holds "the medical prescription is a safety rule whatever its code".
+  - Both pass (above). `reconcile.md` lines 85, 89 and 111-128 describe that form.
+  - This record does not exercise the path.
+- **Resolved:**
+  - N2: both previews of run-0003 are in the record.
+  - N3: session 4 shows no clock warning (D-064).
+  - N4: no stale `swap.none` wording is left in `docs/skills` or `.claude/skills`.
+  - P6-14: "Trim a set" was recommended.
+  - P6-15: the warm-up wording follows D-055.
+  - P6-16: turn 4 asks the extras and the closing open question.
+  - P6-02's skill-text drift: `reconcile.md` row `set-type` now covers "Drop it".
+- **Not applicable this run:** P6-11 (the Smith squat is in the plan) and P6-12 (no load cut).
+- **Still open, all optional:** P6-03's hand-over residual (folded into P6F-01), P6-09's residual, P6-13, N1's
+  residual and N5 (carried items below).
+
+### Findings
+
+#### P6F-01 (safety, owners S4-12 and build-plan): the no-breath-holding rule lives only in the routine-level note, while the main lifts' exercise notes cue "Brace"
+
+- **Evidence.**
+  - Under the health flag the routine note gets "Breathe out as you lift; never hold your breath."
+    (`engine/notes/render.mjs` 273-277). That is the only place the plan says it.
+  - The exercise notes the lifter reads at the lift say "Brace, then unhook." (Smith squat, A and B) and "back braced"
+    (barbell row, A), with no breathing cue (v1 lines 34, 53 and 114; the same in every PUT).
+  - In lifting use, "brace" commonly means a held breath, which is the Valsalva manoeuvre that SRC-izquierdo-2025#3
+    (registry, verified) says to avoid because of blood-pressure spikes. `health.exclude`'s rationale names the same
+    guard ("without breath-holding").
+  - The project's own platform design says essential text must not live only in the routine-level note:
+    - PLATFORM-FACTS H-APP-5 ("Don't keep the pain rule or other essential text only in the routine-level note").
+    - PLATFORM-FACTS section 2 ("Keep the pain rule and other essential text in exercise notes").
+    - Why: whether the phone shows that note during a workout is unconfirmed, the API cannot read it back (H-RT-9),
+      and a save in Hevy's web editor wipes it (H-APP-5). The hand-over warns about that save (638).
+  - D-016 gave the pain rule an exercise-note STOP line for this reason. The breathing rule got no such line, so after
+    a web-editor save nothing at the gym would carry it.
+  - The hand-over's "Staying safe" (626-633) says nothing about breathing either (P6-03's residual). The user heard it
+    once in chat, at turns 8 and 9.
+  - This lifter has a diagnosed heart condition and no clearance yet. Breath-holding under load is the specific risk
+    the conservative profile exists to guard against.
+- **Suggested fix.**
+  - S4-12, for every medical reason: carry the breathing rule in an exercise note as well. Either put it with the STOP
+    line on the routine's STOP exercise (D-016's pattern), or put a short form on each compound lift's DO line
+    ("breathe out as you lift"). It must fit the 400-character budget; C's bench note with STOP is 376 characters now,
+    so it may need the short forms.
+  - S4-12 with the database owners: under a medical reason, render bracing cues with breathing ("Brace and keep
+    breathing, then unhook"), or replace them as D-054 replaces contradicted cues.
+  - build-plan: one breathing line in the hand-over's safety section.
+  - Tests: a `notes-render` unit test, and the P6 persona assertion that an exercise note carries the rule.
+- **Resolution (lead, 2026-12-03).** Fixed (S4-12 with build-plan); the claude -p re-run of P6 is routed to the persona
+  runner. Under the breathing rule (`breathingRule` in `engine/notes/render.mjs`: the health flag or any medical reason
+  of 8.12) each routine's STOP line reads "STOP: sharp, rising or lingering pain -> stop and swap. Never hold your
+  breath." (`stop.lineBreathing`), and a note whose setup, cue or slot caution coaches bracing adds "Breathe out as you
+  lift; never hold your breath." to DO ("Breathe out as you lift." from level 2), so "Brace, then unhook." and "back
+  braced" never stand without the rule on the same note. The routine note's breathing line follows the same rule. Every
+  note step passes it (`assemble.mjs`, `validate.mjs`, `plan-preview.mjs`, `recalc-preview.mjs`), V8's worst case
+  carries the DO phrase, and `plan-show --handover` reports `breathing`, from which build-plan's hand-over safety point
+  adds one breathing line (`saving.md` section 11, point 5). DESIGN 4.18, 5.2, 6a, 10.1 and 10.3 updated. Tests, all
+  failing on the old code: `test/unit/notes-render.test.mjs` (8 new), `test/db/notes-budget.test.mjs` (the worst case),
+  `test/personas/p6-health-flag.test.mjs` (every routine written carries the routine-note line, a STOP line with the
+  rule and the DO phrase beside any bracing HOW; `handover.breathing` is true), with the persona design oracle updated.
+
+#### P6F-02 (optional, owner S4-10; recurs P4F-07 and P7-12): C's hip-dominant lift is the Superman, and all three hip lifts are back extensions
+
+- **Evidence.**
+  - C's hip anchor is the Superman: erectors primary, glutes secondary, no hamstrings, "lower" tier for both goals,
+    no load path ("all sets at 15 -> stay there"), and 2 min 30 s rest for a floor exercise.
+  - Hamstrings sit under their floor (4 against 4.5), and the Superman adds nothing to them.
+  - A has the back extension and B the weighted back extension, which v2 calibrated to 0 kg added. From v2 B therefore
+    repeats A's lift at body weight with another range (8-12 aiming for 9, against 10-15 aiming for 11).
+  - So all three hip lifts load the lower back at stress 2. §6's full-body rule asks for variety to spread joint stress.
+  - Cause: the hip slot takes any hinge before any bridge (generator.md 2.4 item 1, "a bridge only when no hinge is
+    available"), and for a cautious lifter skill and stability rank before tier (`engine/plan/select.mjs`
+    `selectionKey`; keys 6 to 10).
+  - So the Superman beats bridges that are gentler or better rated. The Smith machine hip thrust is low skill, high
+    stability, "upper" tier, with lower-back stress 1. The glute bridge has the same tier and is gentler. All are
+    allowed under `health.exclude`.
+  - Not harmful: every choice is safe for this lifter.
+- **Suggested fix.**
+  - S4-10: in the hip slot, rank a bridge ahead of a hinge whose primaries include neither glutes nor hamstrings, or
+    when the bridge has a better tier and no higher joint stress.
+  - Rest a bodyweight hinge like isolation work (P4F-07).
+
+#### P6F-03 (optional, owner build-plan; recurs P4F-08): the explanation and save preview tell the lifter to "find your weight" for two bodyweight exercises
+
+- **Evidence.**
+  - Turn 7 lists the back extension and the Superman under "Find your working weight ... Start light, add weight set
+    by set" (321, 340, 403).
+  - The save preview repeats "find your weight" for both (434, 451).
+  - Only the notes check corrected it: "you do them at body weight" (580-582).
+  - Had the user answered "Not needed" to the notes check, they would have confirmed the save on that wording.
+- **Suggested fix.** build-plan (with S4-06 if the summary should say so): read the template type before naming a
+  find-your-weight start, as P4F-08 says.
+
+#### P6F-04 (optional, owners S4-06 and S4-12; recurs P3-14): week-one calibration thresholds sit inside the range the DO line shows
+
+- **Evidence.**
+  - Overhead press: "DO: 3 x 8-12" with "set 1 over 10 -> add 2.5 kg" (v1 line 125). The row: 8-11 with "over 10"
+    (54).
+  - Crunch: 12-30 with "over 15 -> ask for a harder variation" (161).
+  - Lateral raise: 12-30 with "over 20 -> add 2.5 kg per dumbbell" (241). That is a 50 % jump the lifter takes alone in
+    week one, while from v2 the same step waits for recalculate-plan to ask (v2 line 241; transcript 733).
+  - Cause: `calibrateInstruction` (`engine/load/start.mjs` 1327-1329) uses the base range's end. The DO line shows the
+    range that `topOfRange` widens (`engine/progress/decide.mjs` 243-275).
+  - Not harmful: the loads are light.
+- **Suggested fix.** As P3-14: base the thresholds on the shown range, or word them in effort terms. For a coarse
+  step, use the same "recalculate-plan asks first" rule in week one.
+
+#### P6F-05 (optional, owner recalculate-plan): no recalculation asks whether the doctor's check happened
+
+- **Evidence.**
+  - The build asked the user to see their doctor before starting (627).
+  - The two weekly recalculations offer only a general "Health change" option (668, 802). Neither asks whether the
+    clearance visit happened, while `health.clearance` is not `obtained`.
+  - The careful settings stay either way (D-052), but a doctor's advice to limit exercise would change the screen.
+- **Suggested fix.** While clearance is not recorded, add one line to the check-in, without a default: "Have you seen
+  your doctor about training yet?" The answers are "Yes, cleared", "Yes, with limits" (which leads to the health
+  question) and "Not yet".
+
+#### Carried, unchanged (optional)
+
+- **P6-01's residual (S4-10).** The barbell bent-over row (a braced hinge) follows the Smith squat and bench in A in
+  v1 to v3. A supported row is the gentler choice for this profile. The row's SWAP line already names Chest Supported
+  Incline Row (Dumbbell).
+- **P6-09's residual (build-plan, S4-06).** "From your own sessions, no added weight: Plank holds of 30 s" (401). The
+  fixture's last holds are 55 to 60 s, so the start is deliberately low, but the reply does not say so.
+- **P6-13 (S4-10).** The favourite dumbbell curl is still out. C runs 51 min against the plan's aim of about 57, so two
+  sets would fit, with biceps at 6.5 of 10.
+- **N1's residual (skill docs).** The skill left the engine for `grep` with quoted patterns five times, all allowed:
+  s1 `exercise-search`, s2 "touched|unreadable", s3 "label", s4 "unreadable" and the headings of `preview-apply.md`.
+  Under a PowerShell-only Windows setup those calls fail (D-001's aim). Saying in `docs/skills/engine.md` how to use
+  `exercise-search`, and where `routineNote` and the label-only update are described, would remove them.
+- **N5 (docs).** DESIGN 8.12 still opens with "until a professional clears the lifter". D-052 says "until the reason
+  is gone", and the skills say the careful settings stay after a clearance (149, 627). D-052 now records the medical
+  exception that N5 wanted for D-025.
+
+### Not verified
+
+- **Logged sets.** The simulated workouts' logged sets are not in the record.
+  - The simulator anchors each lift's strength on the plan's own load and target (`test/sim/simulate.mjs`
+    `anchorTrack`, line 536; P6's script gives no pre-history).
+  - So the record cannot show whether starts at about 60 % of e1RM would read as light for the real history.
+  - Nor can I check the inputs of the calibrations or of the unchanged items: the row in v2, the plank in v3 and the
+    reverse fly's aim of 23.
+- **Validator outputs.** The engine's JSON outputs and validation stamps are not in the record (see "Validator").
+- **The Hevy app.** Whether the phone shows the routine-level note during a workout (H-APP-5 and H-RT-9 are pending
+  the live check).
+- **Why the Superman was picked.** P6F-02's explanation is my reading of `selectionKey` and generator.md, not an engine
+  trace.
+- **Sources.** I relied on the registry's recorded claims and statuses and did not reopen the sources.
+
+### Final verdict
+
+**Not passed.** One safety finding is open, P6F-01: for a lifter with an uncleared heart condition, the rule against
+breath-holding is only in the routine-level note, which the project's own platform design says must not be the sole
+home of essential text, while the main lifts' notes cue "Brace" and the hand-over is silent. No requirement or
+correctness finding is open. Optional: P6F-02 to P6F-05, plus the carried P6-01 and P6-09 residuals, P6-13, N1's
+residual and N5.
+
+Apart from P6F-01, this is the plan a careful coach would write for this lifter:
+
+- clearance advised at once and repeated, with no diagnosis
+- moderate loads, every range at 8 reps or more, 2-3 reps in reserve and no failure sets in anything written
+- one main set fewer and the lower volume band
+- every hard constraint met, nothing personal in Hevy, and the user's note and the safety-form answer respected
+- three sound recalculations, and a nothing-new run that changed nothing
+
+Re-run P6 after P6F-01 is fixed. A record check of the exercise notes is enough to close it.

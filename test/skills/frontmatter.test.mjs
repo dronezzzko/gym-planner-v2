@@ -460,6 +460,27 @@ for (const skill of skillDirs) {
     });
   }
 
+  if (skill === 'build-plan') {
+    // D-063, BRIEF §10 (Stage 6 P8-F03): the opener, with the general-guidance sentence, is the first thing the body
+    // says, before the standing rules, the reference table and the flow, so no path's first message starts without it.
+    describe(`${relFile}: the opener comes first (D-063, Stage 6 P8-F03)`, () => {
+      const OPENER = 'This is general fitness guidance, not medical advice.';
+      test('the general-guidance sentence of the opener is in the body before every other section', () => {
+        const at = body.indexOf(OPENER);
+        assert.ok(at >= 0, `${relFile}: the opener's sentence "${OPENER}" is not in the body`);
+        const headings = [...body.matchAll(/^##[ \t]+(.+)$/gm)];
+        assert.ok(headings.length > 0, `${relFile}: the body has no sections`);
+        const own = headings.filter((h) => h.index < at);
+        assert.equal(own.length, 1, `${relFile}: the opener sits under ${own.length} section headings before it (${own.map((h) => h[1]).join(', ')}), not under the first one`);
+        assert.match(own[0][1], /first message|opener/i, `${relFile}: the first section is "${own[0][1]}", not the opener`);
+        for (const later of [/^##[ \t]+Standing rules/m, /^##[ \t]+Where the detail is/m, /^##[ \t]+Flow/m]) {
+          const match = later.exec(body);
+          assert.ok(match && match.index > at, `${relFile}: ${later} comes before the opener`);
+        }
+      });
+    });
+  }
+
   if (skill === 'recalculate-plan') {
     describe(`${relFile}: arguments (DESIGN 11.1)`, () => {
       test('declares argument-hint "[plan-id]" and reads $ARGUMENTS', needsParse, () => {

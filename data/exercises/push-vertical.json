@@ -130,7 +130,7 @@
           "modify": "Use a lighter band and raise only to shoulder height; if it still hurts, leave the front raise out, since presses already train the front delts.",
           "avoid": "Raising above the head and letting the band snap the arms down.",
           "why": "Changing the technique or swapping the exercise is the advised first response to discomfort, and pressing already counts as direct front-delt work.",
-          "noteText": "Lighter, to shoulder height only",
+          "noteText": "Stop at shoulder height, no higher.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -348,7 +348,7 @@
           "modify": "Use a lighter band, raise with the arms slightly forward of the body and the thumbs level or slightly up, never tipped down, and stop below any painful point, even if that is under shoulder height; if it still hurts, swap to the machine raise, or leave lateral raises out for now.",
           "avoid": "Tipping the thumbs down as the arms rise, raising above shoulder height, and letting the band snap the arms down.",
           "why": "Raising the arm while it is turned inward is the position used to test for impingement, and raises above 90 degrees were linked to impingement signs in weight trainers; thumbs up and a slightly forward path, in the plane of the shoulder blade, are thought to leave the joint more room. Changing the technique or swapping is the advised response to discomfort, and Nippard notes that stopping at 90 degrees works when the set goes to failure.",
-          "noteText": "Light, thumbs up, arms a bit forward",
+          "noteText": "Thumbs up, arms a bit forward.",
           "noteReplaces": [
             "cue1"
           ],
@@ -933,7 +933,7 @@
           "modify": "Use a lighter stack weight and raise only to shoulder height; if it still hurts, leave the front raise out, since presses already train the front delts.",
           "avoid": "Raising above the head and leaning forward to drag the stack up.",
           "why": "Changing the technique or swapping the exercise is the advised first response to discomfort, and pressing already counts as direct front-delt work.",
-          "noteText": "Lighter, to shoulder height only",
+          "noteText": "Stop at shoulder height, no higher.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -1149,7 +1149,7 @@
           "modify": "Use a lighter weight on each stack, raise with the arms slightly forward of the body and the thumbs level or slightly up, never tipped down, and stop below any painful point, even if that is under shoulder height; if it still hurts, swap to the machine raise.",
           "avoid": "Tipping the thumbs down as the arms rise, raising above shoulder height, and leaning back to drag the handles up.",
           "why": "Raising the arm while it is turned inward is the position used to test for impingement, and raises above 90 degrees were linked to impingement signs in weight trainers; thumbs up and a slightly forward path, in the plane of the shoulder blade, are thought to leave the joint more room. Changing the technique or swapping is the advised response to discomfort, and Nippard notes that stopping at 90 degrees works when the set goes to failure.",
-          "noteText": "Light, thumbs up, arms a bit forward",
+          "noteText": "Thumbs up, arms a bit forward.",
           "noteReplaces": [
             "cue1"
           ],
@@ -1377,7 +1377,7 @@
           "modify": "Use a lighter weight and raise only to shoulder height; if it still hurts, leave the front raise out, since presses already train the front delts.",
           "avoid": "Raising above the head and swinging heavy dumbbells up.",
           "why": "Changing the technique or swapping the exercise is the advised first response to discomfort, and pressing already counts as direct front-delt work.",
-          "noteText": "Lighter, to shoulder height only",
+          "noteText": "Stop at shoulder height, no higher.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -1603,7 +1603,7 @@
           "modify": "Use a lighter weight, raise with the arms slightly forward of the body and the thumbs level or slightly up, never tipped down, and stop below any painful point, even if that is under shoulder height; if it still hurts, swap to the machine or cable raise.",
           "avoid": "Tipping the thumbs down as the arms rise, raising above shoulder height, and swinging heavy dumbbells up.",
           "why": "Raising the arm while it is turned inward is the position used to test for impingement, and raises above 90 degrees were linked to impingement signs in weight trainers; thumbs up and a slightly forward path, in the plane of the shoulder blade, are thought to leave the joint more room. Changing the technique or swapping is the advised response to discomfort, and Nippard notes that stopping at 90 degrees works when the set goes to failure.",
-          "noteText": "Light, thumbs up, arms a bit forward",
+          "noteText": "Thumbs up, arms a bit forward.",
           "noteReplaces": [
             "cue1"
           ],
@@ -3112,7 +3112,7 @@
           "modify": "Lower only as deep as stays comfortable, keep the elbows angled back rather than flared, and lower the hips toward a push-up position to ease the load; if it still hurts, switch to a front raise or leave pike push-ups out for now.",
           "avoid": "Flaring the elbows straight out and forcing the head toward the floor through pain.",
           "why": "Going past comfortable limits brings no extra benefit, and switching to an exercise for the same muscle that does not hurt keeps the front delts training.",
-          "noteText": "Comfortable depth, elbows back",
+          "noteText": "Hips lower, comfortable depth.",
           "noteReplaces": [
             "setup"
           ],
@@ -3381,7 +3381,7 @@
           "modify": "Use a lighter plate and raise only to shoulder height; if it still hurts, leave the front raise out, since presses already train the front delts.",
           "avoid": "Raising the plate above the head and swinging a heavy plate up.",
           "why": "Changing the technique or swapping the exercise is the advised first response to discomfort, and pressing already counts as direct front-delt work.",
-          "noteText": "Lighter, to shoulder height only",
+          "noteText": "Stop at shoulder height, no higher.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -3878,7 +3878,7 @@
           "modify": "Use a lighter stack weight, raise with the arm slightly forward of the body and the thumb level or slightly up, never tipped down, and stop below any painful point, even if that is under shoulder height; if it still hurts, swap to the machine raise.",
           "avoid": "Tipping the thumb down as the arm rises, raising above shoulder height, and leaning away from the pulley to swing the handle up.",
           "why": "Raising the arm while it is turned inward is the position used to test for impingement, and raises above 90 degrees were linked to impingement signs in weight trainers; a thumb turned up and a slightly forward path, in the plane of the shoulder blade, are thought to leave the joint more room. Changing the technique or swapping is the advised response to discomfort, and Nippard notes that stopping at 90 degrees works when the set goes to failure.",
-          "noteText": "Light, thumb up, arm a bit forward",
+          "noteText": "Thumb up, arm a bit forward.",
           "noteReplaces": [
             "cue1"
           ],
@@ -3974,7 +3974,7 @@
         ]
       },
       "note": {
-        "setup": "Side-on, cable across the body",
+        "setup": "Side-on, hold frame, cable across body",
         "cues": [
           "Raise to shoulder height",
           "Fixed elbow bend",

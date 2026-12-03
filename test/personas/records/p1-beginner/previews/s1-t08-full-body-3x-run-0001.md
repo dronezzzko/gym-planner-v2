@@ -1,35 +1,27 @@
-Here's the preview. Nothing has been sent to Hevy yet.
+Here's the preview. Nothing has been sent to Hevy.
 
-## What would be created in your Hevy account
-- The folder **Full Body 3x**
-- Three routines inside it: **A - Full Body**, **B - Full Body** and **C - Full Body**
+## What gets created in Hevy
 
-These are **permanent**. Hevy's API can't delete them; only you can, in the app. Your account is Pro, so the free-account limits don't apply.
+- **Folder:** "Full Body 3x"
+- **Routines:** "A - Full Body", "B - Full Body" and "C - Full Body". The letters give the order.
 
-## What's in each routine
-Every exercise is set to stop 2 reps before failure and starts with no weight filled in, so you find your working weight as described earlier. No warm-up sets are written as sets; the routine note describes the warm-up.
+All four are **permanent**: Hevy's API can't delete them, only you can, in the app. Your account is Pro, so the free-account limits don't apply.
 
-- **A:** Single Leg Press 2×8–12 (rest 2 min 30 s), then Back Extension 2×10–15 (2 min), then **superset** Chest Press 3×8–12 with Reverse Crunch 3×10–20 (1 min 20 s after the pair), then Seated Row 3×8–12 (2 min), then Rear Delt Reverse Fly 3×12–20 (1 min)
-- **B:** **superset** Leg Press 3×8–12 with Calf Press 3×12–20 (1 min 10 s after the pair), then Weighted Back Extension 2×8–12 (2 min), then **superset** Seated Shoulder Press 4×8–12 with Crunch 4×12–30 (1 min after the pair), then Lat Pulldown 3×8–12 (2 min)
-- **C:** Single Leg Press 2×8–12 (2 min 30 s), then Back Extension 2×10–15 (2 min), then **superset** Chest Press 3×8–12 with Dumbbell Lateral Raise 3×12–20 (1 min 10 s after the pair), then Seated Row 3×8–12 (2 min), then Standing Calf Raise 3×12–20 (1 min)
+**Each routine's content** is the same as I just explained: six exercises with their sets and rep ranges, "stop 2 reps before failure", the rests, and the supersets (chest press + reverse crunch in A; leg press + calf press and shoulder press + crunch in B; back extension + lateral raise in C). The weights are left empty: you find your working weight in the first session.
 
-## The notes
-- **Each routine note** has:
-  - the plan name and version
-  - the short warm-up
-  - what to do after a missed day
-  - the pain rule in short form
-  - a line saying it's general guidance
-- **Each exercise note** has:
+**The notes.**
+- **Each routine's note** has the plan name and version, the warm-up (5 easy minutes plus 2 light ramp-up sets), what to do after a missed day, a short version of the pain rule, and a line saying this is general guidance.
+- **Each exercise's note** has:
   - **DO:** sets, reps, effort and rest
-  - **HOW:** setup and form cues
-  - **PROGRESS:** your next step up
-  - **SWAP:** one or two alternatives that are no harder on any joint
-- **One exercise per routine** also carries the STOP line, a short reminder of the pain rule.
-- The **Reverse Crunch** in A is the one exercise whose SWAP line names no alternative, as mentioned earlier.
-
-All notes are written by the planner and are general. Nothing personal goes into them.
+  - **HOW:** setup and cues
+  - **PROGRESS:** the next step up
+  - **SWAP:** one or two exercises that are no harder on any joint
+- One exercise per routine also carries a **STOP** line, a short version of the pain rule.
+- Reverse Crunch's SWAP line names no swap, as mentioned.
+- Nothing personal is in any title or note.
 
 **Before you decide, would you like to read the exact notes?**
-1. **Show me** (Recommended): every note as Hevy will show it, with each lift's set layout. Nothing is sent or saved.
+1. **Show me**: Recommended. Every note as Hevy will show it, with each exercise's set layout. Nothing is sent or saved.
 2. **Not needed**
+
+To show them, I run the save command without its confirm flag. Claude Code will ask your permission for it the same way as for a real save, but this run sends nothing and saves nothing. The actual save still waits for your answer to the save question.

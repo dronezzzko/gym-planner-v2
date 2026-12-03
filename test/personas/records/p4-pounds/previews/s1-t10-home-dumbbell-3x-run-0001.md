@@ -1,40 +1,42 @@
-Here's the preview. **Nothing has been sent to Hevy yet.**
+The plan has no Nordic curl, so there's nothing to swap. The single-leg Romanian deadlift is already in session B. Your garage note is kept on your computer, and 50 lb stays as your heaviest dumbbell.
 
-## What would be created in Hevy
-- **The folder "Home Dumbbell 3x"**
-- **Three routines inside it:** "A - Full Body", "B - Full Body" and "C - Full Body"
+Here's the **preview** of what would be saved. Nothing has been sent yet.
 
-All four are **permanent**: Hevy's API can't delete anything, so only you can remove them, in the Hevy app. You have Pro, so Hevy's free-account limits don't apply.
+**What gets created in your Hevy account**
+- A folder called **Home Dumbbell 3x**
+- Three routines: **A - Full Body**, **B - Full Body** and **C - Full Body**
 
-## What's in each routine
-No warm-up sets are written into the routines; the warm-up is described in the routine note. "→" means go straight to the next exercise. Rest comes after the pair.
+All four are **permanent**: Hevy's API can't delete them, only you can, in the app. Your account has Pro, so Hevy's free-account limits don't apply.
 
-**A - Full Body** (about 26 min)
-- Bulgarian split squat (dumbbell) 2 × 8-10 → dumbbell row 2 × 8-15 at 50 lb. Rest 1 min.
-- Incline dumbbell press 2 × 8-15 at 50 lb per dumbbell → single-leg Romanian deadlift (dumbbell) 2 × 8-10. Rest 1 min 35 s.
-- Chest-supported reverse fly (dumbbell) 2 × 12-20, last set to failure. Rest 1 min 15 s.
+**What's in each routine** (every set stops 1-2 reps before failure)
+- **A:**
+  - Pair 1: Bulgarian split squat 2 × 8-10 (find your weight), rest 0 s, then dumbbell row 2 × 8-15 at 50 lb, rest 60 s
+  - Pair 2: dumbbell Romanian deadlift 2 × 8-10 (find your weight), rest 0 s, then incline dumbbell press 2 × 8-15 at 50 lb per dumbbell, rest 1 min 35 s
+- **B:**
+  - Pair 1: goblet squat 2 × 8-15 at 50 lb, rest 0 s, then chest-supported incline row 2 × 8-10 (find your weight), rest 1 min 35 s
+  - Pair 2: seated shoulder press 2 × 8-14 at 35 lb per dumbbell, rest 0 s, then single-leg Romanian deadlift 2 × 8-10 (find your weight), rest 1 min 35 s
+- **C:**
+  - Dumbbell bench press 2 × 8-15 at 50 lb per dumbbell, rest 2 min 30 s
+  - Pair: lateral lunge 2 × 8-15 (find your weight), rest 0 s, then dumbbell row 2 × 8-15 at 50 lb, rest 60 s
+  - Superman 2 × 10-15 (find your level), rest 2 min 30 s
+- No warm-up sets are written. The warm-up is described in the routine note.
 
-**B - Full Body** (about 27 min)
-- Dumbbell Romanian deadlift 2 × 8-10 → seated dumbbell shoulder press 2 × 8-14 at 35 lb per dumbbell. Rest 1 min 35 s.
-- Goblet squat 3 × 8-15 at 50 lb → chest-supported incline row 3 × 8-10. Rest 1 min 5 s.
-- Crunch 3 × 12-30. Rest 1 min.
+**The notes**
+- Each **routine note** carries:
+  - the plan name and version
+  - the warm-up
+  - what to do after a missed day
+  - the pain rule in short form
+  - a general-guidance line
+- Each **exercise note** has these lines:
+  - DO: sets, reps, effort, rest
+  - HOW: setup and cues
+  - PROGRESS: the next step
+  - SWAP: one or two exercises no harsher on any joint, or none
+- One exercise per routine also carries the **STOP** line (the pain rule).
+- The SWAP line names no exercise for the dumbbell Romanian deadlift (A), the chest-supported incline row (B), the shoulder press (B) and Superman (C).
+- Nothing personal is in any title or note. Your notes, the plan name's reasons and your health answers stay on this computer.
 
-**C - Full Body** (about 27 min)
-- Dumbbell bench press 2 × 8-15 at 50 lb per dumbbell → Superman 2 × 10-15. Rest 1 min 20 s.
-- Lateral lunge 2 × 8-15 → dumbbell row 2 × 8-15 at 50 lb. Rest 1 min.
-- Single-leg standing calf raise 2 × 12-30, last set to failure. Rest 1 min.
-
-Everything else says "stop 1-2 reps before failure". Exercises with no weight listed start with "find your working weight", using the rep targets I gave earlier.
-
-## The notes
-- **Routine note:** each routine has one, with the plan name and version, the warm-up, what to do after a missed day, the pain rule, and a general-guidance line.
-- **Exercise notes:** each exercise has one with these lines:
-  - **DO:** sets, reps, effort and rest.
-  - **HOW:** setup and cues.
-  - **PROGRESS:** the next step.
-  - **SWAP:** up to two exercises no harsher on any joint, or none. Four notes name no swap: the reverse fly, the shoulder press, the chest-supported row and the Superman.
-- **STOP line:** one exercise per routine also carries a STOP line with the pain rule.
-
-**Notes:** before you decide, would you like to read the exact notes? Reply with a number:
-1. **Show me**: Recommended: every note as Hevy will show it. Nothing is sent or saved.
+**29. Before you decide, would you like to read the exact notes?**
+1. **Show me**: Recommended: every note as Hevy will show it, with each lift's set layout. Nothing is sent or saved.
 2. **Not needed**

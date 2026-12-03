@@ -1,5 +1,7 @@
-One more question came up before I can show you the changes:
+Thanks. The planner has the new numbers ready, but it needs one more answer first.
 
-**Logged reps (A - Full Body, Back Extension (Hyperextension)):** Several times in a row, some sets were logged with exactly the numbers Hevy filled in. Hevy pre-fills those grey numbers, and ticking a set without typing logs them as they are. Were those the reps you actually did?
-- a) **Real reps**: Recommended. You really did them, so they count normally.
-- b) **Just ticked**: you only ticked the sets, so they're left out.
+**Back Extension (Hyperextension)** in A - Full Body was logged several times in a row with exactly the numbers Hevy fills in for you (the grey placeholder numbers). If you tick a set without typing anything, those placeholder numbers are what get logged.
+
+**7. Logged reps:** Were those the reps you actually did on Back Extension (Hyperextension)?
+- a. **Real reps**: Recommended. You really did them, so they count normally.
+- b. **Just ticked**: you ticked the sets without typing your reps, so those sets are left out.

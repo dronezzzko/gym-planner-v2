@@ -101,12 +101,15 @@ describe('COARSE_STEP back at the top of the lighter load ([PRO 2.12])', () => {
   // Stage 6 finding P9-02: 4 x 25 at 5 kg at 2 RIR is an e1RM of 500 x (30 + 25 + 2) / 30 = 950, so at 7.5 kg the
   // relation expects floor(30 x (950 / 750 - 1) - 2) = 6 reps, below the floor 12: the jump carries a range the lifter
   // reaches there. The toy alternatives' floors (15, 10) are above 6, so it runs from 6 to the current floor, 6-12.
-  test('first time at the top of 5 kg (no failure yet): the jump passes and is recommended, re-based to 6-12 at 7.5 kg (expected 6 reps), no jumpFailed', () => {
+  // Stage 6 findings P1R-04 and N7 (DESIGN.md 5.3: an option carries its own prescription from the next session on): the
+  // option's repRange is the range shown at 7.5 kg under the base 6-12, top(7.5 kg): need = ceil((1000 x (30 + 6 + 2) -
+  // 750 x 32) / 750) = ceil(18.7) = 19 <= 25, so 6-19; baseRange is the base 6-12 the option sets.
+  test('first time at the top of 5 kg (no failure yet): the jump passes and is recommended, re-based to 6-12 at 7.5 kg (shown 6-19, expected 6 reps), no jumpFailed', () => {
     const result = runDecide(raise({ load: 500, target: 25, blockBest: { ...BEST_AT_5 } }), topAt5([25, 25, 25, 25], 'w-1'), ctx());
     const p = proposalOf(result, 'COARSE_STEP');
     assert.deepEqual(p.options.map((o) => o.id), ['SWAP_VARIATION', 'SET_COUNT', 'TAKE_THE_JUMP']);
     assert.equal(optionOf(p, 'TAKE_THE_JUMP').validatorOk, true);
-    assert.deepEqual(optionOf(p, 'TAKE_THE_JUMP').effect, { load: 750, target: 6, repRange: [6, 12], expectedReps: 6 });
+    assert.deepEqual(optionOf(p, 'TAKE_THE_JUMP').effect, { load: 750, target: 6, repRange: [6, 19], baseRange: [6, 12], expectedReps: 6 });
     assert.equal(p.recommended, 'TAKE_THE_JUMP');
     assert.equal(Object.hasOwn(p.reason.params, 'jumpFailed'), false);
   });
@@ -145,8 +148,9 @@ describe('COARSE_STEP back at the top of the lighter load ([PRO 2.12])', () => {
     assert.equal(markOf(state)[0].reps, 10);
     const p = proposalOf(runDecide(state, topAt5(), ctx()), 'COARSE_STEP');
     assert.deepEqual(p.options.map((o) => o.id), ['SWAP_VARIATION', 'SET_COUNT', 'CHANGE_REP_RANGE', 'TAKE_THE_JUMP']);
-    // Of the entry's alternatives [15, 25] and [10, 15], only [10, 15] has a floor below 12 that 10 reps meet.
-    assert.deepEqual(optionOf(p, 'CHANGE_REP_RANGE').effect, { repRange: [10, 15], load: 750, target: 10 });
+    // Of the entry's alternatives [15, 25] and [10, 15], only [10, 15] has a floor below 12 that 10 reps meet. The option
+    // carries the range shown at 7.5 kg under it (P1R-04, N7): need = ceil((1000 x 42 - 750 x 32) / 750) = 24 <= 25, 10-24.
+    assert.deepEqual(optionOf(p, 'CHANGE_REP_RANGE').effect, { repRange: [10, 24], baseRange: [10, 15], load: 750, target: 10 });
     assert.equal(optionOf(p, 'CHANGE_REP_RANGE').validatorOk, true);
     assert.equal(optionOf(p, 'TAKE_THE_JUMP').blockedBy, 'JUMP_FAILED');
     assert.equal(p.recommended, 'CHANGE_REP_RANGE');
@@ -218,7 +222,7 @@ describe('the jump loop through recalculate ([PRO 2.12], [PRO 2.16] step 9)', ()
     const top = [ex('w-1', '2026-11-23T17:00:00Z', at(5, 25, 25, 25, 25))];
     const offer = coarseOf(runRecalc({ db, plan: head, exposures: top, runAt: '2026-11-24T09:00:00Z' }));
     assert.equal(offer?.recommended, 'TAKE_THE_JUMP', 'the first COARSE_STEP recommends the jump');
-    assert.deepEqual(optionOf(offer, 'TAKE_THE_JUMP').effect, { load: 750, target: 6, repRange: [6, 12], expectedReps: 6 }, 'now re-based to a range reached at 7.5 kg (P9-02)');
+    assert.deepEqual(optionOf(offer, 'TAKE_THE_JUMP').effect, { load: 750, target: 6, repRange: [6, 19], baseRange: [6, 12], expectedReps: 6 }, 'now re-based to a range reached at 7.5 kg (P9-02), shown at its load (P1R-04)');
     const jumpedHead = plan();
     Object.assign(jumpedHead.prescription.tracks[RAISE], { ...raise({ load: 750, target: 12, slots: ['A2'], lastExposureAt: '2026-11-23T17:00:00Z', blockBest: { ...BEST_AT_5 } }) });
     const settled = makePlan({
@@ -239,6 +243,8 @@ describe('the jump loop through recalculate ([PRO 2.12], [PRO 2.16] step 9)', ()
     const candidate = runRecalc({ db, plan: head, exposures: top, runAt: '2026-11-24T09:00:00Z', decisions: { [offer.proposalId]: { action: 'accept', option: 'TAKE_THE_JUMP' } } });
     const track = candidate.plan.prescription.tracks[RAISE];
     assert.deepEqual([track.rx.load, track.base.repRange, track.rx.target, track.blockBest], [750, [6, 12], 6, null]);
+    // Stage 6 finding P1R-04: the option quoted the range the lifter is given from the next session on.
+    assert.deepEqual(track.rx.repRange, optionOf(offer, 'TAKE_THE_JUMP').effect.repRange, 'the shown range is the option\'s own');
     assert.deepEqual(track.counters.loadDowns.filter((e) => e.kind === 'LAYOUT_RANGE'), [{ kind: 'LAYOUT_RANGE', repRange: [12, 20] }], 'the layout\'s range is kept for a later restructure');
     assert.ok(pathCovered(candidate, `/tracks/${RAISE}/rx`, (c) => c.kind === 'LOAD_UP' && c.auto === false));
     assert.deepEqual(uncoveredPaths(head.prescription, candidate.plan.prescription, candidate.changelog), []);
@@ -283,6 +289,9 @@ describe('the jump loop through recalculate ([PRO 2.12], [PRO 2.16] step 9)', ()
     assert.deepEqual(track.base.repRange, [10, 15]);
     assert.equal(track.rx.target, 10);
     assert.deepEqual(track.rx.repRange, [10, 24]);
+    // Stage 6 finding N7: the option quoted the staged track's range, never the base 10-15.
+    assert.deepEqual(optionOf(p, 'CHANGE_REP_RANGE').effect.repRange, track.rx.repRange, 'the option\'s range is the staged one');
+    assert.equal(optionOf(p, 'CHANGE_REP_RANGE').effect.load, track.rx.load);
     assert.ok(pathCovered(candidate, `/tracks/${RAISE}/rx`, (c) => c.kind === 'RANGE_CHANGE' && c.auto === false), 'an accepted RANGE_CHANGE covers it');
     assert.deepEqual(uncoveredPaths(head.prescription, candidate.plan.prescription, candidate.changelog), []);
     assert.equal(commit(candidate, { db }).validation.passed, true);

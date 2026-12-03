@@ -346,6 +346,46 @@ describe('stalled share and planned easy weeks', () => {
     const advanced = trackPlan({ states: ['PROGRESSING'], experience: 'advanced', lastEasyWeekEnd: '2026-08-01T09:00:00Z' });
     assert.equal(signals(advanced, []).plannedEasyDue, true);
   });
+
+  // Stage 6 finding CR-01 (§6 Recovery: a planned easy week roughly every 4 to 8 weeks of training): the weeks count from
+  // the latest of the last easy week's end (else the first apply), the returning block's end and the end of the latest
+  // break (a stretch between two plan sessions that held at least a week's planned sessions: round(L x days / 7) - 1).
+  test('the weeks count from the first apply without an easy week or a break: 11 whole weeks, due', () => {
+    const { plan, exposures } = adherencePlan({ workouts: TEN_IN_WINDOW });
+    const out = signals(plan, exposures);
+    assert.deepEqual(out.trainingSince, { at: '2026-09-01T10:00:00.000Z', from: 'plan_start', weeks: 11 });
+    assert.equal(out.plannedEasyDue, true);
+  });
+
+  test('a 16-day break between plan sessions (round(16 x 4 / 7) - 1 = 8 planned sessions, at least 4) restarts the count at the first session after it: not due (CR-01)', () => {
+    const workouts = [[daysBefore(27), 'A'], [daysBefore(25), 'B'], [daysBefore(22), 'C'], [daysBefore(20), 'A'], [daysBefore(4), 'B'], [daysBefore(1), 'C']];
+    const { plan, exposures } = adherencePlan({ workouts });
+    const out = signals(plan, exposures);
+    assert.deepEqual(out.trainingSince, { at: new Date(Date.parse(daysBefore(4))).toISOString(), from: 'break', weeks: 0 });
+    assert.equal(out.plannedEasyDue, false);
+  });
+
+  test('a stretch of 5 days (2 planned sessions at 4 a week) is part of the schedule, not a break', () => {
+    const { plan, exposures } = adherencePlan({ workouts: TEN_IN_WINDOW });
+    assert.equal(signals(plan, exposures).trainingSince.from, 'plan_start');
+  });
+
+  test('a returning block that ended 20 days ago restarts the count at its end: 2 weeks, not due (CR-01)', () => {
+    const plan = trackPlan({ states: ['PROGRESSING'], lastEasyWeekEnd: '2026-08-01T09:00:00Z' });
+    plan.runtime.snoozes.RETURNING_BLOCK = { since: '2026-09-01T10:00:00Z', ended: daysBefore(20, 9) };
+    const out = signals(plan, []);
+    assert.deepEqual(out.trainingSince, { at: daysBefore(20, 9), from: 'returning_block', weeks: 2 });
+    assert.equal(out.plannedEasyDue, false);
+  });
+
+  test('while the profile is returning the count runs from the block\'s start', () => {
+    const plan = trackPlan({ states: ['PROGRESSING'], lastEasyWeekEnd: '2026-08-01T09:00:00Z' });
+    plan.profile.experience = { stated: 'returning', confirmed: 'intermediate', returning: true };
+    plan.runtime.snoozes.RETURNING_BLOCK = { since: daysBefore(30, 9) };
+    const out = signals(plan, []);
+    assert.deepEqual(out.trainingSince, { at: daysBefore(30, 9), from: 'returning_block', weeks: 4 });
+    assert.equal(out.plannedEasyDue, false);
+  });
 });
 
 describe('planSignals is pure', () => {

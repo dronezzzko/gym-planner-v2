@@ -810,3 +810,288 @@ Two problems remain:
   - The user was told ("Overhead Press moves to second-to-last"), and it is not a safety problem at these loads.
   - Suggested fix: inside a session, rank a `main`-role compound of medium or higher fatigue before low-fatigue
     accessories, whatever their anchor class.
+
+## Final review (2026-12-03)
+
+Reviewer: a critical-coach agent that built none of the engine, skills, driver, record or the sections above. Written
+2026-12-03.
+
+**Basis.**
+
+- **The record.** Run 4 of the P5 runner, 2026-12-03 03:30 to 03:51 UTC, from a dirty worktree of `dfba2ad`, with the
+  database catalog (192 mapped built-ins). Outcome: **pass** (`run.json`). All 7 sessions ran and the plan reached v6.
+  The three checks pass: writes only after confirmation, approvals only in confirmation turns, key hidden.
+- **What I read.** Every plan version (`plans/comeback-2x-v1.md` to `-v6.md`), the 10 preview files, the transcript,
+  `events.json`, `permissions.jsonl`, `requests.json`, and the seed history the build read
+  (`test/fixtures/hevy/user-kg/`, workout pages and event pages). I also read the engine and skill code each finding
+  names. All of it is synthetic.
+- **What I ran.** Read-only `node -e` summaries of the record and the seed. A scratch script compared all 12 routine
+  writes with the plan tables. Another timed sessions with the engine's own `sessionSec` (`engine/plan/time.mjs`) and
+  `data/rules.json`. Results:
+
+  | Command | Result |
+  | --- | --- |
+  | Write bodies against the v1 to v6 tables (order, set count, range, first-set load, rest, superset), 12 writes | all match. Exercise notes are at most 374 characters, routine notes 269. Each routine has exactly one STOP line. |
+  | Request log | 139 requests: 126 GET, 3 POST (session 1, turn 10), 10 PUT (turn 3 of sessions 2 to 6). Session 7 sent 8 requests, all GET. No write outside a confirmation turn. "Hollowbrook" and "Quenby" appear in no request body, plan file or preview. |
+  | `node --test test/personas/p5-returning.test.mjs` | 14 pass, 0 fail |
+  | `node --test test/unit/progress-ranking.test.mjs test/unit/progress-plan.test.mjs` | 48 pass, 0 fail |
+
+**Validator.** Every version passed the plan validator. `apply` checks the plan again before any write
+(`engine/store/apply.mjs`, lines 365 to 367, `VALIDATION_FAILED`), and all six applies wrote and read back. Each
+`plan.md` records "Push and pull: pass. Knee and hip: pass." and sessions of about 56 to 57 minutes against a 60-minute
+cap.
+
+### What holds
+
+- **Hard constraints.**
+  - 2 days a week, a 60-minute cap, a commercial gym and no injury.
+  - Two interchangeable full-body sessions in every version. Each has a knee-dominant lift (Leg Press / Single Leg
+    Press), a hip hinge (the back extensions), a push and a pull.
+  - Every major muscle is trained twice a week.
+- **Starting weights (§7).**
+  - Starts are 23 to 37.5 % below the last pre-break working sets, for example bench press 62.5 × 8 to 45 kg and leg
+    press 130 × 12 to 100 kg.
+  - The skill said it plans for the stated intermediate level but loads at the more careful level the history shows,
+    and said why.
+  - The five exercises with no history got "find your working weight".
+- **Effort and rest (§6).**
+  - Comeback block: 2-3 RIR on compounds.
+  - From v3: 1-2 RIR. Failure only on the last set of the lateral raise, both calf raises and the machine rear-delt fly.
+  - Compound rest 2 min, isolation 1 min.
+  - Superset members have equal sets, apart from the plank's easy week in v4.
+- **§9 mechanics.**
+  - The week-2 app reorder was kept in v2.
+  - "Put them back" restored the Single Leg Press set.
+  - Hevy's automatic value copy was not adopted as an edit.
+  - RETURN_TO_LEVEL came after 28 fully attended days. It named each muscle's change, the minutes, the reversal of the
+    user's own row-first order and the 12 muscles below the new minimum. Triceps was listed, so P5-06's gap is closed
+    in practice.
+  - The two missed weeks raised no fewer-days proposal and no planned easy week (CR-01 holds).
+  - The scripted leg-press stall was detected with a true reason ("102.5 kg over your last 4 sessions (20 days)").
+  - The nothing-new re-run changed nothing.
+- **Safety.**
+  - No exercise goes to failure outside low-risk isolation and machine work.
+  - The pain rule and red flags are in the hand-over, and the general-guidance line is in every routine note.
+  - Nothing personal is in Hevy.
+  - I found no safety problem.
+
+### Version by version
+
+| Version | What changed | Coach's view |
+| --- | --- | --- |
+| v1, build (2027-03-01) | 7 and 8 exercises, 21 sets each, two supersets per session. Returning band 6-10. Seven muscles accepted below 6: biceps 3, side delts 4, triceps 4, abs, quads and hamstrings 5, rear delts 5.5. | A safe comeback start. Arms get no direct work (P5-12). The plank starts at 30 s against 60 s holds logged in November (P5-10). The explanation again corrects itself in the middle of a sentence (P5F-10). |
+| v2, run 2 (03-15) | Row-first order kept. Calibrations: Single Leg Press 110 kg, Calf Press 65 kg, weighted back extension 0 kg added, Rear Delt Fly 25 kg (12-21). Plank 35 s. | Correct §9 handling. |
+| v3, run 3 (03-29) | RETURN_TO_LEVEL: 1-2 RIR, last-set failure on four isolations. B's bench goes first with 3 → 2 sets, Overhead Press 7th, weighted back extension 2 → 3 sets. All 12 banded muscles accepted below 10. | Sound and fully disclosed. The Overhead Press still sits behind five accessories (CR-02). |
+| v4, run 4 (04-26) | After weeks 6 and 7 were missed: 7 lifts heavier. The plank goes 35 → 40 s and gets a STALL in the same run, so a plank-only easy week of 2 × 40 s. Back Extension swapped for the weighted one at 0 kg added. Hanging Leg Raise at its ceiling with every option blocked. | P5F-01, P5F-03, P5F-04, P5F-06, P5F-07. |
+| v5, run 5 (05-03) | The plank's easy week ends, and the same plank STALL reopens at once. Its only passing option is another easy week, not recommended; answered "Not now". | P5F-02, P5F-06. |
+| v6, run 6 (05-31) | 10 lifts heavier. Leg Press STALL, so an easy week for the leg press only (92.5 kg × 2 at 3-4 RIR). Plank 45 s. | The stall is real. The only remedy left is an easy week, because the 3-minute margin blocks the rest (P5F-04). It was described as plan-wide (P5F-03), and by the code it will reopen at the next run (P5F-02). |
+| Run 7 (05-31) | Nothing new. | Correct: GETs only, no change. |
+
+### Earlier findings: status
+
+| Id | Status in this record |
+| --- | --- |
+| P5-01 to P5-03, P5-05, P5-08, P5-09, P5-11, P5-13 | Resolved; they still hold (the leg-press stall, the pre-filled interview, layout order, the RETURN_TO_LEVEL numbers, changelog names, PROGRESS lines, catalog, no fewer-days proposal) |
+| P5-04 | Resolved for engine pairs. Optional residual unchanged: C16 and C17 check only the round rest. |
+| P5-06 | Resolved. `building.md` records the accepted amount. `generate.mjs` reads acceptances through `decisionCovers`. `recalculate.mjs` `withoutStaleVolumeDecisions` drops amount-less volume decisions when the band changes. In the record, the RETURN_TO_LEVEL list names all 12 muscles, triceps among them. |
+| P5-07 | Resolved by disclosure (session 3, turn 1: "you moved Bent Over Row (Barbell) to first place in the app ... To keep your order, choose 'Not now' ... or move the exercises back in Hevy"). Optional residual: `recalculate.mjs` passes `orders` to the generator (lines 1326 and 3276), but no module in `engine/plan/` reads it. |
+| P5-10 | Open, optional. Also: `start.mjs` `holdResult` caps a hold's start at the generator's prescribed time, so history can only lower it. The plank started at 30 s after 60 s holds, and by v6 it is at 45 s. |
+| P5-12 | Open, optional. No direct arm work in any version, although dumbbell curl is a stated favourite. From v3, biceps are at 3 and triceps at 3.5 against a minimum of 10, while rear delts get 4 direct sets. |
+| P5-14, P5R-07 | Mostly resolved. The remaining items are under P5F-10. |
+| RC-03 | Open, optional. `interview.md` line 68 still says the schedule describes the 12 weeks up to `asOf`. The skill offered "3 days (Recommended)" with no basis, yet "55 minutes (your usual)". |
+| RC-05 | Open, optional (S4-18). `behaviours.mjs` `defaultE1rmKg` has no factor for one-leg work, so Single Leg Press runs at 110 to 125 kg per leg beside a 100 to 102.5 kg two-leg press. |
+| CR-01 | Resolved. `signals.mjs` `trainingSince` counts from the end of a break, and session 4 offered no planned easy week. |
+| CR-02 | Open, optional. Overhead Press is 7th of 8 in B in v3 to v6. |
+
+### New findings
+
+| Id | Severity | Owner |
+| --- | --- | --- |
+| P5F-01 | correctness | S4-14 (`decide.mjs`), progression design 2.11 |
+| P5F-02 | correctness | S4-14 (`recalculate.mjs`), progression design 2.14 |
+| P5F-03 | correctness | S5-02 (`preview-apply.md`), S5-04 (`docs/skills/engine.md`) |
+| P5F-04 | correctness | S4-14, S5-02; the owner, if the margin may be traded (D-066) |
+| P5F-05 | correctness (latent) | S4-14 (`recalculate.mjs`), progression design 2.13 and 2.14 |
+| P5F-06 | correctness (minor) | S5-02 |
+| P5F-07 | optional | S4-14 (swap-in start), S4-06 |
+| P5F-08 | optional | S4-15 (`markdown.mjs`), S4-14 (`rerank`) |
+| P5F-09 | optional | S5-02 |
+| P5F-10 | optional | S4-12, S4-06, S5-01 |
+
+**P5F-01 (correctness): raising a hold's time does not end its stall count, so the plank got a STALL in the same run
+that raised it.**
+
+- Evidence:
+  - Session 4, turn 1: "Your plank time hasn't gone up over your last 3 plank sessions (27 days). This same update
+    still raises the target to 40 s, because every set reached 35 s."
+  - The v4 changelog carries both "Plank: time per set 35 s -> 40 s. Why: every set held for the full time" and
+    "Plank: new suggestion: progress has stalled".
+- Cause:
+  - `decide.mjs` `adjustCounters` treats only `LOAD_UP`, `LOAD_UP_LINEAR` and an upward `REBASED` as progress.
+    `DURATION_UP` and `DISTANCE_UP` are not, and design 2.11 names only those load steps.
+  - On a timed track, `improvementWalk` compares the total seconds (`within(null, null)` is true). A lifter who holds
+    exactly the prescribed time, which is all the note asks, therefore never "improves". Any three such sessions
+    between two runs make a stall.
+- Effect:
+  - The answer to that stall was a plank-only "easy week" of 2 × 40 s at 3-4 RIR. It asks for a longer hold than the
+    3 × 35 s it replaced, while the note says "Lighter this week".
+  - It also set up P5F-02.
+- Fix:
+  - Count `DURATION_UP` and `DISTANCE_UP` as progress in `adjustCounters`: `noProgress` 0, keep `blockBest`. Say so in
+    design 2.11.
+  - Test: a hold at its prescribed time for three exposures over 14 days or more, whose latest exposure earns
+    `DURATION_UP`, opens no STALL.
+
+**P5F-02 (correctness): the run that ends a one-exercise easy week reopens the same STALL from the count that started
+before it.**
+
+- Evidence:
+  - Session 5, turn 1: "Plank has been stuck. You've held 40 seconds for three sessions over 34 days." Three exposures
+    and 34 days are exactly the count that began at the B session of 25 March and ends at the easy-week session of
+    29 April.
+  - The 40 s is also wrong. Those sessions were at 35 s, and the only 40 s session was the lighter week's.
+  - v5 records "Plank: the easy week is over" and "Plank: new suggestion: progress has stalled" in one version.
+- Cause:
+  - `recalculate()` runs `decideTracks` (step 6) before `progressOverlays` (step 7), whose `reverseOverlay` starts a
+    new block.
+  - Accepting a STALL's `EASY_WEEK` (`applyOption` → `addEasyWeek`) leaves `noProgress` and `noProgressSince` as they
+    were. Declining resets them (`declineProposal`).
+  - The easy-week session is evidence only (`decideContext`), so nothing is walked. The old count of 3 meets the rule,
+    and the span runs to `lastExposureAt`.
+  - Design 2.14 says the reversal gives "the stall check ... the easy week a fair chance". That intent is defeated.
+- Effect:
+  - The plank was offered a second easy week one week after the first, with no recommended option: `EASY_WEEK` was not
+    recommended again, and the swap and the extra set were blocked. This is why the runner's run 3 failed.
+  - By the same code, the Leg Press STALL of v6 reopens at the next run.
+- Fix:
+  - Start a new block on the covered tracks when a STALL's easy week is accepted, or let the run that ends an easy week
+    skip the STALL check for the tracks it covers.
+  - Test: accept a track easy week on a stalled track; the run that ends it opens no STALL.
+
+**P5F-03 (correctness): a STALL's easy week covers one exercise, but the user was told it covers both sessions, twice.**
+
+- Evidence:
+  - Session 4, turn 1: "For one week, both sessions get fewer sets, slightly lighter weights and more reps in reserve",
+    with option a) "one lighter week for both sessions".
+  - Turn 2: "This preview makes only the plank lighter".
+  - Session 6, turn 1: "for one week your sessions have fewer sets ...". Turn 2: "One correction first ... it applies
+    to Leg Press only".
+- Cause:
+  - The engine builds the STALL's option as `option('EASY_WEEK', { scope: 'track' })` (`decide.mjs` line 1139).
+  - `preview-apply.md` lists `EASY_WEEK` in the STALL row without its scope. The only easy-week description it gives
+    is the plan proposal's ("for one week's sessions"). `docs/skills/engine.md` does not document `effect.scope`.
+- Effect: the user chose on a wrong description. The skill caught it only in the preview, after the answer.
+- Fix: in `preview-apply.md`, a STALL's `EASY_WEEK` with `effect.scope` `track` is a lighter week for that exercise
+  only (fewer sets, a lighter load, more reserve), and the skill describes it so before the user chooses. Document
+  `effect.scope` in `engine.md`.
+
+**P5F-04 (correctness): options blocked only by the planner's 3-minute margin are reported as breaking the 60-minute
+cap, and nothing time-neutral is offered.**
+
+- Evidence:
+  - Session 4: "Either would push Session B past your 60-minute limit", for a 4th plank set or Cable Core Pallof Press.
+  - Session 4: "An extra set instead would push Session A past your 60-minute limit", for the back extension.
+  - Sessions 4 to 6: Hanging Leg Raise "would push Session A past your 60-minute limit".
+  - Session 6: "A new rep range (10–15 at 97.5 kg), a swap to Squat (Smith Machine) or a fourth set would each take
+    Session A past your 60-minute limit".
+- Cause:
+  - `setCountBlock` and the validator's C5 compare against `budgetSec`: the cap less max(3 min, 5 %), so 57 minutes.
+    Every version is estimated at 57.
+  - With the engine's `sessionSec`, I estimated what each option adds: about 1.9 min for a third Hanging Leg Raise
+    set, 1.9 min for a fourth plank set, 0.5 min for the leg press at 10-15, and 0.5 min for Hanging Leg Raise to Cable
+    Crunch. My session totals leave out the described ramp sets and so differ from the engine's; the added minutes do
+    not depend on them.
+  - Each of those options ends at or below 59 minutes, inside the user's cap.
+- Effect:
+  - Hanging Leg Raise has sat at 2 × 15 with no next step since v4.
+  - Both stalls could only get an easy week, which feeds P5F-02.
+  - §6 says the cap wins "unless the user decides otherwise", yet the user was never told an option fits inside it.
+  - A careful coach would pay for the step inside the session, for example a 4th rear-delt or calf set for a 3rd leg
+    raise set.
+- Fix:
+  - S5-02: describe a `TIME_CAP` block as past "the N minutes the planner plans for, a margin under your 60". Say "past
+    your limit" only when the option's estimate passes the cap itself.
+  - S4-14: give each blocked option its session estimate. Price a time-neutral variant (one set moved from a muscle
+    above its target in the same session).
+  - Whether the user may spend the margin on a progression option, as D-066 allows for an app edit, is the owner's
+    call. My recommendation: offer it, with its minutes.
+
+**P5F-05 (correctness, latent): a one-exercise easy week counts as the plan's easy week.**
+
+- Cause:
+  - `reverseOverlay` sets `planState.lastEasyWeekEnd` for every `EASY_WEEK`, whatever its scope.
+    `signals.mjs` `trainingSince` then restarts the planned-easy-week count from it, and `easyWeekRecent` blocks a
+    reactive plan easy week for `easyWeek.minGapDays` after it.
+  - `easyWeekActive` (any scope) also suppresses the whole reactive response (`if (reactive && !easyActive)`) and
+    RETURN_TO_LEVEL while one exercise is deloaded.
+  - `planState.state` already counts plan scope only.
+- In the record: from v5, `lastEasyWeekEnd` is 3 May, from the plank. Session 6 would not have had a planned easy week
+  either way, so the effect does not show here.
+- Effect: a lifter who reports poor recovery while only the leg press is lighter gets no plan-level response.
+- Fix: only a plan-scope easy week sets `lastEasyWeekEnd` and counts as active or recent. Add a test.
+
+**P5F-06 (correctness, minor): the conversation quoted wrong before-values.**
+
+- Evidence:
+  - Session 4, turn 2: "Standing Calf Raise (Machine): 45 kg, aim for 18 reps (was 16)". v3 and the v4 changelog give
+    14 → 18; 16 was the Calf Press.
+  - Session 5, turn 1: "held 40 seconds for three sessions" (see P5F-02).
+- Effect: the plans and Hevy are right. The diff the user approves is not.
+- Fix: in `preview-apply.md`, require that each "was" comes from that row's own `changes[].from`, and that a STALL's
+  reason gives only its params (`exposures`, `spanDays`).
+
+**P5F-07 (optional): the weighted back extension swapped into A starts and stays two steps behind the same exercise
+in B.**
+
+- Evidence:
+  - v4 A starts it at 0 kg added with week-one calibration.
+  - In the same run, B's identical exercise went from 1.25 kg to 2.5 kg after 3 × 10 on every set.
+  - The gap stays: v6 has A at 2.5 kg and B at 5 kg, with the same range and effort.
+- Cause: likely the 5 % calibration margin taken on the system load (0.6 × 81.4 kg body weight plus the added load) is
+  larger than the added load. Unverified.
+- Fix: a swap-in to an exercise the plan already holds on another track with the same range and effort starts from
+  that track's prescription.
+
+**P5F-08 (optional): `plan.md` names a blocked option as "suggested".**
+
+- Evidence:
+  - v4 to v6: "Hanging Leg Raise: ...; suggested: swap to a similar exercise."
+  - v5: "Plank: ...; suggested: swap to a similar exercise."
+  - The conversation said those swaps were blocked, and that the plank had no recommended option.
+- Fix: in `markdown.mjs`, name the option only when it passes. Otherwise say that no option fits for now, and why.
+
+**P5F-09 (optional): session 4's summary does not mention the two missed weeks.**
+
+- Evidence: it says "You did every planned exercise" after 4 of 8 sessions (19 days with no training).
+- Fix: add one line without blame, saying the plan picks up where they left off and why no lighter restart was needed.
+
+**P5F-10 (optional): readability.**
+
+- The build explanation corrects itself again: "at most 12... sorry, at most 10".
+- Hanging Leg Raise's week-one line says "set 1 over 12 -> ask for a harder variation", while its DO line shows
+  10-15. The line uses the base range.
+- The plank shows "3-4 RIR" and "3-4 reps in reserve" on a timed hold.
+- Rear Delt Fly's 12-21 range reads arbitrary.
+
+### Verdict
+
+**Does not pass the final critical-coach review.** There is no safety finding and no requirement finding. Six
+correctness findings are open, P5F-01 to P5F-06, one of them latent (P5F-05). The optional findings are
+recommendations.
+
+What this record shows:
+
+- Every version passed the validator and kept every hard constraint.
+- Every write followed an explicit confirmation, and the nothing-new re-run changed nothing.
+- The comeback starts safely, and RETURN_TO_LEVEL is now described honestly.
+
+Where it falls short of a careful coach:
+
+- The stall machinery fails on a timed hold and around one-exercise easy weeks. The plank was called stalled in the
+  run that raised it, given a "lighter" week with a longer hold, and called stalled again from the same old count the
+  week that lighter week ended.
+- Those easy weeks were described as covering the whole plan.
+- A plan built exactly to its 57-minute budget leaves no progression step that costs even a minute. The user is told
+  such steps would break a 60-minute cap that they would not reach.
+
+P5 needs a re-run of sessions 4 to 6 after P5F-01 to P5F-04 are fixed.

@@ -656,3 +656,233 @@ finding is judged on the code, data, skill text and design, with engine runs on 
 Open after this re-check: N6 (correctness, new). Optional remainders: a DECISIONS entry for P2-04, N1's preference by
 method rather than equipment, and N2's put-back line naming no session. P2-04, N1, N2, N4 and N5 are resolved. N3
 (optional) and the earlier remainders were not in this round's list.
+
+## Final review (2026-12-03)
+
+Reviewer: an independent critical-coach agent that wrote none of the planner, its skills, the driver, this record or the
+sections above. Record reviewed: the run of 2026-12-03T03:02Z to 03:21Z (`run.json`: outcome pass; a worktree of
+dfba2ad with uncommitted changes; settings `.tmp/stage5/settings.json`; catalog mode `database`, 192 templates; six
+sessions, 29 turns). Read in full: `script.json`, `transcript.md`, `turns.json`, `previews/`, `plans/` v1 to v5, all 21
+write bodies in `requests.json`, `events.json`, `permission-trail.json`, `permissions.jsonl`, `run.json`. Judged
+against BRIEF §1 and §6 to §10 and the persona's hard constraints. Engine code, `data/rules.json`, the database, the
+design and DECISIONS (D-052 to D-066 included) were read only to find causes and to avoid re-raising recorded choices.
+
+**Commands.**
+
+- `node` one-offs (a script in the session scratchpad, since deleted) over `requests.json`: each write body's set
+  rows, DO and PROGRESS lines, note lengths and user lines, plus a scan of every body for the persona's names and for
+  injury words. Further one-offs over `events.json` and `permission-trail.json`.
+- Scratch probe `.tmp/p2-final/stall-evidence.test.mjs` (deleted) on `test/unit/progress-harness.test.mjs`'s
+  `runChain`: run 1 had three non-improving Lat Pulldown exposures over 10 days (11-02, 11-06, 11-12), and run 2 two
+  lighter exposures (11-16, 11-19) passed as `evidenceOnly`, as an easy week makes them. Output: run 1 `PROGRESSING`,
+  `noProgress` 3, no proposal; run 2 `STALLED` with `STALL` `NO_PROGRESS` `{exposures: 3, spanDays: 17}` and options
+  `SWAP_VARIATION`, `SET_COUNT`, `EASY_WEEK` (P2F-01, P2F-03).
+- `node --test test/personas/p2-intermediate.test.mjs test/personas/skill-driver.test.mjs`: 64 tests, 64 pass.
+- `grep` and `sed` over `engine/progress/`, `engine/commands/`, `data/`, the skills, `docs/skills/engine.md` and the
+  design.
+
+I made no Hevy request and applied nothing. The only things I wrote were this section and the deleted scratch file.
+
+### Validator, writes, key and privacy
+
+- **Every version passed the validator.** Each of the five `apply --confirm` calls used a token. `plan-preview` and
+  `recalc-preview` issue a token only when the validator passes and no question is open (`plan-preview.mjs` lines 140
+  to 157 return `VALIDATION_FAILED` and stage nothing; `recalc-preview.mjs` line 180). Each of v1 to v5 has
+  "Read-back: verified" (line 10). The build turn says "The draft has passed the planner's checks" (transcript 317).
+- **Writes:** one dry run (s1t10). Five confirmed applies, each in its confirmation turn: "Save to Hevy" (s1t11) and
+  "Apply changes" (s2t2, s3t3, s4t3, s5t3). Session 6 sent only GETs. All three `run.json` checks pass, with
+  `keyLeaks` 0.
+- **D-012:** neither of the persona's names appears in any write body. "shoulder" and "pain" appear only in database
+  cues ("shoulder blades pinched", "Elbows below shoulders") and in the general pain rule.
+- **The user's note line:** "Grip one finger wider." is kept in all four A bench PUTs. The planner text of every note
+  is at most 393 characters, STOP aside.
+
+### Per version
+
+- **v1 (build, 2027-06-07).**
+  - Hard constraints hold: 4 sessions; A 57, B 55, C 57 and D 57 minutes against the 60-minute cap; commercial-gym kit
+    only; no overhead pressing; dips excluded by name after the user narrowed the shoulder record; the bench kept, as
+    the user said it does not bother the shoulder.
+  - I re-added the weekly sets by hand from the tables, and they match: chest 14, triceps 10, side delts 8, rear delts
+    6, lats 9, upper back 8.5, biceps 8.5, abs 10, glutes 18.5, quads 13, hamstrings 12, calves 9.
+  - Six muscles are below the floor. The user accepted them with the numbers and the cap options in front of them
+    (transcript 289 to 313). Push and pull are 14 and 13; knee and hip 11 and 12. Every major muscle is trained twice
+    a week.
+  - Top sets of 3-5 at 1-3 RIR with 3 minutes' rest. The bench and pulldown, at shoulder stress 2, have one more rep
+    in reserve. Hypertrophy work is 6-12 and 8-12, isolation work up to 30 reps, and failure only on isolation and
+    machine work.
+  - Ramp sets come before the first bench and squat of each day. Each starting weight is given with its basis and
+    confidence.
+  - Sound, apart from the open optional remainders below.
+- **v2 (2027-06-21).** Seven workouts, each counted once.
+  - Calibrations are sensible: row and chest press 55 kg, deadlift 90/82.5 kg from the logged effort.
+  - Loads go up one step where every set reached the top. Elsewhere the rep targets rise, and each range change is
+    explained (transcript 702 to 729). The user's note line is kept.
+  - Sound.
+- **v3 (2027-07-12).**
+  - The app swap from Seated to Lying Leg Curl in D is kept as the user's choice.
+  - The barbell squat stall (9 sessions over 27 days) is real and was explained. The swap target was named before the
+    user chose ("use Squat (Smith Machine) instead", 840), and D has no second leg press. N6 and N1 are fixed.
+  - Two new findings: the recommendation itself (P2F-04), and the shoulder cue the swap dropped (P2F-05).
+- **v4 (2027-08-02).**
+  - C's extra Lateral Raise (Cable) set (58.8 minutes) was offered "Keep my change", recommended. D's extra Smith squat
+    set, past the cap, was offered "Put plan's back" or "Keep mine unmanaged" (993 to 999). This follows D-066, and
+    the extra set reached D only (945). P2-04 and N2 are fixed.
+  - The planned easy week came at week 8, inside §6's 4 to 8 weeks. It halves the sets, takes loads to about 90 % of
+    the post-easy targets, adds 2 RIR (capped at 4) and has no failure set.
+  - All 21 PROGRESS lines in the s4t3 PUTs read "while lighter, hold steady", so P2-01 is fixed. v4's changelog
+    records both put-backs (lines 387 and 388), so P2-03 is fixed.
+- **v5 (2027-08-09).**
+  - The easy week ends correctly: the loads, sets and effort of v4's post-easy targets come back, the PROGRESS lines
+    give normal steps again, and the user's note line is kept.
+  - The squat stall proposal that opened in this run is wrong in three ways (P2F-01 to P2F-03). It was left unanswered,
+    so nothing was applied from it. It stays open in v5 ("Open proposals") and is repeated in session 6 (1284).
+- **Session 6 (2027-08-10).** Nothing new, so only GETs, no change, one check-in question with no default. Correct.
+
+**Earlier findings this record shows fixed:**
+
+- P2-01, P2-03, P2-04, P2-05 (192 templates; v1 has 2 SWAP-none lines) and P2-06.
+- P2-07: the easy-week reversal.
+- P2-08 and N5: the walkthrough gives both top-set and back-off loads (333 and 346).
+- P2-18 and P2-19 (the open question, 207).
+- N1, N2 and N6.
+- P2R-09's note half: "Rest 0 s, go straight to the superset partner" (D-055).
+
+### Findings
+
+#### P2F-01 (correctness; S4-14, `engine/progress/decide.mjs`): a stall opened on the easy week's sessions
+
+- **Problem.** Session 5 opened `STALL` `NO_PROGRESS` on Squat (Smith Machine): "hasn't moved forward over your last
+  3 squat sessions, across two weeks" (transcript 1154 to 1158). Session 5's only workouts were the four easy-week
+  sessions (`events.json`, 2027-08-02 to 08-06, 32 to 37 minutes). They were all done under the `EASY_WEEK` overlay,
+  so all of them are evidence only (`recalculate.mjs` `decideContext`, lines 2790 to 2797), and the run had no usable
+  exposure. Session 4, which had all the usable ones, found the opposite: "Reps went up at this weight", and no stall
+  (1032).
+- **Cause.** `decide` sets `track.lastExposureAt` from every exposure, evidence-only ones included (line 305). When a
+  run has no usable exposure, the stall test measures the span to that date (line 1062). So the easy week stretched
+  session 4's three non-improving exposures over about 10 days past `progression.stall.minSpanDays` (14). The probe
+  above reproduces it: no stall after run 1, then `spanDays` 17 in a run made only of evidence-only exposures. A
+  deliberately lighter week is no evidence of a plateau, and the rule's own rationale ("3 exposures over 14+ days")
+  is not met.
+- **Fix.** Measure the span to the last usable exposure, recorded apart from `lastExposureAt`. Open no `NO_PROGRESS`
+  stall in a run without a usable exposure. Add the probe as a unit test. Add an `expect` to P2's session 5 script
+  that no stall is raised right after the easy week.
+
+#### P2F-02 (correctness; S4-14, `decide.mjs` `reanchor`): the recommended range option is about 10 % too heavy
+
+- **Problem.** The recommended "Change rep range" option was 8-12 at 65 kg (transcript 1158). The lifter's top set at
+  67.5 kg was 4 reps: session 4 set the aim to "5 (was 3)" by the one-more-than-the-weakest-set rule (1032; v4 line
+  403).
+- **Cause.** With no usable exposure (P2F-01), `reanchor` (lines 1345 to 1363) takes `A = rx.load` (67.5) with
+  `rMed = lo2` (8) and `rir = rirMin` (1). It computes floor(67.5 x 39 / 40) = 65, which is exactly the offered load.
+  That assumes 67.5 kg was lifted for 8 reps.
+- **The right load.** The same relation from the logged 4-rep top set gives about 59 kg, so 57.5 kg on the grid. At
+  65 kg it predicts about 6 reps to failure. That is below the range floor of 8 at the 1-2 RIR the note prescribes on
+  a heavy compound (§6 Effort). The option was not taken here.
+- **Fix.** Re-anchor from the last usable exposure stored on the track, and on a `top_backoff` track from the top
+  set's own reps. Never assume `lo2` reps at `rx.load`. Without usable evidence, offer no range option. Add a test.
+
+#### P2F-03 (correctness; S4-14, `decide.mjs` and `proposals.mjs`): a second easy week offered three days after one ended
+
+- **Problem.** The same proposal offered "Easy week: another lighter week" on 08-09 (transcript 1160). The easy week
+  had ended with the workout of 08-06.
+- **Cause.** `buildTrackProposal` pushes `EASY_WEEK` on every stall (`decide.mjs` line 1139). `easyWeekAllowed`
+  (`recalculate.mjs` line 5082, false while an easy week is active or within `easyWeek.minGapDays`) only feeds
+  `rankStall`.
+- **Why it matters.** The rules file's rationale for `easyWeek.minGapDays` is that a fatigue signal within 14 days of
+  an easy week gets a set cut and a question about other causes, "not a second easy week". A careful coach would not
+  offer a second deload days after the first.
+- **Fix.** While `easyWeekAllowed` is false, list the stall's `EASY_WEEK` as blocked with a reason code the skill text
+  explains, or leave it out. Add a test.
+
+#### P2F-04 (correctness; S4-14, `proposals.mjs` `rankStall` and `recalculate.mjs` `recommendedAfterPricing`, with the progression design): the lifter's favourite was swapped out by a fallback
+
+- **Problem.** Session 3 recommended "Swap variation": Squat (Smith Machine) in place of Squat (Barbell) on both lower
+  days (transcript 833 to 843). The barbell squat was the strength goal's main lift and one of the user's stated
+  favourites. The Smith squat is rated "middle for strength", against the barbell squat's "top" (v3 line 324, v1
+  line 323), and restarted at 67.5 kg against 87.5 kg.
+- **Not a reasoned choice.** The design's ranking (`progression-and-versions.md` "Stall ranking") recommends
+  `SWAP_VARIATION` only near the rep cap or for a track at least 12 weeks old. This track was 5 weeks old: its first
+  exposure was 06-08 and the run 07-12, and `rankingInputs` counts only the track's own exposures. Quads at 13 sit
+  below the band midpoint, so the ranked choice was `SET_COUNT`, then `CHANGE_REP_RANGE`. Both were blocked by C5,
+  the time check (the skill said "plan checks rule them out" after its grep for C5). The fallback, "first passing
+  option in list order" (`proposals.mjs` line 139), then chose the swap ahead of `EASY_WEEK`.
+- **Why it matters.** The skill warned that it would replace a favourite, but §1 ranks stated preferences above
+  theoretical optimality. §6 Goals asks main-lift specificity for strength. Easy week, "Not now" and keeping the
+  barbell squat with a time trade-off were all available.
+- **Fix.** Define the fallback when the ranked option is blocked: never recommend swapping away a favourite or a
+  strength-goal main lift before `variationAfterWeeks`. Recommend the next non-swap option, or put the blocked range
+  or set option with its time cost to the user, as D-031 does for a put-back. Add a test with the range and set
+  options blocked on a 5-week-old main lift that is a favourite.
+
+#### P2F-05 (correctness; database, the knee, hip and trunk-calves-neck slices): the Smith squat dropped the shoulder cue
+
+- **Problem.** The build told the user the squat was adjusted for the shoulder: "Wider grip on the bar" (transcript
+  406 and 566; v1 lines 118 and 263). After the swap, the Smith squat's HOW line has no shoulder cue (v3 lines 119 and
+  264; s3t3 PUTs). Neither the preview nor the changelog says so, although the lying leg curl's changelog line does
+  (v3 "safety cautions in its note updated").
+- **Cause.** `barbell_back_squat` has shoulder stress 1 and the shoulder caution. `smith_machine_squat`, `box_squat`,
+  `barbell_good_morning` and `smith_machine_calf_raise` put a bar on the upper back at the same shoulder stress 1 but
+  carry no shoulder caution. C2 asks for a caution at stress 1 only "when it has one", so the validator passes.
+- **Severity.** The user did not name squats as aggravating, so this is not rated safety. But a careful coach would
+  keep the grip cue for a cranky shoulder on any bar-on-back lift.
+- **Fix.** Give every bar-on-back entry the back squat's sourced shoulder caution, and add a db test that entries with
+  that bar position share it. Have a swap's preview row say when a cue for a reported region is lost.
+
+#### P2F-06 (optional; S4-16 `recalc-preview.mjs` `optionView`, with `docs/skills/engine.md` and `preview-apply.md`): a blocked option's reason reaches the skill as a check id
+
+- **Problem.** `blockedBy` carries raw validator ids such as `C5` (`recalculate.mjs` `priceOptions`).
+  `preview-apply.md` explains only codes such as `TIME_CAP`, so the user was told "the planner's plan checks rule them
+  out" (transcript 835) and "doesn't pass the plan's checks" (1163). The user was never told that a new rep range or
+  an extra set would take the session past 60 minutes.
+- **A stray command.** The skill grepped `DESIGN.md` for the id. The driver denied it (`permissions.jsonl`, s3t1). In
+  a lifter's session that is a permission prompt.
+- **Fix.** Map the validator id to a plain reason code (C5 to `TIME_CAP`) in `optionView`, or list the ids in
+  `engine.md`.
+
+#### P2F-07 (optional; recalculate-plan): message slips the skill corrected or that confuse
+
+- Session 3 turn 0: "3× A ... minus one A, so 2× A" (transcript 782).
+- Session 4 turn 0: "They fit the plan, so I'm keeping them" (945), retracted one turn later (989). `reconcile.md`
+  line 24 already says "I'll ask about any that doesn't fit the plan".
+- "about 60 minutes, which is over your limit" for a 60-minute cap (997; D logged 60.03).
+- An unsourced reason for the swap: "The machine's guided bar often gets progress going again" (840).
+- "The engine's suggestion" in session 6 (1284), where the skill says "the planner".
+- No user decision rested on a wrong statement.
+
+#### P2F-08 (optional; S4-15, `engine/store/markdown.mjs`): v4's plan.md mixes easy-week and base figures
+
+- **Problem.** v4's weekly-sets table gives the easy week's sets, with every muscle under its floor (lines 344 to
+  359), under the text "the validator checked them against it before saving". Its minutes are the base estimates
+  (lines 367 to 370: 57, 55, 57 and 57; the easy-week sessions were logged at 32 to 37 minutes). Neither is labelled.
+- **Fix.** Label both as this week's or the plan's.
+
+### Earlier optional remainders still open in this record
+
+- **N3 (S4-12 with S4-16).** The easy week cut A bench's last HOW cue ("The preview gives no reason", 1024). The cue
+  came back only through a "Refresh notes" question that called the line "older than the planner's current version"
+  (1165). With "Keep them" it would have stayed off.
+- **P2-02 remainders (S4-10).**
+  - The triceps sit at their floor (10, 3 direct sets).
+  - There is no close bench variation; `close_grip_bench_press` exists, and the chest press was chosen as lighter on
+    the joints.
+  - A spends 5 Reverse Crunch sets on an upper day while the rear delts sit at 6 for a lifter with a cranky shoulder.
+- **P2-12 and P2-13 (rules).** The chest press and the lateral raise, both cued for the shoulder, are paired, and the
+  lateral raises and face pull, also cued, take their last set to failure.
+- **P2-14 (S4-10).** No ramp set before B's deadlift top set, and the same squat prescription on B and D.
+- **P2-15 (recalculate-plan).** A, the heavy bench day, was the only session ever missed (06-07, 06-28, 07-26), and no
+  run mentioned it.
+- **P2-16 (S4-06).** The pre-fills were 3 days and 50 minutes, and "Both together" for dumbbells.
+- **N2 remainder (S4-15).** The put-back line "Squat (Smith Machine): sets 5 -> 4" names no session (v4 line 388).
+- **P2R-06 root cause (S4-10).** `FOCUS_UNAVAILABLE` still carries no tag, so the skill could say only that "one of
+  your two" groups covers the bench (267). It handled that honestly.
+- **P2-06 remainder (driver).** The script's proposal turn still expects only "ecommended".
+
+### Verdict
+
+**Not passed.** Every version passed the validator. The hard constraints (days, the 60-minute cap, equipment, the
+shoulder) hold in every version, the write, key and privacy checks pass, and the earlier requirement and correctness
+findings listed above are fixed in this record. Five correctness findings are open: P2F-01, P2F-02 and P2F-03 (the
+post-easy-week stall and its options) and P2F-04 (the fallback recommendation), all owned by S4-14, and P2F-05 (the
+database). There are no safety or requirement findings, and three optional ones (P2F-06 to P2F-08). P2 does not yet
+meet §12 item 4.

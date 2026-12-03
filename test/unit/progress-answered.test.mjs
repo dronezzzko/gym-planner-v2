@@ -28,6 +28,14 @@ const LAST = '2026-11-20T17:00:00Z';
 const covered = (head, candidate) =>
   assert.deepEqual(uncoveredPaths(head.prescription, candidate.plan.prescription, candidate.changelog), [], 'every change against the head is explained');
 const decisionsOf = (candidate, code) => candidate.plan.profile.acceptedDecisions.filter((d) => d.code === code);
+// D-062 (Stage 6 finding P8-03): with profile.warmupSets false the routine note describes 2 ramp sets before the first
+// upper-body and the first lower-body compound of each session, and every session estimate counts them at
+// time.warmupSetSec (90 s). In a session with Bench Press (Barbell) and Squat (Barbell) that is 4 x 90 = 360 s, in one
+// whose only compound is the bench 180 s. The figures below are worked without them, as before; the caps are raised by
+// whole minutes that add exactly those seconds to each budget (the margin stays 180 s), and the estimates the validator
+// reports are the figure plus those seconds.
+const RAMPS_SEC = 360;
+const RAMPS_MIN = 6;
 
 describe('a rest the user set in an earlier run, rejected by a tuned rest.ranges (edge case 75, DESIGN.md C16)', () => {
   // Bench in A rests 120 s, set by the user in the app inside the then compound range [120, 180] and adopted with no
@@ -212,6 +220,45 @@ describe('"Drop it" and "Keep mine unmanaged" on an exercise the user added in t
     assert.equal(commit(candidate).validation.passed, true, 'the candidate passes the validator');
   });
 
+  // Stage 6 finding s1/F1: "Drop it" sticks. A restructure of the same run (here for a goal change made with the answer)
+  // and of every later run is asked to leave the dropped exercise out of its session (`exclude`), and lays out under a
+  // profile that bans it while no continuing slot holds it; the plan's own profile gains no ban. The drop is recorded in
+  // runtime.snoozes.DROPPED_BY_ANSWER until the exercise is in that session again.
+  const restructured = () => recordingGenerator({
+    restructure: (args) => ({
+      options: [{ id: 'GENERATED', prescription: clone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks }), validatorOk: true }],
+      recommended: 'GENERATED',
+    }),
+  });
+  const DROPPED = [{ session: 'B', entryId: 'lateral_raise_dumbbell' }];
+  const restructureCall = (gen) => gen.calls.find((c) => c.member === 'restructure' && c.args.kind === 'PROFILE_RESTRUCTURE');
+
+  test('"Drop it" with a restructure in the same run: the generator is asked to leave the raise out of B, under a ban the plan\'s profile never holds; the drop is recorded (s1/F1)', () => {
+    const head = liftPlan({ profile: { injuries: [injury('neck', { aggravatingTags: ['lateral_raise'] })] } });
+    const gen = restructured();
+    const candidate = runRecalc({
+      plan: head, rebased: added(head), exposures: [], runAt: RUN_AT, generator: gen, profileChanges: { goals: ['strength'] },
+      answered: [answeredQuestion({ session: 'B', findings: [{ code: 'INJURY_EXCLUDED', scope: { session: 'B', slot: 'B2' } }], option: 'drop', itemKeys: ['added:B2'], options: ['use-plan', 'drop'] })],
+    });
+    const call = restructureCall(gen);
+    assert.ok(call, 'the goal change restructures');
+    assert.deepEqual(call.args.exclude, DROPPED);
+    assert.ok(call.args.profile.overrides.ban.includes('lateral_raise_dumbbell'), 'no continuing slot holds it, so the layout bans it');
+    assert.ok(!candidate.plan.profile.overrides.ban.includes('lateral_raise_dumbbell'), 'the plan\'s profile bans nothing');
+    assert.deepEqual(candidate.plan.runtime.snoozes.DROPPED_BY_ANSWER, { sessions: { B: ['lateral_raise_dumbbell'] } });
+  });
+
+  test('a later run\'s restructure leaves it out of B too; once it is in B again the record ends (s1/F1)', () => {
+    const head = liftPlan();
+    head.runtime.snoozes.DROPPED_BY_ANSWER = { sessions: { B: ['lateral_raise_dumbbell'] } };
+    const gen = restructured();
+    const later = runRecalc({ plan: head, exposures: [], runAt: RUN_AT, generator: gen, profileChanges: { goals: ['strength'] } });
+    assert.deepEqual(restructureCall(gen).args.exclude, DROPPED);
+    assert.deepEqual(later.plan.runtime.snoozes.DROPPED_BY_ANSWER, { sessions: { B: ['lateral_raise_dumbbell'] } });
+    const back = runRecalc({ plan: head, rebased: added(head), exposures: [], runAt: RUN_AT, generator: restructured() });
+    assert.equal(Object.hasOwn(back.plan.runtime.snoozes, 'DROPPED_BY_ANSWER'), false, 'the user added it back to B in the app');
+  });
+
   test('a must-exclude entry (C4, another block), "Keep mine unmanaged": B2 stays in B unmanaged, which C6 does not count: agreedCount 2; no decision', () => {
     const head = liftPlan({ profile: { preferences: { ...makeProfile().preferences, mustExclude: ['lateral_raise_dumbbell'] } } });
     const candidate = run(head, [{ code: 'EXERCISE_EXCLUDED', scope: { session: 'B', slot: 'B2' } }], 'keep-unmanaged', ['use-plan', 'keep-unmanaged']);
@@ -302,6 +349,8 @@ describe('"Put plan\'s back" on a rest that takes its session past the cap: a re
   //   3 x 60 = 180 s"); B and C at 150 s: 300 + (120 + 180 + 450) + (120 + 117 + 300) = 1,587 s.
   // The answer is applied at [PRO 2.16] step 3, before 2.22 step 5's trial, so the C5 breach is case (b): the candidate
   // holds the generator's recommended option (here one exercise fewer in A: Dead Bug out, 2,431.5 s).
+  // D-062: A's only compound is the bench, so its note describes 2 ramp sets (+ 180 s) and the cap is 45 + 3 minutes
+  // (budget 2,520 + 180 = 2,700 s); B and C gain 360 s, 1,947 s.
   const OLD = makeRules({ 'rest.ranges': { compound: [90, 180], heavyStrength: [180, 300], isolation: [60, 120] } });
   const TUNED = makeRules({ 'rest.ranges': { compound: [150, 210], heavyStrength: [180, 300], isolation: [60, 120] } });
   const ISOLATION = [
@@ -332,7 +381,7 @@ describe('"Put plan\'s back" on a rest that takes its session past the cap: a re
       ])),
     ];
     return makePlan({
-      tracks, sessions, stampRules: OLD, profile: { sessionCapMin: 45 }, planState: { lastEasyWeekEnd: '2026-11-01T09:00:00Z' },
+      tracks, sessions, stampRules: OLD, profile: { sessionCapMin: 45 + 3 }, planState: { lastEasyWeekEnd: '2026-11-01T09:00:00Z' },
       runtime: { activeFrom: '2026-11-14T10:00:00Z' }, header: { createdAt: '2026-11-21T09:00:00Z' },
     });
   }
@@ -378,11 +427,14 @@ describe('"Put plan\'s back" on a set count, warm-up, rep range or rest adopted 
   // (work 15 + 3 x mid(reps) a set, setup 120 s for the barbell lifts and 60 s for the curl):
   //   A: 300 + (120 + 3 x 45 + 2 x 120) + (120 + 4 x 39 + 3 x 120) + (60 + 3 x 52.5 + 2 x 60) = 1,768.5 s, inside 1,800 s.
   // This run the rebase adopts one app edit in A that pins no track ([SYN 2.4] steps 3 and 4: classes S3 and E1), each
-  // past the budget: a fourth curl set (+ 52.5 + 60 = 1,881 s), a warm-up set on the bench (+ time.warmupSetSec 90 s =
+  // past the budget: a fourth curl set (+ 52.5 + 60 = 1,881 s), a warm-up set on the curl (+ time.warmupSetSec 90 s =
   // 1,858.5 s), the curl's range 15-20 (+ 3 x 15 = 1,813.5 s) or the curl's rest at 90 s, inside isolation rest.ranges
   // (+ 2 x 30 = 1,828.5 s). The validator asks one question for A's CAP_TOO_SHORT listing the edit's diff items ("Put
   // plan's back", then "Keep mine unmanaged", [SYN 2.3.10]); answered "Put plan's back", the head's value comes back
   // before the trial ([PRO 2.16] step 3), so A fits again with nothing restructured.
+  // D-062: every figure here is + RAMPS_SEC (the bench's and the squat's described ramp sets) and the cap is 33 +
+  // RAMPS_MIN (budget 1,800 + 360 = 2,160 s). The warm-up set is written on the curl: one written on the bench, the
+  // first upper-body compound, stands in for one of the 2 ramp sets its note describes and adds no time.
   const CURL = 'tr-37FCC2BB-1';
   const BENCH = 'tr-79D0BB3A-1';
   const capFinding = { code: 'CAP_TOO_SHORT', scope: { session: 'A' } };
@@ -401,7 +453,7 @@ describe('"Put plan\'s back" on a set count, warm-up, rep range or rest adopted 
       ...(k === 'A' ? [makeSlot({ key: 'A2', entryId: 'bicep_curl_dumbbell', templateId: '37FCC2BB', restSeconds: 60 })] : []),
     ]));
     return makePlan({
-      tracks, sessions, profile: { sessionCapMin: 33 }, planState: { lastEasyWeekEnd: '2026-11-01T09:00:00Z' },
+      tracks, sessions, profile: { sessionCapMin: 33 + RAMPS_MIN }, planState: { lastEasyWeekEnd: '2026-11-01T09:00:00Z' },
       runtime: { activeFrom: '2026-11-14T10:00:00Z' }, header: { createdAt: '2026-11-21T09:00:00Z' },
     });
   }
@@ -415,8 +467,8 @@ describe('"Put plan\'s back" on a set count, warm-up, rep range or rest adopted 
       apply: (p) => Object.assign(trackOf(p, CURL), { rx: { ...trackOf(p, CURL).rx, sets: 4 }, base: { ...trackOf(p, CURL).base, sets: 4 } }),
     },
     warmup: {
-      slot: 'A0', trackId: BENCH, kind: 'sets', items: ['setAdded:79D0BB3A#0:s3', 'setType:79D0BB3A#0:s0'],
-      apply: (p) => { slotIn(p, 'A0').warmups = [{ reps: 8, loadPct: 50 }]; },
+      slot: 'A2', trackId: CURL, kind: 'sets', items: ['setAdded:37FCC2BB#0:s3', 'setType:37FCC2BB#0:s0'],
+      apply: (p) => { slotIn(p, 'A2').warmups = [{ reps: 8, loadPct: 50 }]; },
     },
     range: {
       slot: 'A2', trackId: CURL, kind: 'range', items: ['repRange:37FCC2BB#0:s0', 'repRange:37FCC2BB#0:s1', 'repRange:37FCC2BB#0:s2'],
@@ -576,7 +628,7 @@ describe('"Put plan\'s back" on a set count, warm-up, rep range or rest adopted 
     // An intermediate with a strength goal: Bench Press (Barbell) and Squat (Barbell) as 1 top set 3-5 and 3 back-off
     // sets 5-6 at 180 s in A, B and C (rx.sets 4), 1,863 s a session. A fifth bench set in A's routine is adopted for the
     // one bench track ([SYN 2.4] step 3: rx.sets 5, rx.backoff.sets 4), 2,074.5 s a session, past a 35-minute cap's
-    // 2,100 - 180 = 1,920 s.
+    // 2,100 - 180 = 1,920 s. D-062: each figure + RAMPS_SEC, under a cap of 35 + RAMPS_MIN (budget 2,280 s).
     const top = (templateId, entryId, load, backoffLoad, keys) => makeTrack({
       templateId, entryId, method: 'top_backoff', grid: GRID.BAR, range: [3, 5], effort: [1, 2], sets: 4, load, target: 4,
       topSet: { repRange: [3, 5], target: 4 }, backoff: { sets: 3, repRange: [5, 6], load: backoffLoad }, slots: keys, lastExposureAt: LAST,
@@ -587,7 +639,7 @@ describe('"Put plan\'s back" on a set count, warm-up, rep range or rest adopted 
         makeSlot({ key: `${k}0`, entryId: 'bench_press_barbell', templateId: '79D0BB3A', scheme: 'top_backoff', restSeconds: 180 }),
         makeSlot({ key: `${k}1`, entryId: 'squat_barbell', templateId: 'D04AC939', scheme: 'top_backoff', restSeconds: 180 }),
       ])),
-      profile: { goals: ['strength'], sessionCapMin: 35 }, planState: { lastEasyWeekEnd: '2026-11-01T09:00:00Z' },
+      profile: { goals: ['strength'], sessionCapMin: 35 + RAMPS_MIN }, planState: { lastEasyWeekEnd: '2026-11-01T09:00:00Z' },
       runtime: { activeFrom: '2026-11-14T10:00:00Z' }, header: { createdAt: '2026-11-21T09:00:00Z' },
     });
     assert.equal(capOpen(head, ['A', 'B', 'C']), false, 'the head fits');
@@ -790,6 +842,7 @@ const notAppliedOf = (candidate) => candidate.suggestions.filter((s) => s.code =
 const trackIn = (candidate, id) => candidate.plan.prescription.tracks[id];
 const rxOf = (track, warmups = []) => ({ load: track.rx.load, sets: track.rx.sets, repRange: clone(track.rx.repRange), target: track.rx.target, warmups: clone(warmups) });
 
+// `cap` is the cap the figures are worked for; the profile's is RAMPS_MIN more (D-062, above).
 function sharedPlan({ cap, cable = false, overlays }) {
   const tracks = [
     makeTrack({ templateId: '79D0BB3A', entryId: 'bench_press_barbell', grid: GRID.BAR, range: [8, 12], load: 8000, target: 10, slots: ['A0', 'B0', 'C0'], role: 'main', lastExposureAt: LAST }),
@@ -810,7 +863,7 @@ function sharedPlan({ cap, cable = false, overlays }) {
     ...(k === 'A' && cable ? [makeSlot({ key: 'A3', entryId: 'bicep_curl_cable', templateId: 'ADA8623C', restSeconds: 60 })] : []),
   ]));
   return makePlan({
-    tracks, sessions, overlays, profile: { sessionCapMin: cap }, planState: { lastEasyWeekEnd: '2026-11-01T09:00:00Z' },
+    tracks, sessions, overlays, profile: { sessionCapMin: cap + RAMPS_MIN }, planState: { lastEasyWeekEnd: '2026-11-01T09:00:00Z' },
     runtime: { activeFrom: '2026-11-14T10:00:00Z' }, header: { createdAt: '2026-11-21T09:00:00Z' },
   });
 }
@@ -846,13 +899,13 @@ describe('"Keep my change" on a session past the plan\'s time but within the cap
     assert.equal(capOf(head, 'A'), null, 'the head fits');
     const candidate = runRecalc({ plan: head, rebased: curlSetAdded(head), exposures: [], runAt: RUN_AT });
     const finding = capOf(candidate.plan, 'A');
-    assert.deepEqual([finding?.params.estimatedSec, finding?.params.budgetSec, finding?.params.capMin, finding?.accepted], [1881, 1800, 33, false]);
+    assert.deepEqual([finding?.params.estimatedSec, finding?.params.budgetSec, finding?.params.capMin, finding?.accepted], [1881 + RAMPS_SEC, 1800 + RAMPS_SEC, 33 + RAMPS_MIN, false]);
   });
 
   test('answered with the estimate: CAP_TOO_SHORT {session: A} recorded with value 1,881, the fourth set stays, and the candidate passes the validator', () => {
     const head = sharedPlan({ cap: 33 });
-    const candidate = runRecalc({ plan: head, rebased: curlSetAdded(head), exposures: [], runAt: RUN_AT, answered: [keep(1881)] });
-    assert.deepEqual(decisionsOf(candidate, 'CAP_TOO_SHORT'), [{ code: 'CAP_TOO_SHORT', scope: { session: 'A' }, choice: 'keep', value: 1881, at: '2026-11-24' }]);
+    const candidate = runRecalc({ plan: head, rebased: curlSetAdded(head), exposures: [], runAt: RUN_AT, answered: [keep(1881 + RAMPS_SEC)] });
+    assert.deepEqual(decisionsOf(candidate, 'CAP_TOO_SHORT'), [{ code: 'CAP_TOO_SHORT', scope: { session: 'A' }, choice: 'keep', value: 1881 + RAMPS_SEC, at: '2026-11-24' }]);
     assert.equal(trackIn(candidate, CURL).rx.sets, 4, 'the user\'s set stays');
     assert.equal(capOf(candidate.plan, 'A')?.accepted, true, 'the decision covers A\'s estimate');
     covered(head, candidate);
@@ -861,8 +914,8 @@ describe('"Keep my change" on a session past the plan\'s time but within the cap
 
   test('an estimate below this run\'s (a question priced on a shorter session) relaxes nothing: C5 still blocks, so the longer session is asked about again', () => {
     const head = sharedPlan({ cap: 33 });
-    const candidate = runRecalc({ plan: head, rebased: curlSetAdded(head), exposures: [], runAt: RUN_AT, answered: [keep(1850)] });
-    assert.deepEqual(decisionsOf(candidate, 'CAP_TOO_SHORT').map((d) => d.value), [1850]);
+    const candidate = runRecalc({ plan: head, rebased: curlSetAdded(head), exposures: [], runAt: RUN_AT, answered: [keep(1850 + RAMPS_SEC)] });
+    assert.deepEqual(decisionsOf(candidate, 'CAP_TOO_SHORT').map((d) => d.value), [1850 + RAMPS_SEC]);
     assert.equal(capOf(candidate.plan, 'A')?.accepted, false);
   });
 });
@@ -923,7 +976,7 @@ describe('answers on an edit made on one slot of a track other sessions share, w
     const head = sharedPlan({ cap: 33 });
     assert.equal(capOf(head, 'A'), null, 'the head fits');
     const candidate = runRecalc({ plan: head, rebased: squatEdit(head, { moved: ['A1'], sets: 5 }), exposures: [], runAt: RUN_AT });
-    assert.deepEqual([capOf(candidate.plan, 'A')?.params.estimatedSec, capOf(candidate.plan, 'A')?.accepted], [1927.5, false]);
+    assert.deepEqual([capOf(candidate.plan, 'A')?.params.estimatedSec, capOf(candidate.plan, 'A')?.accepted], [1927.5 + RAMPS_SEC, false]);
     assert.deepEqual(['A1', 'B1', 'C1'].map((k) => trackOfSlot(candidate, k)), [OWN_SQUAT, SHARED_SQUAT, SHARED_SQUAT]);
   });
 
@@ -953,11 +1006,11 @@ describe('answers on an edit made on one slot of a track other sessions share, w
     const head = sharedPlan({ cap: 33 });
     const candidate = runRecalc({
       plan: head, rebased: squatEdit(head, { moved: ['A1'], sets: 5 }), exposures: [], runAt: RUN_AT,
-      answered: [question('A', 'A1', 'keep-change', { findings: [{ code: 'CAP_TOO_SHORT', scope: { session: 'A' }, value: 1927.5 }] })],
+      answered: [question('A', 'A1', 'keep-change', { findings: [{ code: 'CAP_TOO_SHORT', scope: { session: 'A' }, value: 1927.5 + RAMPS_SEC }] })],
     });
     assert.deepEqual(['A1', 'B1', 'C1'].map((k) => trackOfSlot(candidate, k)), [OWN_SQUAT, SHARED_SQUAT, SHARED_SQUAT]);
     assert.deepEqual([trackIn(candidate, OWN_SQUAT).rx.sets, trackIn(candidate, SHARED_SQUAT).rx.sets, trackIn(candidate, SHARED_SQUAT).slots], [5, 4, ['B1', 'C1']]);
-    assert.deepEqual(decisionsOf(candidate, 'CAP_TOO_SHORT').map((d) => [d.scope, d.value]), [[{ session: 'A' }, 1927.5]]);
+    assert.deepEqual(decisionsOf(candidate, 'CAP_TOO_SHORT').map((d) => [d.scope, d.value]), [[{ session: 'A' }, 1927.5 + RAMPS_SEC]]);
     covered(head, candidate);
     assert.equal(commit(candidate).validation.passed, true);
   });
@@ -1008,7 +1061,7 @@ describe('answers on an edit made on one slot of a track other sessions share, w
       plan: head, rebased, exposures: [], runAt: RUN_AT,
       answered: [
         question('B', 'B1', 'use-plan', { findings: [{ code: 'VOLUME_BELOW_FLOOR', scope: { muscle: 'quads' } }], item: itemFor(3), options: ['use-plan', 'keep-change'] }),
-        question('A', 'A1', 'keep-change', { findings: [{ code: 'CAP_TOO_SHORT', scope: { session: 'A' }, value: 1927.5 }] }),
+        question('A', 'A1', 'keep-change', { findings: [{ code: 'CAP_TOO_SHORT', scope: { session: 'A' }, value: 1927.5 + RAMPS_SEC }] }),
       ],
     });
     assert.deepEqual(notAppliedOf(candidate), []);

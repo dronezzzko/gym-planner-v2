@@ -53,7 +53,7 @@ normally. Local-only mode with a working connection keeps the pre-fill (SKILL.md
 
 | Summary field | Used for |
 | --- | --- |
-| `asOf` | today's date for `confirmedAt`, `acceptedDecisions[].at` and an interview body weight |
+| `asOf` | today's date for `confirmedAt` and an interview body weight |
 | `experience.apparent`, `experience.returning`, `workouts.daysSinceLast`, `experience.trainingWeeks` | the recommended experience option (a1) |
 | `schedule.sessionsPerWeek` | the recommended days (a3), except after a break (below) |
 | `schedule.consistency` | context for reliability (a4), said in words ("you kept to your usual most weeks"), except after a break (below) |
@@ -173,8 +173,10 @@ Follow up in plain chat:
 ## 5. Batch (c): pain, health screen, age
 
 First read `docs/skills/safety.md` (at the repository root, the file SKILL.md's table names). The opener of your
-first message (SKILL.md, "Flow") gave the one-sentence general-guidance statement; if it was left out, give it now.
-Then one AskUserQuestion call with four questions; none carries a recommended answer.
+first message (SKILL.md, "The opener") gave the one-sentence general-guidance statement. Check
+your own earlier messages in this conversation: if none of them says "This is general fitness guidance, not medical
+advice.", this message starts with that sentence, before the questions. Then one AskUserQuestion call with four
+questions; none carries a recommended answer.
 
 **c1. Pain** (header `Pain`): "Do you have any pain or injury right now that affects training or daily life?"
 Labels `Yes I have some` (first) and `No pain or injury`. A yes leads to section 6. "Not sure" (typed in "Other"):

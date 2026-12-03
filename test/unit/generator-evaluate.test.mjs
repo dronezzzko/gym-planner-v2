@@ -31,7 +31,11 @@ import {
   accepted,
 } from './generator-harness.test.mjs';
 
-const P1 = { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 45 };
+// Persona 1 at 51 minutes: 6.11's 45 plus the 6 minutes of the routine note's ramp sets every one of its sessions
+// times (D-062), so the plan is 6.11's as generator-golden recomputes it, each session 360 s longer.
+const P1 = { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 51 };
+const W = 360;
+const timed = (s) => oracleSessionSec(s, undefined, undefined, { warmupSets: false });
 const evaluate = (out, plan) => fn('evaluatePlan')(out.input, plan, out.db ?? DB, out.rules ?? RULES, out.taxonomy ?? TAXONOMY);
 const metricsSets = (report, m) => report.metrics?.muscles?.[m]?.sets ?? report.metrics?.[m]?.sets;
 const findingKeys = (findings) => findings.map((f) => `${f.code}:${canonical(scopeOf(f))}:${f.severity}`).sort();
@@ -48,7 +52,7 @@ describe('evaluatePlan on the generator\'s own output (generator.md 4.3)', () =>
   });
 
   test('passes the validator on an ok plan (persona 3; persona 1 with its three floors accepted)', () => {
-    const p3 = generate({ level: 'advanced', goals: ['lean'], days: 5, planType: 'balanced', cap: 60, injuries: [{ region: 'knee', severity: 'moderate', tags: ['deep_knee_flexion'] }] });
+    const p3 = generate({ level: 'advanced', goals: ['lean'], days: 5, planType: 'balanced', cap: 64, injuries: [{ region: 'knee', severity: 'moderate', tags: ['deep_knee_flexion'] }] });
     assert.equal(p3.plan.status, 'ok');
     assert.equal(evaluate(p3, structuredClone(p3.plan)).validation.passed, true);
     const p1 = generate({ ...P1, acceptedDecisions: ['biceps', 'side_delts', 'triceps'].map((muscle) => accepted('VOLUME_BELOW_FLOOR', { muscle })) });
@@ -65,7 +69,7 @@ describe('evaluatePlan on the generator\'s own output (generator.md 4.3)', () =>
     for (const s of plan.sessions) s.estimatedSec = 1;
     const report = evaluate(out, plan);
     assert.equal(metricsSets(report, 'chest'), 6);
-    assert.deepEqual(report.sessions.map((s) => s.estimatedSec), [2520, 2514, 2506], 'persona 1 as generator-golden recomputes 6.11');
+    assert.deepEqual(report.sessions.map((s) => s.estimatedSec), [2520 + W, 2514 + W, 2506 + W], 'persona 1 as generator-golden recomputes 6.11');
   });
 });
 
@@ -92,8 +96,8 @@ describe('evaluatePlan on skill edits (route 2)', () => {
     hack.workingSets = workingSetsOf({ sets: hack.sets });
     const report = evaluate(out, plan);
     const a = report.sessions.find((s) => s.key === 'A');
-    assert.equal(a.estimatedSec, oracleSessionSec(sessionOf(plan, 'A')));
-    assert.ok(a.estimatedSec > 2520);
+    assert.equal(a.estimatedSec, timed(sessionOf(plan, 'A')));
+    assert.ok(a.estimatedSec > 2520 + W);
     assert.equal(report.validation.passed, false);
   });
 
@@ -196,8 +200,8 @@ describe('applyEdits: unpair and move split a pair by the split rule (DESIGN.md 
     // 6.11 A as generator-golden recomputes it: SS0 = A2 chest press 3 x 8-12 (rest 0) + A3 chest-supported row 3 x
     // 8-12 (round rest 60); SS1 = A4 face pull + A5 cable crunch. Unpaired, the press is 90 + 3 x 45 + 2 x 120 = 465 s
     // and the row 60 + 3 x 45 + 2 x 120 = 435 s instead of the pair's 90 + 60 + 3 x 60 + 3 x 45 + 2 x 60 = 585: A =
-    // 2,520 - 585 + 465 + 435 = 2,835 s, over its 2,520 s budget, so the edited session is CAP_TOO_SHORT {session: A}
-    // and the edited plan infeasible until the edit is undone or the cap raised.
+    // 2,520 - 585 + 465 + 435 = 2,835 s plus the 360 s of described ramp sets, over its 2,880 s budget, so the edited
+    // session is CAP_TOO_SHORT {session: A} and the edited plan infeasible until the edit is undone or the cap raised.
     const out = generate(P1_OK);
     const a = sessionOf(out.plan, 'A');
     assert.deepEqual(rows(a).slice(2, 4), [['A2', 'chest_press_m', 0, 0], ['A3', 'cs_row_db', 60, 0]], '6.11 as the golden test recomputes it');
@@ -212,8 +216,8 @@ describe('applyEdits: unpair and move split a pair by the split rule (DESIGN.md 
       ['A5', 'cable_crunch', 60, 0],
     ], 'keys and order kept; the remaining pair renumbered from 0 (2.10 step 2)');
     for (const x of ea.exercises.slice(2, 4)) assert.equal(x.restSeconds, splitRuleRest({ ...x, restSeconds: rows(a).find((r) => r[0] === x.key)[2] }, entryOf(x.entryId)), x.key);
-    assert.equal(ea.estimatedSec, 2835);
-    assert.equal(ea.estimatedSec, oracleSessionSec(ea));
+    assert.equal(ea.estimatedSec, 2835 + W);
+    assert.equal(ea.estimatedSec, timed(ea));
     assert.deepEqual(findingsOf(edited, 'CAP_TOO_SHORT').map((f) => [scopeOf(f), f.severity]), [[{ session: 'A' }, 'decision']]);
     assert.equal(edited.status, 'infeasible');
     const report = evaluate(out, edited);
@@ -223,14 +227,14 @@ describe('applyEdits: unpair and move split a pair by the split rule (DESIGN.md 
 
   test('unpairing an isolation and a trunk member snaps into isolation [60, 120]: the face pull\'s 0 -> 60, the crunch keeps 60', () => {
     // Straight, the face pull is 60 + 4 x 63 + 3 x 60 = 492 s and the crunch 60 + 4 x 52.5 + 3 x 60 = 450 s against the
-    // pair's 822: A = 2,520 - 822 + 942 = 2,640 s.
+    // pair's 822: A = 2,520 - 822 + 942 = 2,640 s, plus the 360 s of described ramp sets.
     const out = generate(P1_OK);
     const edited = apply(out, out.plan, [{ op: 'unpair', slot: 'A4' }]);
     const ea = sessionOf(edited, 'A');
     assert.deepEqual(rows(ea).slice(4), [['A4', 'face_pull', 60, null], ['A5', 'cable_crunch', 60, null]]);
     assert.deepEqual(rows(ea).slice(2, 4), [['A2', 'chest_press_m', 0, 0], ['A3', 'cs_row_db', 60, 0]], 'the other pair is untouched');
-    assert.equal(ea.estimatedSec, 2640);
-    assert.equal(ea.estimatedSec, oracleSessionSec(ea));
+    assert.equal(ea.estimatedSec, 2640 + W);
+    assert.equal(ea.estimatedSec, timed(ea));
   });
 
   test('moving a superset member out of place splits its pair by the split rule; every key is kept', () => {
@@ -245,7 +249,7 @@ describe('applyEdits: unpair and move split a pair by the split rule (DESIGN.md 
       ['A4', 'face_pull', 0, 0],
       ['A5', 'cable_crunch', 60, 0],
     ]);
-    assert.equal(ea.estimatedSec, oracleSessionSec(ea));
+    assert.equal(ea.estimatedSec, timed(ea));
   });
 
   test('the assembled draft of an unpaired plan records every rest and pair as the plan\'s (restSource and supersetSource plan)', () => {
@@ -292,7 +296,7 @@ describe('applyEdits: pair (DESIGN.md 4.11; generator.md 2.8, 2.10, 2.14 route 2
     assert.deepEqual([byKey[want.first].supersetGroup, byKey[want.last].supersetGroup], [0, 0], 'the only pair of A is group 0');
     assert.deepEqual([byKey[want.first].restSeconds, byKey[want.last].restSeconds], [0, want.roundRest]);
     assert.ok(workingSetsOf(byKey[want.first]) <= workingSetsOf(byKey[want.last]));
-    assert.equal(ea.estimatedSec, oracleSessionSec(ea), 'timed by 2.8\'s pair formula');
+    assert.equal(ea.estimatedSec, timed(ea), 'timed by 2.8\'s pair formula');
     assert.ok(ea.estimatedSec < a.estimatedSec, 'a superset saves time');
     for (const code of ['SUPERSET_COMPETING', 'SUPERSET_HEAVY', 'SUPERSET_DECLINED']) assert.equal(findingsOf(edited, code).length, 0, `a compatible pair raises no ${code}`);
     // Unpaired again, each member takes the split rule's straight-set rest (6c).

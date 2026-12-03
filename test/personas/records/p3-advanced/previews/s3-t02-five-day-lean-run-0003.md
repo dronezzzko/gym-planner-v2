@@ -1,46 +1,51 @@
-The preview is ready. Your choices are recorded: the four lower-back questions stay open and will come back next update, and shorter sessions is "No thanks". None of your exercise notes were out of date, so there was nothing to refresh. No new questions came up.
+Done. Here's the updated preview. Nothing has been sent to Hevy yet.
 
-## What this update changes
+- **Shorter sessions:** declined. I won't suggest it again for a few weeks unless sessions run longer still.
+- **Lower-back choices:** all four stay open. Until you decide, they stay on the pain hold, and I'll ask how your back is at the next update.
+- **Notes:** your exercise notes are already up to date, so there was nothing to refresh.
 
 **A - Upper**
-- **Bent Over Row (Barbell):** 62.5 kg → **50 kg** this week, effort 1-2 → **3-4 RIR**, still aiming for 6 reps. This is to ease the load on your lower back. Once it feels better, the weight builds back toward 60 kg (2-3 RIR), one step at a time.
-  - New form cue: "Lighter, torso braced and still. Torso still. Bar to lower ribs. Lower with control."
-- **Bicep Curl (Dumbbell):** 10 kg, aim for **20** reps (was 19), because your reps went up. The new aim appears in the exercise note; the sets keep the 10-20 range.
-- Unchanged: Bench Press, Lateral Raise (Dumbbell).
+- **Bent Over Row (Barbell):** 62.5 kg → **50 kg**, and stop 1–2 → **3–4 reps** before failure. The 6–10 range and starting at 6 reps stay the same. This is the pain hold.
+  - New cue: "Hinge to 45 degrees" becomes "**Torso higher**, back braced".
+  - Once your back is better, it builds back toward 60 kg a step at a time, stopping 2–3 reps short.
+- Unchanged: Bench Press (Barbell), Lateral Raise (Dumbbell), Bicep Curl (Dumbbell).
 
 **B - Lower**
-- **Romanian Deadlift (Barbell):** 77.5 kg → **60 kg** this week, effort 1-2 → **3-4 RIR**, restarting at 6 reps. Lighter for your back. Once it feels better, the weight builds back toward 75 kg, one step at a time.
-  - New form cue: "Stop before your back rounds. Soft knees, bar against the thighs. Push the hips back. Back flat, bar close."
-- **Leg Extension (Machine):** 110 kg, aim for **13** reps (was 10). The new aim is one rep more than your weakest set at this weight.
-- Unchanged: Single Leg Glute Bridge, Seated Leg Curl, Seated Calf Raise.
+- **Romanian Deadlift (Barbell):** 77.5 kg (aim for 10) → **60 kg**, starting at 6 reps in the 6–10 range, and stop **3–4 reps** before failure (was 1–2). This is the pain hold.
+  - New cue: "**Stop before your back rounds.**"
+  - Once your back is better, it builds back toward 75 kg a step at a time, restarting at 6 reps.
+- **Seated Calf Raise:** 70 kg, aim for **17** (was 16).
+- **Crunch:** same numbers, new cue "**Shoulder blades only, slow.**"
+- Unchanged: Leg Extension (Machine), Seated Leg Curl (Machine).
 
 **C - Push**
-- **Incline Bench Press (Dumbbell):** 25 kg per dumbbell, aim for **12** reps (was 8). Again, one more than your weakest set at this weight.
-- **Cable Crunch:** you're still finding its working weight. This week, stop **4 reps** short of failure (was 1-2) and pick a weight you can do about 12 reps with, with 4 left. It goes back to 2-3 reps short once your back feels better.
-  - New form cue: "Lighter stack, shorter curl. Kneel, rope beside the head. Ribs down to the pelvis. Hips stay still."
-- Unchanged: Chest Fly, Lateral Raise (Cable), Triceps Extension.
+- **Incline Bench Press (Dumbbell):** 25 kg per dumbbell, aim for **12** (was 8).
+- **Lateral Raise (Cable):** 30 kg, aim for **16** (was 15).
+- **Cable Crunch:** you're still finding your working weight. Now stop **3–4 reps** before failure (was 1–2), so look for a weight you can do about 12 reps with 4 left (was 2). This is the pain hold.
+  - New cue: "Round the whole back" becomes "**Shorter curl; lighter if it aches.**"
+- Unchanged: Triceps Extension (Dumbbell).
 
 **D - Pull**
-- **Seated Cable Row - V Grip (Cable):** 60 kg, aim for **10** reps (was 8).
-  - New form cue: "Lighter weight, no rocking." Keep the weight in the routine and go one step lighter if your back complains.
-- **Reverse Crunch:** same numbers; new form cue "Slow curl, no swing."
-- Unchanged: Lat Pulldown, Face Pull, Bicep Curl (Cable).
+- **Seated Cable Row - V Grip (Cable):** 60 kg, aim for **10** (was 8). New cue: "**No rocking; lighter if it aches.**"
+- **Reverse Crunch:** same numbers, new cue "**Slow curl, no swing.**"
+- Unchanged: Lat Pulldown (Cable), Face Pull, Bicep Curl (Cable).
 
 **E - Legs**
-- **Romanian Deadlift (Dumbbell):** 25 → **20 kg per dumbbell** this week, effort 1-2 → **3-4 RIR**, restarting at 8 reps. Once your back feels better, it builds back toward 22.5 kg, one step at a time.
-  - New form cue: "Stop before your back rounds. Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close."
-- **Crunch:** same numbers; new form cue "Shoulder blades only, slow."
+- **Romanian Deadlift (Dumbbell):** 25 kg per dumbbell (aim for 12) → **20 kg per dumbbell**, starting at 8 reps in the 8–12 range, and stop **3–4 reps** before failure. This is the pain hold.
+  - New cue: "**Stop before your back rounds.**"
+  - Once your back is better, it builds back toward 22.5 kg per dumbbell a step at a time, restarting at 8.
 - Unchanged: Single Leg Extensions, Single Leg Standing Calf Raise.
 
-**Notes in Hevy:** the effort and progress lines change to match. On the four lighter exercises, they say "Lighter this week" and to hold steady with no increase yet. Your lower-back report stays only in the local plan; Hevy gets general wording, never the reason.
+How to read these:
+- **Higher aims:** you did more reps at the same weight. Each new aim is one more than your weakest set at that weight. In Hevy the new aim shows in the exercise note, and the set rows keep the range.
+- **"Lighter if it aches":** use the weight in the routine, and go one step lighter if your back complains.
+- **Pain-hold notes:** they say only "Lighter this week" and "hold steady: no step up yet". They never say why.
 
-**What gets written:** your five routines in Hevy (A - Upper, B - Lower, C - Push, D - Pull, E - Legs) are updated in place, and the local plan is saved. Nothing new or permanent is created.
+All your notes stay general, since anyone you share a routine with can see its title and notes. Your back details stay in the local plan only.
 
----
+**What gets written:** updates to your five existing routines (A - Upper, B - Lower, C - Push, D - Pull, E - Legs) and the saved local plan. Nothing new or permanent is created in Hevy.
 
 **Apply these changes?**
-- a) Change something: go back and adjust an answer.
-- b) Apply changes: update the five routines in Hevy and save the local plan.
-- c) Not now: nothing is sent or saved.
-
-Please type your choice. I'll only update Hevy if you choose "Apply changes".
+- a) **Change something**: go back and adjust an answer.
+- b) **Apply changes**: update those five routines in Hevy and save the plan locally.
+- c) **Not now**: nothing is sent or saved.

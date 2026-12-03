@@ -404,12 +404,16 @@ describe('decide: no range option starts below ctx.medical.floor, and SWITCH_TO_
     const track = makeTrack({ templateId: '422B08F1', entryId: 'lateral_raise_dumbbell', grid: GRID.DB, range: [10, 15], effort: [2, 3], repsCap: 30, role: 'accessory', load: 200, target: 10, shownTop: 30 });
     const ex = (id, day, reps) => makeExposure({ id, trackId: 'tr-422B08F1-1', at: `2026-11-${day}T17:00:00Z`, sets: at(2, ...reps) });
     const exposures = [ex('w-1', '03', [8, 8, 8]), ex('w-2', '06', [8, 7, 7])];
+    // The base range the option sets is its baseRange; its repRange is the range shown at 2 kg (Stage 6 findings N7 and
+    // P1R-04): the step to 4 kg needs ceil((400 x (30 + lo + 2) - 200 x 32) / 200) = 44 (lo 6) or 48 (lo 8) reps, past
+    // the cap 30, so the top is 30.
     const lower = (medical) => {
       const p = proposalOf(runDecide(track, exposures, decideContext({ repClass: 'smallIsolation', entry: patched, ...(medical ? { medical } : {}) })), 'AT_MINIMUM_LOAD');
-      return optionOf(p, 'CHANGE_REP_RANGE')?.effect.repRange ?? null;
+      const effect = optionOf(p, 'CHANGE_REP_RANGE')?.effect;
+      return effect ? [effect.baseRange, effect.repRange] : null;
     };
-    assert.deepEqual(lower(null), [6, 10]);
-    assert.deepEqual(lower(MEDICAL), [8, 12]);
+    assert.deepEqual(lower(null), [[6, 10], [6, 30]]);
+    assert.deepEqual(lower(MEDICAL), [[8, 12], [8, 30]]);
   });
 
   // The coarse-step lateral raise of progress-coarse.test.mjs: 12-20 on the 2.5 kg list, effort 2, repsCap 25, a
@@ -426,7 +430,8 @@ describe('decide: no range option starts below ctx.medical.floor, and SWITCH_TO_
       const result = runDecide(raise({ load: 500, target: 25, blockBest: { load: 500, sum: 100 } }), [ex('w-1', '2026-12-14T17:00:00Z', at(5, 25, 25, 25, 25))], coarseCtx(toyEntry('lateral_raise_dumbbell'), medical));
       return optionOf(proposalOf(result, 'COARSE_STEP'), 'TAKE_THE_JUMP').effect;
     };
-    assert.deepEqual(jump(null), { load: 750, target: 6, repRange: [6, 12], expectedReps: 6 });
+    // Shown at 7.5 kg under 6-12 (N7, P1R-04): need = ceil((1000 x 38 - 750 x 32) / 750) = 19 <= 25, so 6-19.
+    assert.deepEqual(jump(null), { load: 750, target: 6, repRange: [6, 19], baseRange: [6, 12], expectedReps: 6 });
     assert.deepEqual(jump(MEDICAL), { load: 750, target: 12, expectedReps: 6 });
   });
 
@@ -440,7 +445,8 @@ describe('decide: no range option starts below ctx.medical.floor, and SWITCH_TO_
       const p = proposalOf(runDecide(state, [ex('w-4', '2026-12-14T17:00:00Z', at(5, 25, 25, 25, 25))], coarseCtx(patched, medical)), 'COARSE_STEP');
       return optionOf(p, 'CHANGE_REP_RANGE')?.effect ?? null;
     };
-    assert.deepEqual(lower(null), { repRange: [6, 10], load: 750, target: 6 });
+    // Shown at 7.5 kg under 6-10 (N7, P1R-04): top(7.5 kg) = max(10, 19) = 19, so 6-19.
+    assert.deepEqual(lower(null), { repRange: [6, 19], baseRange: [6, 10], load: 750, target: 6 });
     assert.equal(lower(MEDICAL), null);
   });
 

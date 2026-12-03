@@ -15,8 +15,8 @@
 //
 // The rest the user lengthens in the app in week 2 stays inside its rest class, but the generator fills a session up
 // to the time the plan allows (the cap less `time.margin`, 8.3), so the longer rest takes B past that time while it
-// stays within the user's own 70-minute cap: C5 asks about it with "Keep my change" first and recommended (Stage 6
-// finding P2-04), the user keeps it, and the rest is adopted.
+// stays within the user's own cap (the fixture's 76 minutes): C5 asks about it with "Keep my change" first and
+// recommended (Stage 6 finding P2-04), the user keeps it, and the rest is adopted.
 //
 // Every expected body comes from recalc-harness.test.mjs's model of the design (no engine output is copied).
 
@@ -227,7 +227,7 @@ test('week 2: progress, an adopted rest kept past the plan\'s time, ranges dropp
   const [cap] = asked.questions;
   assert.deepEqual([cap.kind, cap.session, cap.codes], ['validator', 'B', ['CAP_TOO_SHORT']], 'C5 on the routine the rest was changed in');
   assert.deepEqual(cap.slots, [slots.rest], 'the question names the exercise whose rest the user changed');
-  assert.match(cap.text, /within your 70-minute limit/, 'the session stays within the user\'s own cap (P2-04)');
+  assert.ok(cap.text.includes(`within your ${built.profile.sessionCapMin}-minute limit`), `the session stays within the user's own cap (P2-04): ${cap.text}`);
   assert.equal(cap.options[0].label, 'Keep my change', 'within the cap, the user\'s change can be kept, and is offered first');
   assert.equal(cap.recommended, optionId(cap, 'Keep my change'));
   reconcile[cap.id] = optionId(cap, 'Keep my change');

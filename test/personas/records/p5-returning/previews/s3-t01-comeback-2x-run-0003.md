@@ -1,20 +1,21 @@
-Your answers are recorded. The preview went through without problems: most of your lifts get a higher rep target, and Weighted Back Extension gets heavier. I'll show the full list of changes in a moment. First, the planner has one suggestion that needs your decision.
+Thanks, all recorded. The update is calculated, and there's one suggestion from the planner to decide on before I show the full list of changes.
 
-**Your comeback block is done.** You started this plan after a break, so the planner began with a lighter first block. You've completed every planned session in it. It now suggests moving you back to the normal training amount for your level. Here is what that option includes:
+**Your comeback phase is done.** Because you were coming back after a break, the plan started with a lighter first block. You've done every planned session since, so the planner suggests moving to the normal setup for your level.
 
-- **Total weekly sets** (working sets per week) stay at 47. They shift between muscles:
-  - **More:** lower back 6 → 7, glutes 9 → 10, hamstrings 6 → 7.
-  - **Less:** front of the shoulders 6 → 5, side of the shoulders 4.5 → 4, triceps 4.5 → 4. Half sets come from other exercises that work the muscle indirectly.
-- **Time:** both sessions are estimated at 57 minutes, within your 60-minute limit.
-- **New order:**
-  - A starts with Leg Press, then Bench Press, then Bent Over Row. Today Bent Over Row comes first.
-  - B starts with Bench Press. Overhead Press moves to second-to-last, just before Rear Delt Reverse Fly.
-- **The catch:** with 2 days a week and 60-minute sessions, 8 muscle groups stay below the usual minimum for the normal level: abs, calves, chest, hamstrings, lats, quads, rear delts and upper back. More training days or longer sessions are the other way to close that gap.
+What changes if you accept:
+- **Weekly sets:** the total stays at 42 working sets a week, but some move around:
+  - Up: lower-back muscles 5→6, glutes 7.5→8.5, hamstrings 5→6
+  - Down: chest 6→5, front shoulders 5→4.5, triceps 4→3.5
+  - Half sets count work a muscle gets indirectly from other exercises.
+- **Session length:** about 57 min each for A and B, within your 60-minute limit.
+- **Exercise order:**
+  - In **A - Full Body** you moved Bent Over Row (Barbell) to first place in the app. This layout puts Leg Press first again, then Bench Press, then the row. To keep your order, choose "Not now" or "No thanks". You could also accept and then move the exercises back in Hevy; the next update would keep that as your change and only ask if it breaks a plan rule.
+  - In **B - Full Body** the order changes too: Bench Press moves to first place and Overhead Press moves near the end.
+- **Below the usual minimum:** even with this layout, 2 days a week and 60-minute sessions leave most muscles below the usual weekly minimum for your level: abs, biceps, calves, chest, glutes, hamstrings, lats, quads, side and rear shoulders, triceps and upper back. The other way to reach that range is more training days or longer sessions.
+- **Other settings:** accepting re-plans the sessions for your normal level, so effort, rests and sets can change too. The next preview shows all of it before anything is saved, and you can still undo the choice then with "Change something".
 
-If you accept, the planner redoes both sessions for the normal level, so effort, set counts and rests can change too. You'll see every exercise in the next preview before anything is saved, and you can still back out then.
-
-**1. Return to level:** Should the plan move back to normal volume?
-- a) Switch to normal level. Recommended: the new layout above, within your 60 minutes.
-- b) More days or time: tell me about extra days or longer sessions first, and the planner lays the plan out for them.
-- c) Not now: the plan stays as it is, and I'll ask again next update.
-- d) No thanks: the plan stays as it is, and this won't come up again for a few weeks.
+**7. Back to normal level?**
+- a) Move to normal level. Recommended: re-plan both sessions for your normal level as described above.
+- b) More days or time: tell me how many days or how long a session can be, and the planner lays out the plan for that.
+- c) Not now: keep the current plan; I'll ask again at the next update.
+- d) No thanks: keep the current plan; it won't be suggested again for a while.

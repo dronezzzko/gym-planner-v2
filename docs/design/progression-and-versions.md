@@ -50,7 +50,11 @@ until the evidence registry supplies cited values.
    large muscle; 30 for small isolation; `DESIGN.md` 6a). It applies to double-progression tracks only, shows from the
    first session (10-21 for an 8 kg lateral raise) and narrows as loads grow. A step too large even at the cap becomes a
    proposal, never an automatic jump. Session time is estimated on the base range, so widening never changes it
-   (`DESIGN.md` 8.3).
+   (`DESIGN.md` 8.3). Recalculation's own session estimates (the time gate of an extra set, `TIME_CAP`, and the local
+   C5 when the validator cannot run) count the ramp sets the routine note describes instead of writing
+   (`profile.warmupSets` false: 2 before the first upper-body and the first lower-body compound, at `time.warmupSetSec`
+   each, less those a slot writes itself), from the shared helper `describedRampSets` (`DESIGN.md` 8.3, 8.5, D-062;
+   Stage 6 finding P8-03), as the generator and the validator's C5 count them.
 5. **Effort.** Logged RPE and failure sets are read the strength module's way. Without them, rep drop-off and a "too
    hard" check-in can hold a load increase but never cause one.
 6. **Methods follow experience and goal** (§6 "Experience"). Beginners use linear loading on main lifts; after two
@@ -396,7 +400,8 @@ progression. The top set is the heaviest working set (ties: the first by index).
   of an easy week and rollback clear `blockBest` and `noProgress`.
 - **Stall**: in `PROGRESSING`, `noProgress ≥ 3` (4 when the goals include lean, where slower progress is expected in an
   energy deficit), at least 14 days from `noProgressSince` to the last exposure, and no snooze: `STALL` (`NO_PROGRESS`).
-  Also `STALL` (`REPEATED_REDUCTIONS`) when two `LOAD_DOWN` or `LINEAR_RESET` happened within the track's last 6
+  The span counts whole UTC calendar days between the two workouts' dates (STR 2.0 day numbers), never elapsed time,
+  so same-weekday sessions two weeks apart span 14 days at any clock time (Stage 6 P1F-01). Also `STALL` (`REPEATED_REDUCTIONS`) when two `LOAD_DOWN` or `LINEAR_RESET` happened within the track's last 6
   exposures.
 - **Failed step** (`RANGE_NOT_HELD`; Stage 6 findings P1-03 and P9-02): a `LOAD_DOWN` for `BELOW_RANGE_TWICE` from a
   load `A` the block never held (`blockBest` lighter than `A` by more than `tol`, or none) records the mark
@@ -439,6 +444,17 @@ previous stall is not recommended again, though it stays listed.
 | Weekly fractional sets of the primary muscle below `progression.stallRanking.lowVolumePosition` (0.5, the band's midpoint), and recovery not "poor" | `SET_COUNT` +1 |
 | Otherwise | `CHANGE_REP_RANGE` to the database's next alternative range `[lo′, hi′]` |
 
+**A range option's own range** (Stage 6 findings N7 and P1R-04; `DESIGN.md` 5.3: an option carries its own prescription
+from the next session on, which the skill quotes and never derives). Every option that sets a base range
+(`CHANGE_REP_RANGE` of a stall, of a `COARSE_STEP` at the jump's load and of `AT_MINIMUM_LOAD`, `TAKE_THE_JUMP` with a
+reachable range, `SWITCH_TO_DOUBLE`) carries that base range as `baseRange` and, as `repRange`, the range the lifter is
+given at the option's load from the next session on: the shown range of 2.3's invariants under the new base, `[lo′,
+top(load)]` on a double track, where a coarse step widens the top (12-26 at 5 kg became 10-24 at 7.5 kg, not the base
+10-15), the base range elsewhere. Taking the option sets `baseRange` as the track's base (an option stored before
+options carried both has `repRange` as its base), so the staged track's range is the option's `repRange`. A stall's
+range alternative that would give the lifter the same load and the same shown range as now changes nothing and is not
+offered.
+
 **Re-anchoring on a range change**: from the latest usable exposure, with `rMed` the median reps of `S` and `rir` that
 set's known RIR (2.5) or `rirMin`: new load = `floor(A × (30 + rMed + rir) / (30 + lo′ + 1 + rirMin))` on the grid,
 target `lo′`, new block. The `+ 1` is a one-rep buffer, so the median set lands inside the new range rather than on its
@@ -451,9 +467,11 @@ replaces the exercise in every session that holds the track, so a candidate is o
 target is checked again whenever the option is priced or accepted (2.16 step 9): one that a session of the track holds
 by then (an app edit, another accepted option) blocks the option, `NO_ELIGIBLE_SWAP` with cause `in_session`, and its
 proposal stays open. `same` and `finer` sort by the load step both sides move: the database step (`smallestStep`, per
-implement) times 2 for a pair of implements and times 2 for a one-sided exercise, so a 2.5 kg step per dumbbell equals
-a 5 kg stack plate, as it does at the lifter's loads (Stage 6 finding p1-beginner N-4); `finer` needs a strictly smaller
-step on that basis. On a strength main lift (a `top_backoff` or `linear` track) a candidate that keeps the method
+implement) times 2 for a pair of implements, times the loaded stacks of an entry prescribed per stack
+(`smallestStep.stacks`, 2 for the cable lateral raise and the cable reverse fly; `implements` stays 1 there, since the
+strength design reads 2 as dumbbell logging; Stage 6 finding p1-beginner N-7) and times 2 for a one-sided exercise, so a
+2.5 kg step per dumbbell equals a 5 kg stack plate, as it does at the lifter's loads (Stage 6 finding p1-beginner N-4);
+`finer` needs a strictly smaller step on that basis. On a strength main lift (a `top_backoff` or `linear` track) a candidate that keeps the method
 (`methodFor` as a swap-in gets it: a `main` entry of a loaded type) comes before the step order, so a stalled top-set
 squat goes to the Smith-machine squat before the leg press and keeps the strength goal's main lift and its top set.
 
@@ -489,7 +507,7 @@ The window is the 28 days before `runAt`, starting no earlier than the plan's fi
 | `broadDrop` | Eligible: active tracks with a usable exposure in the last 14 days and at least 3 earlier usable exposures outside overlays. A track regresses when its latest exposure is `BELOW`, or its latest e1RM is below 95 % of the median of its previous 3. `broadDrop` holds when at least 3 tracks are eligible, at least half of them regress, and the regressing tracks' latest exposures come from at least 2 different workouts (one bad day is not a trend). |
 | `stalledShare` | stalled active tracks ÷ active tracks |
 | `progressShare` | active tracks with an improved exposure in the window ÷ active tracks with any usable exposure in it |
-| `plannedEasyDue` | intermediate or advanced, and at least 6 weeks since the last easy week ended (or since the plan's first apply) |
+| `plannedEasyDue` | intermediate or advanced, and at least `easyWeek.plannedEveryWeeks` (6) whole weeks of training since `trainingSince`: the latest of the last easy week's end (else the plan's first apply), the returning block's start while the profile is returning or its end once it has ended (`runtime.snoozes.RETURNING_BLOCK`, `{since, ended}`, recorded by the runs that set and clear the flag), and the end of the latest break in the history (the plan session that ends a stretch between two plan sessions that held at least a week's planned sessions, `round(L × daysPerWeek / 7) − 1`, as `longestBreak` counts them). A break or a lighter returning block already gave the recovery a planned easy week is for (§6 "every 4 to 8 weeks of training"; Stage 6 finding CR-01). The planned `EASY_WEEK`'s reason carries the count, `params {weeks, since}` (`since` one of `easy_week`, `returning_block`, `break`, `plan_start`), so the skill words its reason from it |
 
 The e1RM of an exposure here is the shared relation on its best evaluated set, with that set's known RIR or `rirMin`.
 
@@ -552,9 +570,18 @@ reason}` (4.3).
   reps in reserve it is for); the reduction's lower load stands in for that cut. Its effort likewise stands in for the
   reserve: the reduction's `rirAdd` renders only above the owed reserve (`max(0, rirAdd − owed)`), so the hold shows the
   pre-report effort plus `rirAdd` (1-2 becomes 3-4, as `pain.reduction` alone gives), not the re-fitted 2-3 plus 2.
-  When the reduction ends with a build-back, the ceiling is the base load less the owed cut (the load the reserve calls
-  for while the injury stays in the profile) and the mark is spent; "keep reduced" spends it too. An injury reported in
-  an earlier run is the plan the lifter trains with, so a later pain report reduces from it and adds its full `rirAdd`.
+  A held track the reserve has no load cut for (an empty load, or no rep target) owes the reserve all the same, so its
+  hold also renders the pre-report effort plus `rirAdd` (a cable crunch with no load yet: 3-4, not 4-4). When the
+  reduction ends with a build-back, the ceiling is the base load less the owed cut (the load the reserve calls for while
+  the injury stays in the profile) and the mark is spent; "keep reduced" spends it too, on an empty load as well, so no
+  mark outlives the hold. "Keep reduced" taken in the run that reports the injury and the pain (Stage 6 finding p7 N5)
+  is settled as if the re-fit had come first: while the reductions rendered the pre-keep load at or below the reserve's
+  cut of it, the cut was owed to them and the keep spends it, so the kept load is the reduced load with the re-fit's
+  effort and no second cut; otherwise the reductions apply to the cut load. The `KEEP_REDUCED` option's `load` is priced
+  through the same path (the keep and the re-fit on a trial copy), so the option quotes the load applied. An injury
+  reported in an earlier run is the plan the lifter trains with, so a later pain report reduces from it and adds its
+  full `rirAdd`. The build-back's speed after "better" (one grid step per pain-free exposure, `progression.buildBackSteps`)
+  is the owner's open question (D-065), kept until decided.
 - **§9's "temporary state that the next run reverses"** is read as the first run after the temporary state has run its
   course: reversing at the very next run would end an easy week after one session for someone who runs the skill
   daily. A pain reduction is the exception, a recorded deviation (`DESIGN.md` 16.4): it is reversed by the first run
@@ -881,7 +908,14 @@ all before any progression decision; step 4 runs on the candidate after the deci
 the progressed loads and no decision can undo it:
 
 1. **Updated profile.** `profile' = head profile + profileChanges`; the engine re-derives `conservative`,
-   `health.flag` and `health.clearance` (`DESIGN.md` 8.12) and records one `PROFILE_UPDATE` item (local only). This
+   `health.flag` and `health.clearance` (`DESIGN.md` 8.12) and records one `PROFILE_UPDATE` item (local only). When the
+   change moves the volume band (a changed level, the returning flag, a medical reason added or ended; RETURN_TO_LEVEL
+   likewise, 2.13), every accepted volume decision (`VOLUME_BELOW_FLOOR`, `VOLUME_ABOVE_CEILING`) recorded without its
+   amount is dropped with it (named in the item's `decisionsDropped`): it would relax any shortfall of its muscle under
+   the new band, so the validator and the generator report the muscle again and the user is asked again (Stage 6
+   finding P5-06, the lead's rule). One with its amount covers only that amount and stays; `UNDO_CHANGE` puts the
+   dropped ones back with the field. An option that lists a decision deeper than the one held for the same code and scope
+   (a shortfall accepted at the build that the layout deepens) records the deeper amount on the run's day. This
    run's answers to `validator` and `injury-check` questions are applied to `profile'` right after this step (2.16
    step 3), and none changes a field that `profileChanges` set: "Keep my change" on `SUPERSET_DECLINED` sets
    `supersets` to `if_needed` only when this run's check-in did not set it to `no`; when it did, the answer records the
@@ -1006,9 +1040,19 @@ the progressed loads and no decision can undo it:
    `plan`), listed with the option. Each generated option of a restructure (this step's and 2.13's) lists the order
    changes its layout makes in `effect.reordered`: per active session whose key the layout keeps, the exercises both
    hold, in the plan's order (`from`, which holds any order the user set in the app and the sync adopted) and the
-   layout's (`to`), when they differ; absent when it keeps every such order. The plan records no provenance of an
-   order, so the list holds the user's and the planner's orders alike; the skill names the changes before acceptance
-   (Stage 6 finding P5-07).
+   layout's (`to`), when they differ; absent when it keeps every such order; the skill names the changes before
+   acceptance (Stage 6 finding P5-07). An order the user set in the app and the sync adopted (APP_REORDER) is recorded
+   with its provenance, the session's database entries in the user's order (`runtime.snoozes.APP_ORDER`, runtime
+   state like the returning block's dates), while the plan keeps that order: an accepted layout that changes it, or a
+   later app order, ends or replaces the record. A change that reverses at least two exercises of the user's own order
+   carries `byUser: true`, so the skill names it as the user's own app change, and every restructure is asked with the
+   recorded orders (`orders`, `DESIGN.md` 4.15 `GeneratorApi`) for the generator to keep where the layout allows (the
+   generator's and the skill's parts are theirs).
+   "Drop it" sticks (Stage 6 finding s1/F1): an exercise the user dropped from a session with the validator's or the
+   injury check's "Drop it" (2.16 step 3; this run's and earlier runs', `runtime.snoozes.DROPPED_BY_ANSWER`, until the
+   exercise is in that session again) is never put back in that session by a layout: every restructure is asked with
+   them (`exclude`), and the profile it lays out under bans each one no continuing slot holds (the generator's input
+   only, never the plan's profile).
    The result is a `PROFILE_RESTRUCTURE` proposal whose options are the generator's priced options (its 2.12),
    recommended first, and the candidate holds the recommended option. Further options:
    - `KEEP_CURRENT` ("Keep the current plan"), listed only when the current plan, re-fitted, passes the validator under
@@ -1217,7 +1261,7 @@ The pain region and its details stay in the local plan file (§10); nothing pers
   "trigger": { "since": "p1" }, "status": "open", "openedIn": 12,
   "reason": { "code": "NO_PROGRESS", "params": { "exposures": 3, "spanDays": 14 } },
   "options": [
-    { "id": "CHANGE_REP_RANGE", "effect": { "repRange": [10, 15], "load": 5000, "target": 10 }, "validatorOk": true },
+    { "id": "CHANGE_REP_RANGE", "effect": { "repRange": [10, 15], "baseRange": [10, 15], "load": 5000, "target": 10 }, "validatorOk": true },
     { "id": "SWAP_VARIATION", "effect": { "templateId": "473CF5B8" }, "validatorOk": true },
     { "id": "SET_COUNT", "effect": { "sets": 4 }, "validatorOk": false, "blockedBy": "TIME_CAP" }
   ],
@@ -1230,7 +1274,9 @@ The pain region and its details stay in the local plan file (§10); nothing pers
   "options": ["REAL_REPS", "TICKED"], "default": "REAL_REPS" }
 ```
 
-Question ids follow the proposal id rule with the prefix `q-`.
+Question ids follow the proposal id rule with the prefix `q-`. A range option's `repRange` is the range shown at its
+load from the next session on and `baseRange` the base range it sets (2.12); on the 50 kg cable pulldown the two agree,
+while on a coarse dumbbell grid the shown top is wider.
 
 ### 4.5 Check-in and answers (the fields this design reads)
 
@@ -1799,6 +1845,15 @@ All tests use the built-in runner (`node --test`, `node:assert/strict`) and synt
   reorder that moves the STOP line onto a note with a carried-over HOW is fitted as written (edge case 73), while the
   same note whose HOW the user rewrote in the app leaves that HOW uncounted, with no HOW render and no `note-line`
   question; C14 passes given the same `userOwned`, and nothing exits 70.
+- **Stage 6 close round (progression):** "keep reduced" in the run that reports the injury and the pain gives the
+  pain-reduced load, the re-fit's effort, no `RESERVE_OWED` mark and an option load equal to the applied load (p7 N5);
+  a new injury and new pain on an empty load owe the reserve (base 2-3, the hold 3-4) and "better" or "keep reduced"
+  spend it (P3-06); a range option's `repRange` is the staged track's range on a coarse dumbbell grid and `baseRange`
+  its base (N7, P1R-04); a two-week break, or a returning block that ended, restarts the planned easy week's count, and
+  its reason carries the weeks (CR-01); the time gate counts the described ramp sets (P8-03); a band change drops the
+  volume decisions accepted without an amount, `UNDO_CHANGE` puts them back, and an option's deeper amount replaces a
+  held one (P5-06); an app order's provenance gives `byUser` and the generator's `orders` (P5-07); "Drop it" is passed
+  to every later restructure as `exclude` and a ban (s1/F1); a per-stack step on two stacks counts both stacks (N-7).
 - **Carries (2.23):** distance then load on `short_distance_weight`, duration then load on `weight_duration`, the cap,
   two fails, overlays.
 - **Versions:** the no-silent-change check (E17), `applyDiff` reproduces the candidate, hash chain failures name the

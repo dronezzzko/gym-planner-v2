@@ -507,10 +507,14 @@ function buildPlan(sessions, specs = {}) {
 const anchor = (a) => ({ slotType: 'anchor', anchor: a });
 const rotation = (m) => ({ slotType: 'rotation', muscle: m });
 
-// The base plan: an intermediate's two-day full-body plan, five exercises per session, 75-minute cap.
+// The base plan: an intermediate's two-day full-body plan, five exercises per session, 82-minute cap.
 // Time [GEN 2.8]: A = 300 + squat 915 (120 + 5 x 39 + 4 x 150) + RDL 885 + bench 825 (120 + 5 x 45 + 4 x 120) + row 735
-// + lateral raise 420 (60 + 3 x 60 + 2 x 90) = 4,080 s; B = 300 + 885 + 885 + 765 + 735 + curl 397.5 = 3,967.5 s; budget
-// (75 - 4) x 60 = 4,260 s. Volume: quads, glutes, hamstrings, chest, upper back and lats each 10 sets a week (the
+// + lateral raise 420 (60 + 3 x 60 + 2 x 90) = 4,080 s; B = 300 + 885 + 885 + 765 + 735 + curl 397.5 = 3,967.5 s. The
+// profile writes no ramp sets (warmupSets false), so the routine note describes 2 before the first loaded upper-body and
+// the first loaded lower-body compound (DESIGN.md 8.5, D-062: A's squat and bench press, B's leg press and incline
+// press), which C5 counts at 90 s each: 360 s a session, so A = 4,440 s and B = 4,327.5 s against a budget of (82 - 5) x
+// 60 = 4,620 s, the room of 180 and 292.5 s the plan had at 75 minutes before described ramp sets were timed (Stage 6
+// P8-03). A session time below that names no ramp sets is without them; C5 adds them. Volume: quads, glutes, hamstrings, chest, upper back and lats each 10 sets a week (the
 // intermediate floor, 20 half-sets), each trained in both sessions; push 10, pull 10, knee 10, hip 10; direct upper back
 // and hamstrings 10. Side delts, triceps and biceps are excluded; rear delts, calves and trunk are opted out.
 const BASE_SESSIONS = [
@@ -536,7 +540,7 @@ function baseProfile() {
   return {
     schema: 'profile/1', planName: 'Full Body 2x', language: 'en', confirmedAt: DAY,
     experience: { stated: 'intermediate', confirmed: 'intermediate', returning: false },
-    goals: ['mass'], schedule: { days: 2, reliable: true }, sessionCapMin: 75, exercisesPerSession: 5, focus: null, injuries: [],
+    goals: ['mass'], schedule: { days: 2, reliable: true }, sessionCapMin: 82, exercisesPerSession: 5, focus: null, injuries: [],
     health: {
       screen: { heartCondition: false, chestPainOrDizziness: false, advisedToLimit: false, pregnancy: false, recentSurgery: false },
       flag: false, clearance: 'not_needed',
@@ -771,7 +775,8 @@ function pairUp(fx, first, second, group = 0, roundRest = 90, { source = 'plan',
 
 // Squat as top set plus back-off ([PRO 4.1]): one top set 3-5 and four back-off sets 5-6 at 90 kg (the back-off load
 // follows the top load by the e1RM relation; the plan file no longer stores a back-off percentage, 8.1 change 81); five
-// working sets, so quads keep 10 sets; time 120 + 27 + 4 x 31.5 + 4 x 180 = 993 s, A = 4,158 s.
+// working sets, so quads keep 10 sets; time 120 + 27 + 4 x 31.5 + 4 x 180 = 993 s, A = 4,158 s (4,518 s with its
+// described ramp sets).
 function squatTopSet(fx, topRange = [3, 5], backoffRange = [5, 6]) {
   Object.assign(slotOf(fx, 'A0'), { scheme: 'top_backoff', restSeconds: 180 });
   const t = trackOf(fx, 'A0');
@@ -796,7 +801,8 @@ function squatLinear(fx, reps, rest) {
 }
 
 // The upper/lower layout of the same exercises: A = 300 + 825 + 765 + 735 + 735 + 420 = 3,780 s; B = 300 + 915 + 885
-// + 885 + 885 + calf raise 360 (60 + 3 x 60 + 2 x 60) = 4,230 s. Weekly volume and balance as the base plan; each
+// + 885 + 885 + calf raise 360 (60 + 3 x 60 + 2 x 60) = 4,230 s; with the 2 ramp sets the routine note describes before
+// the first compound of the session's one region (the bench press, the squat), 3,960 and 4,410 s. Weekly volume and balance as the base plan; each
 // checked muscle is trained in one session only.
 function upperLowerPlan(kindA, kindB) {
   return buildPlan([
@@ -839,7 +845,8 @@ const WALK_RX = { method: 'carry', distanceM: 40, load: 2000, grid: DUMBBELLS };
 // bench / incline press and row / pulldown by session; the hip slot is a hinge (the RDL, then the good morning, 5 sets
 // each) in the sessions of `hinges` and the 2-set glute bridge elsewhere, so hamstrings are trained only there. With
 // two hinges in four sessions: quads, chest, lats and upper back 12, glutes 15, hamstrings 10, push 12, pull 12, knee
-// 12, hip 14; in five sessions: 15, 18.5 and 10, push and pull 15, knee 15, hip 16. No session reaches 2,700 s.
+// 12, hip 14; in five sessions: 15, 18.5 and 10, push and pull 15, knee 15, hip 16. No session reaches 3,060 s, the 360
+// s of its described ramp sets included.
 function fullBodyWeek(keys, hinges) {
   const fx = baseFixture();
   Object.assign(fx.profile, {
@@ -869,9 +876,10 @@ function fullBodyWeek(keys, hinges) {
 
 // One full-body session a week (8.8: the only session trains every checked major) for a beginner (band 6-10): squat,
 // the hip exercise, bench and row at 6 sets, the lateral raise at 3. Time 300 + 1,104 + 1,074 + 990 + 894 + 420 =
-// 4,782 s under a 90-minute cap override, (90 - 5) x 60 = 5,100 s.
+// 4,782 s, 5,142 s with the 360 s of the ramp sets the routine note describes before the squat and the bench press,
+// under a 96-minute cap override, (96 - 5) x 60 = 5,460 s.
 function oneDayFullBody(hip = 'romanian_deadlift') {
-  const fx = capOverride(asLevel(baseFixture(), 'beginner'), 90);
+  const fx = capOverride(asLevel(baseFixture(), 'beginner'), 96);
   Object.assign(fx.profile, { planName: 'Full Body 1x', schedule: { days: 1, reliable: true }, planType: 'full_body' });
   fx.plan = buildPlan(
     [{
@@ -945,12 +953,13 @@ function withTransient(fx, t, { grid, load, sets = 3, range, target, rest }) {
 
 // The cable pullover (lats, an isolation pattern on the pull side, limit 15) at 20 kg on the stack, 3 x 10-15, rest 120,
 // inside both the isolation and the compound range: lats 13 sets, pull 13 against push 10. A = 4,080 - 420 + at most
-// 517.5 (a high-setup transition: 120 + 3 x 52.5 + 2 x 120) = 4,177.5 s.
+// 517.5 (a high-setup transition: 120 + 3 x 52.5 + 2 x 120) = 4,177.5 s, 4,537.5 s with its described ramp sets.
 const pulloverFixture = () => withTransient(baseFixture(), PULLOVER, { grid: STACK, load: 2000, range: [10, 15], target: 12, rest: 120 });
 
 // The user's own exercise, added in the app and kept unmanaged (8.11): no override and no note; its track holds the
 // sets Hevy holds, 2 x 10-15 with no load (a band has no grid), timed at most 120 + 2 x 52.5 + 60 = 285 s, so session B
-// takes at most 3,967.5 + 285 = 4,252.5 s of its 4,260. Without an override it counts no volume.
+// takes at most 3,967.5 + 285 + 360 (its described ramp sets; the band row, outside the database, is no compound for
+// them) = 4,612.5 s of its 4,620. Without an override it counts no volume.
 function withOwnExercise(fx, sessionKey, key, t = BAND_ROW) {
   const trackId = `tr-${t.id}-1`;
   sessionOf(fx, sessionKey).slots.push({
@@ -1021,7 +1030,8 @@ function notesFixture() {
 }
 
 // The one-session plan with a second managed exercise, the seated cable row (A1, 3 x 6-10, rest 120): its note is 202
-// characters, 258 with the STOP line; time 300 + 495 + 417 = 1,212 s of the 30-minute 1,620; push 3 sets, pull 3.
+// characters, 258 with the STOP line; time 300 + 495 + 417 + 180 (the 2 ramp sets the routine note describes before
+// the bench press) = 1,392 s of the 30-minute 1,620; push 3 sets, pull 3.
 function twoNoteNotes() {
   const fx = notesFixture();
   fx.plan = buildPlan(
@@ -1597,31 +1607,33 @@ describe('C4 equipment and exclusions (block)', () => {
 describe('C5 session time is within the cap (decision CAP_TOO_SHORT: the cap moves only through CAP_OVERRIDE; within the cap itself a recorded estimate keeps a session)', () => {
   const tooShort = (session) => ['CAP_TOO_SHORT', { session }];
 
-  test('a session over budgetSec(cap) fails: cap 71 gives (71 - 4) x 60 = 4,020 s and session A takes 4,080 s (R-11-054)', () => {
+  // Session A takes 4,440 s: 4,080 s of work, rest, transitions and general warm-up and 360 s for the 4 ramp sets the
+  // routine note describes (D-062). Between caps 73 and 80 the margin is 4 minutes.
+  test('a session over budgetSec(cap) fails: cap 77 gives (77 - 4) x 60 = 4,380 s and session A takes 4,440 s (R-11-054)', () => {
     const fx = baseFixture();
-    fx.profile.sessionCapMin = 71;
+    fx.profile.sessionCapMin = 77;
     const r = run(fx);
     assertOpen(r, [tooShort('A')]);
     const f = findingOf(r, ...tooShort('A'));
-    assert.deepEqual(pick(f.params, ['estimatedSec', 'budgetSec', 'capMin']), { estimatedSec: 4080, budgetSec: 4020, capMin: 71 });
+    assert.deepEqual(pick(f.params, ['estimatedSec', 'budgetSec', 'capMin']), { estimatedSec: 4440, budgetSec: 4380, capMin: 77 });
   });
 
-  test('a session exactly at the budget fits: cap 72 gives (72 - 4) x 60 = 4,080 s', () => {
+  test('a session exactly at the budget fits: cap 78 gives (78 - 4) x 60 = 4,440 s', () => {
     const fx = baseFixture();
-    fx.profile.sessionCapMin = 72;
+    fx.profile.sessionCapMin = 78;
     assertPasses(run(fx));
   });
 
   test('an accepted CAP_OVERRIDE replaces the cap with its value', () => {
     const fx = baseFixture();
-    fx.profile.sessionCapMin = 71;
-    capOverride(fx, 72);
+    fx.profile.sessionCapMin = 77;
+    capOverride(fx, 78);
     assertPasses(run(fx));
   });
 
   test('accepting CAP_TOO_SHORT itself relaxes nothing', () => {
     const fx = baseFixture();
-    fx.profile.sessionCapMin = 71;
+    fx.profile.sessionCapMin = 77;
     accept(fx, ...tooShort('A'));
     const r = run(fx);
     assertOpen(r, [tooShort('A')]);
@@ -1630,14 +1642,14 @@ describe('C5 session time is within the cap (decision CAP_TOO_SHORT: the cap mov
 
   test('a CAP_OVERRIDE whose value is still too short does not relax the check', () => {
     const fx = baseFixture();
-    fx.profile.sessionCapMin = 70;
-    capOverride(fx, 71);
+    fx.profile.sessionCapMin = 76;
+    capOverride(fx, 77);
     assertOpen(run(fx), [tooShort('A')]);
   });
 
   test('a CAP_OVERRIDE whose scope is not {} does not apply', () => {
     const fx = baseFixture();
-    fx.profile.sessionCapMin = 71;
+    fx.profile.sessionCapMin = 77;
     accept(fx, 'CAP_OVERRIDE', { session: 'A' }, { value: 90 });
     assertOpen(run(fx), [tooShort('A')]);
   });
@@ -1645,49 +1657,49 @@ describe('C5 session time is within the cap (decision CAP_TOO_SHORT: the cap mov
   // Review finding P2-04: the margin budgetSec keeps is the planner's allowance for its own estimate (BRIEF §6), the cap
   // the user's hard constraint (§1). A session over the budget but within the cap itself (here an edit of the user's)
   // may be kept, and the decision records the estimate it was kept at.
-  test('within the cap itself a session may be kept: decisionFor records its estimate, 4,080 s of a 71-minute cap (4,260 s), which relaxes it', () => {
+  test('within the cap itself a session may be kept: decisionFor records its estimate, 4,440 s of a 77-minute cap (4,620 s), which relaxes it', () => {
     const fx = baseFixture();
-    fx.profile.sessionCapMin = 71;
+    fx.profile.sessionCapMin = 77;
     const d = validator.decisionFor(findingOf(run(fx), ...tooShort('A')), { choice: 'keep', at: DAY });
-    assert.deepEqual(d, { code: 'CAP_TOO_SHORT', scope: { session: 'A' }, choice: 'keep', value: 4080, at: DAY });
+    assert.deepEqual(d, { code: 'CAP_TOO_SHORT', scope: { session: 'A' }, choice: 'keep', value: 4440, at: DAY });
     fx.profile.acceptedDecisions.push(d);
     const r = run(fx);
     assertPasses(r);
     assertAccepted(r, ...tooShort('A'));
   });
 
-  test('a kept session that runs longer than its recorded estimate is a new decision: 4,080 s against a value of 4,079', () => {
+  test('a kept session that runs longer than its recorded estimate is a new decision: 4,440 s against a value of 4,439', () => {
     const fx = baseFixture();
-    fx.profile.sessionCapMin = 71;
-    accept(fx, ...tooShort('A'), { choice: 'keep', value: 4079 });
+    fx.profile.sessionCapMin = 77;
+    accept(fx, ...tooShort('A'), { choice: 'keep', value: 4439 });
     assertOpen(run(fx), [tooShort('A')]);
   });
 
-  test('never past the cap itself: at cap 68 the 4,080 s session sits on the cap and may be kept; at cap 67 (4,020 s) nothing records or relaxes it', () => {
-    // cap 68: margin max(3, ceil(3.4)) = 4, so the budget is 64 x 60 = 3,840 s and the cap 68 x 60 = 4,080 s.
+  test('never past the cap itself: at cap 74 the 4,440 s session sits on the cap and may be kept; at cap 73 (4,380 s) nothing records or relaxes it', () => {
+    // cap 74: margin max(3, ceil(3.7)) = 4, so the budget is 70 x 60 = 4,200 s and the cap 74 x 60 = 4,440 s.
     const onCap = baseFixture();
-    onCap.profile.sessionCapMin = 68;
+    onCap.profile.sessionCapMin = 74;
     const kept = validator.decisionFor(findingOf(run(onCap), ...tooShort('A')), { choice: 'keep', at: DAY });
-    assert.equal(kept.value, 4080);
+    assert.equal(kept.value, 4440);
     onCap.profile.acceptedDecisions.push(kept);
-    // Session B is over the 3,840 s budget too; only A's own decision is asserted here.
+    // Session B (4,327.5 s) is over the 4,200 s budget too; only A's own decision is asserted here.
     assertAccepted(run(onCap), ...tooShort('A'));
-    // cap 67: 4,080 s is past 67 x 60 = 4,020 s.
+    // cap 73: 4,440 s is past 73 x 60 = 4,380 s.
     const past = baseFixture();
-    past.profile.sessionCapMin = 67;
+    past.profile.sessionCapMin = 73;
     assert.equal(validator.decisionFor(findingOf(run(past), ...tooShort('A')), { choice: 'keep', at: DAY }), null);
-    accept(past, ...tooShort('A'), { choice: 'keep', value: 4080 });
+    accept(past, ...tooShort('A'), { choice: 'keep', value: 4440 });
     const r = run(past);
     assert.equal(r.passed, false);
     assert.equal(findingOf(r, ...tooShort('A')).accepted, false);
   });
 
-  test('the cap that bounds a kept session is the accepted CAP_OVERRIDE\'s: cap 60 raised to 68 keeps 4,080 s', () => {
+  test('the cap that bounds a kept session is the accepted CAP_OVERRIDE\'s: cap 60 raised to 74 keeps 4,440 s', () => {
     const fx = baseFixture();
     fx.profile.sessionCapMin = 60;
-    capOverride(fx, 68);
+    capOverride(fx, 74);
     assert.equal(findingOf(run(fx), ...tooShort('A')).accepted, false);
-    accept(fx, ...tooShort('A'), { choice: 'keep', value: 4080 });
+    accept(fx, ...tooShort('A'), { choice: 'keep', value: 4440 });
     assertAccepted(run(fx), ...tooShort('A'));
     // Without the override the cap is 60 minutes (3,600 s), and the same decision no longer relaxes anything.
     fx.profile.acceptedDecisions = fx.profile.acceptedDecisions.filter((d) => d.code !== 'CAP_OVERRIDE');
@@ -1696,8 +1708,8 @@ describe('C5 session time is within the cap (decision CAP_TOO_SHORT: the cap mov
 
   test('a session kept for one routine relaxes no other', () => {
     const fx = baseFixture();
-    fx.profile.sessionCapMin = 71;
-    accept(fx, ...tooShort('B'), { choice: 'keep', value: 4080 });
+    fx.profile.sessionCapMin = 77;
+    accept(fx, ...tooShort('B'), { choice: 'keep', value: 4440 });
     assertOpen(run(fx), [tooShort('A')]);
   });
 
@@ -1711,8 +1723,10 @@ describe('C5 session time is within the cap (decision CAP_TOO_SHORT: the cap mov
 
   // Timed sets are timed on their base (8.3, section 9 "time on base ranges"), never on what progression has added:
   // G5's 30-45 s for a trunk duration, and for a carry the base it starts from and returns to, half the entry's cap on
-  // progression.carry's 5-unit step ([GEN 2.7], [PRO 2.23]): 60 s or 60 m of a 120 cap. Caps 73, 74 and 75 give 4,140,
-  // 4,200 and 4,260 s; session A takes 4,080 s.
+  // progression.carry's 5-unit step ([GEN 2.7], [PRO 2.23]): 60 s or 60 m of a 120 cap. Caps 79, 80, 81 and 82 give
+  // 4,500, 4,560, 4,560 and 4,620 s (a margin of 4 minutes up to 80, then 5); session A takes 4,440 s. Session B adds the
+  // 360 s of the ramp sets its routine note describes (leg press, incline press) to the work below; the timed exercise
+  // is no compound and takes none.
   const timedAtCap = (cap, entryId, rest, rx, rules = {}) => {
     const fx = withTimed(baseFixture(), entryId, rest, rx);
     fx.profile.sessionCapMin = cap;
@@ -1720,42 +1734,119 @@ describe('C5 session time is within the cap (decision CAP_TOO_SHORT: the cap mov
     return fx;
   };
 
-  test('a duration set works mid(30, 45) + 15 = 52.5 s whatever seconds the track has reached: 6 sets, rest 60, fit cap 75, not 74', () => {
-    // B = 3,570 + 60 + 6 x 52.5 + 5 x 60 = 4,245 s (on the 30 s now prescribed it would be 4,200 s; on 180 s, 5,100 s).
+  test('a duration set works mid(30, 45) + 15 = 52.5 s whatever seconds the track has reached: 6 sets, rest 60, fit cap 82, not 81', () => {
+    // B = 3,570 + 60 + 6 x 52.5 + 5 x 60 + 360 = 4,605 s (on the 30 s now prescribed it would be 4,560 s; on 180 s,
+    // 5,460 s).
     for (const durationSec of [30, 180]) {
       const plank = (cap) => timedAtCap(cap, 'plank', 60, { method: 'duration', sets: 6, durationSec });
-      assertPasses(run(plank(75)));
-      assertOpen(run(plank(74)), [tooShort('B')]);
+      assertPasses(run(plank(82)));
+      assertOpen(run(plank(81)), [tooShort('B')]);
     }
   });
 
-  test('a carry by duration is timed on its base, 60 s of a 120 s cap: 4 sets, rest 90, fit cap 74 exactly, not 73', () => {
-    // B = 3,570 + 60 + 4 x (60 + 15) + 3 x 90 = 4,200 s (on 90 s reached by progression it would be 4,320 s).
+  test('a carry by duration is timed on its base, 60 s of a 120 s cap: 4 sets, rest 90, fit cap 80 exactly, not 79', () => {
+    // B = 3,570 + 60 + 4 x (60 + 15) + 3 x 90 + 360 = 4,560 s (on 90 s reached by progression it would be 4,680 s).
     for (const durationSec of [60, 90]) {
       const hold = (cap) => timedAtCap(cap, 'suitcase_hold', 90, { ...HOLD_RX, sets: 4, durationSec });
-      assertPasses(run(hold(74)));
-      assertOpen(run(hold(73)), [tooShort('B')]);
+      assertPasses(run(hold(80)));
+      assertOpen(run(hold(79)), [tooShort('B')]);
     }
   });
 
-  test('a carry by distance works its base metres x time.carrySecPerMetre: 60 of 120 m at 1 s/m fit cap 74 exactly, at 1.5 s/m not', () => {
-    // B = 3,570 + 60 + 4 x (60 x 1 + 15) + 3 x 90 = 4,200 s; at 1.5 s/m, 4,320 s (on 80 m reached, 4,280 s at 1 s/m).
+  test('a carry by distance works its base metres x time.carrySecPerMetre: 60 of 120 m at 1 s/m fit cap 80 exactly, at 1.5 s/m not', () => {
+    // B = 3,570 + 60 + 4 x (60 x 1 + 15) + 3 x 90 + 360 = 4,560 s; at 1.5 s/m, 4,680 s (on 80 m reached, 4,640 s at 1 s/m).
     for (const distanceM of [60, 80]) {
       const walk = (cap, pace) => timedAtCap(cap, 'farmers_walk', 90, { ...WALK_RX, sets: 4, distanceM }, { 'time.carrySecPerMetre': pace });
-      assertPasses(run(walk(74, 1)));
-      assertOpen(run(walk(73, 1)), [tooShort('B')]);
-      assertOpen(run(walk(74, 1.5)), [tooShort('B')]);
+      assertPasses(run(walk(80, 1)));
+      assertOpen(run(walk(79, 1)), [tooShort('B')]);
+      assertOpen(run(walk(80, 1.5)), [tooShort('B')]);
     }
   });
 
   test('the user\'s unmanaged exercise counts toward its session\'s time through its track', () => {
-    // B = 3,967.5 + at least 60 + 2 x 52.5 + 60 = 4,192.5 s with the band row (3,967.5 s without it): cap 73 gives 4,140.
+    // B = 4,327.5 + at least 60 + 2 x 52.5 + 60 = 4,552.5 s with the band row (4,327.5 s without it, both with B's
+    // described ramp sets): cap 79 gives 4,500.
     const fx = baseFixture();
-    fx.profile.sessionCapMin = 73;
+    fx.profile.sessionCapMin = 79;
     assertPasses(run(fx));
     withOwnExercise(fx, 'B', 'B5');
     fx.mode = 'recalc';
     assertOpen(run(fx), [tooShort('B')]);
+  });
+
+  // DESIGN.md 8.3 and 8.5, D-062 (Stage 6 P8-03): when the routine writes no ramp sets, its note tells the lifter to do 2
+  // (warmup.ramp.default's length) before the first upper-body and the first lower-body lift, and C5 times them as written
+  // ones, at time.warmupSetSec: before the first compound of each region in the session's Hevy order, when its type is
+  // weight_reps or bodyweight_weighted. A 10-minute cap (a budget of (10 - 3) x 60 = 420 s) puts every session here over
+  // its budget, so each session's finding carries its estimate.
+  describe('the ramp sets the routine note describes count in the estimate (D-062)', () => {
+    const estimates = (fx) => {
+      fx.profile.sessionCapMin = 10;
+      const r = run(fx);
+      return Object.fromEntries(fx.plan.sessions.map((s) => [s.key, findingOf(r, ...tooShort(s.key))?.params.estimatedSec ?? null]));
+    };
+    const ramp = (n) => [[8, 50], [5, 70], [3, 85]].slice(0, n).map(([reps, loadPct]) => ({ reps, loadPct }));
+
+    test('described (warmupSets false): 4 x 90 = 360 s in each full-body session; written (warmupSets true), only the plan\'s own, none here', () => {
+      assert.deepEqual(estimates(baseFixture()), { A: 4440, B: 4327.5 });
+      const written = baseFixture();
+      written.profile.warmupSets = true;
+      assert.deepEqual(estimates(written), { A: 4080, B: 3967.5 });
+    });
+
+    test('each is timed at time.warmupSetSec: at 60 s the 4 add 240 s', () => {
+      const fx = baseFixture();
+      fx.rules = { 'time.warmupSetSec': 60 };
+      assert.deepEqual(estimates(fx), { A: 4320, B: 4207.5 });
+    });
+
+    test('an upper/lower plan: 2 before the first compound of the session\'s one region, the bench press and the squat (+180 s)', () => {
+      const fx = baseFixture();
+      fx.profile.planType = 'upper_lower';
+      fx.plan = upperLowerPlan('U', 'L');
+      assert.deepEqual(estimates(fx), { A: 3960, B: 4410 });
+    });
+
+    // One upper-body session on the note checks' profile: a pull-up (3 x 6-10, rest 120, setup low) takes 60 + 3 x 39 +
+    // 2 x 120 = 417 s, the bench press (3 x 8-12) 120 + 3 x 45 + 2 x 120 = 495 s: 300 + 417 + 495 = 1,212 s.
+    const UPPER_DAY = {
+      bench_press: { ...TRACK_SPECS.bench_press, sets: 3 },
+      pull_up: { grid: null, load: null, sets: 3, range: [6, 10], target: 8 },
+      weighted_pull_up: { grid: DUMBBELLS, load: 500, sets: 3, range: [6, 10], target: 8 },
+    };
+    const upperDay = (ids) => {
+      const fx = notesFixture();
+      if (ids.includes('weighted_pull_up')) addEntry(fx, 'weighted_pull_up');
+      fx.plan = buildPlan(
+        [{ key: 'A', kind: 'U', slots: ids.map((id, i) => [`A${i}`, id, 120, anchor(id === 'bench_press' ? 'push' : 'pull')]) }],
+        Object.fromEntries(ids.map((id) => [id, UPPER_DAY[id]])),
+      );
+      return fx;
+    };
+
+    test('they follow the session\'s order: after the reps-only pull-up, the region\'s first compound, none (1,212 s); the bench press first takes 2 (1,392 s)', () => {
+      assert.deepEqual(estimates(upperDay(['pull_up', 'bench_press'])), { A: 1212 });
+      assert.deepEqual(estimates(upperDay(['bench_press', 'pull_up'])), { A: 1392 });
+    });
+
+    test('a bodyweight_weighted compound takes them like a loaded one: the weighted pull-up first, 1,212 + 180 = 1,392 s', () => {
+      assert.deepEqual(estimates(upperDay(['weighted_pull_up', 'bench_press'])), { A: 1392 });
+    });
+
+    test('ramp sets a slot writes itself (adopted from the app) count as written and the note describes only the rest: 1 on the squat keeps A at 4,440 s; 3 make 4,080 + 270 + 180 = 4,530 s', () => {
+      const one = baseFixture();
+      slotOf(one, 'A0').warmups = ramp(1);
+      assert.equal(estimates(one).A, 4440);
+      const three = baseFixture();
+      slotOf(three, 'A0').warmups = ramp(3);
+      assert.equal(estimates(three).A, 4530);
+    });
+
+    test('ramp sets written before an exercise the note describes none before add to the described ones: 2 on the RDL make A 4,440 + 180 = 4,620 s', () => {
+      const fx = baseFixture();
+      slotOf(fx, 'A1').warmups = ramp(2);
+      assert.equal(estimates(fx).A, 4620);
+    });
   });
 });
 
@@ -1875,11 +1966,12 @@ describe('C6 the exercise count is as agreed (R-11-055)', () => {
 
   // Seven exercises in A, the two added with origin volume (no checked volume, no balance side): smallestCount stays 5.
   // The returning lifter's band level is beginner (volume.returningBandLevel), so the limit is max(6, 5) = 6; the
-  // intermediate's is max(8, 5) = 8. Time A = 4,080 + 397.5 + 420 = 4,897.5 s within the 90-minute override's 5,100 s.
+  // intermediate's is max(8, 5) = 8. Time A = 4,440 + 397.5 + 420 = 5,257.5 s (its described ramp sets included) within
+  // the 96-minute override's (96 - 5) x 60 = 5,460 s.
   test('"you decide": the limit is countAutoMax of the band level, so a returning lifter\'s seventh exercise is COUNT_REDUCED', () => {
     const seven = (fx) => {
       fx.profile.exercisesPerSession = 'auto';
-      capOverride(fx, 90);
+      capOverride(fx, 96);
       addSlot(fx, 'A', 'A5', 'hammer_curl', 90);
       addSlot(fx, 'A', 'A6', 'cable_lateral_raise', 90);
       sessionOf(fx, 'A').agreedCount = 7;
@@ -2355,6 +2447,14 @@ describe('C13 no routine exceeds 150 sets, warm-ups included (block ROUTINE_OVER
 
   test('23 working sets and 128 warm-up sets make 151 and block (R-11-061, R-11-062)', () => {
     assertBlock(run(withWarmups(128)), 'ROUTINE_OVER_150_SETS', { session: 'A' });
+  });
+
+  test('ramp sets the routine note describes are no sets of the routine (D-062): with warm-ups described, 23 working and 127 written warm-up sets still make 150', () => {
+    // The squat writes 127 of its own, so the note describes none before it; the 2 it describes before the bench press
+    // count in A's time (C5), not in its sets: counted, they would make 152.
+    const fx = withWarmups(127);
+    fx.profile.warmupSets = false;
+    assertPasses(run(fx));
   });
 
   test('the sets of the user\'s unmanaged exercise count: 23 + 125 warm-ups + its 2 sets make 150, one more warm-up 151', () => {
@@ -3477,7 +3577,8 @@ describe('C16 rest timers (block for Hevy\'s grid and 300 s; decision REST_OUTSI
       assertOpen(run(fx), outside('A', 'A0'));
     });
 
-    // 120 + 5 x 30 + 4 x 180 = 990 s for the squat at 5 x 5, A = 4,155 s; at [8, 8], a 90-minute override gives room.
+    // 120 + 5 x 30 + 4 x 180 = 990 s for the squat at 5 x 5, A = 4,155 s (4,515 s with its described ramp sets); at
+    // [8, 8], a 90-minute override gives room.
     test('a linear track at rx.linear.repsStrength rests in the heavy strength range; at repsOther, in the compound range', () => {
       assertPasses(run(squatLinear(baseFixture(), 5, 180)));
       assertOpen(run(squatLinear(baseFixture(), 5, 150)), outside('A', 'A0'));

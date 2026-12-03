@@ -1,6 +1,6 @@
 import { fail } from '../util/errors.mjs';
 import { day as dayOfIso, isoDay, parseInstant } from '../util/time.mjs';
-import { addedLoadKit, indexTaxonomy, inventoryOf, loadClassFor } from '../db/load.mjs';
+import { addedLoadKit, indexTaxonomy, inventoryOf, loadClassFor, repClassOf } from '../db/load.mjs';
 import { isOlderAdult, refKey } from './estimate.mjs';
 
 /**
@@ -541,9 +541,11 @@ export function scoreSessions(workouts, spec, R) {
  * template, for each prescribed entry and each of its proxies (aliases and proxies named by template) and for each
  * template with a confirmed override (`confirmedOverride: true`). Each row of a `bodyweight_weighted` entry carries
  * `addedLoadKit`, what this user can add to it from the profile's closed inventory (DESIGN.md 4.16; null on every other
- * row), which `startingLoads` grids its added load by [STR J3]. `wholeHistory` keeps what the filtered workouts
- * cannot show: the date of the latest workout of any kind ([STR 2.14] returning) and the last day each database
- * movement pattern was trained ([STR 2.7]). `orderKnown` is true (the cache keeps set order).
+ * row), which `startingLoads` grids its added load by [STR J3]; every row carries the entry's rep class (DESIGN.md 6a,
+ * null without the taxonomy) and own `repsCap` (null when it states none), which bound `reach` [STR K2].
+ * `wholeHistory` keeps what the filtered workouts cannot show: the date of the latest workout of any kind ([STR 2.14]
+ * returning) and the last day each database movement pattern was trained ([STR 2.7]). `orderKnown` is true (the cache
+ * keeps set order).
  * @param {{asOf: string, account?: {weightUnit?: string} | null, profile?: object | null, cache?: any,
  *   bodyWeights?: any, catalog?: {templates?: object[]} | null, resolution?: object | null, db: object,
  *   prescriptions?: object[], taxonomy?: object, rules?: Rules, history?: {experience?: {apparent?: string | null}} | null,
@@ -899,6 +901,8 @@ function databaseRow(entry, templateId, resolver, ix, kit) {
     aliases: resolver.templatesOf(entry.id).filter((t) => t !== templateId),
     proxies,
     addedLoadKit: kit,
+    repClass: repClassOf(entry, ix),
+    repsCap: Number.isInteger(entry.repsCap) && entry.repsCap >= 1 ? entry.repsCap : null,
   };
 }
 
@@ -915,6 +919,8 @@ function overrideRow(template, override) {
     aliases: [],
     proxies: [],
     addedLoadKit: null,
+    repClass: null,
+    repsCap: null,
     confirmedOverride: true,
   };
 }

@@ -1,14 +1,21 @@
-// Tests for the previews' proposal options (package S4-16; DESIGN.md 5.3 `proposals`; Stage 6 findings P9R-03 and
-// P5-05), on the store harness's toy plan (synthetic, D-010). An option carries what taking it changes, in the
-// exercise's unit, so the skill quotes the option's own numbers: a jump's load, the range it re-bases to and the reps
-// it restarts at, a set option's count, and for a generated restructure the weekly volume per muscle before and after,
-// each session's minutes and the exercises it moves.
+// Tests for the previews' proposal options and the decisions the user is offered (package S4-16; DESIGN.md 5.3
+// `proposals` and "plan summary"; Stage 6 findings P9R-03, P5-05, P5-06 and p2 N6), on the store harness's toy plan
+// (synthetic, D-010). An option carries what taking it changes, in the exercise's unit, so the skill quotes the
+// option's own numbers: a jump's load, the range it re-bases to and the reps it restarts at, a set option's count, for
+// a generated restructure the weekly volume per muscle before and after, each session's minutes, the exercises it
+// moves and the decisions it records with the amount each accepts, and for a swap the exercise it swaps to, by its
+// Hevy title, in the preview and in plan-show. The plan summary's open decisions carry the record "Accept this" adds,
+// with the amount accepted, so a deeper shortfall later is a new decision.
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { planSummary } from '../../engine/commands/plan-generate.mjs';
+import { run as planShow } from '../../engine/commands/plan-show.mjs';
 import { proposalsOf } from '../../engine/commands/recalc-preview.mjs';
-import { DB, RULES, buildVersion } from './store-fake-harness.test.mjs';
+import { decisionCovers, decisionFor } from '../../engine/plan/validate.mjs';
+import { DB, PLAN_ID, RESOLUTION, RULES, buildVersion } from './store-fake-harness.test.mjs';
+import { tempState } from './store-harness.test.mjs';
 
 const I = { R: RULES, db: DB };
 
@@ -64,5 +71,172 @@ describe('proposal options carry their own numbers (P9R-03, P5-05)', () => {
       id: 'CAP_70', label: 'A 70-minute cap', validatorOk: true, profile: { sessionCapMin: 70 },
       decisions: [{ code: 'VOLUME_BELOW_FLOOR', scope: { muscle: 'biceps' } }], minutes: { A: 64 },
     });
+  });
+});
+
+// The exact Hevy title of a database entry the toy catalog resolves (DESIGN.md 10.1: the title the user sees in Hevy).
+function hevyTitle(entryId) {
+  const entry = DB.entries.get(entryId);
+  assert.equal(entry?.hevy?.status, 'resolved', `${entryId} is resolved in the toy database`);
+  return entry.hevy.title;
+}
+
+// Other database entries of an entry's movement pattern, in id order: the variations a swap can name.
+function variationsOf(entryId) {
+  const pattern = DB.entries.get(entryId).movementPattern;
+  return [...DB.entries.values()].filter((e) => e.id !== entryId && e.movementPattern === pattern).map((e) => e.id).sort();
+}
+
+const otherMethod = (method) => (method === 'double' ? 'linear' : 'double');
+
+/** A toy plan with a track of one slot that has a variation in the database, and a safety swap's slot in session A. */
+function swapPlan() {
+  const head = buildVersion();
+  const tracks = Object.values(head.prescription.tracks);
+  const track = tracks.find((t) => t.slots.length === 1 && variationsOf(t.entryId).length > 0);
+  assert.ok(track, 'the toy plan has an exercise of one slot with a variation in the database');
+  const session = head.prescription.sessions.find((s) => s.status === 'active' && s.slots.some((x) => x.trackId !== track.trackId && variationsOf(x.entryId).length >= 2));
+  assert.ok(session, 'the toy plan has a session with another exercise that has two variations');
+  const slot = session.slots.find((x) => x.trackId !== track.trackId && variationsOf(x.entryId).length >= 2);
+  return { head, track, session, slot, slotTrack: head.prescription.tracks[slot.trackId] };
+}
+
+/** A STALL proposal whose swap names its target, and a safety swap with two candidates, as the plan stores them. */
+function swapProposals(x) {
+  const [variation] = variationsOf(x.track.entryId);
+  const [first, second] = variationsOf(x.slot.entryId);
+  const effectOf = (id, method) => ({ entryId: id, templateId: DB.entries.get(id).hevy.templateId, ...(method ? { method } : {}) });
+  return {
+    variation,
+    first,
+    second,
+    stored: [
+      {
+        proposalId: 'pr-00000000000a', kind: 'STALL', scope: { trackId: x.track.trackId }, status: 'open',
+        reason: { code: 'NO_PROGRESS', params: {} },
+        options: [
+          { id: 'SWAP_VARIATION', effect: { direction: 'similar', ...effectOf(variation, otherMethod(x.track.method)) }, validatorOk: true },
+          { id: 'SET_COUNT', effect: { sets: 4, direction: 1 }, validatorOk: true },
+        ],
+        recommended: 'SWAP_VARIATION',
+      },
+      {
+        proposalId: 'pr-00000000000b', kind: 'SAFETY_SWAP', scope: { session: x.session.key, slot: x.slot.key }, status: 'open',
+        reason: { code: 'INPUT_CHANGE', params: { cause: 'equipment' } },
+        options: [
+          { id: 'SWAP', effect: effectOf(first, otherMethod(x.slotTrack.method)), validatorOk: true },
+          { id: 'SWAP_2', effect: effectOf(second, x.slotTrack.method), validatorOk: true },
+          { id: 'DROP', effect: {}, validatorOk: true },
+        ],
+        recommended: 'SWAP',
+      },
+      {
+        proposalId: 'pr-00000000000c', kind: 'PAIN', scope: { trackId: x.track.trackId }, status: 'open',
+        reason: { code: 'PAIN_REPORTED', params: {} },
+        options: [{ id: 'SWAP', effect: { cause: 'harsher' }, validatorOk: false, blockedBy: 'NO_ELIGIBLE_SWAP' }],
+        recommended: 'SWAP',
+      },
+    ],
+  };
+}
+
+describe('a swap option names the exercise it swaps to before the user chooses (p2 N6)', () => {
+  test('the preview gives a swap\'s target by its Hevy title, with the method when the swap changes it', () => {
+    const x = swapPlan();
+    const p = swapProposals(x);
+    const [stall, safety, pain] = proposalsOf(p.stored, x.head, I, []);
+    const swap = stall.options.find((o) => o.id === 'SWAP_VARIATION');
+    assert.deepEqual(swap.swapTo, {
+      entryId: p.variation, name: hevyTitle(p.variation), method: { from: x.track.method, to: otherMethod(x.track.method) },
+    });
+    assert.equal(stall.options.find((o) => o.id === 'SET_COUNT').swapTo, undefined, 'a set option swaps nothing in');
+    const byId = Object.fromEntries(safety.options.map((o) => [o.id, o]));
+    assert.deepEqual(byId.SWAP.swapTo, {
+      entryId: p.first, name: hevyTitle(p.first), method: { from: x.slotTrack.method, to: otherMethod(x.slotTrack.method) },
+    }, 'a safety swap compares the method with the slot\'s own track');
+    assert.deepEqual(byId.SWAP_2.swapTo, { entryId: p.second, name: hevyTitle(p.second) }, 'the same method is not named');
+    assert.equal(byId.DROP.swapTo, undefined);
+    assert.deepEqual(pain.options, [{ id: 'SWAP', label: 'Swap', validatorOk: false, blockedBy: 'NO_ELIGIBLE_SWAP' }], 'a swap with no eligible exercise names none');
+  });
+
+  test('a swap\'s target follows the title Hevy shows when the catalog\'s title drifted', () => {
+    const x = swapPlan();
+    const p = swapProposals(x);
+    const drifted = { ...RESOLUTION, entries: { ...RESOLUTION.entries, [p.variation]: { ...RESOLUTION.entries[p.variation], titleDrift: { live: 'My Renamed Variation' } } } };
+    const [stall] = proposalsOf(p.stored, x.head, { ...I, resolution: drifted }, []);
+    assert.equal(stall.options.find((o) => o.id === 'SWAP_VARIATION').swapTo.name, 'My Renamed Variation');
+  });
+
+  test('plan-show\'s open proposals carry the same swap targets', async (t) => {
+    const x = swapPlan();
+    const p = swapProposals(x);
+    x.head.runtime.proposals = Object.fromEntries(p.stored.map((s) => [s.proposalId, s]));
+    const ts = tempState(t, 'cli-proposals-plan-show');
+    ts.writeHead(x.head);
+    const { data } = await planShow({ plan: PLAN_ID }, { paths: ts.paths, database: () => DB, rules: () => RULES });
+    const preview = proposalsOf(p.stored, x.head, I, []);
+    assert.deepEqual(data.proposals.map((q) => q.id), preview.map((q) => q.id));
+    for (const [i, shown] of data.proposals.entries()) {
+      const want = preview[i].options.map((o) => ({ id: o.id, validatorOk: o.validatorOk, ...(o.blockedBy ? { blockedBy: o.blockedBy } : {}), ...(o.swapTo ? { swapTo: o.swapTo } : {}) }));
+      assert.deepEqual(shown.options, want, `${shown.id}: the options as the preview lists them, without their prescription`);
+    }
+    assert.equal(data.proposals[0].options[0].swapTo.name, hevyTitle(p.variation));
+  });
+});
+
+describe('a decision records the amount the user accepts, so a deeper one is asked again (P5-06)', () => {
+  const AS_OF = '2026-12-03';
+  const finding = (code, severity, scope, params, accepted = false) => ({ code, severity, scope, params, accepted });
+  const findings = [
+    finding('VOLUME_BELOW_FLOOR', 'decision', { muscle: 'biceps' }, { sets: 3.5, floor: 6 }),
+    finding('VOLUME_ABOVE_CEILING', 'decision', { muscle: 'glutes' }, { sets: 13, ceiling: 10 }),
+    finding('COUNT_TOO_SMALL', 'decision', { session: 'A' }, { count: 3, minimum: 4 }),
+    finding('CAP_TOO_SHORT', 'decision', { session: 'B' }, { estimatedSec: 3480, capMin: 60, budgetSec: 3240 }),
+    finding('VOLUME_BELOW_FLOOR', 'decision', { muscle: 'triceps' }, { sets: 4.5, floor: 6 }, true),
+    finding('FREQUENCY_ONCE', 'tradeoff', { muscle: 'calves' }, {}),
+  ];
+
+  function summary() {
+    const draft = {
+      prescription: { sessions: [], tracks: {} },
+      draft: { findings: structuredClone(findings), loads: [], validation: { passed: false, blocking: ['VOLUME_BELOW_FLOOR'] } },
+    };
+    const baseline = { status: 'needsDecision', split: { planType: 'full_body', kinds: [] }, budget: {}, sessions: [], weekly: { muscles: {} }, options: [] };
+    return planSummary({ baseline, draft, loads: [], profile: { language: 'en' }, db: DB, R: RULES, resolution: RESOLUTION, phrasebook: null, requests: [], asOf: AS_OF, truncated: {} });
+  }
+
+  test('the plan summary gives each open decision the record "Accept this" appends, its amount as the value', () => {
+    const byKey = Object.fromEntries(summary().findings.map((f) => [`${f.code}:${JSON.stringify(f.scope)}`, f]));
+    const biceps = byKey['VOLUME_BELOW_FLOOR:{"muscle":"biceps"}'];
+    assert.deepEqual(biceps.decision, { code: 'VOLUME_BELOW_FLOOR', scope: { muscle: 'biceps' }, choice: 'accept', value: 2.5, at: AS_OF }, 'biceps 3.5 sets a week under a floor of 6');
+    assert.deepEqual(biceps.decision, decisionFor(findings[0], { choice: 'accept', at: AS_OF }), 'the validator\'s own record');
+    assert.deepEqual(byKey['VOLUME_ABOVE_CEILING:{"muscle":"glutes"}'].decision, { code: 'VOLUME_ABOVE_CEILING', scope: { muscle: 'glutes' }, choice: 'accept', value: 3, at: AS_OF });
+    assert.deepEqual(byKey['COUNT_TOO_SMALL:{"session":"A"}'].decision, { code: 'COUNT_TOO_SMALL', scope: { session: 'A' }, choice: 'accept', at: AS_OF }, 'a finding without an amount is accepted by code and scope');
+    assert.equal(byKey['CAP_TOO_SHORT:{"session":"B"}'].decision, null, 'the cap is never accepted at a build: only a cap option or a shorter session settles it');
+    assert.equal('decision' in byKey['VOLUME_BELOW_FLOOR:{"muscle":"triceps"}'], false, 'an accepted decision is not offered again');
+    assert.equal('decision' in byKey['FREQUENCY_ONCE:{"muscle":"calves"}'], false, 'a trade-off is only explained');
+  });
+
+  test('the recorded amount covers the shortfall accepted and not a deeper one, as at RETURN_TO_LEVEL\'s higher floor', () => {
+    const { decision } = summary().findings.find((f) => f.code === 'VOLUME_BELOW_FLOOR' && f.scope.muscle === 'biceps');
+    const at = (sets, floor) => ({ code: 'VOLUME_BELOW_FLOOR', severity: 'decision', scope: { muscle: 'biceps' }, params: { sets, floor } });
+    assert.equal(decisionCovers(decision, at(3.5, 6)), true, 'the shortfall accepted');
+    assert.equal(decisionCovers(decision, at(4, 6)), true, 'a smaller one');
+    assert.equal(decisionCovers(decision, at(3.5, 10)), false, 'the same sets under the intermediate floor');
+    assert.equal(decisionCovers(decision, at(3, 6)), false, 'a set less');
+  });
+
+  test('a restructure option lists the decisions it records with the amount each accepts', () => {
+    const { head } = plan();
+    const decisions = [
+      { code: 'VOLUME_BELOW_FLOOR', scope: { muscle: 'biceps' }, value: 6.5 },
+      { code: 'COUNT_TOO_SMALL', scope: { session: 'A' } },
+    ];
+    const [view] = proposalsOf([{
+      proposalId: 'pr-000000000003', kind: 'RETURN_TO_LEVEL', scope: {}, reason: { code: 'RETURNING_BLOCK_DONE', params: {} },
+      options: [{ id: 'GENERATED', validatorOk: true, effect: { generated: true, sessions: 2, exercises: [6, 6], minutes: { A: 58, B: 57 }, decisions } }],
+      recommended: 'GENERATED',
+    }], head, I, []);
+    assert.deepEqual(view.options[0].decisions, decisions);
   });
 });

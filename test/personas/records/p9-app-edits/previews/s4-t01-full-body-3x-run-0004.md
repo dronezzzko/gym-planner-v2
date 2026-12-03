@@ -1,13 +1,13 @@
-Your check-in is recorded. The planner has one suggestion before I show you the full list of changes:
+Your answers are saved. The planner has recalculated, and almost everything moves up as normal; I'll show you the full list next. First, one choice that only you can make:
 
-**Lateral Raise (Dumbbell), session C:** you did every set at the top of the range: 30 reps with 5 kg per dumbbell. That's solid progress. The next dumbbell up is a big jump at this weight, though, so the planner asks before making it.
+**Lateral Raise (Dumbbell), C - Full Body.** You've hit the top of the range, 30 reps on every set at 5 kg per dumbbell. Great work. The next dumbbell, 7.5 kg, is a big jump at this weight, so the planner asks before taking it.
 
-- If you take the jump, you'll use the next dumbbell up from your next session C, and your reps start again at 12, the bottom of the 12–30 range. If you then fall below 12 reps in several sessions in a row, the planner lowers the weight again.
-- Two other options weren't possible. No similar exercise with smaller weight steps fits your setup, and adding a set doesn't pass one of the plan's checks.
+- If you take it, from your next C session you'd use **7.5 kg per dumbbell with a new range of 9-23, starting at 9 reps**. The lower start reflects the heavier weight, and the higher top gives you room to add reps before the next jump. If your reps drop below the range for several sessions in a row, the planner brings the weight back down.
+- Two other options aren't available:
+  - **A similar exercise with smaller weight steps:** none fits, or the one that would is already in that session.
+  - **An extra set:** it would take session C past your 45-minute limit.
 
-**1. Lateral raise:** What would you like to do?
-- a. **Take the jump.** Recommended: the next dumbbell up from your next session C, with reps starting again at 12.
-- b. **Not now.** You stay at 5 kg with your reps at the top of the range, and I'll ask again at the next update.
-- c. **No thanks.** You stay at 5 kg, and I won't ask again until this exercise's weight changes.
-
-For everything else, the weights stay the same and the rep targets go up a little. I'll show you the full list once you've answered.
+**7. Lateral Raise:** what would you like to do?
+- a) **Take the jump** (recommended): 7.5 kg per dumbbell, range 9-23, starting at 9 reps.
+- b) **Not now**: you stay at 5 kg with 30 reps for now, and I'll ask again next update.
+- c) **No thanks**: you stay at 5 kg, and I won't ask again until this exercise's weight changes.

@@ -260,6 +260,21 @@ describe('one value, one question: every code an adopted edit fails, options by 
     assert.deepEqual(labelsOf(q), [PUT_BACK, UNMANAGED]);
   });
 
+  test('Stage 6 p9 C-02: a pair formed in the app is the one question called a superset', () => {
+    const s = scenario({ edit: benchAndPushdown, changes: pairedInApp });
+    const q = only(ask(s, [competing], { volume: { db: toyDb(), taxonomy: TAXONOMY, rules: R } }), 'validator');
+    assert.equal(q.text, "In session A, the superset you formed in the app does not pass the plan's checks: the superset's exercises work the same muscles or joints.");
+  });
+
+  test('Stage 6 p9 C-02: an exercise swapped into a plan pair is named as that change, not as a superset from the app', () => {
+    const s = scenario({ changes: (plan) => ({ A: currentOf(plan, 'A', LATER, (c) => { const curl = exOf(c, T.CURL); curl.templateId = T.FACE_PULL; }) }) });
+    const swap = s.rebased.adopted.find((a) => a.kind === 'swap');
+    assert.ok(swap, 'the premise: an adopted swap');
+    const pair = { session: 'A', slots: ['A3', swap.scope.slot] };
+    const q = only(ask(s, [finding('SUPERSET_COMPETING', 'decision', pair)]), 'validator');
+    assert.equal(q.text, "In session A, your change to Face Pull in the app does not pass the plan's checks: the superset's exercises work the same muscles or joints.");
+  });
+
   test('an adopted 90-second rest on a compound under [120, 180]: "Keep my change" first; its id comes from the diff item, not from the finding\'s scope', () => {
     const s = scenario({ changes: (plan) => ({ B: currentOf(plan, 'B', LATER, (c) => { exOf(c, T.RDL).restSeconds = 90; }) }) });
     const f = finding('REST_OUTSIDE_RANGE', 'decision', { session: 'B', slot: 'B2' }, { restSeconds: 90, range: [120, 180] });
@@ -569,6 +584,76 @@ describe('an adopted edit whose findings lie beyond its own slots: a track anoth
     const s = scenario({ changes: (plan) => ({ A: currentOf(plan, 'A', LATER, (c) => { const [row] = c.exercises.splice(1, 1); c.exercises.splice(0, 0, row); }) }) });
     assert.deepEqual(ask(s, [finding('SUPERSET_NOT_ADJACENT', 'block', { session: 'A', slots: ['A3', 'A4'] })]), []);
   });
+
+  // Stage 6 finding p9 C-01: the time model (`time.mjs`) never reads a load, so an edit of weights alone never causes
+  // C5's finding, whatever other edit of the session does; only a check that reads the load can be its finding.
+  /** Fixture F reconciled on `changes` and rebased with every `value` question answered "Keep Hevy's numbers". */
+  function keptValues(changes) {
+    const plan = fixtureF();
+    const report = reconcile(plan, workoutCache(), readsFor(plan, changes(plan)), reconcileCtx(plan));
+    const picks = Object.fromEntries(report.questions.filter((q) => q.kind === 'value').map((q) => [q.id, optionOf(q, "Keep Hevy's numbers").id]));
+    const rebased = rebase(plan, report, answersFor(plan, report, picks));
+    return { plan, report, rebased, candidate: structuredClone(rebased.plan) };
+  }
+  const setAndRowWeight = (kg) => (plan) => ({ A: currentOf(plan, 'A', LATER, (c) => { addSet(c, T.BENCH); for (const set of exOf(c, T.ROW).sets) set.weightKg = kg; }) });
+
+  for (const [kg, how] of [[72.5, 'a step up, adopted as an edit'], [75, 'two steps up, kept with "Keep Hevy\'s numbers"']]) {
+    test(`Stage 6 p9 C-01: a set added to Bench and Row raised to ${kg} kg (${how}) in A, which then runs past its cap: only the set is asked about, and the weight stays adopted`, () => {
+      const s = keptValues(setAndRowWeight(kg));
+      assert.deepEqual(s.report.questions.map((q) => q.kind), kg === 75 ? ['value'] : [], 'the premise: a larger raise is asked about in phase 2');
+      assert.deepEqual(s.rebased.adopted.map((a) => [a.kind, a.scope.slot]), [['sets', 'A0'], ['values', 'A1']], 'the premise: both edits adopted');
+      const q = only(ask(s, [cap('A')], { volume: volumeCtx() }), 'validator');
+      assert.deepEqual([q.session, q.slots, codesOf(q)], ['A', ['A0'], ['CAP_TOO_SHORT']]);
+      assert.deepEqual(q.itemKeys, s.rebased.adopted[0].items, 'the set\'s diff item, never the weight\'s');
+      assert.deepEqual(labelsOf(q), [PUT_BACK, UNMANAGED]);
+      assert.equal(q.text, "In session A, your change to Bench Press (Barbell) in the app does not pass the plan's checks: the session would take about 46 minutes, past your 45-minute limit.");
+      assertAskable(q);
+    });
+  }
+
+  test('Stage 6 p9 C-01: the weight alone, with the session past its cap, is asked about for nothing', () => {
+    const s = keptValues((plan) => ({ A: currentOf(plan, 'A', LATER, (c) => { for (const set of exOf(c, T.ROW).sets) set.weightKg = 72.5; }) }));
+    assert.deepEqual(s.rebased.adopted.map((a) => a.kind), ['values']);
+    assert.deepEqual(ask(s, [cap('A'), withinCap('A')]), []);
+  });
+
+  test('Stage 6 p9 C-01: a weight raised is still the cause of a finding whose check reads the load (C15, C23, the render)', () => {
+    const s = keptValues(setAndRowWeight(72.5));
+    const trackId = s.rebased.adopted.find((a) => a.kind === 'values').scope.trackId;
+    for (const code of ['LOAD_NOT_ROUND', 'PROGRESSION_INVARIANT', 'RX_RENDER_FAILED']) {
+      const q = only(ask(s, [finding(code, 'block', { trackId })], { volume: volumeCtx() }), 'validator');
+      assert.deepEqual([q.session, q.slots], ['A', ['A1']], code);
+      assert.match(q.text, /your change to Bent Over Row \(Barbell\) in the app does not pass/, code);
+    }
+  });
+
+  test('Stage 6 p9 C-01: a weight changed with a set added on the same exercise is one edit, still asked about for the time', () => {
+    const s = keptValues((plan) => ({ A: currentOf(plan, 'A', LATER, (c) => { addSet(c, T.ROW); for (const set of exOf(c, T.ROW).sets) set.weightKg = 72.5; }) }));
+    assert.deepEqual(s.rebased.adopted.map((a) => [a.kind, a.scope.slot]), [['sets+values', 'A1']], 'the premise: one record');
+    assert.deepEqual(only(ask(s, [cap('A')]), 'validator').slots, ['A1']);
+  });
+
+  test('Stage 6 p9 C-01: less assistance on Pull Up (Assisted) with a set added to Lat Pulldown in C: only the set is asked about', () => {
+    const s = keptValues((plan) => ({ C: currentOf(plan, 'C', LATER, (c) => { addSet(c, T.LAT_PULLDOWN); for (const set of exOf(c, T.PULL_UP_ASSISTED).sets) set.weightKg = 15; }) }));
+    assert.deepEqual(s.rebased.adopted.map((a) => [a.kind, a.scope.slot]), [['sets', 'C1'], ['values', 'C2']], 'the premise');
+    assert.deepEqual(only(ask(s, [cap('C')]), 'validator').slots, ['C1']);
+  });
+
+  // Stage 6 finding p9 C-02: a question about more than one exercise names them; "superset" only for a pairing.
+  test('Stage 6 p9 C-02: sets added to Bench and to Row in A, past its cap: one question naming both exercises, never a superset', () => {
+    const s = scenario({ changes: (plan) => ({ A: currentOf(plan, 'A', LATER, (c) => { addSet(c, T.BENCH); addSet(c, T.ROW); }) }) });
+    const q = only(ask(s, [cap('A')], { volume: volumeCtx() }), 'validator');
+    assert.deepEqual(q.slots, ['A0', 'A1']);
+    assert.equal(q.text, "In session A, your changes to Bench Press (Barbell) and Bent Over Row (Barbell) in the app do not pass the plan's checks: the session would take about 46 minutes, past your 45-minute limit.");
+    assert.doesNotMatch(q.text, /superset/);
+    assert.match(only(ask(s, [cap('A')]), 'validator').text, /^In session A, your changes to 2 exercises in the app do not pass the plan's checks: /, 'counted when a name is unknown');
+  });
+
+  test('Stage 6 p9 C-02: a reorder is named as the new exercise order, not as a superset', () => {
+    const s = scenario({ changes: (plan) => ({ A: currentOf(plan, 'A', LATER, (c) => { const [incline] = c.exercises.splice(2, 1); c.exercises.splice(3, 0, incline); }) }) });
+    const q = only(ask(s, [finding('SUPERSET_NOT_ADJACENT', 'block', { session: 'A', slots: ['A3', 'A4'] })]), 'validator');
+    assert.equal(q.text, "In session A, your new exercise order in the app does not pass the plan's checks: the superset cannot stay laid out as it is.");
+  });
 });
 
 describe('the medical prescription is a safety rule whatever its code (D-052; DESIGN.md 8.12 medicalPrescription; the reconciliation design 2.3.10 validator row; Stage 6 finding p6-health-flag S1)', () => {
@@ -660,6 +745,40 @@ describe('the medical prescription is a safety rule whatever its code (D-052; DE
     const catalogOnly = { catalog: { templates: [{ id: T.RDL, title: 'RDL as Hevy shows it', type: 'weight_reps' }] } };
     assert.match(only(ask(s, [f], { volume: catalogOnly }), 'validator').text, /your change to RDL as Hevy shows it in the app/);
     assert.match(only(ask(s, [f]), 'validator').text, /your change to an exercise in the app/);
+  });
+
+  // Stage 6 finding s1 F4: the health side of the safety class (C3, C19) gives the medical reason in the same words,
+  // never "your injury or health answers" for a lifter whose age keeps the plan moderate.
+  const healthEffort = (trackId) => finding('HEALTH_EFFORT', 'block', { trackId }, { entryId: 'romanian_deadlift_barbell', rirMin: 1, minimum: 2 });
+  for (const kind of Object.keys(WHO)) {
+    test(`Stage 6 s1 F4: ${kind}: C3's HEALTH_EFFORT keeps every set short of failure, in that reason's words; safety class`, () => {
+      const s = scenario({ changes: rdlHeavy, headProfile: medicalProfile(kind) });
+      const q = only(ask(s, [healthEffort(rdlTrack(s))], { volume: volume() }), 'validator');
+      assert.deepEqual(labelsOf(q), [PUT_BACK, DROP]);
+      assert.equal(q.text, `In session B, your change to Romanian Deadlift (Barbell) in the app does not pass the plan's checks: ${WHO[kind]} every set at least 2 reps short of failure.`);
+      assert.doesNotMatch(q.text, /injury|heart|medical|condition/i);
+    });
+  }
+
+  test('Stage 6 s1 F4: C19\'s EFFORT refusing failure under a medical reason gives that reason; without one, the effort rule itself', () => {
+    const effort = (trackId) => finding('EFFORT', 'block', { trackId }, { entryId: 'romanian_deadlift_barbell', problems: ['failure_not_allowed'] });
+    const older = scenario({ changes: rdlHeavy, headProfile: medicalProfile('older') });
+    const q = only(ask(older, [effort(rdlTrack(older))], { volume: volume() }), 'validator');
+    assert.deepEqual(labelsOf(q), [PUT_BACK, DROP]);
+    assert.match(q.text, /: for a lifter 65 or over who is new or coming back to training, the plan keeps every set short of failure\.$/);
+    const healthy = scenario({ changes: rdlHeavy });
+    const plain = only(ask(healthy, [effort(rdlTrack(healthy))], { volume: volume() }), 'validator');
+    assert.match(plain.text, /: its effort target is outside what the plan allows for this exercise\.$/);
+    assert.doesNotMatch(plain.text, /injury|health/);
+  });
+
+  test('Stage 6 s1 F4: C3\'s HEALTH_EXCLUDED for a lifter under 18 names the age group, not health answers', () => {
+    const s = scenario({ changes: rdlSwappedFor(T.HACK_SQUAT), headProfile: medicalProfile('minor') });
+    const q = only(ask(s, [finding('HEALTH_EXCLUDED', 'block', { session: 'B', slot: 'B4' }, { entryId: 'hack_squat_machine', skill: 'high', fatigue: null })], { volume: volume() }), 'validator');
+    assert.deepEqual(labelsOf(q), [PUT_BACK, DROP]);
+    assert.match(q.text, /: for a lifter under 18 the plan keeps high-skill and high-fatigue exercises out\.$/);
+    const flagged = scenario({ changes: rdlSwappedFor(T.HACK_SQUAT), headProfile: medicalProfile('health') });
+    assert.match(only(ask(flagged, [finding('HEALTH_EXCLUDED', 'block', { session: 'B', slot: 'B4' })]), 'validator').text, /: your health answers keep high-skill and high-fatigue exercises out\.$/);
   });
 });
 

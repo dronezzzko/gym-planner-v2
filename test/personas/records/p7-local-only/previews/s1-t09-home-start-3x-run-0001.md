@@ -1,31 +1,42 @@
-You didn't answer the negative pull-up question, so the plan keeps it. Do the reps you can with good control and log them.
+The preview is ready, and it **passed validation**. Since you didn't say otherwise, the negative pull-up stays in session B. If it's too hard at first, do the reps you can with good control.
 
-## Preview: what will be saved
+## What will be saved
+**Nothing goes to Hevy.** Three files are written on this computer in `plans/home-start-3x/`:
+- `hevy-entry.md`: what to type into Hevy, with every note's exact text
+- `plan.md`: the readable plan
+- `plan.json`: the planner's own record
 
-**Nothing goes to Hevy.** The save writes three files to `plans/home-start-3x/` on this computer:
-- **`hevy-entry.md`**: what to type into Hevy, with every exercise's exact Hevy title, sets, reps, weight, rest, superset pairings and notes.
-- **`plan.md`**: the readable plan, with the full text of every note.
-- **`plan.json`**: the plan's machine-readable record (version 1, local-only), which `recalculate-plan` uses later.
+The entry file sets up one folder, **Home Start 3x**, with three routines:
 
-**What you'll create in Hevy by hand:**
-- A folder called **Home Start 3x** with three workouts: **A - Full Body**, **B - Full Body** and **C - Full Body**.
-- The exercises, sets, reps, rest times, supersets and the goblet squat's 12.5 kg are exactly as I explained above. All other weights are blank, to be found in your first session.
+**A - Full Body**
+- Split Squat (Dumbbell): 2 × 8-12, rest 2 min
+- Superman: 2 × 10-15, rest 2 min
+- Floor Press (Dumbbell) 3 × 8-12, then straight into Chest Supported Reverse Fly (Dumbbell) 3 × 12-20, rest 1 min 10 s after the pair
+- Chest Supported Incline Row (Dumbbell) 3 × 8-12, then straight into Reverse Crunch 3 × 10-20, rest 1 min after the pair
 
-**Notes:**
-- **Workout note:** each one covers the plan name and version, the warm-up, what to do after a missed day, a short pain rule and a line saying this is general fitness guidance.
-- **Exercise notes:** each one has these lines:
-  - **DO:** sets, reps, effort and rest
-  - **HOW:** setup and form cues
-  - **PROGRESS:** your next step
-  - **SWAP:** one or two exercises no harder on any joint, or none
-- **STOP line:** one exercise per workout carries it, a short form of the pain rule.
-- **No swap named:** these notes say "none": Chest Supported Reverse Fly, Chest Supported Incline Row (A and C), Reverse Crunch, Shoulder Press, Standing Calf Raise and Lateral Raise.
-- **Exact wording:** I haven't shown the notes' exact text. You'll see it in `hevy-entry.md` before you type anything into Hevy.
+**B - Full Body**
+- Romanian Deadlift (Dumbbell) 2 × 8-12, then straight into Crunch 3 × 12-30, rest 1 min after the pair. The crunch does its third set alone.
+- Goblet Squat: 2 × 8-15 at **12.5 kg**, rest 2 min
+- Shoulder Press (Dumbbell) 3 × 8-12, then straight into Standing Calf Raise 4 × 15-30, rest 1 min 5 s after the pair. The calf raise does its fourth set alone.
+- Negative Pull Up: 2 × 5-8, rest 2 min
 
-**Free Hevy accounts** allow 4 workouts (routines) in total, counting any you already have. This plan has 3.
+**C - Full Body**
+- Split Squat (Dumbbell): 2 × 8-12, rest 2 min 30 s
+- Superman: 2 × 10-15, rest 2 min 30 s
+- Floor Press (Dumbbell) 3 × 8-12, then straight into Lateral Raise (Dumbbell) 3 × 12-20, rest 1 min 10 s after the pair
+- Chest Supported Incline Row (Dumbbell) 2 × 8-12, then straight into Single Leg Standing Calf Raise (Dumbbell) 2 × 12-20, rest 1 min after the pair
 
-## Save?
+Every set: "stop 2 reps before failure". Every exercise except the goblet squat starts empty, with "find a weight for about N reps with 2 left". No warm-up sets are written; the note describes the warm-up instead.
 
-Nothing is saved until you choose:
+## The notes
+- **Routine note:** the plan name and version, the warm-up, what to do after a missed day, the pain rule and the general-guidance line.
+- **Exercise notes:** **DO** (sets, reps, effort, rest), **HOW** (setup and cues), **PROGRESS** (the next step) and **SWAP** (one or two exercises no harder on any joint, or none). In each routine, one exercise also carries the **STOP** line, which is the pain rule.
+- **No swap named:** Superman (A and C), Chest Supported Reverse Fly, Chest Supported Incline Row (A and C), Reverse Crunch, Shoulder Press, Standing Calf Raise and Lateral Raise.
+
+There's no notes check before saving in local-only mode. `hevy-entry.md` has the exact notes, so you can read them before typing anything into Hevy.
+
+**One Hevy limit to know:** a free Hevy account allows 4 routines in total, counting any you already have. This plan needs 3.
+
+**Ready to save?**
 1. **Change something.** Nothing is saved; tell me what to change.
 2. **Save locally only.** Nothing goes to Hevy. The plan is saved as files you can enter by hand, or send to Hevy later.

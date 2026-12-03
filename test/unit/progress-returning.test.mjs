@@ -83,6 +83,21 @@ describe('RETURN_TO_LEVEL is offered 28 days into a returning profile with adher
     }
   });
 
+  // Stage 6 finding CR-01: the returning block's end is recorded, and a planned easy week counts its weeks from it.
+  test('accepted: the block\'s end is recorded (runtime.snoozes.RETURNING_BLOCK.ended, the run\'s instant) and kept by later runs', () => {
+    const head = returningPlan();
+    const [p] = returnOf(runRecalc({ plan: head, exposures: [squatWorkout()], runAt: RUN_AT, generator: generator() }));
+    const accepted = runRecalc({
+      plan: head, exposures: [squatWorkout()], runAt: RUN_AT, generator: generator(), decisions: { [p.proposalId]: { action: 'accept', option: 'INTERMEDIATE_BAND' } },
+    });
+    assert.deepEqual(accepted.plan.runtime.snoozes.RETURNING_BLOCK, { ended: RUN_AT });
+    // A later run on a plan whose block has ended keeps the record.
+    const ended = returningPlan({ profile: { experience: { stated: 'returning', confirmed: 'intermediate', returning: false }, conservative: { value: false, reasons: [] } } });
+    ended.runtime.snoozes.RETURNING_BLOCK = { ended: RUN_AT };
+    const later = runRecalc({ plan: ended, exposures: [squatWorkout('2026-11-26')], runAt: '2026-11-27T09:00:00Z', generator: generator() });
+    assert.deepEqual(later.plan.runtime.snoozes.RETURNING_BLOCK, { ended: RUN_AT }, 'the end stays for the planned easy week\'s count');
+  });
+
   test('declined: the plan and the flag stay, the proposal is declined and is not offered again 5 days later', () => {
     const head = returningPlan();
     const offer = runRecalc({ plan: head, exposures: [squatWorkout()], runAt: RUN_AT, generator: generator() });
@@ -127,23 +142,61 @@ describe('RETURN_TO_LEVEL decides as the user may at build (DESIGN.md 4.15 Gener
     assert.deepEqual(candidate.plan.profile.acceptedDecisions, returningPlan().profile.acceptedDecisions, 'nothing is accepted before the user answers');
   });
 
-  test('accepted: the option\'s new decisions are recorded (choice accept, the run\'s day) with the profile change, so the band can end; one already held keeps its record', () => {
-    const head = returningPlan();
-    const held = head.profile.acceptedDecisions.find((d) => d.code === 'VOLUME_BELOW_FLOOR' && d.scope.muscle === 'biceps');
-    assert.ok(held && held.at !== '2026-11-24', 'the head already holds the biceps decision');
-    assert.ok(!head.profile.acceptedDecisions.some((d) => d.code === 'VOLUME_BELOW_FLOOR' && d.scope.muscle === 'triceps'));
-    const offer = runRecalc({ plan: head, exposures: [squatWorkout()], runAt: RUN_AT, generator: deciding() });
-    const [p] = returnOf(offer);
-    const accepted = runRecalc({
+  // Stage 6 finding P5-06 (the lead's rule): the head's biceps decision was recorded without its amount, so it would
+  // cover any shortfall; the band rises with the level, so it is dropped and the option's decision records it again on
+  // the run's day. One held with its amount covers only that amount and keeps its record.
+  const acceptOn = (head) => {
+    const [p] = returnOf(runRecalc({ plan: head, exposures: [squatWorkout()], runAt: RUN_AT, generator: deciding() }));
+    return runRecalc({
       plan: head, exposures: [squatWorkout()], runAt: RUN_AT, generator: deciding(), decisions: { [p.proposalId]: { action: 'accept', option: 'GENERATED' } },
     });
+  };
+  const volumeOf = (profile) => profile.acceptedDecisions.filter((d) => d.code === 'VOLUME_BELOW_FLOOR');
+  const otherOf = (profile) => profile.acceptedDecisions.filter((d) => d.code !== 'VOLUME_BELOW_FLOOR');
+
+  test('accepted: the option\'s new decisions are recorded (choice accept, the run\'s day) with the profile change, so the band can end; one held without its amount is taken again (P5-06)', () => {
+    const head = returningPlan();
+    const held = head.profile.acceptedDecisions.find((d) => d.code === 'VOLUME_BELOW_FLOOR' && d.scope.muscle === 'biceps');
+    assert.ok(held && held.at !== '2026-11-24' && held.value === undefined, 'the head already holds the biceps decision, without its amount');
+    assert.ok(!head.profile.acceptedDecisions.some((d) => d.code === 'VOLUME_BELOW_FLOOR' && d.scope.muscle === 'triceps'));
+    const accepted = acceptOn(head);
     assert.equal(accepted.plan.profile.experience.returning, false);
-    assert.deepEqual(accepted.plan.profile.acceptedDecisions, [...head.profile.acceptedDecisions, { ...BELOW[1], choice: 'accept', at: '2026-11-24' }]);
-    const item = accepted.changelog.find((c) => c.kind === 'PROFILE_UPDATE' && c.scope.fields.includes('acceptedDecisions'));
+    assert.deepEqual(otherOf(accepted.plan.profile), otherOf(head.profile), 'every other decision keeps its record');
+    assert.deepEqual(volumeOf(accepted.plan.profile), BELOW.map((d) => ({ ...d, choice: 'accept', at: '2026-11-24' })));
+    const returned = accepted.changelog.find((c) => c.kind === 'PROFILE_UPDATE' && c.reason.code === 'RETURN_TO_LEVEL');
+    assert.deepEqual(returned.reason.params.decisionsDropped, ['VOLUME_BELOW_FLOOR:biceps']);
+    const item = accepted.changelog.find((c) => c.kind === 'PROFILE_UPDATE' && c.reason.code !== 'RETURN_TO_LEVEL' && c.scope.fields.includes('acceptedDecisions'));
     assert.ok(item, `a PROFILE_UPDATE names acceptedDecisions: ${JSON.stringify(accepted.changelog.filter((c) => c.kind === 'PROFILE_UPDATE'))}`);
     assert.deepEqual(item.reason.params.decisions, ['VOLUME_BELOW_FLOOR']);
     assert.equal(item.auto, false);
     for (const t of Object.values(accepted.plan.prescription.tracks)) assert.equal(t.rx.sets, 4, `${t.trackId} holds the option`);
+  });
+
+  test('a volume decision held with its amount covers only that amount, so it keeps its record (P5-06)', () => {
+    const plan = returningPlan();
+    plan.profile.acceptedDecisions = plan.profile.acceptedDecisions.map((d) => (d.code === 'VOLUME_BELOW_FLOOR' && d.scope.muscle === 'biceps' ? { ...d, value: 10 } : d));
+    const head = commit({ plan });
+    const held = head.profile.acceptedDecisions.find((d) => d.code === 'VOLUME_BELOW_FLOOR' && d.scope.muscle === 'biceps');
+    const accepted = acceptOn(head);
+    assert.deepEqual(volumeOf(accepted.plan.profile), [held, { ...BELOW[1], choice: 'accept', at: '2026-11-24' }]);
+  });
+
+  test('an option whose layout deepens a shortfall held with its amount records the deeper amount on the run\'s day (P5-06)', () => {
+    const plan = returningPlan();
+    plan.profile.acceptedDecisions = plan.profile.acceptedDecisions.map((d) => (d.code === 'VOLUME_BELOW_FLOOR' && d.scope.muscle === 'biceps' ? { ...d, value: 10 } : d));
+    const head = commit({ plan });
+    const deeper = [{ ...BELOW[0], value: 12.5 }, { ...BELOW[1], value: 3 }];
+    const gen = () => recordingGenerator({
+      restructure: (args) => {
+        const p = clone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+        return { options: [{ id: 'GENERATED', prescription: p, validatorOk: true, effect: { decisions: clone(deeper) } }], recommended: 'GENERATED' };
+      },
+    });
+    const [offer] = returnOf(runRecalc({ plan: head, exposures: [squatWorkout()], runAt: RUN_AT, generator: gen() }));
+    const accepted = runRecalc({
+      plan: head, exposures: [squatWorkout()], runAt: RUN_AT, generator: gen(), decisions: { [offer.proposalId]: { action: 'accept', option: 'GENERATED' } },
+    });
+    assert.deepEqual(volumeOf(accepted.plan.profile), deeper.map((d) => ({ ...d, choice: 'accept', at: '2026-11-24' })));
   });
 });
 

@@ -498,7 +498,7 @@ const ASSIST_KG = { kind: 'linear', unit: 'kg', base: 0, step: 500, max: 5000 };
 
 describe('engine/notes exports (DESIGN.md 4.18)', () => {
   test('every export of 4.18 is a function', () => {
-    const names = ['renderExerciseNote', 'placeStopLine', 'renderRoutineNote', 'personalMarkers', 'findPersonal', 'phrasesNeeded', 'validatePhrasebook', 'mergeNote', 'noteWritten', 'userOwnedLabels', 'normText'];
+    const names = ['renderExerciseNote', 'placeStopLine', 'renderRoutineNote', 'breathingRule', 'personalMarkers', 'findPersonal', 'phrasesNeeded', 'validatePhrasebook', 'mergeNote', 'noteWritten', 'userOwnedLabels', 'normText'];
     const missing = names.filter((name) => typeof api[name] !== 'function');
     assert.deepEqual(missing, [], `missing exports${loadErrors.length > 0 ? ` (${loadErrors.join('; ')})` : ''}`);
   });
@@ -2712,6 +2712,190 @@ describe('renderExerciseNote: the week-one calibration at the ends of the grid (
     const result = render(makeSlot({ entry: BENCH_EXAMPLE }), { entry: BENCH_EXAMPLE, rx: straightRx({ load: 6000, grid: null, next: null }), instruction, swaps: EXAMPLE_SWAPS });
     assert.equal(result.lines.PROGRESS, 'PROGRESS: week 1 = calibration: set 1 over 12 -> add 2.5 kg; under 8 -> drop 2.5 kg.');
   });
+
+  test('a calibration without a load step (a carried nominal load, step null) at the end of its grid follows the same rule: with no assistance left set 1 over the range keeps it and adds reps, never a harder variation (review finding p7-local-only N3)', () => {
+    const slot = makeSlot({ entry: ASSISTED_PULL_UP, templateType: 'bodyweight_assisted' });
+    const instruction = { kind: 'calibrate', upIfRepsAbove: 10, downIfRepsBelow: 6, rir: 2, step: null, unit: 'kg' };
+    const at = (load, rules = R) => render(slot, { entry: ASSISTED_PULL_UP, rx: straightRx({ lo: 6, hi: 10, load, grid: ASSIST_KG, next: null }), instruction, swaps: ['Lat Pulldown (Cable)'], R: rules }).lines.PROGRESS;
+    assert.equal(at(0), 'PROGRESS: week 1 = calibration: set 1 over 10 -> keep it, add reps; under 6 -> ask for an easier one.');
+    assert.equal(at(0, withBudget(1)), 'PROGRESS: week 1: set 1 over 10 -> keep it, more reps; under 6 -> easier variation.');
+    assert.equal(at(5000), 'PROGRESS: week 1 = calibration: set 1 over 10 -> ask for a harder variation; under 6 -> ask for an easier one.');
+  });
+});
+
+// Review finding p7-local-only N3: a loaded type whose grid holds one load has no weight to find. The Negative Pull Up
+// is bodyweight_weighted, but no load item of its own lets a lifter add weight, so its added-load kit is body weight
+// alone and its grid [0] (DESIGN.md 4.7 gridFor, 4.16 addedLoadKit, D-040); it progresses by reps up to its cap
+// ([PRO 2.2]: with no heavier load the top of the range is the cap), then recalculate-plan looks for a next step
+// (PROGRESS_BEYOND, D-055). An assistance grid of no assistance only, one kettlebell and a bar grid whose top is its
+// base are the same case on the other load kinds. The note never says to find a weight or to add one: DO leaves the
+// find-your-working-weight phrase off whatever the instruction says, PROGRESS states the reps calibration in week one
+// (set 1 over the range: keep it, add reps; under it: an easier exercise, [PRO 2.12] AT_MINIMUM_LOAD) and the ceiling
+// after it, and an added load of 0 is no weight, so the ceiling names none. Lines are data/notes/en.json's templates
+// filled by hand; lengths by node as a calculator.
+describe('renderExerciseNote: a grid of one load has no weight to find; PROGRESS follows the reps (DESIGN.md 10.1; [PRO 2.2, 2.12]; review finding p7-local-only N3)', () => {
+  const BODY_ONLY_KG = { kind: 'list', unit: 'kg', loads: [0] };
+  const negative = makeEntry({
+    id: 'toy_negative_pull_up',
+    title: 'Negative Pull Up',
+    type: 'bodyweight_weighted',
+    equipmentClass: 'bodyweight',
+    role: 'accessory',
+    setup: 'From a box, chin over the bar',
+    cues: ['Shoulders down at the top', 'Lower slowly, 3-5 s', 'Step up for each rep'],
+  });
+  const negativeSlot = () => makeSlot({ entry: negative, templateType: 'bodyweight_weighted' });
+  const negativeRx = (overrides = {}) => straightRx({ sets: 2, lo: 5, hi: 8, rirMin: 2, rirMax: 2, load: null, grid: BODY_ONLY_KG, next: null, ...overrides });
+  const FIND = { kind: 'find_working_weight', reps: 6, rir: 2 };
+  const negativeNote = (ctx = {}) => render(negativeSlot(), { entry: negative, rx: negativeRx(), swaps: ['Pull Up'], ...ctx });
+  const DO_5_8 = 'DO: 2 x 5-8, stop 2 reps before failure. Rest 2 min.';
+  const WEEK_ONE_5_8 = 'PROGRESS: week 1 = calibration: set 1 over 8 -> keep it, add reps; under 5 -> ask for an easier one.';
+
+  test('week one with the start\'s find-your-working-weight instruction and an empty load: DO names no weight to find, PROGRESS calibrates the reps (set 1 over 8 -> keep it, add reps; under 5 -> an easier exercise)', () => {
+    const result = negativeNote({ instruction: FIND });
+    assert.equal(result.lines.DO, DO_5_8);
+    assert.equal(result.lines.PROGRESS, WEEK_ONE_5_8);
+    assert.equal(result.level, 0);
+    assert.doesNotMatch(result.text, /weight|kg|lb\b/i);
+  });
+
+  test('an empty load without an instruction, which R-08-010 reads as week one, renders the same lines', () => {
+    const result = negativeNote({ instruction: null });
+    assert.equal(result.lines.DO, DO_5_8);
+    assert.equal(result.lines.PROGRESS, WEEK_ONE_5_8);
+  });
+
+  test('the short form from level 2 keeps the directions: "PROGRESS: week 1: set 1 over 8 -> keep it, more reps; under 5 -> easier variation."', () => {
+    const result = negativeNote({ instruction: FIND, R: withBudget(1) });
+    assert.equal(result.level, 3);
+    assert.equal(result.lines.DO, 'DO: 2 x 5-8, 2 reps short. Rest 2 min.');
+    assert.equal(result.lines.PROGRESS, 'PROGRESS: week 1: set 1 over 8 -> keep it, more reps; under 5 -> easier variation.');
+  });
+
+  test('with its load in force (0 added) the range reaches the cap, 5-10, and the ceiling there names no weight: "PROGRESS: all sets at 10 -> stay there; recalculate-plan looks for a next step." (short form "-> stay there.")', () => {
+    const rx = negativeRx({ hi: 10, load: 0 });
+    const result = negativeNote({ rx });
+    assert.equal(result.lines.DO, 'DO: 2 x 5-10, stop 2 reps before failure. Rest 2 min.');
+    assert.equal(result.lines.PROGRESS, 'PROGRESS: all sets at 10 -> stay there; recalculate-plan looks for a next step.');
+    assert.equal(negativeNote({ rx, R: withBudget(1) }).lines.PROGRESS, 'PROGRESS: all sets at 10 -> stay there.');
+    assert.equal(negativeNote({ rx: { ...rx, target: 7 } }).lines.DO, 'DO: 2 x 5-10 (aim for 7), stop 2 reps before failure. Rest 2 min.');
+  });
+
+  test('a calibrate instruction at the only load, without a load step or with one, never names a weight: set 1 over 8 keeps it and adds reps (the top rises to the cap), under 5 asks for an easier one', () => {
+    const rx = negativeRx({ hi: 10, load: 0 });
+    for (const step of [null, 1.25]) {
+      const instruction = { kind: 'calibrate', upIfRepsAbove: 8, downIfRepsBelow: 5, rir: 2, step, unit: 'kg' };
+      const result = negativeNote({ rx, instruction });
+      assert.equal(result.lines.PROGRESS, 'PROGRESS: week 1 = calibration: set 1 over 8 -> keep it, add reps; under 5 -> ask for an easier one.', `step ${step}`);
+      assert.doesNotMatch(result.text, /weight|kg/i, `step ${step}`);
+    }
+  });
+
+  test('in no state and at no level does the note of a kit of body weight alone say to find, add or drop a weight', () => {
+    const instructions = [
+      null,
+      FIND,
+      { kind: 'find_working_weight', reps: null, rir: null },
+      { kind: 'calibrate', upIfRepsAbove: 8, downIfRepsBelow: 5, rir: 2, step: null, unit: 'kg' },
+      { kind: 'calibrate', upIfRepsAbove: 8, downIfRepsBelow: 5, rir: 2, step: 1.25, unit: 'kg' },
+    ];
+    for (const load of [null, 0]) {
+      for (const instruction of instructions) {
+        for (const rules of [R, withBudget(250), withBudget(1)]) {
+          const note = negativeNote({ rx: negativeRx({ hi: load === null ? 8 : 10, load }), instruction, R: rules });
+          const label = `load ${load}, ${JSON.stringify(instruction)}, level ${note.level}`;
+          assert.doesNotMatch(note.text, /weight|kg|add one/i, label);
+          assert.deepEqual(Object.keys(note.lines), ['DO', 'HOW', 'PROGRESS', 'SWAP'], label);
+        }
+      }
+    }
+  });
+
+  test('every load kind with a grid of one load: no assistance only, one kettlebell and a bar grid whose top is its base find no weight; with the load in force the ceiling names it ("least assistance", "heaviest weight")', () => {
+    const assistSlot = makeSlot({ entry: ASSISTED_PULL_UP, templateType: 'bodyweight_assisted' });
+    const NO_ASSIST = { kind: 'list', unit: 'kg', loads: [0] };
+    const assisted = (load, instruction) => render(assistSlot, { entry: ASSISTED_PULL_UP, rx: straightRx({ lo: 6, hi: 10, load, grid: NO_ASSIST, next: null }), instruction, swaps: ['Lat Pulldown (Cable)'] });
+    const assistedWeekOne = assisted(null, { kind: 'find_working_weight', reps: 8, rir: 2 });
+    assert.equal(assistedWeekOne.lines.DO, 'DO: 3 x 6-10, stop 1-2 reps before failure. Rest 2 min.');
+    assert.equal(assistedWeekOne.lines.PROGRESS, 'PROGRESS: week 1 = calibration: set 1 over 10 -> keep it, add reps; under 6 -> ask for an easier one.');
+    assert.equal(assisted(0, null).lines.PROGRESS, 'PROGRESS: all sets at 10 -> least assistance, so stay there; recalculate-plan looks for a next step.');
+
+    const swing = makeEntry({ id: 'toy_kettlebell_swing', title: 'Kettlebell Swing', equipmentClass: 'kettlebell', role: 'accessory', setup: 'Feet wide, bell in front', cues: ['Hike it back', 'Snap the hips'] });
+    const ONE_BELL = { kind: 'list', unit: 'kg', loads: [1600] };
+    const bell = (load, instruction) => render(makeSlot({ entry: swing, restSeconds: 90 }), { entry: swing, rx: straightRx({ lo: 10, hi: 15, load, grid: ONE_BELL, next: null }), instruction, swaps: ['Hip Thrust (Barbell)'] });
+    const bellWeekOne = bell(null, { kind: 'find_working_weight', reps: 12, rir: 2 });
+    assert.equal(bellWeekOne.lines.DO, 'DO: 3 x 10-15, stop 1-2 reps before failure. Rest 1 min 30 s.');
+    assert.equal(bellWeekOne.lines.PROGRESS, 'PROGRESS: week 1 = calibration: set 1 over 15 -> keep it, add reps; under 10 -> ask for an easier one.');
+    assert.equal(bell(1600, null).lines.PROGRESS, 'PROGRESS: all sets at 15 -> heaviest weight, so stay there; recalculate-plan looks for a next step.');
+    assert.equal(bell(null, null).lines.PROGRESS, 'PROGRESS: week 1 = calibration: set 1 over 15 -> keep it, add reps; under 10 -> ask for an easier one.');
+
+    const BAR_ONLY = { kind: 'linear', unit: 'kg', base: 2000, step: 250, max: 2000 };
+    const bar = render(makeSlot({ entry: BENCH_EXAMPLE }), { entry: BENCH_EXAMPLE, rx: straightRx({ load: null, grid: BAR_ONLY, next: null }), instruction: { kind: 'find_working_weight', reps: 10, rir: 2 }, swaps: EXAMPLE_SWAPS });
+    assert.equal(bar.lines.DO, 'DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min.');
+    assert.equal(bar.lines.PROGRESS, 'PROGRESS: week 1 = calibration: set 1 over 12 -> keep it, add reps; under 8 -> ask for an easier one.');
+  });
+
+  test('a top set on a grid of one load calibrates over its own range; a carry, which has no reps, keeps its own line and finds no weight either', () => {
+    const ONE_BAR = { kind: 'list', unit: 'kg', loads: [6000] };
+    const topRx = { ...straightRx({ sets: 5, lo: 3, hi: 5, load: null, grid: ONE_BAR, next: null }), topSet: { repRange: [3, 5], target: 3 }, backoff: { sets: 4, repRange: [5, 6], load: null } };
+    const top = render(makeSlot({ entry: BENCH_EXAMPLE, scheme: 'top_backoff', restSeconds: 180 }), { entry: BENCH_EXAMPLE, rx: topRx, instruction: { kind: 'find_working_weight', reps: 4, rir: 2 }, swaps: EXAMPLE_SWAPS });
+    assert.equal(top.lines.DO, 'DO: 1 x 3-5 top set, then 4 x 5-6 lighter, stop 1-2 reps before failure. Rest 3 min.');
+    assert.equal(top.lines.PROGRESS, 'PROGRESS: week 1 = calibration: set 1 over 5 -> keep it, add reps; under 3 -> ask for an easier one.');
+
+    const carry = carryEntry({ id: 'toy_farmers_walk', title: 'Farmers Walk', equipmentClass: 'kettlebell', implementsCount: 2, distanceCapM: 60 });
+    const rx = carryRx({ load: null, nextLoad: null, distanceM: 40, base: { sets: 3, distanceM: 40 }, grid: { kind: 'list', unit: 'kg', loads: [2400] } });
+    const walk = render(carrySlot(carry), { entry: carry, rx, instruction: { kind: 'find_working_weight', reps: null, rir: null }, swaps: ['Suitcase Carry'] });
+    assert.equal(walk.lines.DO, 'DO: 3 x 40 m. Rest 1 min 30 s.');
+    assert.equal(walk.lines.PROGRESS, 'PROGRESS: all sets done -> add 5 m; at 60 m -> heaviest weight, so stay there; recalculate-plan looks for a next step.');
+  });
+
+  test('a grid of more than one load keeps the find-your-working-weight phrase: body weight alone is only the first load of a kit that adds weight', () => {
+    const kit = { kind: 'list', unit: 'kg', loads: [0, 500, 1000] };
+    const result = negativeNote({ rx: negativeRx({ grid: kit, next: null }), instruction: FIND });
+    assert.equal(result.lines.DO, 'DO: 2 x 5-8, stop 2 reps before failure. Rest 2 min. Start light: find a weight for about 6 reps with 2 left.');
+  });
+
+  // V8 (10.2) proves an entry's worst case with its load class's default grid, the find-your-working-weight extra on DO
+  // and the step line; a kit of body weight alone, one load, carries neither, and its PROGRESS line is the reps
+  // calibration or the ceiling instead. At level 3 the note is never longer, so a note V8 lets fit still fits.
+  test('at level 3 the note of a grid of one load is never longer than V8\'s find-your-working-weight note of the same entry (kg and lb, ranges 5-8, 6-10 and 12-30)', () => {
+    const DEFAULT_ADDED = { kg: { kind: 'linear', unit: 'kg', base: 0, step: 125, max: null }, lb: { kind: 'linear', unit: 'lb', base: 0, step: 250, max: null } };
+    const rules = withBudget(1);
+    for (const unit of ['kg', 'lb']) {
+      const only = { kind: 'list', unit, loads: [0] };
+      for (const [lo, hi] of [[5, 8], [6, 10], [12, 30]]) {
+        const label = `${unit} ${lo}-${hi}`;
+        const mid = Math.floor((lo + hi) / 2);
+        const find = { kind: 'find_working_weight', reps: mid, rir: 2 };
+        const v8 = negativeNote({ unit, R: rules, rx: negativeRx({ lo, hi, grid: DEFAULT_ADDED[unit], next: { allSetsAt: hi, load: DEFAULT_ADDED[unit].step, restartAt: lo } }), instruction: find });
+        assert.match(v8.lines.DO, /Find a weight/, `${label}: V8's variant carries the extra`);
+        const fixed = [
+          negativeNote({ unit, R: rules, rx: negativeRx({ lo, hi, grid: only }), instruction: find }),
+          negativeNote({ unit, R: rules, rx: negativeRx({ lo, hi, load: 0, grid: only }), instruction: { kind: 'calibrate', upIfRepsAbove: hi, downIfRepsBelow: lo, rir: 2, step: null, unit } }),
+          negativeNote({ unit, R: rules, rx: { ...negativeRx({ lo, hi, load: 0, grid: only }), target: hi - 1 }, instruction: null }),
+        ];
+        for (const note of fixed) {
+          assert.equal(note.level, 3, label);
+          assert.ok(note.length <= v8.length, `${label}: ${note.length} <= V8's ${v8.length} (${note.lines.PROGRESS})`);
+        }
+      }
+    }
+    // A top set on one bar load against V8's top-set variant (a 2.5 kg and a 5 lb step, the shorter step texts).
+    const topSlot = makeSlot({ entry: BENCH_EXAMPLE, scheme: 'top_backoff', restSeconds: 195 });
+    for (const [unit, stepC] of [['kg', 250], ['lb', 500]]) {
+      const top = (grid, next) => render(topSlot, {
+        entry: BENCH_EXAMPLE,
+        unit,
+        rx: { ...straightRx({ sets: 5, lo: 3, hi: 5, load: null, grid, next }), topSet: { repRange: [3, 5], target: 3 }, backoff: { sets: 4, repRange: [5, 6], load: null } },
+        swaps: EXAMPLE_SWAPS,
+        instruction: { kind: 'find_working_weight', reps: 4, rir: 2 },
+        R: rules,
+      });
+      const v8 = top({ kind: 'linear', unit, base: 2000, step: stepC, max: null }, { allSetsAt: 5, load: 2000 + stepC, restartAt: 3 });
+      const fixed = top({ kind: 'list', unit, loads: [2000] }, null);
+      assert.ok(fixed.length <= v8.length, `top set ${unit}: ${fixed.length} <= V8's ${v8.length}`);
+    }
+  });
 });
 
 describe('renderRoutineNote under a health flag (DESIGN.md 10.3, 8.12; SRC-izquierdo-2025#3; review finding P6-03)', () => {
@@ -2771,6 +2955,110 @@ describe('renderRoutineNote under a health flag (DESIGN.md 10.3, 8.12; SRC-izqui
     const result = renderRoutineNote(session(), { ...FULL_BODY, phrasebook, profile: { ...NEUTRAL_PROFILE, health: health(true) } });
     assert.equal(result.lines[2], 'Beim Heben ausatmen; nie die Luft anhalten.');
     assert.equal(result.lines[5], 'Ausklang: 5 min locker.');
+  });
+});
+
+// Stage 6 P6F-01 (DESIGN.md 10.1, 10.3, 8.12; D-016; PLATFORM-FACTS H-APP-5, H-RT-9; SRC-izquierdo-2025#3): the rule
+// against breath-holding never lives only in the routine-level note. Under a medical reason the STOP line carries it,
+// and a note that coaches bracing (setup, cue or a caution of the slot) states it on DO. Expected lines by hand from
+// data/notes/en.json; lengths with node used as a calculator.
+describe('the breathing rule in exercise notes (DESIGN.md 10.1, 10.3, 8.12; Stage 6 P6F-01)', () => {
+  const STOP_BREATHING = 'STOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.';
+  const BREATHE = 'Breathe out as you lift; never hold your breath.';
+  const BREATHE_SHORT = 'Breathe out as you lift.';
+  const SQUAT = makeEntry({
+    id: 'smith_squat_toy',
+    title: 'Squat (Smith Machine)',
+    setup: 'Bar on upper back, feet forward',
+    cues: ['Brace, then unhook', 'Sit down between the hips', 'Drive up through mid-foot'],
+    cautions: [{ id: 'knee_depth_toy', region: 'knee', noteText: 'Pain-free depth.' }],
+    joints: { knee: 2, hip: 1, lower_back: 1 },
+  });
+  const CURL = makeEntry({
+    id: 'curl_toy',
+    title: 'Bicep Curl (Cable)',
+    setup: 'Elbows at your sides',
+    cues: ['Curl without swinging', 'Lower slowly'],
+    cautions: [{ id: 'trunk_brace_toy', region: 'lower_back', noteText: 'Brace the trunk, no swinging.' }],
+    joints: { elbow: 1, lower_back: 1 },
+  });
+  const breathingProfile = (reasons, flag = false) => ({ ...NEUTRAL_PROFILE, health: { flag }, conservative: { value: reasons.length > 0, reasons } });
+
+  test('the STOP line says never to hold the breath under the rule, and reads as before without it', () => {
+    const on = render(makeSlot({ entry: BENCH_EXAMPLE }), { entry: BENCH_EXAMPLE, rx: straightRx(), swaps: EXAMPLE_SWAPS, safetyLine: true, breathing: true });
+    expectNote(on, { lines: { ...EXAMPLE_LINES, STOP: STOP_BREATHING }, level: 0 });
+    assert.equal(on.length, 334, '254 + 1 + 79');
+    const off = render(makeSlot({ entry: BENCH_EXAMPLE }), { entry: BENCH_EXAMPLE, rx: straightRx(), swaps: EXAMPLE_SWAPS, safetyLine: true });
+    assert.equal(off.lines.STOP, STOP);
+  });
+
+  test('a note without bracing keeps its DO line under the rule: the bench example', () => {
+    const result = render(makeSlot({ entry: BENCH_EXAMPLE }), { entry: BENCH_EXAMPLE, rx: straightRx(), swaps: EXAMPLE_SWAPS, breathing: true });
+    expectNote(result, { lines: EXAMPLE_LINES, level: 0 });
+  });
+
+  test('a cue that braces ("Brace, then unhook") puts the breathing phrase on DO under the rule, and only under it', () => {
+    const slot = makeSlot({ entry: SQUAT });
+    const on = render(slot, { entry: SQUAT, rx: straightRx(), swaps: EXAMPLE_SWAPS, breathing: true });
+    assert.equal(on.lines.DO, `DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min. ${BREATHE}`);
+    assert.equal(on.lines.HOW, 'HOW: Bar on upper back, feet forward. Brace, then unhook. Sit down between the hips. Drive up through mid-foot.');
+    assert.equal(on.level, 0);
+    const off = render(slot, { entry: SQUAT, rx: straightRx(), swaps: EXAMPLE_SWAPS });
+    assert.equal(off.lines.DO, 'DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min.');
+  });
+
+  test('the phrase comes after the injury reserve and before the find-your-working-weight phrase, short from level 2', () => {
+    const hold = makeEntry({ id: 'wall_sit_toy', title: 'Wall Sit', type: 'duration', setup: 'Back flat on the wall', cues: ['Brace the trunk', 'Breathe through the hold'], durationCapSec: 60, joints: { knee: 2 } });
+    const holdSlot = { ...makeSlot({ entry: hold, scheme: 'duration' }), extraRir: 1 };
+    const holdRx = { ...straightRx({ load: null, grid: null, next: null }), repRange: null, effort: null, durationSec: 30 };
+    const result = render(holdSlot, { entry: hold, rx: holdRx, swaps: EXAMPLE_SWAPS, breathing: true });
+    assert.equal(result.lines.DO, `DO: 3 x 30 s. Rest 2 min. Keep every set short of your limit. ${BREATHE}`);
+
+    const empty = render(makeSlot({ entry: SQUAT }), { entry: SQUAT, rx: straightRx({ load: null }), swaps: EXAMPLE_SWAPS, breathing: true });
+    assert.equal(empty.lines.DO, `DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min. ${BREATHE} Start light: find a weight for about 10 reps with 2 left.`);
+
+    const tight = render(makeSlot({ entry: SQUAT }), { entry: SQUAT, rx: straightRx({ load: null }), swaps: EXAMPLE_SWAPS, breathing: true, R: withBudget(250) });
+    assert.ok(tight.level >= 2, `level ${tight.level}`);
+    assert.equal(tight.lines.DO, `DO: 3 x 8-12, 1-2 reps short. Rest 2 min. ${BREATHE_SHORT} Find a weight for 10 reps, 2 left.`);
+  });
+
+  test('a caution of the slot\'s caution set that braces counts; the same caution outside the set does not', () => {
+    const inSet = makeSlot({ entry: CURL, cautionIds: ['trunk_brace_toy'] });
+    const on = render(inSet, { entry: CURL, rx: straightRx(), swaps: EXAMPLE_SWAPS, cautionIds: ['trunk_brace_toy'], stressByRegion: { lower_back: 1 }, breathing: true });
+    assert.equal(on.lines.DO, `DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min. ${BREATHE}`);
+    const outside = render(makeSlot({ entry: CURL }), { entry: CURL, rx: straightRx(), swaps: EXAMPLE_SWAPS, breathing: true });
+    assert.equal(outside.lines.DO, 'DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min.');
+  });
+
+  test('a transient slot (no entry) has no bracing cue: its STOP line still carries the rule', () => {
+    const result = render(makeSlot(), { rx: straightRx(), swaps: EXAMPLE_SWAPS, safetyLine: true, breathing: true });
+    assert.equal(result.lines.DO, 'DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min.');
+    assert.equal(result.lines.STOP, STOP_BREATHING);
+  });
+
+  test('breathingRule: the health flag or any medical reason of 8.12, as isMedical of engine/plan/select.mjs reads them', () => {
+    const breathingRule = exported('breathingRule');
+    const isMedical = selectExport('isMedical');
+    for (const reason of ['health_flag', 'pregnancy', 'recent_surgery', 'minor', 'older_beginner', 'returning', 'physical_job', 'poor_recovery', 'screen_declined']) {
+      assert.equal(breathingRule(breathingProfile([reason])), isMedical([reason]), reason);
+    }
+    assert.equal(breathingRule(breathingProfile([], true)), true, 'a stored health flag alone');
+    assert.equal(breathingRule(breathingProfile(['returning', 'poor_recovery'])), false);
+    for (const profile of [null, undefined, {}, NEUTRAL_PROFILE]) assert.equal(breathingRule(profile), false);
+  });
+
+  test('the routine note says it under every medical reason; the cool-down stays with the health flag', () => {
+    const session = { key: 'A', title: 'A - Full Body', kind: 'FB', status: 'active', agreedCount: 1, userRoutineLines: [], slots: [makeSlot({ entry: BENCH_EXAMPLE })] };
+    const ctx = { planName: 'Full Body 3x', noteVersion: 2, fullBodyPlan: true, warmupSets: false };
+    for (const reason of ['minor', 'older_beginner']) {
+      const result = renderRoutineNote(session, { ...ctx, profile: breathingProfile([reason]) });
+      assert.equal(result.lines[2], BREATHE, reason);
+      assert.ok(!result.lines.includes('Cool-down: 5 min easy.'), `${reason}: no cool-down without the flag`);
+      assert.equal(result.lines.length, 6);
+    }
+    const plain = renderRoutineNote(session, { ...ctx, profile: breathingProfile(['returning']) });
+    assert.equal(plain.lines.length, 5);
+    assert.ok(!plain.lines.includes(BREATHE));
   });
 });
 

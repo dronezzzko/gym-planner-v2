@@ -5,7 +5,7 @@ import { addedLoadKit, indexTaxonomy, isAvailable, loadClassFor, normType, repCl
 import { cToKg, hevyShows, isOnGrid, kgToC } from '../load/grid.mjs';
 import { methodFor, topOfRange } from '../progress/decide.mjs';
 import { renderTrack } from '../progress/overlays.mjs';
-import { placeStopLine, renderExerciseNote, renderRoutineNote } from '../notes/render.mjs';
+import { breathingRule, placeStopLine, renderExerciseNote, renderRoutineNote } from '../notes/render.mjs';
 import { findPersonal, personalMarkers, phraseKey, phrasesNeeded, withDroppedPhrases } from '../notes/phrasebook.mjs';
 import { budgetSec, sessionSec, snapRest } from './time.mjs';
 import { checkedMuscles, countWeek, fullBodyCheck } from './volume.mjs';
@@ -14,7 +14,7 @@ import {
   isNoHarsher, noteSwapIds, selectionKey, stressAt,
 } from './select.mjs';
 import { KIND_LABELS } from './structure.mjs';
-import { competing, sharedJointStress } from './layout.mjs';
+import { competing, describedRampSets, sharedJointStress } from './layout.mjs';
 
 /**
  * The plan validator (DESIGN.md 4.12 and section 9; BRIEF §11 "Plan validator"): every metric is recomputed from the
@@ -1206,8 +1206,9 @@ function timedItems(V, s) {
 // generator, so automatic progression cannot push a session over the cap): the base rep range; for a duration slot
 // G5's seconds range (`rx.trunk.seconds`, [GEN 2.7]), which the track does not keep and progression never moves; for a
 // carry its base distance or duration (half the entry's cap on the step, [PRO 2.23]), the one its load step returns
-// to. Without a base the current prescription is timed.
-function timedExercise(V, x, t) {
+// to. Without a base the current prescription is timed. `described` is the ramp sets the routine note describes before
+// the exercise and the routine does not write (`describedRamps`, D-062).
+function timedExercise(V, x, t, described) {
   const { track } = t;
   const rx = track.rx;
   const type = track.templateType;
@@ -1216,6 +1217,7 @@ function timedExercise(V, x, t) {
     unilateral: x.entry !== null ? x.entry.unilateral === true : track.unilateral === true,
     workingSets: rx.sets,
     warmupSets: listOf(x.slot.warmups).length,
+    describedWarmupSets: described,
     restSeconds: x.slot.restSeconds,
     supersetGroup: x.slot.supersetGroup ?? null,
   };
@@ -1232,6 +1234,19 @@ function timedExercise(V, x, t) {
   return out;
 }
 
+// DESIGN.md 8.3 and 8.5, D-062: the session's estimate holds the warm-up the lifter is told to do. When the routine
+// writes no ramp sets (`profile.warmupSets` not true, the reading the routine note's warm-up line takes), the note
+// describes them, and C5 counts them from the helper every session estimate uses (`layout.mjs` `describedRampSets`),
+// read on the session's Hevy order (its slot order) with every exercise in it, the user's own included, since the
+// lifter warms up before the first compound of each region whoever chose it; an exercise outside the database is no
+// compound for the rule. The time model adds described ramp sets to written ones, so a slot that writes ramp sets of
+// its own (a ramp adopted from the app) is described only those it does not write (`time.mjs` `describedWarmupSets`).
+// They are never sets of the plan (C13 counts written sets only).
+function describedRamps(V, s) {
+  const counts = describedRampSets({ warmupSets: V.profile.warmupSets === true, R: V.R, ix: V.ix }, s.items.map((x) => x.entry));
+  return new Map(s.items.map((x, i) => [x, Math.max(0, counts[i] - listOf(x.slot.warmups).length)]));
+}
+
 // Section 9 "Unmanaged slots": the user's own exercise counts toward C5's time, C13's sets and C7 to C12's volume
 // through its track, and C23 does not apply to it, so an unmanaged slot without a usable track leaves its session's
 // time unknown.
@@ -1245,7 +1260,8 @@ function checkSessionTime(V, s, sink) {
   const items = timedItems(V, s);
   let sec;
   try {
-    sec = sessionSec({ key: s.key, exercises: items.map(({ x, t }) => timedExercise(V, x, t)) }, V.R);
+    const described = describedRamps(V, s);
+    sec = sessionSec({ key: s.key, exercises: items.map(({ x, t }) => timedExercise(V, x, t, described.get(x))) }, V.R);
   } catch (error) {
     if (!(error instanceof EngineError)) throw error;
     sink.add('SESSION_TIME_UNKNOWN', 'block', { session: s.key }, { reason: messageOf(error) }, `the length of routine ${s.key} cannot be estimated: ${messageOf(error)}`);
@@ -2044,6 +2060,7 @@ function noteContextOf(V, s, x, t) {
     cautionIds: listOf(slot.cautionIds).filter((id) => typeof id === 'string'),
     stressByRegion: entry === null ? {} : (V.pool.mods.get(entry.id)?.stressByRegion ?? injuryModification(entry, V.pool.injuries, V.R, V.ix).stressByRegion),
     safetyLine: false,
+    breathing: breathingRule(V.profile),
     carried: carriedOf(V, s, x),
     userOwned: listOf(V.userOwned[s.key]?.[x.key]).filter((label) => CARRIED.includes(label)),
     phrasebook: V.notePhrasebook,

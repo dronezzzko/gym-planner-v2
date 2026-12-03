@@ -310,6 +310,27 @@ describe('a new injury and pain in the same region cut the load once (Stage 6 P3
     assert.ok(!bench.counters.loadDowns.some((e) => e?.kind === 'RESERVE_OWED'));
   });
 
+  // Stage 6 finding p7 N5: "keep reduced" taken in the run that reports the injury and the pain. The re-fit's +1 RIR
+  // is settled as if it came before the keep: the reduction rendered 62.5 kg, below the reserve's 77.5 kg, so the cut
+  // was owed to it and the keep spends it. Base 62.5 kg (never 62.5 x 41/42 = 61.0 -> 60 kg), effort 2-3 (the re-fit's,
+  // which C2 requires), no mark left, and the option quoted 62.5 kg, the load applied.
+  test('"keep reduced" in the run that reports the injury and the pain: base 62.5 kg at 2-3, no mark, the option\'s own load (p7 N5)', () => {
+    const input = { plan: basePlan(), exposures: [], runAt: '2026-11-24T09:00:00Z', profileChanges: { injuries: [SHOULDER] }, checkin: pain('new') };
+    const offered = runRecalc(input).proposals.find((p) => p.kind === 'PAIN' && p.scope.trackId === BENCH);
+    const keep = offered.options.find((o) => o.id === 'KEEP_REDUCED');
+    assert.equal(keep.effect.load, 6250, 'the option quotes the pain-reduced load');
+    const candidate = runRecalc({ ...input, plan: basePlan(), decisions: { [offered.proposalId]: { action: 'accept', option: 'KEEP_REDUCED' } } });
+    const bench = track(candidate, BENCH);
+    assert.equal(bench.state, 'PROGRESSING');
+    assert.deepEqual([bench.rx.load, bench.ceiling], [6250, null], 'one cut: the kept load is the option\'s');
+    assert.equal(bench.rx.load, keep.effect.load);
+    assert.deepEqual(bench.rx.effort, { rirMin: 2, rirMax: 3 }, 'the re-fit\'s effort');
+    assert.ok(!bench.counters.loadDowns.some((e) => e?.kind === 'RESERVE_OWED'), 'nothing owed after the keep');
+    assert.ok(!candidate.changelog.some((c) => c.kind === 'REFIT' && c.scope?.trackId === BENCH && c.to?.load !== c.from?.load), 'no REFIT load drop on top of the keep');
+    noSilentChange(basePlan(), candidate);
+    assert.equal(commit(candidate).validation.passed, true);
+  });
+
   test('the injury taken off again while the reduction holds: nothing is owed, so "better" builds back toward 80 kg', () => {
     const cleared = runRecalc({ plan: commit(reported()), exposures: [], runAt: '2026-11-26T09:00:00Z', profileChanges: { injuries: [] }, checkin: pain('same') });
     const held = track(cleared, BENCH);

@@ -437,6 +437,159 @@ describe('V8: the parts of a note its cautions replace (noteReplaces, 10.1)', ()
   });
 });
 
+// DESIGN.md 10.1 (D-054; review finding P3-12): a caution's noteText gives technique, range or setup and never an
+// unconditional load instruction, because the load, the reps and the sets are the prescription's (the set rows in Hevy,
+// the DO line) and "Lighter weight, no rocking." beside the unchanged set rows reads as a contradiction. Load wording is
+// accepted only as a condition written after it in the same clause, as DESIGN.md 10.1's "No rocking; lighter if it
+// aches." does.
+describe('V8: a caution noteText gives no unconditional load instruction (10.1, D-054)', () => {
+  const loadCodes = (result, id) => findProblems(result.report.errors, 'V8', id).filter((p) => p.code === 'NOTE_LOAD_INSTRUCTION');
+  const withText = (text) => (e) => { e('squat_barbell').cautions[0].noteText = text; };
+  // The review's examples and the wording the database carried (P3-12): load, added load, a stack, a bell, a sled, a
+  // band, the progression ("small jumps", "add weight slowly"), reps and assistance.
+  const refused = [
+    'Lighter weight, no rocking.',
+    'Lighter stack, slow lowering.',
+    'Less added load, neutral grip.',
+    'Lighter sled, shorter steps.',
+    'Light, thumbs up, arms a bit forward',
+    'Moderate load, stop above chest.',
+    'Brace, neutral back, small jumps.',
+    'High handles, add load slowly.',
+    'Go lighter, add weight slowly.',
+    'Start light, lift slowly.',
+    'Neutral grip, fewer reps.',
+    'Cut the reps, slow lowering.',
+    'More assistance, no deep drop.',
+    'Thicker band, controlled hang.',
+    'Lighter dumbbells or straps.',
+    'If it aches, go lighter.',
+    'Heavier on good days.',
+  ];
+  for (const text of refused) {
+    test(`"${text}" fails V8 with NOTE_LOAD_INSTRUCTION, naming the entry; V1 passes`, async () => {
+      const result = await runNotes(withText(text));
+      expectError(result, 'V8', 'squat_barbell');
+      assert.equal(loadCodes(result, 'squat_barbell').length, 1, show(result.report.errors));
+      expectNoError(await runNotes(withText(text), { checks: ['V1'] }), ['V1']);
+    });
+  }
+
+  // A condition after the load wording, technique, range and setup pass; so do "lightly" (a manner, not a load), a
+  // small plate under the heel (setup) and the weight's position.
+  const accepted = [
+    'No rocking; lighter if it aches.',
+    'Neutral grip; less load if it aches.',
+    'Flat line; lighter if it pinches.',
+    'Torso still, no rocking.',
+    'Hands resting lightly, look up.',
+    'Heel on a small plate or use a box.',
+    'Weight on the chest, look up.',
+    'Straps if your grip fails.',
+    'Slow reps, smooth lockout.',
+  ];
+  for (const text of accepted) {
+    test(`"${text}" passes V8`, async () => {
+      const result = await runNotes(withText(text));
+      assert.deepEqual(loadCodes(result, 'squat_barbell'), [], show(result.report.errors));
+      expectNoError(result, ['V8']);
+    });
+  }
+});
+
+// DESIGN.md 6a V8 (Stage 6 P8-F04; §6 failure only on low-risk work): a low-risk failure rating that rests on a support
+// (a hand on, or holding on to, a wall, rail, chair, bench, box or frame; safety stops set before the set), as the
+// entry's failure.note or coaching.setup names it, needs that support on the note the lifter reads beside "last set to
+// failure": note.setup or one of the first two cues, the parts every compaction level keeps, and not only in a part a
+// caution replaces. The review's case is the one-legged dumbbell calf raise on a step whose HOW line dropped the hand on
+// the wall; a device that ends every set the same way (a Smith bar's hooks, a seated calf raise's lever) is not one.
+describe('V8: the support a low-risk failure rests on is on the note (Stage 6 P8-F04)', () => {
+  const supportCodes = (result, id) => findProblems(result.report.errors, 'V8', id).filter((p) => p.code === 'NOTE_FAILURE_SUPPORT');
+  const calfRaise = (failureNote, setup, { coachingSetup, cues } = {}) => (e) => {
+    const x = e('glute_bridge');
+    x.failure = { lowRisk: true, note: failureNote };
+    if (coachingSetup !== undefined) x.coaching.setup = coachingSetup;
+    x.note.setup = setup;
+    if (cues !== undefined) x.note.cues = cues;
+  };
+  const WALL = 'At failure set the heel down and the dumbbell on the floor; keep a hand on the wall.';
+
+  test('the review\'s case: a hand on the wall in failure.note, "Dumbbell in hand, foot on a step" on the note: V8 fails naming the entry; V1 passes', async () => {
+    const change = calfRaise(WALL, 'Dumbbell in hand, foot on a step');
+    const result = await runNotes(change);
+    expectError(result, 'V8', 'glute_bridge');
+    const problems = supportCodes(result, 'glute_bridge');
+    assert.equal(problems.length, 1, show(result.report.errors));
+    assert.match(problems[0].message, /"wall"/);
+    expectNoError(await runNotes(change, { checks: ['V1'] }), ['V1']);
+  });
+
+  test('the same failure procedure with the wall on the setup passes, and so does it on the first or second cue', async () => {
+    for (const change of [
+      calfRaise(WALL, 'Dumbbell in one hand, other on a wall'),
+      calfRaise(WALL, 'Dumbbell in hand, foot on a step', { cues: ['Hand on the wall', 'Heel below the step'] }),
+      calfRaise(WALL, 'Dumbbell in hand, foot on a step', { cues: ['Heel below the step', 'Free hand on the wall'] }),
+    ]) {
+      const result = await runNotes(change);
+      assert.deepEqual(supportCodes(result, 'glute_bridge'), [], show(result.report.errors));
+      expectNoError(result, ['V8']);
+    }
+  });
+
+  test('a support only on the third cue, which compaction drops from level 1, fails', async () => {
+    const result = await runNotes(calfRaise(WALL, 'Dumbbell in hand, foot on a step', { cues: ['Rise onto the big toe', 'Heel below the step', 'Hand on the wall'] }));
+    assert.equal(supportCodes(result, 'glute_bridge').length, 1, show(result.report.errors));
+  });
+
+  test('a support only in a part a caution replaces fails unless the caution names it too', async () => {
+    const replaced = (noteText) => (e) => {
+      const x = e('squat_barbell');
+      x.failure = { lowRisk: true, note: WALL };
+      x.note.setup = 'Hand on a wall, foot on a step';
+      x.cautions[0].noteReplaces = ['setup'];
+      x.cautions[0].noteText = noteText;
+    };
+    assert.equal(supportCodes(await runNotes(replaced('Smaller range, slow reps.')), 'squat_barbell').length, 1);
+    assert.deepEqual(supportCodes(await runNotes(replaced('Hand on the wall, small range.')), 'squat_barbell'), []);
+  });
+
+  test('alternatives: "hold on to a rail or wall" is met by either; the coaching setup\'s "holding the frame" and "hands on a sturdy bench or box" are supports too', async () => {
+    const rail = 'At failure the heel just stays down; hold on to a rail or wall throughout.';
+    assert.deepEqual(supportCodes(await runNotes(calfRaise(rail, 'One foot on a step, hand on wall')), 'glute_bridge'), []);
+    assert.deepEqual(supportCodes(await runNotes(calfRaise(rail, 'One foot on a step, hold the rail')), 'glute_bridge'), []);
+    assert.equal(supportCodes(await runNotes(calfRaise(rail, 'One foot on a step, toes forward')), 'glute_bridge').length, 1);
+    const frame = calfRaise('The stack returns the leg; a failed rep just releases the tension.', 'Ankle strap, lean in, soft knee', {
+      coachingSetup: 'Ankle strap on a low pulley; face the stack holding the frame, lean forward slightly.',
+    });
+    assert.equal(supportCodes(await runNotes(frame), 'glute_bridge').length, 1);
+    const bench = calfRaise('A failed rep ends against the surface; there is nothing to drop.', 'Hands on a knee-high bench or box', {
+      coachingSetup: 'Hands on a sturdy bench or box about knee height that cannot slide.',
+    });
+    assert.deepEqual(supportCodes(await runNotes(bench), 'glute_bridge'), []);
+  });
+
+  test('safety stops set before the set must be on the note; "just stops short" is no device, nor are a Smith bar\'s hooks or a seated calf raise\'s lever', async () => {
+    const stops = 'With the stops set a failed rep rests on them, and the other leg can help the sled back up.';
+    assert.equal(supportCodes(await runNotes(calfRaise(stops, 'One foot mid-platform, hips down')), 'glute_bridge').length, 1);
+    assert.deepEqual(supportCodes(await runNotes(calfRaise(stops, 'One foot mid-platform, stops set')), 'glute_bridge'), []);
+    for (const failureNote of [
+      'A failed rep just stops short of shoulder height; the dumbbells lower safely to the sides.',
+      'The bar runs on fixed rails and hooks onto the nearest peg with a turn of the wrists.',
+      'At failure flip the safety lever back on and step out; the pad rests on the thighs, not the spine.',
+    ]) {
+      assert.deepEqual(supportCodes(await runNotes(calfRaise(failureNote, 'Stable base, braced trunk')), 'glute_bridge'), [], failureNote);
+    }
+  });
+
+  test('an entry whose failure is not low risk is not judged: its DO line never asks for failure', async () => {
+    const result = await runNotes((e) => {
+      calfRaise(WALL, 'Dumbbell in hand, foot on a step')(e);
+      e('glute_bridge').failure.lowRisk = false;
+    });
+    assert.deepEqual(supportCodes(result, 'glute_bridge'), [], show(result.report.errors));
+  });
+});
+
 describe('V8: the worst-case trial render fits the budget (R-05-091)', () => {
   test('an entry whose swap names cannot fit 400 characters fails, naming the entry', async () => {
     await expectV8Render('bench_press_barbell', (e) => {
@@ -505,6 +658,10 @@ function mainSubject(kind) {
     bodyweight_weighted: 'push_up',
   }[kind];
   const e = clone(entryOf(BASE, from));
+  // No bracing cue (same length): under the breathing rule a bracing note's DO line takes a phrase on every shape but
+  // the top set (10.1, Stage 6 P6F-01), which would lengthen the accessory twin's worst case too; the top-set line is
+  // the one difference these tests measure.
+  e.note = { ...e.note, setup: e.note.setup.replace('braced trunk', 'steady trunk') };
   e.role = 'main';
   e.coaching = { ...e.coaching, ...clone(MAIN_COACHING) };
   e.swaps = SWAP_TARGETS.map((entryId) => ({ entryId, reasons: ['joint_friendlier'] }));
@@ -526,6 +683,9 @@ function mainSubject(kind) {
   } else if (kind === 'bodyweight_weighted') {
     rename('push_up_weighted', 'Push Up (Weighted)', 'TOYWPU1');
     e.hevy.type = 'bodyweight_weighted';
+    // A plate on the back is the added load (DESIGN.md 4.16 addedLoadKit); an entry whose requires lists no load
+    // item carries body weight alone and has no load step (V3, review finding p7-local-only N3).
+    e.equipment = { ...e.equipment, requires: [['floor'], ['weight_plates']] };
     // TAX 2.3: added_load, min 0, step 1.25 kg or 2.5 lb.
     e.smallestStep = { kg: 1.25, lb: 2.5, basis: 'the smallest plate' };
   }
@@ -713,5 +873,41 @@ describe('V8: the reserve phrase of a hold or a carry at stress 2 or more is in 
     const stressed = reserveSubject('reps', 2);
     if (await renderPending(stressed)) return;
     assert.equal(await failingTitleLength(stressed), await failingTitleLength(reserveSubject('reps', 1)));
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The breathing rule's DO phrase belongs to the worst case (DESIGN.md 10.1; Stage 6 P6F-01). Under a medical reason a
+// note whose setup, cue or caution coaches bracing says " Breathe out as you lift; never hold your breath." on DO, so
+// an accessory whose setup braces the trunk fails at a shorter swap title than its twin with the same-length setup
+// that does not; a main lift's top set, which a medical reason never takes (8.12), carries no phrase.
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('V8: a bracing note\'s breathing phrase is in the worst case (10.1, Stage 6 P6F-01)', () => {
+  function bracingSubject(braced) {
+    const e = clone(entryOf(BASE, 'goblet_squat'));
+    Object.assign(e, { id: `breathing_${braced ? 'braced' : 'steady'}`, name: `Breathing ${braced ? 'braced' : 'steady'}` });
+    e.hevy = { ...e.hevy, templateId: `TOYBR${braced ? 'B' : 'S'}`, title: `Breathing ${braced ? 'braced' : 'steady'}` };
+    e.note = { ...e.note, setup: braced ? 'Stable base, braced trunk' : 'Stable base, steady trunk' };
+    e.swaps = SWAP_TARGETS.map((entryId) => ({ entryId, reasons: ['joint_friendlier'] }));
+    return e;
+  }
+
+  test('the subjects are valid entries whose setups are the same length (V1, V3)', async () => {
+    assert.equal(bracingSubject(true).note.setup.length, bracingSubject(false).note.setup.length, 'test setup');
+    for (const braced of [true, false]) {
+      const entry = bracingSubject(braced);
+      const result = await run({ written: writeDb({ entries: [entry, ...swapTargets(LONGEST_BUILTIN_TITLE)] }), checks: ['V1', 'V3'] });
+      expectNoError(result, ['V1', 'V3'], entry.id);
+    }
+  });
+
+  test('a setup that braces the trunk fails at a shorter swap title than the same setup without bracing', async () => {
+    const braced = bracingSubject(true);
+    if (await renderPending(braced)) return;
+    const length = await failingTitleLength(braced);
+    const steady = bracingSubject(false);
+    expectNoError(await v8With(steady, length), ['V8'], steady.id);
+    assert.ok((await failingTitleLength(steady)) > length, `the twin without bracing fits a longer title than ${length}`);
   });
 });

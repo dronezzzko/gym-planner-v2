@@ -105,7 +105,7 @@ section 5's advice, since that key passed through a conversation.
 | `recalc-sync --plan <id> [--as-of D]` | sync and reconcile; always writes the run folder once finished | `runId`, `mode`, `nothingNew`, `pendingApply`, `workouts`, `routines[]` and `info[]` (both explained in section 5, "Reconcile report"), `repairs`, `questions[]`, `observations`, `verification`, `bodyWeight` (`latestDate`, `trendCovered`), `checkin.ask` (the check-in topics to ask), `checkin.painHolds` (the regions of active pain holds, always asked), `reentryDue` (`tracks`, `gapDays`, `discountPct`, or null); an open save gives `runId` null, `pendingApply` and the `pending` question only |
 | `recalc-preview --plan <id> --run <run> --answers plans/_inbox/answers.json [--phrasebook F]` | recalculate from the answers and preview the diff | preview, plus `notesOutdated` |
 | `rollback-preview --plan <id> --to <version> [--scope all\|structure\|loads] [--track <trackId>]` | preview an undo to an earlier version (`--track` only with `--scope loads`) | preview; warnings `NOTE_QUESTION_HELD`, `ROUTINE_DELETED` |
-| `plan-show --plan <id> [--version N] [--handover]` | the plan as the user trains it, in the user's unit | `planId`, `name`, `version`, `headVersion`, `mode`, `verification` (`status`, `routines`), `sessions[]` (`key`, `title`, `kind`, `exercises[]` with `slot`, `entryId`, `templateId`, `trackId`, `name` (the exact Hevy title), `managed`, `sets`, `reps`, `load`, `effort`, `restSec`, `warmups`, `backoff`, `superset`, `lighter`), `proposals`; with `--handover` also `folder` (`title`, `inHevy`), `routines[]` (`session`, `title`, `inHevy`), `retired`, `fullBody`, `supersets`, `files` (`plan`, `manualEntry`) and `rpe` (`share`, `suggestTracking`) |
+| `plan-show --plan <id> [--version N] [--handover]` | the plan as the user trains it, in the user's unit | `planId`, `name`, `version`, `headVersion`, `mode`, `verification` (`status`, `routines`), `sessions[]` (`key`, `title`, `kind`, `exercises[]` with `slot`, `entryId`, `templateId`, `trackId`, `name` (the exact Hevy title), `managed`, `sets`, `reps`, `load`, `effort`, `restSec`, `warmups`, `backoff`, `superset`, `lighter`), `proposals[]` (the open ones: `id`, `kind`, `scope`, `slots`, `name`, `reason`, `options[]` with `id`, `validatorOk`, `blockedBy` and `swapTo` as in the preview (section 5), `recommended`); with `--handover` also `folder` (`title`, `inHevy`), `routines[]` (`session`, `title`, `inHevy`), `retired`, `fullBody`, `supersets`, `files` (`plan`, `manualEntry`), `rpe` (`share`, `suggestTracking`) and `breathing` (true when the profile carries the breathing rule: the hand-over's safety point adds its line) |
 | `plan-show --plan <id> --profile` | the stored profile, for the check-in's `profileChanges` (section 6); not with `--version` or `--handover` | `planId`, `version`, `profile` (the head's profile alone: no sessions, runtime or logged sets) |
 | `versions --plan <id> [--all]` | the version list for an undo | `versions[]` (`version`, `kind`, `source`, `createdAt`, `appliedAt`, `summary`; or `version` and `problem` for a damaged snapshot) |
 | `export --plan <id>` | rewrite `plan.md` and `hevy-entry.md` | `files` |
@@ -134,14 +134,26 @@ Every new preview, and so every new token, needs the user's new explicit confirm
   `exercises[]` with `slot`, `entryId`, `name`, `sets`, `reps`, `warmups`, `load`, `effort`, `backoff` (after a top
   set: the back-off sets' own `sets`, `reps` and lighter `load`), `restSec`, `superset`, `because`, `alternatives`),
   `weekly` (per muscle `sets`, `floor`, `target`, `ceiling`, `class`), `sides`, `balance`, `findings[]` (`code`,
-  `severity`, `scope`, `params`, `accepted`), `options[]` (`label`, `change`, `status`, `decisions`, `minutes`,
-  `recommended`), `loads[]` (`slot`, `value`, `basis`, `confidence`, `instruction`, `flags`,
+  `severity`, `scope`, `params`, `accepted`, `decision`), `options[]` (`label`, `change`, `status`, `decisions`,
+  `minutes`, `recommended`), `loads[]` (`slot`, `value`, `basis`, `confidence`, `instruction`, `flags`,
   `setAside`, `possibleTypos`), `needsInput[]` (`need` `bodyweight` or `dumbbell_convention`, `slots`), `translation`
   (`lang`, `missing`), `validation` (`passed`, `blocking`), `draftHash`.
+  - A session's `estMin`, an option's `minutes` and `CAP_TOO_SHORT`'s `params.estimatedSec` (in seconds) include the
+    5-minute general warm-up and, when the routine note describes the warm-up instead of writing warm-up sets
+    (`warmupSets` false), the 2 light ramp sets the note asks for before the first upper-body and the first
+    lower-body lift, at 90 s each (D-062). They are time only: `sets` and `weekly` never count them.
   - A finding's `severity` says what the user can do with it: `block` is never relaxed (change the inputs);
-    `decision` blocks the save until the user accepts it (its `code` and whole `scope`, copied exactly, recorded in
-    the profile's `acceptedDecisions`) or picks an option that removes it; `tradeoff` and `info` are shown and never
-    block. `accepted` true means the profile already holds that acceptance.
+    `decision` blocks the save until the user accepts it (its `decision` record, below, appended to the profile's
+    `acceptedDecisions`) or picks an option that removes it; `tradeoff` and `info` are shown and never block.
+    `accepted` true means the profile already holds that acceptance.
+  - Each open decision finding (`severity` `decision`, `accepted` false) carries `decision`, the record "Accept this"
+    appends to `acceptedDecisions`: `{code, scope, choice: "accept", value, at}`, `at` the build's day and `value`
+    only where the finding measures an amount (how many weekly sets a muscle is under its floor,
+    `VOLUME_BELOW_FLOOR`, or over its ceiling, `VOLUME_ABOVE_CEILING`). Append it exactly as given, never rebuilt
+    from the finding's code and scope: its `value` accepts that shortfall or excess and no deeper one, so a later
+    plan with fewer sets for that muscle, or the higher minimum after `RETURN_TO_LEVEL`, asks again. `decision` is
+    null when no acceptance can settle the finding, as for `CAP_TOO_SHORT`, which only a cap option or a shorter
+    session settles.
   - An exercise's `alternatives` are the names of up to three other exercises the generator ranked next for its slot,
     from the user's pool (equipment, exclusions, injuries and health limits). They are not its note's SWAP line and
     are never checked against its joint stress, so one can be harsher on a joint than the exercise. Mention them only
@@ -172,9 +184,9 @@ Every new preview, and so every new token, needs the user's new explicit confirm
   `local-only`), `kind` (`create`, `replace`, `prescription`, `state` or `none`), `changes[]` (`slot`, `name`, `from`,
   `to`, `reason`; in a recalculation or rollback also `kind` and, under an easy week or a pain hold, `base`),
   `notes[]` (`slot`, `label`, `before`, `after`), `proposals[]` (`id`, `kind`, `scope`, `slots`, `name`, `reason`,
-  `options[]` with `id`, `label`, `validatorOk`, `blockedBy` and the option's own values below; `recommended`;
-  `held`), `questions[]`, `writes[]` (`op`, `kind`, `title`, `permanent`; `session` in a recalculation), `retire`,
-  `validation`, `pendingApply`, `command`.
+  `options[]` with `id`, `label`, `validatorOk`, `blockedBy`, `swapTo` and the option's own values below;
+  `recommended`; `held`), `questions[]`, `writes[]` (`op`, `kind`, `title`, `permanent`; `session` in a
+  recalculation), `retire`, `validation`, `pendingApply`, `command`.
   - In a recalculation or rollback each `changes[]` row is one exercise, before and after: rows are paired by
     exercise, never by position, so a restructure that reorders a session never mixes two exercises' numbers. `slot`
     is the exercise's key after the change (before it, for a removed one), so two rows can share a key when one
@@ -186,17 +198,36 @@ Every new preview, and so every new token, needs the user's new explicit confirm
     lighter weight one step at a time; never that the old weight returns at once.
   - An option of an exercise's proposal carries what taking it prescribes from the next session on: `load` (text in
     the exercise's unit), `repRange`, `target` (the reps it restarts at), `sets`, and `expectedReps` (the reps the
-    heavier load of a jump is expected to allow, given when they fall below the range). `TAKE_THE_JUMP` and
-    `CHANGE_REP_RANGE` move the range itself, so quote these values, never the current range, and never work numbers
-    out yourself.
+    heavier load of a jump is expected to allow, given when they fall below the range). `TAKE_THE_JUMP`,
+    `CHANGE_REP_RANGE` and `SWITCH_TO_DOUBLE` move the range itself, so quote these values, never the current range,
+    and never work numbers out yourself. `repRange` is the range the user is given at the option's load: where the
+    next weight step is large, its top is raised there, so it can be wider than the base range the option sets (for
+    example 10-24 where the option sets 10-15). Quote it as it is.
+  - A swap option (`SWAP_VARIATION`, `SWAP`, and a safety swap's `SWAP_2` and on) carries `swapTo`: `name`, the exact
+    Hevy title of the exercise it puts in the exercise's place (`entryId` its id), and `method` (`from`, `to`, each
+    `linear`, `top_backoff`, `double`, `duration` or `carry`) when the progression method changes with the swap, such
+    as a heavy top set with lighter back-off sets (`top_backoff`) becoming straight sets in a rep range (`double`).
+    Name that exercise, and a change of method in plain words, when you offer the option, before the user chooses. A
+    swap option without `swapTo` (one blocked with `NO_ELIGIBLE_SWAP`, below, for example) names no exercise; never
+    name one yourself. `plan-show`'s open proposals carry the same `swapTo`.
   - A generated option (a restructure, such as `RETURN_TO_LEVEL`) carries `profile` and `decisions`, plus `volume`
     (`setsBefore` and `setsAfter`: working sets a week; `raised` and `lowered`: the muscles whose weekly sets change;
     `weekly`: for each of them `[before, after]`), `minutes` (each session's estimated minutes under its layout, by
-    session key) and `reordered` (`session`, `from`, `to`: the entry ids of the exercises that session keeps, in their
-    old and new order). Use them to say what the user gains and what they give up, in numbers.
+    session key, counted as the plan summary's `estMin` is) and `reordered` (`session`, `from`, `to`: the entry ids of
+    the exercises that session keeps, in their old and new order; `byUser: true` when the old order is one the user
+    set in the app, which this layout does not keep: say it changes the user's own order). Use them to say what the
+    user gains and what they give up, in numbers.
+  - A generated option's `decisions` are the accepted decisions taking it records, each `{code, scope, value}`, with
+    `value` only where the finding measures an amount (as in the plan summary's `decision`). A shortfall the profile
+    accepted earlier that this layout deepens is listed again with its new amount: present it as a trade-off of this
+    option, like a new one.
   - A plan-level `EASY_WEEK` proposal raised by recovery, a broad drop or many stalls lists in `reason.params.held`
     the exercises (track ids, named by `plan-show`'s `trackId`) whose stall it holds back this run: name them, since
-    their own change waits until after the easy week. A planned easy week holds none, so a stall can be shown beside it.
+    their own change waits until after the easy week. A planned easy week (reason `PLANNED`) holds none, so a stall
+    can be shown beside it; its `reason.params` give `weeks`, the whole weeks trained since `since`: `easy_week` (the
+    last easy week ended), `returning_block` (the lighter block for a returning lifter began or ended), `break` (the
+    user came back from a break of at least a week's planned sessions) or `plan_start` (the plan was first saved).
+    Word the reason from them, for example "6 weeks of training since your break".
   - An option blocked with `NO_ELIGIBLE_SWAP` has no swap that passes: none fits the setup, none is as gentle for a
     reported pain, the planner has no joint data for the exercise, or the one it named is already in a session of
     that exercise. Say no swap fits now; never name one yourself.

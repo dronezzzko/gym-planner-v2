@@ -373,7 +373,7 @@
           "modify": "Start light, move slowly through a range that does not hurt and stop at upright without leaning back, adding load in small steps.",
           "avoid": "Jerking the weight or extending past upright.",
           "why": "A shorter, pain-free range still trains the muscles when pain limits the full one, and Norton's return from pain changed one lever, such as depth or load, a little each week.",
-          "noteText": "Light load, comfortable range.",
+          "noteText": "Comfortable range, no lean back.",
           "confidence": "low",
           "sources": [
             "SRC-wolf-2023#6",
@@ -838,7 +838,7 @@
           "modify": "Use light loads, hinge only as far as the back stays flat and the upper back tight, and set safety pins at the bottom of your range.",
           "avoid": "Heavy loads, rounding the upper or lower back, and bouncing out of the bottom.",
           "why": "Cavaliere lists good mornings among exercises to stop doing: most lifters lack the upper-back extension to keep form and one slip with the load ahead of the body can hurt a disc, though he grants it loads the whole chain well; a shorter range still trains the muscles.",
-          "noteText": "Light load, set the safety pins.",
+          "noteText": "Stop while flat, safety pins set.",
           "noteReplaces": [
             "cue3"
           ],
@@ -1698,7 +1698,7 @@
           "modify": "Lean forward slightly, brace the trunk and stop the kick when the hip is straight; lighten the stack if the back takes over.",
           "avoid": "Arching the lower back to move the leg further.",
           "why": "Changing the technique or range is the advised response when a movement causes discomfort, and the glute does its work before the back arches.",
-          "noteText": "Brace the trunk, lighter stack.",
+          "noteText": "Brace the trunk, no back arch.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -1782,11 +1782,11 @@
         ]
       },
       "note": {
-        "setup": "Ankle strap, lean in, soft knee",
+        "setup": "Ankle strap, hold frame, lean in",
         "cues": [
           "Kick back with the glute",
           "Stop at a straight hip",
-          "Slow return"
+          "Slow return, soft knee"
         ]
       },
       "provenance": {
@@ -2618,7 +2618,7 @@
           "modify": "Pull from blocks or pins at knee height, or switch to a trap bar or hip thrust; use a load that does not make the pain worse and add it back in small steps.",
           "avoid": "Heavy pulls through worsening back pain, big jumps in load or sets, and jerking the bar off the floor.",
           "why": "Lumbopelvic injuries in lifters often start in deadlift training. Norton returns from pain with a variation that does not make it worse, changes depth or load a little each week and names sudden jumps in load among the big injury risks; load itself is not shown to cause back pain.",
-          "noteText": "Brace, neutral back, small jumps.",
+          "noteText": "Brace, neutral back, no jerking.",
           "confidence": "low",
           "sources": [
             "SRC-stromback-2018#5",
@@ -4088,7 +4088,7 @@
           "modify": "Hike the bell back high between the thighs with a flat back and snap the hips to float it to chest height; use a lighter bell, or a Romanian deadlift or pull-through, if the back complains.",
           "avoid": "Lifting the bell with the arms or the lower back, leaning back at the top, and sudden jumps in swing volume.",
           "why": "Changing the technique or swapping to a lift with the same aim is the advised response to discomfort, and Norton names sudden jumps in load or volume, such as training challenges, among the big risk factors for acute injury.",
-          "noteText": "Lighter bell, keep the back flat.",
+          "noteText": "Flat back; lighter if it aches.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -4575,7 +4575,7 @@
           "modify": "Keep the hips pressed into the pad, lighten the load, or switch to a seated curl, which needs no prone position.",
           "avoid": "Lifting the hips and arching the back to swing the weight up.",
           "why": "Changing the technique or swapping to an exercise with the same aim is the advised response to discomfort; the seated curl trains the hamstrings at least as well.",
-          "noteText": "Lighter stack, brace the trunk.",
+          "noteText": "Hips down, brace the trunk.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -4805,7 +4805,7 @@
           "modify": "Keep the chest on the support pad, brace and stop the push when the hip is straight; lighten the stack if the back takes over.",
           "avoid": "Arching the lower back to move the leg further.",
           "why": "Changing the technique or range is the advised response when a movement causes discomfort, and the glute does its work before the back arches.",
-          "noteText": "Brace the trunk, lighter stack.",
+          "noteText": "Brace the trunk, no back arch.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -5474,7 +5474,7 @@
           "modify": "Set the belt or pad across the hip crease, adjust the foot width and stop at a straight line from knees to shoulders; lighten the load if the front of the hip pinches.",
           "avoid": "Pushing past a straight line and grinding through a pinch at the top.",
           "why": "Changing the technique or range is the advised response when a movement causes discomfort, and a range that stays pain-free still trains the glutes.",
-          "noteText": "Stop at a flat line, lighter load.",
+          "noteText": "Flat line; lighter if it pinches.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -5939,7 +5939,7 @@
           "modify": "Start light, lift the legs with the glutes only to straight and lower slowly without letting the pendulum swing.",
           "avoid": "Swinging the weight with momentum or arching past straight at the top.",
           "why": "Changing the technique or swapping to an exercise with the same aim is the advised response to discomfort, and a controlled, shorter range still trains the muscles.",
-          "noteText": "Start light, lift slowly.",
+          "noteText": "Lift slowly; lighter if it aches.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -7830,7 +7830,7 @@
           "modify": "Pull from blocks or use a load that does not make the pain worse and add it back in small steps; keep the chest up and the back flat.",
           "avoid": "Heavy pulls through worsening back pain and big jumps in load or sets.",
           "why": "Lumbopelvic injuries in lifters often start in deadlift training. Norton returns from pain with a variation that does not make it worse, changes depth or load a little each week and names sudden jumps in load among the big injury risks; load itself is not shown to cause back pain.",
-          "noteText": "Chest up, back flat, small jumps.",
+          "noteText": "Chest up, back flat, no jerking.",
           "confidence": "low",
           "sources": [
             "SRC-stromback-2018#5",
@@ -8322,7 +8322,7 @@
           "modify": "Pull from the high handles to shorten the lift, keep the load at a level that does not make the pain worse and raise it in small steps.",
           "avoid": "Grinding heavy reps while the back hurts and sudden jumps in load.",
           "why": "Lumbopelvic injuries in lifters often start in deadlift training; Norton names sudden jumps in load among the big injury risks and his own load rises in small weekly steps, and a shorter range still trains the muscles.",
-          "noteText": "High handles, add load slowly.",
+          "noteText": "Pull from the high handles.",
           "confidence": "low",
           "sources": [
             "SRC-stromback-2018#5",
@@ -8610,7 +8610,7 @@
           "modify": "Hold the weight flat against the chest and hinge with a flat back to a straight line; if the back complains, cut the added load, shorten the range and add load back in small steps.",
           "avoid": "Swinging the weight up into an arched lower back.",
           "why": "Changing the load, technique or range is the advised response when a movement causes discomfort; Norton's return from pain changed one lever, such as depth or load, a little each week.",
-          "noteText": "Lighter weight, no arch at the top.",
+          "noteText": "No arch at top; lighter if it aches.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",

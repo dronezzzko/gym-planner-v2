@@ -4,7 +4,7 @@ import { addedLoadKit, indexTaxonomy, loadClassFor, repClassOf } from '../db/loa
 import { floorG, gridFor, kgToC } from '../load/grid.mjs';
 import { createTrack } from '../progress/decide.mjs';
 import { renderTrack } from '../progress/overlays.mjs';
-import { placeStopLine, renderExerciseNote, renderRoutineNote } from '../notes/render.mjs';
+import { breathingRule, placeStopLine, renderExerciseNote, renderRoutineNote } from '../notes/render.mjs';
 import { personalMarkers } from '../notes/phrasebook.mjs';
 import { analysePool, isMedical, noteSwapIds } from './select.mjs';
 import { carryTrackEffort } from './structure.mjs';
@@ -154,11 +154,12 @@ export function assembleDraft(x) {
   const routineNotes = {};
   const fullBodyPlan = sessions.length > 0 && sessions.every((s) => s.kind === 'FB');
   const markers = personalMarkers(profile, taxonomy, translated(x.phrasebook), db);
+  const breathing = breathingRule(profile);
   for (const s of sessions) {
     const rendered = new Map();
     const ctxOf = new Map();
     for (const slot of s.slots) {
-      const ctx = noteContext(slot, s, tracks[slot.trackId], { db, pool, resolution, phrasebook: x.phrasebook ?? null, R, bodyweightKg });
+      const ctx = noteContext(slot, s, tracks[slot.trackId], { db, pool, resolution, phrasebook: x.phrasebook ?? null, R, bodyweightKg, breathing });
       ctxOf.set(slot.key, ctx);
       rendered.set(slot.key, { without: renderExerciseNote(slot, ctx), with: renderExerciseNote(slot, { ...ctx, safetyLine: true }) });
     }
@@ -291,6 +292,7 @@ function noteContext(slot, session, track, c) {
     cautionIds: [...slot.cautionIds],
     stressByRegion: pool.mods.get(entry.id)?.stressByRegion ?? {},
     safetyLine: false,
+    breathing: c.breathing === true,
     carried: {},
     userOwned: [],
     phrasebook: c.phrasebook,

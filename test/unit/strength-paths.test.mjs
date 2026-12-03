@@ -534,6 +534,15 @@ describe("the added-load grid follows the entry's kit [STR J2, J3, 3.1; test lis
     assert.ok(!flagsOf(atBodyweight).has('above_equipment_maximum'));
   });
 
+  test('reach on an added load held at the top (P4-01): body weight alone (expected 9 above 4-6) reaches 9-11; +4 kg in range none', () => {
+    // Grid [0]: every range starts at +0 kg, where 9 reps leave 2; the highest 3-count range holding 9 within + 2 is 9-11.
+    assert.deepEqual(withKit('bodyweight').start.reach, { repsCap: 15, repRange: [9, 11] });
+    const inRange = withKit('dumbbells', { equipment: { dumbbell: { unit: 'kg', values: [2, 4] } } });
+    assert.ok(flagsOf(inRange).has('above_equipment_maximum'));
+    assert.equal(inRange.start.fit, 'in_range');
+    assert.equal(inRange.start.reach, null, 'a start at the top that meets its effort target has nothing to reach');
+  });
+
   test('an added_load answer wins over every kit: a 0.5 kg step gives +6.5 kg whatever the kit', () => {
     for (const kit of ['plates', 'dumbbells', 'kettlebells', 'bodyweight']) {
       const r = withKit(kit, { equipment: { added_load: { unit: 'kg', step: 0.5 } } });
@@ -717,6 +726,21 @@ describe('the other paths [STR 2.3, 2.13; test list item 15; DESIGN 4.6 NoteInst
     assert.equal(atTop.start.weightKg, 27.5, '28.5 < 27.5 + 2.5: E14 as on any grid');
     assert.ok(!flagsOf(atTop).has('above_equipment_maximum'));
     assert.equal(atTop.start.confidence, 'medium');
+  });
+
+  test('reach is a load path\'s (P4-01): null on capacity above its range (E12), a hold (E13), a carry at the top (E14), nominal, no load model', () => {
+    const capacity = only(input({ workouts: E12(), rows: ['pushUp'], prescriptions: [rx('U1', 'pushUp', 8, 12)] }));
+    assert.equal(capacity.start.fit, 'above_range');
+    assert.equal(capacity.start.reach, null);
+    assert.equal(only(input({ workouts: E13(), rows: ['plank'], prescriptions: PLANK_60() })).start.reach, null);
+    const dumbbells = { dumbbell: { unit: 'kg', values: Array.from({ length: 10 }, (_, i) => 2.5 * (i + 1)) } };
+    const carry = only(input({ workouts: E14(), rows: ['farmersWalk'], profile: { equipment: dumbbells }, prescriptions: WALK_40() }));
+    assert.ok(flagsOf(carry).has('above_equipment_maximum'));
+    assert.equal(carry.start.reach, null);
+    assert.equal(only(bandInput()).start.reach, null);
+    const inp = input({ workouts: E12(), rows: ['pushUp'], prescriptions: [rx('U1', 'pushUp', 8, 12)] });
+    inp.database['392887AA'].bodyweightFraction = null;
+    assert.equal(only(inp).start.reach, null);
   });
 
   test('a changed gym leaves a dumbbell carry alone (E14 at 27.5 kg)', () => {
@@ -1399,6 +1423,37 @@ describe('buildStrengthInput then startingLoads [DESIGN 4.6; STR 4.1]', () => {
     assert.throws(() => buildStrengthInput(weighted), { name: 'EngineError', code: 'INPUT_INVALID' });
     const plain = buildStrengthInput(ctxFor({ workouts: E1(), prescriptions: [loadRx('A1', 'bench_press_barbell', 8, 12)], taxonomy: null }));
     assert.equal(plain.database['79D0BB3A'].addedLoadKit, null);
+  });
+
+  test("each row carries the entry's rep class (DESIGN 6a) and own repsCap; null without a taxonomy or a stated cap", () => {
+    const withMuscles = TOY.entries.map((e) => (e.id === 'triceps_rope_pushdown' ? { ...e, muscles: { primary: ['triceps'], secondary: [] }, repsCap: 25 } : e));
+    const db = databaseOf(withMuscles);
+    const prescriptions = [loadRx('R1', 'dumbbell_row', 8, 12), loadRx('R2', 'lateral_raise_dumbbell', 10, 15), loadRx('R3', 'triceps_rope_pushdown', 10, 15)];
+    const ctx = { ...ctxFor({ workouts: [], prescriptions }), db, resolution: resolutionFor(db) };
+    const rows = buildStrengthInput(ctx).database;
+    const of = (t) => pick(rows[t], ['repClass', 'repsCap']);
+    assert.deepEqual(of('F1E57334'), { repClass: 'compound', repsCap: null });
+    assert.deepEqual(of('422B08F1'), { repClass: 'isolation', repsCap: null }, 'an isolation pattern without small primaries');
+    assert.deepEqual(of('94B7239B'), { repClass: 'smallIsolation', repsCap: 25 });
+    const plain = buildStrengthInput(ctxFor({ workouts: [], prescriptions: [loadRx('A1', 'bench_press_barbell', 8, 12)], taxonomy: null }));
+    assert.deepEqual(pick(plain.database['79D0BB3A'], ['repClass', 'repsCap']), { repClass: null, repsCap: null });
+  });
+
+  test("reach through the builder (P4-01): rows at 30 kg x 10 on dumbbells up to 25 kg reach 11-15; the entry's repsCap 12 none", () => {
+    // e1RM 30 x (1 + 11 / 30) = 41; 8-12: T = 41 x 30 / 40 x 0.95 = 29.21 >= 25 + 2.5, so 25 kg, expected 17 > 12 + 2.
+    // 11-15: T = 41 x 30 / 43 x 0.95 = 27.17 < 27.5, so 25 kg, where 11 <= 17 <= 15 + 2.
+    const workouts = ['2026-11-18', '2026-11-14', '2026-11-11'].map((d, i) => workout(`dr-${i + 1}`, d, [['dbRow', sets('30x10', '30x10', '30x9')]]));
+    const profile = profile6c();
+    profile.equipment.grids = { dumbbell: { unit: 'kg', values: Array.from({ length: 10 }, (_, i) => 2.5 * (i + 1)) } };
+    const prescriptions = [loadRx('R1', 'dumbbell_row', 8, 12)];
+    const { result } = viaBuilder(ctxFor({ workouts, profile, prescriptions, history: historySummary('intermediate') }));
+    assert.equal(result.start.weightKg, 25);
+    assert.ok(flagsOf(result).has('above_equipment_maximum'));
+    assert.equal(result.start.expectedReps, 17);
+    assert.deepEqual(result.start.reach, { repsCap: 15, repRange: [11, 15] });
+    const capped = databaseOf(TOY.entries.map((e) => (e.id === 'dumbbell_row' ? { ...e, repsCap: 12 } : e)));
+    const ctx = { ...ctxFor({ workouts, profile, prescriptions, history: historySummary('intermediate') }), db: capped, resolution: resolutionFor(capped) };
+    assert.deepEqual(viaBuilder(ctx).result.start.reach, { repsCap: 12, repRange: null });
   });
 
   test('an equipment item the taxonomy lacks is INPUT_INVALID when a weighted entry needs the inventory', () => {

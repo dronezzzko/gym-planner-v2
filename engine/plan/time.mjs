@@ -39,8 +39,9 @@ const ALTERNATING_PACE_KEY = 'time.alternatingSecPerMetre';
  * @property {number} [workingSets]
  * @property {number} [warmupSets] ramp sets written into the routine (sets typed `warmup`)
  * @property {number} [describedWarmupSets] absent or null means 0; ramp sets the routine note describes before this
- *   exercise instead of writing them (`profile.warmupSets` false, DESIGN.md 8.5: the ramp the exercise would get if
- *   written, generator.md 2.10 step 3). Each is timed at `time.warmupSetSec`, like a written warm-up set, in straight
+ *   exercise instead of writing them (`profile.warmupSets` false; DESIGN.md 8.5, D-062: as many as the note tells the
+ *   lifter, at the places generator.md 2.10 step 3 would write ramp sets, which `layout.mjs` `describedRampSets` gives
+ *   every caller). Each is timed at `time.warmupSetSec`, like a written warm-up set, in straight
  *   sets and in a superset group alike, and adds to `warmupSets`, so a caller describes only ramp sets the routine does
  *   not write. They are never sets of the exercise: not in `sets`, never a working set, never in the round rest, a set
  *   count or volume

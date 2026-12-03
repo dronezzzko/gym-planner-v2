@@ -144,7 +144,7 @@
           "modify": "Add assistance, set the shoulders down before each rep, use the neutral handles if the machine has them, pull toward the upper chest and stop each rep just short of a painful hang.",
           "avoid": "Dropping fast into the bottom, very wide grips and pulling behind the head.",
           "why": "The counterweight lowers the load but not the overhead hang position; pulling behind the neck puts the shoulder in the high-five position that is linked to signs of anterior instability, so pulling to the front is advised; going past comfortable limits brings no extra benefit.",
-          "noteText": "More assistance, no deep drop.",
+          "noteText": "Front pull, no deep drop.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#2",
@@ -402,7 +402,7 @@
           "modify": "Use a thicker band, set the shoulders down before each rep, lower slowly so the band does not bounce you in the hang, and stop each rep just short of a painful hang.",
           "avoid": "Bouncing out of the bottom on the band, very wide grips and pulling behind the head.",
           "why": "The band lightens the hang but can bounce the shoulder into it if the lowering is fast; pulling behind the neck puts the shoulder in the high-five position that is linked to signs of anterior instability, so pulling to the front is advised; going past comfortable limits brings no extra benefit.",
-          "noteText": "Thicker band, controlled hang.",
+          "noteText": "Box, foot in band, no deep hang.",
           "noteReplaces": [
             "setup"
           ],
@@ -1231,7 +1231,7 @@
           "modify": "Keep the handle in front and pull it to the upper chest with the chest up, let the arms rise only as high as stays comfortable at the top, and lower the weight.",
           "avoid": "Letting the stack yank the arms up past a comfortable stretch, and leaning far back to row the handle.",
           "why": "Going past comfortable limits brings no extra benefit, and a shorter range is an effective alternative when the full range hurts.",
-          "noteText": "Comfortable top, lighter weight.",
+          "noteText": "Comfortable top, handle in front.",
           "confidence": "low",
           "sources": [
             "SRC-nippard-2020-rom#1",
@@ -1488,7 +1488,7 @@
           "modify": "Stop about halfway back, with the upper arms well short of beside the head, and sooner if it hurts; keep the elbows slightly bent, use a lighter dumbbell and, if it still hurts, swap to a straight-arm or band pulldown.",
           "avoid": "Lowering the arms to beside or past the head, heavy dumbbells and bouncing at the bottom.",
           "why": "Avoiding the maximum stretch in pullovers is advised when it causes discomfort, going past comfortable limits brings no extra benefit, and a shorter range can stand in when the full range hurts.",
-          "noteText": "Half arc at most, light dumbbell.",
+          "noteText": "Half arc; lighter if it aches.",
           "noteReplaces": [
             "cue1"
           ],
@@ -2179,9 +2179,9 @@
       "stability": "medium",
       "fatigue": "medium",
       "smallestStep": {
-        "kg": 1.25,
-        "lb": 2.5,
-        "basis": "Progress by reps, then move on to the full pull-up; 1.25 kg or 2.5 lb is the added-load default, the smallest plate on a belt."
+        "kg": null,
+        "lb": null,
+        "basis": "No load step: body weight alone (its requires lists nothing that can add load, so its added-load kit is body weight for every user); progress by reps up to 10, then move on to the full pull-up."
       },
       "failure": {
         "lowRisk": false,
@@ -2278,7 +2278,7 @@
           "modify": "Switch to a neutral grip, cut the reps or use a band; change one of these at a time and keep what does not make the pain worse.",
           "avoid": "Dropping into the hang and adding reps while the elbow aches.",
           "why": "The elbows straighten under the whole body weight on every rep; changing the grip or the exercise when one is uncomfortable, and adjusting the reps one step at a time, keeps training going without making the pain worse.",
-          "noteText": "Neutral grip, fewer reps.",
+          "noteText": "Neutral grip where possible.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
@@ -2393,9 +2393,9 @@
       },
       "provenance": {
         "draftedBy": "Stage 6 pull-vertical slice owner (build agent)",
-        "reviewedBy": "Not yet reviewed independently (awaiting the Stage 6 re-check)",
-        "reviewedAt": "2026-12-02",
-        "notes": "UNREVIEWED: drafted 2026-12-02 for the Stage 6 persona finding P7-04 (an untested beginner with only a pull-up bar got 4 x 8-12 body-weight pull-ups with no bar-only regression in the database, so the SWAP line read \"none fits your setup\" and no easier swap could be offered at recalculation). reviewedAt holds the drafting date only because the schema needs a date; no agent other than the drafter has reviewed this entry. Hevy: the built-in F60BDDF8 \"Negative Pull Up\", read back as bodyweight_weighted (weight is added load, 0 is body weight only), primary lats, secondary upper back, biceps and forearms, equipment none, in the live catalog read of 2026-11-20 (PLATFORM-FACTS H-EX-2) and the web-library snapshot. loadModel nominal: the strength design names this template as eccentric-only work whose load follows no load-reps relation (strength design 2.3 table and 2.13), so it has no proxies (V3) and with no history week one finds the level. The requires list holds no load item, so its added-load kit is body weight alone (DESIGN 4.16 addedLoadKit) and progression is by reps up to repsCap 10, then the harder swap to pull_up (PROGRESS_BEYOND). bodyweightFraction 0.95: the derivation on pull_up (hands on the bar, the rest of the body lowered), kept the same on every pull-up and chin-up entry. Ratings: skill low (the lowering is the only phase and a step replaces the pull; pull_up is moderate), stability medium as on every hanging entry, setup medium (a box or bench under the bar), fatigue medium as pull_up. Joints as pull_up (shoulder 2, elbow 2, wrist 1): the same hang, grip and elbow loading, so it is an easier swap of pull_up (V4: no more skill, no less stable, no region above) but not a joint-friendlier one (equal total). Hypertrophy middle, low confidence: the full hang under body weight is long-length loading (SRC-pedrosa-2026#1), but only the lowering is trained; eccentric-only training grew muscle, more than concentric-only (SRC-currier-2026#38), but that evidence compares it with concentric-only training, not with full reps (SRC-currier-2026#22), which the dissent records. Strength lower as the assisted entries (SRC-haugen-2023#4). Defaults 5-8 reps (loadReps.hypertrophyReps starts at 5), rangeAlternatives 6-10 at repsCap 10: lowering reps of about 3 to 5 s are long sets for a lifter who cannot yet pull up, and the pull-up takes over once 10 come easily. Cautions follow pull_up's sources (shoulder: SRC-bonilla-2022#2, SRC-kolber-2013#2, SRC-nippard-2020-rom#1 with the Kolber dissent; elbow: SRC-bonilla-2022#3, SRC-norton-2024-foundmyfitness#10), worded for a lowering-only exercise. Effect on selection: for a beginner (the fit components of the selection key put skill ahead of tier) this entry ranks ahead of pull_up wherever both are available, which is a home with a bar and no pulldown, assisted machine or bands; elsewhere the lat pulldown (more stable), the assisted machine (higher tier) and the band-assisted pull-up (lower total joint stress) still rank first, and for intermediate and advanced lifters pull_up's upper tier ranks first. Not linked: chin_up as an easier swap of pull_up, because its wrist stress 2 is above pull_up's 1 and an easier swap never raises a region (V4; removed for that reason in stage 4d, WDB-12). Stage 6 follow-up (2026-12-02, selection owner; finding p7-local-only P7-04, also unreviewed): a swap to chest_supported_dumbbell_row (joint_friendlier, easier) is added before pull_up, so a lifter who cannot yet do 5 slow lowerings has a way down inside a dumbbell-and-bench home kit, where every other easier swap needs a pulldown, an assisted machine or bands. It shares the lats as a primary muscle, has no region above this entry's (shoulder 1, elbow 1, wrist 0, lower back 0 against 2, 2, 1, 0) and a lower total, needs no more skill (low) and is no less stable (medium), so it meets both reasons (DESIGN 6a Swap reasons, V4). No bar-only step below the lowering (a flexed-arm hang or a scapular pull-up) is added: Hevy has a Scapular Pull Ups template (C7AE420A) but no flexed-arm hang, and registry 1.2.0 has no verified claim for either as a pull-up progression, so such an entry could cite nothing."
+        "reviewedBy": "Stage 6 database owner (build agent, not the drafter)",
+        "reviewedAt": "2026-12-03",
+        "notes": "Reviewed 2026-12-03 by the Stage 6 database owner, an agent other than the drafter, against BRIEF §3 and §5 (finding p7-local-only P7-04): every cited claim is verified in registry 1.2.0 and supports what it backs (SRC-pedrosa-2026#1 long-length loading with torque in the lengthened position, which a lowering into a hang under body weight gives; SRC-schoenfeld-2021-iusca#4 favour long-length exercises; SRC-currier-2026#38 eccentric-only grew more than concentric-only, with #22 stating that comparison, as the dissent says; SRC-haugen-2023#4 strength is specific to the exercise trained; the shoulder caution's SRC-bonilla-2022#2 and SRC-kolber-2013#2 the high-five position and lowering in front, SRC-nippard-2020-rom#1 not past comfortable limits, with the Kolber #3 dissent; the elbow caution's SRC-bonilla-2022#3 change the technique or the exercise when one hurts and SRC-norton-2024-foundmyfitness#10 change one lever at a time); the Hevy mapping matches the web-library snapshot (F60BDDF8, bodyweight_reps, which reads back as bodyweight_weighted, lats, equipment none); the joints, ratings, rep defaults within repsCap 10 and swap reasons hold (V3, V4). The review changed two things, which no third agent has reviewed: smallestStep is null in kg and lb, because no requires clause lists weight plates, dumbbells, kettlebells or a dip belt, so the added-load kit is body weight alone for every user (DESIGN 4.16 addedLoadKit) and the entry has no load step, it progresses by reps (finding p7-local-only N3; V3 SMALLEST_STEP holds such an entry to null); and the elbow caution's noteText, which said \"fewer reps\", an instruction the DO line's range contradicts, reads \"Neutral grip where possible.\" (D-054, finding P3-12). Still open and not the entry's to fix: no bar-only step below the lowering (see the end of these notes). History: drafted 2026-12-02 for the Stage 6 persona finding P7-04 (an untested beginner with only a pull-up bar got 4 x 8-12 body-weight pull-ups with no bar-only regression in the database, so the SWAP line read \"none fits your setup\" and no easier swap could be offered at recalculation). Hevy: the built-in F60BDDF8 \"Negative Pull Up\", read back as bodyweight_weighted (weight is added load, 0 is body weight only), primary lats, secondary upper back, biceps and forearms, equipment none, in the live catalog read of 2026-11-20 (PLATFORM-FACTS H-EX-2) and the web-library snapshot. loadModel nominal: the strength design names this template as eccentric-only work whose load follows no load-reps relation (strength design 2.3 table and 2.13), so it has no proxies (V3) and with no history week one finds the level. The requires list holds no load item, so its added-load kit is body weight alone (DESIGN 4.16 addedLoadKit) and progression is by reps up to repsCap 10, then the harder swap to pull_up (PROGRESS_BEYOND). bodyweightFraction 0.95: the derivation on pull_up (hands on the bar, the rest of the body lowered), kept the same on every pull-up and chin-up entry. Ratings: skill low (the lowering is the only phase and a step replaces the pull; pull_up is moderate), stability medium as on every hanging entry, setup medium (a box or bench under the bar), fatigue medium as pull_up. Joints as pull_up (shoulder 2, elbow 2, wrist 1): the same hang, grip and elbow loading, so it is an easier swap of pull_up (V4: no more skill, no less stable, no region above) but not a joint-friendlier one (equal total). Hypertrophy middle, low confidence: the full hang under body weight is long-length loading (SRC-pedrosa-2026#1), but only the lowering is trained; eccentric-only training grew muscle, more than concentric-only (SRC-currier-2026#38), but that evidence compares it with concentric-only training, not with full reps (SRC-currier-2026#22), which the dissent records. Strength lower as the assisted entries (SRC-haugen-2023#4). Defaults 5-8 reps (loadReps.hypertrophyReps starts at 5), rangeAlternatives 6-10 at repsCap 10: lowering reps of about 3 to 5 s are long sets for a lifter who cannot yet pull up, and the pull-up takes over once 10 come easily. Cautions follow pull_up's sources (shoulder: SRC-bonilla-2022#2, SRC-kolber-2013#2, SRC-nippard-2020-rom#1 with the Kolber dissent; elbow: SRC-bonilla-2022#3, SRC-norton-2024-foundmyfitness#10), worded for a lowering-only exercise. Effect on selection: for a beginner (the fit components of the selection key put skill ahead of tier) this entry ranks ahead of pull_up wherever both are available, which is a home with a bar and no pulldown, assisted machine or bands; elsewhere the lat pulldown (more stable), the assisted machine (higher tier) and the band-assisted pull-up (lower total joint stress) still rank first, and for intermediate and advanced lifters pull_up's upper tier ranks first. Not linked: chin_up as an easier swap of pull_up, because its wrist stress 2 is above pull_up's 1 and an easier swap never raises a region (V4; removed for that reason in stage 4d, WDB-12). Stage 6 follow-up (2026-12-02, selection owner; finding p7-local-only P7-04, also unreviewed): a swap to chest_supported_dumbbell_row (joint_friendlier, easier) is added before pull_up, so a lifter who cannot yet do 5 slow lowerings has a way down inside a dumbbell-and-bench home kit, where every other easier swap needs a pulldown, an assisted machine or bands. It shares the lats as a primary muscle, has no region above this entry's (shoulder 1, elbow 1, wrist 0, lower back 0 against 2, 2, 1, 0) and a lower total, needs no more skill (low) and is no less stable (medium), so it meets both reasons (DESIGN 6a Swap reasons, V4). No bar-only step below the lowering (a flexed-arm hang or a scapular pull-up) is added: Hevy has a Scapular Pull Ups template (C7AE420A) but no flexed-arm hang, and registry 1.2.0 has no verified claim for either as a pull-up progression, so such an entry could cite nothing."
       }
     },
     {
@@ -3060,7 +3060,7 @@
           "modify": "Reach up only as far as stays comfortable, keep the shoulder away from the ear as you start, pull the elbow down to the side of the ribs and use a lighter weight.",
           "avoid": "Letting the cable drag the arm far across the body or up past a comfortable stretch.",
           "why": "Going past comfortable limits brings no extra benefit, and a shorter range is an effective alternative when the full range hurts.",
-          "noteText": "Comfortable reach, lighter weight.",
+          "noteText": "Comfortable reach, shoulder down.",
           "noteReplaces": [
             "setup"
           ],
@@ -3552,7 +3552,7 @@
           "modify": "Take the added load off first, down to body weight if needed; set the shoulders down before each rep, use a neutral or shoulder-width grip and stop each rep just short of a painful hang.",
           "avoid": "Adding load while the shoulder aches, kipping, dropping fast into the hang and pulling behind the head.",
           "why": "Cavaliere describes most shoulder trouble as building up over many reps rather than from a single one; behind-the-neck pulling puts the shoulder in the high-five position linked to signs of instability, and going past comfortable limits brings no extra benefit.",
-          "noteText": "Less added load, no deep drop.",
+          "noteText": "No deep drop; less load if it aches.",
           "noteReplaces": [
             "cue3"
           ],
@@ -3589,7 +3589,7 @@
           "modify": "Cut the added load first, down to body weight if needed, then try a neutral grip and a slower lowering; change one of these at a time and keep what does not make the pain worse.",
           "avoid": "Adding load or reps while the elbow aches.",
           "why": "The elbows bend under body weight plus the added load; adjusting load, grip or speed one step at a time keeps training going without making the pain worse, and a variation that does not hurt is preferred to stopping.",
-          "noteText": "Less added load, neutral grip.",
+          "noteText": "Neutral grip; less load if it aches.",
           "confidence": "low",
           "sources": [
             "SRC-norton-2024-foundmyfitness#10",

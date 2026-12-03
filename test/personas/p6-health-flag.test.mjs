@@ -1,7 +1,8 @@
 // Persona P6 (DESIGN.md 13.3): a flagged health screen. Build and two weekly runs: clearance recommended in the
 // plan's profile, no high-skill or high-fatigue lifts, at least 2 reps in reserve everywhere, no failure targets or
 // sets, the beginner band with floors x 0.75 and one main set fewer, and moderate straight sets only: no top set and
-// no range starting below the beginner compound row (8.12 medicalPrescription, Stage 6 P6-01; 11.7, C3, C19, C27).
+// no range starting below the beginner compound row (8.12 medicalPrescription, Stage 6 P6-01; 11.7, C3, C19, C27),
+// and the rule against breath-holding in the exercise notes as well as the routine note (10.1, 10.3; Stage 6 P6F-01).
 
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
@@ -41,6 +42,33 @@ function healthProblems(label, plan, bodies) {
   return problems;
 }
 
+/**
+ * Stage 6 P6F-01 (DESIGN.md 10.1, 10.3; D-016; H-APP-5): the rule against breath-holding is never only in the routine
+ * note. In every routine written, the routine note says it, the exercise note with the STOP line says never to hold
+ * the breath, and every note whose HOW line coaches bracing says on DO to breathe out as you lift.
+ */
+function breathingProblems(label, bodies) {
+  const problems = [];
+  for (const body of bodies) {
+    const { title, notes: routineNote, exercises } = body.routine;
+    if (!String(routineNote ?? '').split('\n').includes('Breathe out as you lift; never hold your breath.')) {
+      problems.push(`${label}: routine ${title} has no breathing line in its routine note`);
+    }
+    const lines = exercises.map((exercise) => String(exercise.notes ?? '').split('\n'));
+    if (!lines.some((note) => note.some((line) => /^STOP: .*Never hold your breath\.$/.test(line)))) {
+      problems.push(`${label}: no exercise note of routine ${title} carries the breathing rule on its STOP line`);
+    }
+    lines.forEach((note, i) => {
+      const how = note.find((line) => line.startsWith('HOW: ')) ?? '';
+      const doLine = note.find((line) => line.startsWith('DO: ')) ?? '';
+      if (/\bbrac(?:e|ed|es|ing)\b/i.test(how) && !/Breathe out as you lift/.test(doLine)) {
+        problems.push(`${label}: ${exercises[i].exercise_template_id} in ${title} cues bracing without the breathing phrase on DO`);
+      }
+    });
+  }
+  return problems;
+}
+
 describe('persona P6: flagged health screen', () => {
   let run;
   let built;
@@ -59,7 +87,9 @@ describe('persona P6: flagged health screen', () => {
     assert.equal(plan.profile.health.flag, true, 'a yes on the screen sets the flag (8.12)');
     assert.equal(plan.profile.health.clearance, 'recommended', 'clearance recommended in the plan file (11.7, C27)');
     assert.ok(plan.profile.conservative.reasons.includes('health_flag'));
-    const problems = healthProblems('build', plan, result.writes.slice(1).map((w) => w.body));
+    const bodies = result.writes.slice(1).map((w) => w.body);
+    const problems = [...healthProblems('build', plan, bodies), ...breathingProblems('build', bodies)];
+    assert.equal(built.handover.breathing, true, 'plan-show --handover reports the breathing rule for the hand-over (P6F-01)');
     const { value } = designData();
     const floor = value('volume.bands').beginner[0] * value('volume.conservative').medicalFloorFactor;
     for (const [muscle, w] of Object.entries(summary.weekly)) {
@@ -80,7 +110,8 @@ describe('persona P6: flagged health screen', () => {
       assert.ok(built, 'the build ran');
       const w = await run.week(n);
       weeks.push(w);
-      assertNoProblems(`week ${n}`, healthProblems(`week ${n}`, w.after, w.writes.filter((x) => x.method === 'PUT').map((x) => x.body)));
+      const bodies = w.writes.filter((x) => x.method === 'PUT').map((x) => x.body);
+      assertNoProblems(`week ${n}`, [...healthProblems(`week ${n}`, w.after, bodies), ...breathingProblems(`week ${n}`, bodies)]);
       assert.equal(w.after.profile.health.clearance, 'recommended');
     });
   }
