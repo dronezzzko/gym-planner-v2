@@ -1013,4 +1013,140 @@ describe('RESTRUCTURE_SHORTER at the lifter\'s logged pace, holding the volume (
     assert.ok(p.options.every((o) => o.effect.volume.lowered.length > 0 && o.effect.paced.fits === false), 'the premise');
     assert.equal(p.recommended, 'FEWER_EXERCISES', '40 minutes at the pace comes closer than 43.2');
   });
+
+  // D-086 (Stage 6 finding p3-advanced/tail/N18; BRIEF §6 states frequency and neglected areas as rules and the volume
+  // band as "roughly"; §1 priority 3: the user allowed supersets, not the removal of exercises): among the layouts that
+  // fit at the pace, one that removes no exercise and whose decisions are only VOLUME_BELOW_FLOOR ranks before one that
+  // removes an exercise or brings FREQUENCY_ONCE or NEGLECTED_MISSING; the tiers, then the generator's order, break ties
+  // within each. The last round ranked the fitting layouts by the tiers alone, so supersets that took the row out of B
+  // (the back trained once a week, the rear delts' only direct work gone) were recommended over fewer sets that kept
+  // every exercise, because the generator lists supersets first. Here "Supersets" takes the row out of B and pairs each
+  // session's first two exercises (the press with the row in A, with the leg press in B); "Fewer sets" keeps every
+  // exercise at 2 sets; "Fewer exercises" takes the row out of B alone. Each option's `effect` (minutes, decisions,
+  // removed) is the generator's, as the adapter gives it.
+  const ROW_OUT_OF_B = [{ session: 'B', entryId: 'cable_row_v', name: 'Seated Cable Row' }];
+  const BELOW_FLOOR = [{ code: 'VOLUME_BELOW_FLOOR', scope: { muscle: 'lats' }, value: 2 }];
+  const ONCE = { code: 'FREQUENCY_ONCE', scope: { muscle: 'lats' } };
+  const NEGLECTED = { code: 'NEGLECTED_MISSING', scope: { group: 'rear_delts' } };
+  const layoutsOf = (specs, recommended) => recordingGenerator({
+    restructure: (args) => {
+      const same = structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+      const paired = structuredClone(same);
+      for (const s of paired.sessions) {
+        if (s.key === 'B') s.slots = s.slots.filter((x) => x.entryId !== 'cable_row_v');
+        for (const x of s.slots.slice(0, 2)) x.supersetGroup = 0;
+      }
+      const trimmed = structuredClone(same);
+      for (const t of Object.values(trimmed.tracks)) {
+        t.rx.sets = 2;
+        t.base.sets = 2;
+      }
+      const fewer = structuredClone(same);
+      for (const s of fewer.sessions) if (s.key === 'B') s.slots = s.slots.filter((x) => x.entryId !== 'cable_row_v');
+      const layouts = { SUPERSETS: paired, FEWER_SETS: trimmed, FEWER_EXERCISES: fewer };
+      return {
+        options: specs.map(({ id, minutes, ...effect }) => ({ id, prescription: layouts[id], validatorOk: true, effect: { minutes, removed: [], ...effect } })),
+        recommended,
+      };
+    },
+  });
+
+  test('of two layouts that fit, "Fewer sets", which keeps every exercise and only takes muscles below their floor, is recommended over supersets that remove one, train a muscle once a week and drop a neglected area (D-086, N18)', () => {
+    const generator = layoutsOf([
+      { id: 'SUPERSETS', minutes: { A: 22, B: 22 }, removed: ROW_OUT_OF_B, decisions: [ONCE, NEGLECTED, ...BELOW_FLOOR] },
+      { id: 'FEWER_SETS', minutes: { A: 23, B: 23 }, decisions: BELOW_FLOOR },
+    ], 'SUPERSETS');
+    const p = shorter(recalc(built(), { generator }));
+    assert.deepEqual(p.options.map((o) => [o.id, o.effect.paced.fits]), [['SUPERSETS', true], ['FEWER_SETS', true]], 'the premise: both fit the 37 minutes at the pace');
+    assert.deepEqual(p.options.map((o) => o.effect.removed.length), [1, 0], 'the premise: only the supersets remove an exercise');
+    assert.equal(p.recommended, 'FEWER_SETS');
+  });
+
+  test('each of removing an exercise, FREQUENCY_ONCE and NEGLECTED_MISSING alone ranks a fitting layout after one that only takes muscles below their floor (D-086, N18)', () => {
+    for (const [what, costs] of [
+      ['removes an exercise, with no decision', { removed: ROW_OUT_OF_B }],
+      ['trains a muscle once a week', { decisions: [ONCE] }],
+      ['leaves a neglected area without direct work', { decisions: [NEGLECTED] }],
+    ]) {
+      const generator = layoutsOf([
+        { id: 'SUPERSETS', minutes: { A: 22, B: 22 }, ...costs },
+        { id: 'FEWER_SETS', minutes: { A: 23, B: 23 }, decisions: BELOW_FLOOR },
+      ], 'SUPERSETS');
+      const p = shorter(recalc(built(), { generator }));
+      assert.ok(p.options.every((o) => o.effect.paced.fits === true), `${what}: the premise, both fit`);
+      assert.equal(p.recommended, 'FEWER_SETS', `the superset layout ${what}`);
+    }
+  });
+
+  test('the tiers, then the generator\'s order, still break ties among fitting layouts of the same rank (D-086, N18)', () => {
+    const keeps = shorter(recalc(built(), {
+      generator: layoutsOf([
+        { id: 'FEWER_SETS', minutes: { A: 23, B: 23 }, decisions: BELOW_FLOOR },
+        { id: 'SUPERSETS', minutes: { A: 22, B: 22 } },
+      ], 'FEWER_SETS'),
+    }));
+    assert.equal(keeps.recommended, 'SUPERSETS', 'neither removes an exercise: the one that needs no trade-off comes first, though listed second');
+    const costly = shorter(recalc(built(), {
+      generator: layoutsOf([
+        { id: 'SUPERSETS', minutes: { A: 22, B: 22 }, removed: ROW_OUT_OF_B, decisions: [ONCE] },
+        { id: 'FEWER_EXERCISES', minutes: { A: 21, B: 21 }, removed: ROW_OUT_OF_B },
+      ], 'SUPERSETS'),
+    }));
+    assert.equal(costly.recommended, 'FEWER_EXERCISES', 'both remove an exercise: the one that needs no trade-off comes first, though listed second');
+    const sameCost = shorter(recalc(built(), {
+      generator: layoutsOf([
+        { id: 'FEWER_EXERCISES', minutes: { A: 21, B: 21 }, removed: ROW_OUT_OF_B, decisions: [ONCE] },
+        { id: 'SUPERSETS', minutes: { A: 22, B: 22 }, removed: ROW_OUT_OF_B, decisions: [NEGLECTED] },
+      ], 'SUPERSETS'),
+    }));
+    assert.equal(sameCost.recommended, 'FEWER_EXERCISES', 'same rank and tier: the generator\'s order');
+  });
+
+  test('when no layout fits, D-084 and its tie-break are unchanged: of two equally close, the one that needs no trade-off is recommended though it removes an exercise (D-086, N18)', () => {
+    const p = shorter(recalc(built(), {
+      generator: layoutsOf([
+        { id: 'FEWER_SETS', minutes: { A: 25, B: 24 }, decisions: BELOW_FLOOR },
+        { id: 'SUPERSETS', minutes: { A: 24, B: 25 }, removed: ROW_OUT_OF_B },
+      ], 'FEWER_SETS'),
+    }));
+    assert.deepEqual(p.options.map((o) => [o.id, Math.max(...Object.values(o.effect.paced.minutes)), o.effect.paced.fits]), [['FEWER_SETS', 40, false], ['SUPERSETS', 40, false]]);
+    assert.equal(p.recommended, 'SUPERSETS');
+  });
+
+  // The pairs a layout makes (`effect.pairs`, D-086, N18): the skill cites a preference the user stated for supersets
+  // only for the pairing itself, naming the pairs, so each generated option lists every superset pair of its sessions
+  // that the plan's session of that key does not already make, by entry id in slot order; none when it makes no new one.
+  test('a layout lists the superset pairs it makes, by session, and a layout that pairs nothing new lists none (D-086, N18)', () => {
+    const generator = layoutsOf([
+      { id: 'SUPERSETS', minutes: { A: 22, B: 22 }, removed: ROW_OUT_OF_B },
+      { id: 'FEWER_SETS', minutes: { A: 23, B: 23 }, decisions: BELOW_FLOOR },
+    ], 'SUPERSETS');
+    const p = shorter(recalc(built(), { generator }));
+    const effect = (id) => p.options.find((o) => o.id === id).effect;
+    assert.deepEqual(effect('SUPERSETS').pairs, [
+      { session: 'A', entryIds: ['chest_press_machine', 'cable_row_v'] },
+      { session: 'B', entryIds: ['chest_press_machine', 'leg_press'] },
+    ]);
+    assert.equal(effect('FEWER_SETS').pairs, undefined);
+  });
+
+  test('a pair the plan already makes in a session is not listed again; the same exercises paired in another session are (D-086, N18)', () => {
+    const pairedInA = SESSIONS.map((s) => (s.key !== 'A' ? s : {
+      ...s, slots: s.slots.map((x) => (x.name === 'press' || x.name === 'row' ? { ...x, slot: { supersetGroup: 0, restSeconds: x.name === 'press' ? 0 : 90 } } : x)),
+    }));
+    const plan = planWith({
+      sessions: pairedInA, workouts: SIX, profile: { schedule: { days: 2, reliable: true }, sessionCapMin: 37 }, durations: [52, 53.2, 53.2, 50, 55, 60],
+      activeFrom: daysBefore(20),
+    });
+    const generator = recordingGenerator({
+      restructure: (args) => {
+        const layout = structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+        for (const x of layout.sessions.find((s) => s.key === 'B').slots.slice(0, 2)) x.supersetGroup = 0;
+        return { options: [{ id: 'SUPERSETS', prescription: layout, validatorOk: true, effect: { minutes: { A: 20, B: 20 }, removed: [] } }], recommended: 'SUPERSETS' };
+      },
+    });
+    const p = shorter(recalc(plan, { generator }));
+    assert.ok(p, 'RESTRUCTURE_SHORTER is offered');
+    assert.deepEqual(p.options[0].effect.pairs, [{ session: 'B', entryIds: ['chest_press_machine', 'cable_row_v'] }]);
+  });
 });

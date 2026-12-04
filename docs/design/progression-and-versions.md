@@ -632,7 +632,7 @@ The e1RM of an exposure here is the shared relation on its best evaluated set, w
 | 1 Safety | `PAIN` (per track, 2.12) | the check-in reports pain |
 | 1 Safety | `REENTRY` | a run with no new exposure (nothing new, or only check-in input, adopted edits or requests) while some active track's gap discount is above 0 (2.15) |
 | 1 Load management | `EASY_WEEK` (reactive) | check-in recovery "poor", or `broadDrop`, or `stalledShare ≥ 0.40`; no plan easy week in force; and no plan easy week ended in the last 14 days (otherwise `SET_COUNT` −1 on the affected tracks, and the skill asks what else is going on). A stall's easy week on one exercise (track scope) is that exercise's lighter week: it neither holds this back while it runs nor blocks it after it ends (Stage 6 finding P5F-05) |
-| 2 Hard constraint | `RESTRUCTURE_SHORTER` (supersets, fewer sets or fewer exercises; the generator builds the options at the lifter's logged pace, supersets and fewer exercises holding the sets of the exercises they keep, below; when none fits, the closest is recommended, D-084) | `overCap ≥ 0.50` |
+| 2 Hard constraint | `RESTRUCTURE_SHORTER` (supersets, fewer sets or fewer exercises; the generator builds the options at the lifter's logged pace, supersets and fewer exercises holding the sets of the exercises they keep, below; of those that fit, one that keeps every exercise and needs only `VOLUME_BELOW_FLOOR` is recommended first, D-086; when none fits, the closest is recommended, D-084) | `overCap ≥ 0.50` |
 | 3 Adherence | `RESTRUCTURE_FEWER_DAYS` | `adherenceOutsideBreak < 0.75` and `missedOutsideBreak ≥ 2` (`signals.adherence`): the shortfall must recur outside the window's longest break, since one block of missed sessions says nothing about whether the schedule fits (one missed week in a 21-day window, or two weeks in a row in 28 days, then back, offers nothing); suggests `max(1, round(daysPerWeek × adherenceOutsideBreak))` days a week, the days kept outside the break; the reason's `missed` is the whole window's |
 | 4 Optimality | `RETURN_TO_LEVEL` (the returning lifter's beginner band and conservative reason end) | the profile's `experience.returning` is true; at least `reentry.ceilingMaxDays` (28) days have passed since the profile became returning (the plan's first apply, or the version whose check-in set the flag); `adherence ≥ signals.adherence.threshold` (0.75) in the window; no `broadDrop`, no pain, no plan easy week in force (a track-scope one does not count, Stage 6 finding P5F-05) and no track under a re-entry ceiling. Its options are 2.22 step 5's restructure under the profile with `experience.returning` false (`volume.returningBandLevel` and the `returning` reason no longer apply, so the confirmed level's band and positions do), recommended first; decline and defer are offered, since the current plan still passes. Accepting an option is that profile change (2.22 step 1, a `PROFILE_UPDATE` item) together with the option. The evidence covers a reduced first block of two to four weeks, not a lasting reset (`volume.returningBandLevel`'s record), so the band ends when the user agrees, never by itself |
 | 4 Optimality | `VOLUME_UP` | goals include mass; `adherence ≥ 0.90`; no `broadDrop` and at most 10 % of eligible tracks regressing; `progressShare ≥ 0.50`; check-in recovery "good" (a skipped answer is not "good"); no pain; no volume change in the last 21 days. One more weekly set for up to 2 focus muscles, each on that muscle's track with the lowest database fatigue cost (ties: lowest track id), only where weekly sets stay within the band and the session within the time cap, checked again with the run's other accepted options when accepted (2.16 step 9) |
@@ -663,8 +663,20 @@ exercise where it is and trims working sets evenly across each session, never be
 until the session fits at the pace; it carries `removed` (empty), `decisions` and `paced` like the other layouts (the
 generator adapter, `engine/commands/recalc-preview.mjs`, lays it out). Each option carries its sessions at that pace,
 `effect.paced {pace, minutes, fits}` (its `effect.minutes` times the pace, to a tenth; `fits` when every session is
-within the cap). A layout that fits ranks first: of the fitting ones, `recommendedLayout`'s rules choose (no accepted
-trade-off and no muscle lowered, then no trade-off, then the rest, each in the generator's order). When none fits, every
+within the cap). A layout that fits ranks first. Of the fitting ones, one that removes no exercise (`removed` empty) and
+whose decisions are only `VOLUME_BELOW_FLOOR` ranks before one that removes an exercise or brings `FREQUENCY_ONCE`,
+`NEGLECTED_MISSING` or another decision; within each, `recommendedLayout`'s tiers choose (no accepted trade-off and no
+muscle lowered, then no trade-off, then the rest), then the generator's order (D-086, Stage 6 finding
+p3-advanced/tail/N18: BRIEF §6 states frequency and neglected areas as rules and the volume band as "roughly", and a
+preference for supersets when time is short allows the pairing, not the removal of exercises; the last round's rule, the
+tiers alone, recommended supersets that took exercises out, trained three muscles once a week and dropped the rear
+delts' only direct exercise over "Fewer sets", which kept every exercise, because the generator lists supersets first).
+Each option of this section's generated proposals (`RESTRUCTURE_SHORTER`, `RESTRUCTURE_FEWER_DAYS`, `RETURN_TO_LEVEL`)
+also lists the superset pairs its layout makes, `effect.pairs` (`[{session, entryIds}]`: per active session of the
+layout, each superset group of at least two database exercises that the plan's session of that key does not already
+make, by entry id in slot order; absent when it pairs nothing new), so the skill names the pairs and cites a preference
+the user stated for supersets only for that pairing, never as the reason to take the layout (D-086, N18). When none
+fits, every
 option says so (`fits` false), so a layout is never presented as the answer to sessions that run long when it does not
 fit the lifter's real pace, and the recommended layout is the passing one whose longest session comes closest to the cap
 at that pace, whatever it costs (D-084, Stage 6 finding p3-advanced/closeout/N16: BRIEF §1 ranks the time cap, a hard

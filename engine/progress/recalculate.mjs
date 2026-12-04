@@ -3303,6 +3303,8 @@ function generatorProposal(run, x) {
     if (volume !== null) effect.volume = volume;
     const reordered = orderChanges(run, o.prescription);
     if (reordered.length > 0) effect.reordered = reordered;
+    const pairs = pairChanges(run, o.prescription);
+    if (pairs.length > 0) effect.pairs = pairs;
     const paced = Number.isFinite(x.pace) ? pacedMinutes(effect, x.pace, cap) : null;
     if (paced !== null) effect.paced = paced;
     return option(o.id, effect, o.validatorOk === false ? (o.blockedBy ?? 'VALIDATION') : null);
@@ -3316,9 +3318,10 @@ function generatorProposal(run, x) {
 // Time budget: supersets, fewer sets or fewer exercises when time is short): the recommended layout of a plan
 // restructure is the first passing option, in the generator's order, that needs no accepted trade-off (no
 // `effect.decisions`, such as a muscle below its weekly floor) and lowers no muscle's weekly sets; else the first
-// passing one that needs no trade-off; else the generator's pick. So a superset layout that the profile allows when time
-// is short (`supersets` "if needed") and that keeps every floor is recommended before fewer exercises that drop arms
-// below their floor, and a layout that takes sets from some muscles is never recommended over one that does not.
+// passing one that needs no trade-off; else the generator's pick. So, where the rules below leave a choice, a superset
+// layout that the profile allows when time is short (`supersets` "if needed") and that keeps every floor is recommended
+// before fewer exercises that drop arms below their floor, and a layout that takes sets from some muscles is never
+// recommended over one that does not.
 //
 // Stage 6 finding p3-advanced/final/N8 (§1: the cap is a hard constraint; §9: restructure to fit real life): when the
 // options carry their minutes at the lifter's logged pace (`effect.paced`, RESTRUCTURE_SHORTER), a layout is recommended
@@ -3333,6 +3336,16 @@ function generatorProposal(run, x) {
 // minimum; `volume`; `removed`, the exercises it takes out), and every option's `paced.fits` false tells the skill to
 // state them and ask the cap question beside it (raise the cap, or keep it); the plan as it is, which runs past the
 // cap, is never the recommendation over a layout that comes closer.
+//
+// D-086 (Stage 6 finding p3-advanced/tail/N18; BRIEF §6 states frequency and neglected areas as rules and the volume
+// band as "roughly"; §1: a preference for supersets when time is short allows the pairing, not the removal of
+// exercises): among the layouts that fit at the pace, one that removes no exercise (`effect.removed` empty) and whose
+// decisions are only VOLUME_BELOW_FLOOR, so every muscle is still trained as often and every neglected area still
+// worked, ranks before one that removes an exercise or brings FREQUENCY_ONCE, NEGLECTED_MISSING or any other decision;
+// the tiers above, then the generator's order, break ties within each. Before it the fitting layouts were ranked by the
+// tiers alone, so supersets that took exercises out, trained three muscles once a week and dropped the rear delts' only
+// direct exercise were recommended over "Fewer sets", which kept every exercise, because the generator lists them
+// first. It ranks only layouts that fit: when none fits, D-084 and its tie-break above stand unchanged.
 function recommendedLayout(options, given) {
   // A longer session cap is the user's call (§1: the cap is a hard constraint), so a layout that raises it is offered
   // but never recommended over one that keeps it.
@@ -3345,7 +3358,10 @@ function recommendedLayout(options, given) {
   const ranked = (list) => tiers(list).flat();
   if (passing.some((o) => isObject(o.effect?.paced))) {
     const fitting = passing.filter((o) => o.effect?.paced?.fits === true);
-    if (fitting.length > 0) return ranked(fitting)[0].id;
+    if (fitting.length > 0) {
+      const keepsEvery = fitting.filter(keepsEveryExercise);
+      return [...ranked(keepsEvery), ...ranked(fitting.filter((o) => !keepsEvery.includes(o)))][0].id;
+    }
     const longest = (o) => (isObject(o.effect?.paced?.minutes) ? Math.max(...Object.values(o.effect.paced.minutes)) : Infinity);
     const order = ranked(passing);
     const closest = order.reduce((a, b) => (longest(b) < longest(a) ? b : a), order[0]);
@@ -3354,6 +3370,38 @@ function recommendedLayout(options, given) {
   const free = passing.filter((o) => arrayOf(o.effect?.decisions).length === 0);
   const keeps = free.filter((o) => !isObject(o.effect?.volume) || arrayOf(o.effect.volume.lowered).length === 0);
   return keeps[0]?.id ?? free[0]?.id ?? given;
+}
+
+// D-086 (N18): a layout that takes no exercise out of a session (`effect.removed` empty) and whose decisions, if any,
+// are all VOLUME_BELOW_FLOOR: it costs weekly sets only, never a muscle's second weekly session (FREQUENCY_ONCE) or a
+// neglected area's direct work (NEGLECTED_MISSING).
+function keepsEveryExercise(o) {
+  return arrayOf(o.effect?.removed).length === 0 && arrayOf(o.effect?.decisions).every((d) => d?.code === 'VOLUME_BELOW_FLOOR');
+}
+
+// The superset pairs a generated layout makes (`effect.pairs`; D-086, Stage 6 finding p3-advanced/tail/N18: a
+// preference the user stated for supersets covers the pairing alone, so the skill cites it beside the pairs, naming
+// them): per active session of the layout, in its order, each superset group of its exercises (the slots sharing a
+// `supersetGroup`, at least two, each with its database `entryId`), by entry id in slot order, that the plan's active
+// session of that key does not already make (the same exercises in one group); empty when the layout pairs nothing new.
+function pairChanges(run, prescription) {
+  const groupsOf = (session) => {
+    const groups = new Map();
+    for (const slot of arrayOf(session?.slots)) {
+      if (!isObject(slot) || !Number.isInteger(slot.supersetGroup)) continue;
+      if (!groups.has(slot.supersetGroup)) groups.set(slot.supersetGroup, []);
+      groups.get(slot.supersetGroup).push(slot.entryId);
+    }
+    return [...groups.values()].filter((ids) => ids.length >= 2 && ids.every((id) => typeof id === 'string'));
+  };
+  const keyOf = (ids) => canonicalJson([...ids].sort(cmp));
+  const out = [];
+  for (const next of arrayOf(prescription?.sessions)) {
+    if (!isObject(next) || next.status !== 'active') continue;
+    const had = new Set(groupsOf(activeSessionsOf(run.plan).find((s) => s.key === next.key)).map(keyOf));
+    for (const ids of groupsOf(next)) if (!had.has(keyOf(ids))) out.push({ session: next.key, entryIds: ids });
+  }
+  return out;
 }
 
 // A generated layout's session estimates (`effect.minutes`, whole minutes by session key, from the generator) at the

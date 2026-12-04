@@ -1,11 +1,13 @@
-Thanks, that's all clear. Most of your exercises move up this time. One exercise needs your choice before I show the full preview:
+Your check-in is recorded. The update is ready except for one choice the planner wants you to make first:
 
-**Seated Row (Machine)**, sessions A and C. The plan has it at 35 kg for 8-14 reps, and it hasn't moved on in 5 sessions over 14 days. That's a normal plateau. The planner suggests keeping the same weight with a new range of 6-12, starting again at 6 reps. A fresh range often gets things moving again.
+**Seated Row (Machine)**, in sessions A and C. The plan has it at 35 kg for 8-14 reps. It hasn't moved on in 5 sessions over 14 days. That's a normal plateau, and a small change usually gets it going again.
 
-A swap or an extra set would make those sessions longer than the planner allows for, so they aren't offered this time.
+Two other changes aren't on offer because they would make A and C run longer than the planner allows for those sessions: switching to Bent Over Row (Barbell) and adding a third set.
 
-**1. What should we do with the seated row?**
-- a) Change rep range (recommended): 35 kg, new range 6-12, starting again at 6 reps.
-- b) Easy week: one lighter week for the seated row only, then back to its plan. That means fewer sets, a lighter weight and more reps in reserve (RIR: how many more reps you could still do). Everything else goes on as planned.
-- c) Not now: the plan stays as it is, and I'll ask again at the next update.
-- d) No thanks: the row stays as it is, and the planner won't suggest this again for a few more sessions of that exercise.
+**1. Seated row:** What should we do about it?
+  a. Change rep range. Recommended: keep the same weight, 35 kg, and switch to a new range of 6-12, starting again at 6 reps. A fresh range often gets things moving again.
+  b. Easy week: one lighter week for the seated row only, then back to its plan. That week has fewer sets, a lighter weight and more reps in reserve (how many more reps you could still do). Every other exercise carries on as planned.
+  c. Not now: the plan carries on as it is, and I'll ask again at the next update.
+  d. No thanks: I won't ask again until you've done a few more sessions of this exercise.
+
+Reply with a letter, for example `1: a`.

@@ -1,15 +1,16 @@
-Your check-in is in and the preview has run. Nothing has been sent to Hevy.
+The preview is ready: **9 exercises get more reps, and 4 get a heavier weight**. One decision is yours before I show you the full list.
 
-Some good results first: your **Bench Press, Deadlift and Romanian Deadlift** all earned heavier weights, and most of your other exercises have higher rep targets. I'll show the full list after one question.
+**Squat (Barbell), in B - Lower and D - Lower**
+The plan has one heavy set of 3-5 at 87.5 kg, then 3 lighter sets of 5-6 at 80 kg. It hasn't moved on in 9 sessions over 28 days. That's a normal plateau and happens to everyone.
 
-**Your squat has plateaued.** Your Squat (Barbell) is one heavy top set at 87.5 kg for 3-5 reps, then back-off sets at 80 kg (lighter sets after the top set). It hasn't moved on in 9 sessions over 28 days. That's a normal plateau, and since your recovery has been good and the sessions feel about right, it's a good time to shake it up.
+The planner recommends an **easy week for the squat only**. For one week it gets fewer sets, a lighter weight and more reps left in the tank, in every session that has it. Every other exercise carries on as planned, and after that week the squat goes back to its plan. A short lighter spell often gets a stuck lift moving again.
 
-**1. Squat:** How do you want to handle the squat plateau?
-- a. **Easy week.** *Recommended:* one lighter week for the squat only (fewer sets, a lighter weight and a bit further from failure), then back to its plan. Every other exercise carries on as planned and can keep stepping up. A short lighter spell often gets a stalled lift moving again.
-- b. **Swap variation:** switch to **Squat (Smith Machine)**, where the bar runs on a fixed track. You told me the barbell squat is one of your favourites, so this would set it aside for now. The next preview would show exactly where it goes before anything is saved.
-- c. **Not now:** the plan carries on as it is and I ask again at the next update.
-- d. **No thanks:** the plan carries on as it is and I don't ask again for a few more squat sessions.
+A new rep range or an extra set would take the session past the time the planner allows for it, so neither is offered.
 
-Two other fixes, a new rep range or an extra set, would push your Lower sessions past the time the planner allows for them, so I can't offer them right now.
+**6. Squat plateau:** What would you like to do?
+- a) **Easy week** (recommended): one lighter week for the squat only, then back to its plan.
+- b) **Swap variation**: change to **Squat (Smith Machine)** in both lower sessions.
+- c) **Not now**: the squat stays as it is, and I'll ask again at the next update.
+- d) **No thanks**: the squat stays as it is, and I won't ask again for a few more squat sessions.
 
-Reply with a letter.
+Reply with `6: a`, `6: b`, `6: c` or `6: d`. Next I'll show you every change and ask before anything is sent to Hevy.

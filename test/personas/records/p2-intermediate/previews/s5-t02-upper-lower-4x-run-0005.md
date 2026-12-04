@@ -1,13 +1,10 @@
-I've rerun the preview with the notes refreshed. Only one note changes. All weights, sets, reps and effort are exactly as in the list above.
+The new preview is ready. **The weights, sets, reps and effort are exactly the ones I listed above**; I checked every line against this preview. Refreshing the notes adds one line:
 
-**Refreshed note**
-- A - Upper, Bench Press (Barbell), HOW line (form cue): adds **"Press up and slightly back."** at the end. The full line now reads: "Moderate grip, slow lowering. Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back."
+- **Bench Press (Barbell), A - Upper**, HOW line: *"Moderate grip, slow lowering. Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce."* gets a new cue at the end: **"Press up and slightly back."**
 
-No swap lines change.
+No SWAP lines change. All the planner's checks passed. The update writes your four routines, A - Upper, B - Lower, C - Upper and D - Lower, in place. Nothing new is created in Hevy and nothing is retired.
 
-**What gets written:** your 4 existing routines in Hevy (A - Upper, B - Lower, C - Upper, D - Lower), plus the local plan. Nothing new is created in Hevy, so there's nothing permanent.
-
-**2. Apply:** Apply these changes?
-- a) Change something: tell me what to adjust, and I'll preview it again.
-- b) Apply changes: updates the 4 routines in Hevy and saves the local plan.
-- c) Not now: nothing is sent or saved. Your workouts stay unprocessed for the next run.
+**Apply these changes?**
+- **a) Change something:** tell me what to adjust, and I'll preview again.
+- **b) Apply changes:** updates those four routines in Hevy and saves the new plan version locally.
+- **c) Not now:** nothing is sent or saved. Your workouts stay unprocessed, and the next run starts from them.

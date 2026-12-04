@@ -276,7 +276,7 @@ Push and pull: pass. Knee and hip: pass.
 
 ## Open proposals
 
-- Hanging Leg Raise: you have reached the most reps this exercise allows; suggested: swap to a similar exercise.
+- Hanging Leg Raise: you have reached the most reps this exercise allows.
 
 You choose on these the next time you run recalculate-plan.
 

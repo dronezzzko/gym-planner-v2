@@ -253,12 +253,16 @@ weight steps", not "a finer-stepped variation").
   and `byUser: true` when the order it changes is one the user set in the Hevy app; `removed`, the exercises the layout
   takes out of a session, each with `session` (the session key; `plan-show` gives its routine title) and `name` (the
   exercise as Hevy shows it): a session the layout no longer has lists all of its exercises, and an empty list means it
-  keeps every exercise where it is; and, on a `RESTRUCTURE_SHORTER` option, `paced` (below). Give what an option
-  carries, in plain words: the muscles in `lowered` as a cost, every exercise in `removed` by name and routine title
-  ("Romanian Deadlift (Barbell) leaves Lower A"; an exercise can leave one session and stay in another, so never say
-  it leaves the plan), the minutes against the time limit (the option's own `profile.sessionCapMin` when it raises it),
-  and every session in `reordered`, all before the user chooses. Never estimate what an option does not give, and
-  never name an exercise as going that `removed` does not list.
+  keeps every exercise where it is; on a `RESTRUCTURE_SHORTER`, `RESTRUCTURE_FEWER_DAYS` or `RETURN_TO_LEVEL` option,
+  `pairs`, the superset pairs the layout makes that the plan does not already have, each with `session` (the session
+  key) and `entryIds` (the paired exercises by `entryId`, in order; `plan-show` names them), absent when it pairs
+  nothing new; and, on a `RESTRUCTURE_SHORTER` option, `paced` (below). Give what an option carries, in plain words: the
+  muscles in `lowered` as a cost, every exercise in `removed` by name and routine title ("Romanian Deadlift (Barbell)
+  leaves Lower A"; an exercise can leave one session and stay in another, so never say it leaves the plan), every pair
+  in `pairs` by name and routine title, the minutes against the time limit (the option's own `profile.sessionCapMin`
+  when it raises it), and every session in `reordered`, all before the user chooses. Never estimate what an option does
+  not give, never name an exercise as going that `removed` does not list, and never name a pair that `pairs` does not
+  list.
 - A `reordered` entry with `byUser: true` changes an order the user set in the Hevy app themselves: before the user
   chooses, say that it was their own change and that this layout changes it ("In Full Body A you moved Bent Over Row
   first in the app; this layout puts Leg Press first again"). Then say how they can keep their order, from what the
@@ -278,18 +282,25 @@ weight steps", not "a finer-stepped variation").
   really run: `pace` (the reason's), `minutes` (each session at that pace, by session key) and `fits` (true when every
   session then stays within their time limit). Say per option whether it fits, with its longest session in
   `paced.minutes` against the limit ("at your pace its longest session would take about 65 minutes, past your 60").
-  The planner recommends a layout that fits when one does. When every option that carries `paced` has `fits` false,
-  say so plainly before any recommendation: none of these layouts fits their limit at the pace their sessions run. The
-  planner's pick (`recommended`) is then the layout that comes closest to the limit at their pace, whatever it costs
-  (D-084: the time limit comes before the weekly minimums). Before the user chooses, state its whole cost: every
-  muscle its `decisions` take below the weekly minimum, with its weekly sets before and after where `volume.weekly`
-  gives them, every exercise in its `removed` by routine title, and its longest session at their pace against the
-  limit. Keep it first, marked Recommended, as the engine gives it; "Not now" (the plan stays as it is, further past
-  the limit) comes after the passing layouts as room allows, never first and never marked recommended over a layout
-  that comes closer.
+  The planner recommends a layout that fits when one does; of those that fit, one that keeps every exercise and only
+  takes muscles below their weekly minimum comes before one that removes an exercise, trains a muscle only once a week
+  or leaves a neglected area without its direct work (D-086), so say that when you give its reason. When every option
+  that carries `paced` has `fits` false, say so plainly before any recommendation: none of these layouts fits their
+  limit at the pace their sessions run. The planner's pick (`recommended`) is then the layout that comes closest to the
+  limit at their pace, whatever it costs (D-084: the time limit comes before the weekly minimums). Before the user
+  chooses, state its whole cost: every muscle its `decisions` take below the weekly minimum, with its weekly sets before
+  and after where `volume.weekly` gives them, every exercise in its `removed` by routine title, and its longest session
+  at their pace against the limit. Keep it first, marked Recommended, as the engine gives it; "Not now" (the plan stays
+  as it is, further past the limit) comes after the passing layouts as room allows, never first and never marked
+  recommended over a layout that comes closer.
   Without `paced` (too few timed sessions to know their pace), say that the minutes are the planner's estimates, not
-  their time. When an option matches a preference the user stated (supersets when time is short, for example), say
-  so beside its costs, never as the reason to take it.
+  their time. A preference the user stated covers only what it is about (D-086): their "supersets are fine when time
+  is short" covers the pairing alone. Cite it only beside the pairs the option makes, naming each pair from its
+  `pairs` by name and routine title ("in A - Upper, Bench Press (Barbell) with Bent Over Row (Barbell): you said
+  supersets are fine when time is short"); never in the option's label, beside "Recommended" or as a reason to take
+  the layout, since it does not cover what else the layout does (the exercises in its `removed`, the muscles its
+  `decisions` train only once a week or leave below their minimum, the sets it takes), which stay costs. Without
+  `pairs`, say only that the layout pairs exercises; never name a pair yourself.
 - A `RESTRUCTURE_SHORTER` with `capQuestion` (no layout fits at their pace; `docs/skills/engine.md` section 5): ask
   it in the same AskUserQuestion call as the layouts, as its own question with its `header`, its `text` and its two
   options' `label` and `description` as given. Every number in it is its own (`capMin` the limit, `pace` their pace,
