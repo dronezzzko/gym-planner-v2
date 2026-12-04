@@ -92,8 +92,11 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
     (D-085), opener said once, Fewer sets layout and D-084, ceiling hold (D-082). The re-runs showed the opener lapsing
     after a dropped clause; the lead restored it (D-086). Lead run: `npm test` 9799/9812 (settings only); db-validate ok
     (committed ec4f8e2).
-  - [ ] Verification (wf_2d4c02b9-073, task w9bsqu2km): N18 ranking (D-086), suite, all 9 personas re-run on the final
-    code with re-checks. Then Stage 7 (script drafted: 52 requirement batches, 4 scans, adversarial confirmation).
+  - [x] Verification part 1 (wf_2d4c02b9-073, cut off by a session restart): N18 ranking (D-086) fixed; p1, p2, p3, p5
+    re-run on the final code and passing every record check. Lead run: `npm test` 9805/9818 (settings only); db-validate
+    ok (committed 24c0c6c).
+  - [ ] Verification part 2 (wf_1b4b2eab-e2c, task wkiura0sj): re-checks of p1, p2, p3, p5 from their records; run and
+    re-check p4, p6, p7, p8, p9. Then Stage 7 (script in .tmp/workflows/stage7-audit.js).
   - §12 item 7 key scan, 2026-12-02 (owner supplied the test key in chat; the lead wrote it to a scratch pattern file,
     never on a command line, then deleted it): `git grep -F -f <pattern>` over the tracked tree, every one of 38
     commits and all commit messages, plus untracked non-ignored files: 0 matches; the only copy is the git-ignored
@@ -108,7 +111,7 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   order loses its cache after the first unfinished call, so engine work continues in a fresh continuation script
   built from the journal instead of a resume; linear workflows are resumed.
 - Done: `wf_61583db5-8d2` stage2-close (see Stage 2 above).
-- Running: `wf_2d4c02b9-073` stage6-verify (task w9bsqu2km). The project `.claude/settings.json` is drafted in
+- Running: `wf_1b4b2eab-e2c` stage6-verify2 (task wkiura0sj). The project `.claude/settings.json` is drafted in
   `.tmp/stage5/settings.json` (validated against the hooks docs; hook pipe-tested) and installed in the finishing step (D-050). Next: stage4e (S4-16 CLI and hook, S4-19 e2e and persona
   tests, full-suite loop) in parallel with Stage 5 (skills, settings, README, CLAUDE.md).
 - Done: `wf_af74c343-117` stage3b-slices. Running: `wf_0817b67f-962` stage3c-db-close (task wofia0uhz).
