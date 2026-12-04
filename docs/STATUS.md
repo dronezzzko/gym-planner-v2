@@ -102,8 +102,13 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   - [x] Final check (wf_04fbecfa-233): p3, p4, p5 re-run on the final code (5b76ca7), first-run passes, no findings.
     Stage 6 exit met: all 9 persona records pass every record check and the critical-coach review with no open
     safety, requirement or correctness finding (committed a593fdf).
-- [ ] Stage 7: acceptance audit (.tmp/workflows/stage7-audit.js: 52 requirement batches, 4 scans, adversarial
-  confirmation).
+- [ ] Stage 7: acceptance audit.
+  - [x] Audit (wf_8cf36773-d3d): all 912 requirements checked with evidence, every not-met row confirmed by a second
+    auditor: 796 met, 116 not met (23 wait on the live check, 26 on finishing steps, 7 on owner decisions, 60 gaps);
+    statuses merged into docs/REQUIREMENTS.md (c574c53). Scans: unfinished work, real data, live-status pass with
+    minor findings; paths has minor findings (Git for Windows in tests, UTF-16 key file, no Linux run).
+  - [ ] Fixes (wf_287fb71a-5cc, task wj8p8yzy3): the 60 gaps and scan minors by owner, suite, evidence runs (pasted
+    key, German with skips, natural-language trigger check), re-audit. Decisions D-087 to D-089.
   - §12 item 7 key scan, 2026-12-02 (owner supplied the test key in chat; the lead wrote it to a scratch pattern file,
     never on a command line, then deleted it): `git grep -F -f <pattern>` over the tracked tree, every one of 38
     commits and all commit messages, plus untracked non-ignored files: 0 matches; the only copy is the git-ignored
@@ -118,7 +123,7 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   order loses its cache after the first unfinished call, so engine work continues in a fresh continuation script
   built from the journal instead of a resume; linear workflows are resumed.
 - Done: `wf_61583db5-8d2` stage2-close (see Stage 2 above).
-- Running: Stage 7 audit. The project `.claude/settings.json` is drafted in
+- Running: `wf_287fb71a-5cc` stage7-fix (task wj8p8yzy3). The project `.claude/settings.json` is drafted in
   `.tmp/stage5/settings.json` (validated against the hooks docs; hook pipe-tested) and installed in the finishing step (D-050). Next: stage4e (S4-16 CLI and hook, S4-19 e2e and persona
   tests, full-suite loop) in parallel with Stage 5 (skills, settings, README, CLAUDE.md).
 - Done: `wf_af74c343-117` stage3b-slices. Running: `wf_0817b67f-962` stage3c-db-close (task wofia0uhz).
