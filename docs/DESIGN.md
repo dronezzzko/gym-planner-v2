@@ -2059,6 +2059,8 @@ reason; the lead's `docs/DECISIONS.md` entry points here, section 16.4). They ar
 | `CACHE_FROM` | `activeFrom - SKEW_MS` | `engine/sync/cache.mjs` | bodies needed for candidates and re-matching |
 | run age, runs kept | 24 hours (`runMaxAgeHours`), 20 | `engine/guard/token.mjs`, `engine/store/plan-store.mjs` | a preview reflects Hevy's state of the day; bounded disk use |
 | lock staleness | 10 minutes | `engine/util/fsx.mjs` | a crashed command never blocks a plan for long |
+| `MAX_DECISION_ROUNDS` | 4 | `engine/commands/recalc-preview.mjs` | bounds how often a generated restructure layout is generated again with its open decision findings accepted (as the build skill does); after 4 rounds the layout is offered as it stands, blocked if the validator still blocks it |
+| `MAX_KEEP_ROUNDS` | 12 | `engine/plan/options.mjs` | bounds the re-runs that look for a "keep N exercises" option, each round leaving out the muscles the zero-volume guard names; with none found in 12 rounds that option is not offered |
 | catalog age | 7 days | `engine/catalog/sync.mjs` | templates change rarely |
 | stdout list caps | search 10, shortlist 8, unavailable 20, findings 40, errors 50 | `engine/main.mjs` | compact output (§2, R-02-016) |
 | `BODY_WEIGHT_TREND` | `{windowDays: 28, minMeasurements: 2, minSpanDays: 14}` | `engine/sync/cache.mjs` (`syncBodyWeight`) | `trendCovered`: Hevy's measurements already show the trend, so the lean check-in skips the body-weight question (R-09-045); two weigh-ins at least two weeks apart within four weeks are the fewest that show a direction, and the answer never changes a load or a set |
