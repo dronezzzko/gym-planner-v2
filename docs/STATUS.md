@@ -65,7 +65,7 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
     fixes applied, not re-checked (`.tmp/stage5/result.json`).
   - [ ] Close (wf_fff9fb30-b87): skills aligned with the real CLI, open findings re-checked and fixed (10 safety first),
     skill tests green except the settings tests, which wait for the finishing step (D-050).
-- [ ] Stage 6: persona validation. Exit: §12 item 4.
+- [x] Stage 6: persona validation. Exit: §12 item 4. Met 2026-12-04.
   - [x] Pilot (wf_b835ae49-92a, committed f107172): real build-plan via claude -p for P1 against the fake with the drafted
     settings in the clone; passed (interview before generate; one apply --confirm asked by the ask rule and hook,
     approved only after "Save to Hevy"; writes at the fake only then); independently checked.
@@ -99,7 +99,11 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
     p7, p8, p9 pass the coach review clean. Fixed after it: N20 (superset pairs named in previews), the nothing-new
     opener placement with guard tests (P4V-01, P5T-01). Lead run: `npm test` 9812/9825 (settings only); db-validate ok
     (committed eea5980).
-  - [ ] Final check (wf_04fbecfa-233, task w485fmhsc): re-run p3, p4, p5 with re-checks. Then Stage 7.
+  - [x] Final check (wf_04fbecfa-233): p3, p4, p5 re-run on the final code (5b76ca7), first-run passes, no findings.
+    Stage 6 exit met: all 9 persona records pass every record check and the critical-coach review with no open
+    safety, requirement or correctness finding (committed a593fdf).
+- [ ] Stage 7: acceptance audit (.tmp/workflows/stage7-audit.js: 52 requirement batches, 4 scans, adversarial
+  confirmation).
   - §12 item 7 key scan, 2026-12-02 (owner supplied the test key in chat; the lead wrote it to a scratch pattern file,
     never on a command line, then deleted it): `git grep -F -f <pattern>` over the tracked tree, every one of 38
     commits and all commit messages, plus untracked non-ignored files: 0 matches; the only copy is the git-ignored
@@ -114,7 +118,7 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   order loses its cache after the first unfinished call, so engine work continues in a fresh continuation script
   built from the journal instead of a resume; linear workflows are resumed.
 - Done: `wf_61583db5-8d2` stage2-close (see Stage 2 above).
-- Running: `wf_04fbecfa-233` stage6-final-check (task w485fmhsc). The project `.claude/settings.json` is drafted in
+- Running: Stage 7 audit. The project `.claude/settings.json` is drafted in
   `.tmp/stage5/settings.json` (validated against the hooks docs; hook pipe-tested) and installed in the finishing step (D-050). Next: stage4e (S4-16 CLI and hook, S4-19 e2e and persona
   tests, full-suite loop) in parallel with Stage 5 (skills, settings, README, CLAUDE.md).
 - Done: `wf_af74c343-117` stage3b-slices. Running: `wf_0817b67f-962` stage3c-db-close (task wofia0uhz).
