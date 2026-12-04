@@ -1,48 +1,42 @@
-Here is the preview. **Nothing has been sent to Hevy yet.**
+Here's exactly what saving would do. This is a preview only, and nothing has been sent to Hevy.
 
-## What will be created in your Hevy account
+## What gets created in your Hevy account
 
-- **The folder "Upper Lower 4x"**
-- **Four routines in it: "A - Upper", "B - Lower", "C - Upper" and "D - Lower".** The letters give the order.
+- **Folder:** Upper Lower 4x
+- **Routines:** A - Upper, B - Lower, C - Upper, D - Lower. The letters give the order.
 
-All five are new, and **Hevy's API can't delete them**. Only you can, in the Hevy app. Your account has Pro, so Hevy's free-account limits don't apply.
+You don't have any existing plan routines, so nothing gets updated or retired. Your account is Pro, so Hevy's free-account limits don't apply.
+
+**This is permanent:** Hevy's API can't delete folders or routines. If you ever want them gone, you delete them yourself in the Hevy app.
 
 ## What's in each routine
 
-Pairs joined with **+** are supersets, and the rest shown comes after the pair. Exercises marked † have the last set to failure. All the others stop 1-2 reps short. Every weight is empty, so you find your working weight in the first session. The two crunches use body weight and just have target reps.
+The exercises, sets, reps, effort and rest are as I explained above. No separate warm-up sets are written into the routines. Every weighted exercise starts with an empty weight, meaning "find your working weight".
 
-- **A - Upper:**
-  - Bench Press (Dumbbell) 5 × 8-10 + Chest Supported Incline Row (Dumbbell) 5 × 8-10, rest 1 min 5 s
-  - Lateral Raise (Dumbbell)† 5 × 12-20 + Bicep Curl (Cable)† 5 × 10-15, rest 1 min
-  - Chest Supported Reverse Fly (Dumbbell)† 3 × 12-20 + Overhead Triceps Extension (Cable)† 4 × 10-15, rest 1 min
-  - Reverse Crunch 2 × 10-20, rest 1 min
-- **B - Lower:**
-  - Bulgarian Split Squat (Dumbbell) 5 × 8-10 + Crunch 5 × 12-30, rest 1 min
-  - Romanian Deadlift (Dumbbell) 5 × 8-10 + Single Leg Standing Calf Raise (Dumbbell)† 5 × 12-20, rest 1 min
-  - Seated Leg Curl (Machine)† 3 × 10-15, rest 1 min 30 s
-- **C - Upper:**
-  - Kettlebell Shoulder Press 2 × 8-10, rest 2 min 30 s
-  - Lat Pulldown (Cable) 5 × 8-10, rest 2 min
-  - Chest Fly (Dumbbell) 5 × 10-15 + Face Pull† 5 × 12-20, rest 1 min
-  - Triceps Extension (Dumbbell) 3 × 10-15 + Lateral Raise (Cable)† 4 × 12-20, rest 1 min
-- **D - Lower:**
-  - Romanian Deadlift (Barbell) 5 × 6-10, rest 2 min
-  - Single Leg Press (Machine) 5 × 8-10 + Calf Press (Machine)† 5 × 12-20, rest 1 min
-  - Leg Extension (Machine)† 4 × 10-15 + Crunch (Weighted) 5 × 10-15, rest 1 min
-
-Where one exercise in a pair has more sets, its extra set is done alone after the pairs.
+- **A - Upper:** Bench Press (Dumbbell) 5 x 8-10 paired with Chest Supported Incline Row (Dumbbell) 5 x 8-10. Lateral Raise (Dumbbell) 5 x 12-20 paired with Bicep Curl (Cable) 5 x 10-15. Chest Supported Reverse Fly (Dumbbell) 3 x 12-20 paired with Overhead Triceps Extension (Cable) 4 x 10-15. Then Reverse Crunch 2 x 10-20.
+- **B - Lower:** Bulgarian Split Squat (Dumbbell) 5 x 8-10 paired with Crunch 5 x 12-30. Romanian Deadlift (Dumbbell) 5 x 8-10 paired with Single Leg Standing Calf Raise (Dumbbell) 5 x 12-20. Then Seated Leg Curl (Machine) 3 x 10-15.
+- **C - Upper:** Kettlebell Shoulder Press 2 x 8-10, then Lat Pulldown (Cable) 5 x 8-10. Chest Fly (Dumbbell) 5 x 10-15 paired with Face Pull 5 x 12-20. Triceps Extension (Dumbbell) 3 x 10-15 paired with Lateral Raise (Cable) 4 x 12-20.
+- **D - Lower:** Romanian Deadlift (Barbell) 5 x 6-10, then Single Leg Press (Machine) 5 x 8-10 paired with Calf Press (Machine) 5 x 12-20. Leg Extension (Machine) 4 x 10-15 paired with Crunch (Weighted) 5 x 10-15.
 
 ## The notes
 
-Each **routine note** has:
+**Each routine's note** has:
 - the plan name and version
-- the warm-up: 5 easy minutes, then 2 light ramp-up sets before the lifts the note names
+- the warm-up: 5 minutes easy, then 2 light ramp sets before the lifts it names
 - what to do after a missed day
-- the pain rule
-- the general-guidance line
+- the pain rule in short form
+- a line saying the plan is general fitness guidance
 
-Each **exercise note** has a DO line (sets, reps, effort, rest), a HOW line (setup and cues), a PROGRESS line (the next step) and a SWAP line (one or two exercises no harsher on any joint). One exercise per routine also carries the STOP line with the pain rule. Two exercises' SWAP lines name no swap: **Reverse Crunch** and **Seated Leg Curl (Machine)**.
+**Each exercise's note** has these lines:
+- **DO:** sets, reps, effort and rest
+- **HOW:** setup and form cues
+- **PROGRESS:** when to take the next step
+- **SWAP:** one or two exercises that are no harder on any joint, or none
 
-**Before you decide, would you like to read the exact notes?**
-1. **Show me**: Recommended: every note as Hevy will show it, with each exercise's set layout. Nothing is sent or saved.
+One exercise per routine also carries the **STOP** line, which is the pain rule. The notes for **Reverse Crunch** and **Seated Leg Curl (Machine)** name no swap, as I mentioned earlier.
+
+Nothing personal is in any title or note. Your gym, your answers and your health details stay on this computer.
+
+**Notes: before you decide, would you like to read the exact notes?**
+1. **Show me**: Recommended. I'll show every note as Hevy will display it, with each lift's set layout. Nothing is sent or saved.
 2. **Not needed**

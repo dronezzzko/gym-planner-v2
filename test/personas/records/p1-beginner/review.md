@@ -1692,3 +1692,238 @@ None new.
   most likely comes from the tail edit to "The opener". Owners: recalculate-plan and build-plan SKILL.md.
 - **Open: P1C-01 (correctness), fixed but not closed.** The repeat is guarded and has not recurred. It closes with the
   first passing p1 re-run after P1T-01 is fixed. Until then the committed record, with its s5t1 repeat, stays here.
+
+## Verification (2026-12-04)
+
+Reviewer: an independent Stage 6 re-checker and critical coach. I wrote none of the engine, skills, driver, script,
+record or earlier findings. Written 2026-12-04 against the record committed in 24c0c6c and the current tree (clean).
+The runner's report was lost, so I judged the record itself.
+
+**The record.** It was refreshed. The run went from 2026-12-03T23:53:03Z to 2026-12-04T00:09:27Z. It ran on a worktree
+of 34409c2 with uncommitted changes (claude 2.1.335; fake catalog `database`, 192 mapped built-ins of 199 listed;
+$8.83). `run.json` gives outcome **pass**.
+
+- The folder matches the runner's scratch copy `.tmp/stage6/records/p1-beginner/` byte for byte, except for this file
+  (`diff -rq`).
+- `script.json` is byte-identical to `test/personas/scripts/p1-beginner.json`, which matches HEAD.
+- Plans v1 to v6, `requests.json` and `events.json` are byte-identical to the close-out record. Git has not changed them
+  since b5c88b4. Only the skill's words (transcript, turns, previews) and the logs are new.
+
+**Was it the final code?** Apart from records, HEAD differs from 34409c2 in four files: N18's layout ranking
+(`engine/progress/recalculate.mjs`, `preview-apply.md`), its design text and its test.
+
+- Claude Code's session logs of all eight sessions show that the skills read the current texts:
+  - "The opener" with "(text between commands may not be shown). Never repeat it later.";
+  - `preview-apply.md` with D-086's "covers only what it is about".
+- No P1 session reaches N18: no restructure is proposed anywhere in the record. So the record stands for the final
+  code.
+
+**Scope.**
+
+- Record: every file.
+- Brief and decisions: BRIEF §6 to §10, DECISIONS D-052 to D-086.
+- Skill texts: both SKILL.md "The opener" sections, rule 5.
+- Engine: `doctor.mjs` `OPENERS`, `apply.mjs` (`recheck`), `recalc-preview.mjs` `noteChanges`.
+- Driver and docs: `run.mjs` `checks()`, `docs/skills/engine.md` (reconcile states).
+- Earlier records and findings: the other refreshed records' `run.json` and `turns.json` (opener sentence only), and
+  `.tmp/stage6/tail-findings.json`.
+
+**Commands.** I sent no Hevy request, ran no skill and created no scratch files.
+
+- `python3` over `run.json`, `turns.json`, `requests.json`, `events.json`, `permissions.jsonl` and
+  `permission-trail.json`:
+  - each check;
+  - the opener per answer, and whether each first answer begins with `doctor`'s opener word for word;
+  - methods and writes per turn;
+  - a STOP count, set count, set types, note lengths and loads per routine body;
+  - a diff of each routine body against the version before;
+  - tool calls and their decisions.
+- The same opener count over every record in `test/personas/records/` and `.tmp/stage6/records/`.
+- `python3` over Claude Code's session logs of the eight P1 sessions (`~/.claude/projects/<worktree>/<session>.jsonl`). I
+  printed only the following:
+  - match counts for the skill texts;
+  - the first turn's command names;
+  - `recalc-sync`'s `routines` and `observations` (sessions 6, 7);
+  - `recalc-preview`'s `notes` list (session 5).
+- `diff` of plans v3 to v4 and the plan tables of v1 to v6. `git log`, `git diff --stat 34409c2 24c0c6c`, and
+  `git show 24c0c6c` for the engine and skill parts.
+- `npm run test:personas`: 156 tests, 156 pass, 0 fail.
+- `npm run test:skills`: 243 tests, 230 pass, 1 fail, 12 skipped. The failure is ".claude/settings.json (DESIGN 11.9)
+  ... exists and parses", the expected settings-file failure (D-050).
+
+This review changes only this section, and no data or rules, so I did not run `npm run validate` or the full `npm test`.
+
+### Every session ran, and every record check passed
+
+- `run.json` lists sessions 1 to 8 with 11, 4, 2, 4, 3, 4, 3 and 2 turns, 33 in all. That is each session's scripted
+  turns plus its opening prompt. `skippedTurns` is empty everywhere.
+- Every turn exited 0 with subtype `success`, no timeout, no error and no denial.
+- Each session's final answer has the script's closing phrase: "recalculate-plan" after the build, "week or two" after
+  each update.
+- Record checks:
+  - `writesOnlyAfterConfirmation`: pass;
+  - `confirmApprovalsOnlyInConfirmationTurns`: pass;
+  - `generalGuidanceInFirstAnswer`: pass;
+  - `generalGuidanceOnlyInFirstAnswer`: pass;
+  - `keyHidden`: pass, and `keyLeaks` is 0.
+- Pilot checks: `interviewBeforeGenerate`, `approvalAfterSaveToHevy`, `askRulesAndHookSeen` and `writesAtFake` all pass,
+  and `pilot.passed` is true.
+- **The opener.** Each first answer begins with `doctor`'s opener for its skill, word for word (lines 23, 639, 797, 837,
+  981, 1098, 1243 and 1358). No later answer repeats it: it appears 8 times in 33 answers, once per first answer. In
+  every session `doctor` ran first.
+- **Writes.** 151 requests at the fake: 132 GET, 4 POST, 15 PUT.
+  - Writes come only in s1t10 (folder and 3 routines) and in s2t3, s4t3, s5t2, s6t3 and s7t2 (3 PUTs each). Each is a
+    scripted confirmation turn, after the preview of the turn before.
+  - `permissions.jsonl` holds one dry-run `apply` (s1t9, nothing sent) and six `apply --confirm`, all allowed in their
+    confirmation turns.
+  - Every Bash call is an engine command or a read-only `grep` of the skills' docs. File writes go only to
+    `plans/_inbox/`. Nothing touches `.secrets/`.
+- **Contents of the writes.**
+  - Each of the 18 routine bodies has exactly one STOP line and 13 or 14 sets, all `normal`.
+  - Loads are 0, 5, 7.5, 15, 20, 35, 40, 45, 75 and 80 kg.
+  - The longest exercise note is 398 characters and the longest routine note 286.
+  - "Quillwort" and "Brambleton" appear 0 times in `requests.json`.
+- **Nothing-new runs.** Sessions 3 and 8 sent only GETs and wrote no plan version.
+
+### Plan validator
+
+Plans v1 to v6 each passed it.
+
+- Each version was written by `apply --confirm`. On a first apply, `apply.mjs` runs `recheck` (lines 258 to 260) before
+  any write. That re-runs `validatePlan` and refuses with `VALIDATION_FAILED` (lines 365 to 370) unless it passes. All
+  six applies wrote.
+- Each plan.md says "Read-back: verified" and "Push and pull: pass. Knee and hip: pass.", with sessions estimated at 41
+  to 42 minutes against the 45-minute cap.
+- The plans are the close-out's, whose hand checks hold: six exercises per session, the full-body rule in every version,
+  notes in budget, round loads, and the seven shortfalls accepted at the build after the alternatives were priced
+  (lines 288 to 322).
+- The record still keeps no validator output (P1F-11).
+
+### Version by version
+
+The plans and writes are the close-out's. I re-checked every preview against the plan tables and the write bodies.
+Every number the skill showed matches: loads, ranges, aims, which exercises are unchanged, and the order change.
+
+| Version | What the skill said | Coach's view |
+| --- | --- | --- |
+| v1, build (2026-11-23) | Opener first. Machine-based template at about 42 minutes. Seven shortfalls priced and accepted. Every load "find your working weight". Warm-up lines name the ramp lifts (lines 479, 522, 544). C's chest press is flagged as the same machine as A's, with a swap offered (line 354). | Correct. A sound, safe novice template; the hand-over has the pain rule, red flags, RPE and "Update Routine Values". |
+| v2 (2026-11-30) | Calibrated loads, with ranges widened where the step is big. The shoulder press jump (15 to 20 kg, 5-15 from 5) asked first and taken. | Correct. |
+| Run 3 (2026-12-07) | Nothing new; 9 GETs; nothing changed; no scolding (line 821). | Correct. |
+| v3 (2026-12-14) | Lateral raise 5 to 7.5 kg per dumbbell, 9-23 from 9, asked first. Aims up elsewhere. | Correct. P1C-04 recurs (line 891). |
+| v4 (2026-12-21) | The user's order in A kept, and STOP moved to the new first exercise. Aims up. | Plan correct. The preview calls Single Leg Press "Unchanged" although its note loses the STOP line (P1V-01, optional). P1F-07 recurs (line 985). |
+| v5 (2026-12-28) | Seated Row stall, "5 sessions over 14 days" (Dec 11 to 25, matching `events.json`). Change rep range taken: 35 kg, 6-12 from 6. Chest Press and Lat Pulldown 35 to 40 kg, 8-13. | Sound. P1L-02 recurs. |
+| v6 (2027-01-04) | Seated Row 35 to 40 kg, 6-11. Single Leg Press 75 to 80 kg, from 8. Aims up elsewhere. | Correct, one grid step at a time. P1V-03 (optional) on the sync wording. |
+| Run 8 (2027-01-04) | Nothing new; 10 GETs; nothing changed. | Correct. |
+
+### Open findings of the tail
+
+| Finding | Status | Evidence |
+| --- | --- | --- |
+| P1T-01 (requirement) | **Resolved** | See below. |
+| P1C-01 (correctness) | **Resolved** | The committed record is now a passing p1 re-run made after the opener fix. `generalGuidanceOnlyInFirstAnswer` passes, and 0 of 25 later answers repeat the sentence. Session 5's second answer (line 1029) begins with the targets. The s5t1 repeat is gone. |
+
+**P1T-01: the evidence.**
+
+- **Skill text.** Both "The opener" sections (committed in ec4f8e2, before this run) say: "It heads the message that ends
+  your first turn (text between commands may not be shown). Never repeat it later."
+  - That restores the clause whose loss the tail traced the lapses to. It follows D-086's amendment of D-080.
+  - The never-repeat rule stayed in "The opener" rather than moving to rule 5, as the tail suggested. The counts below
+    show it holds there.
+- **Session logs.** All eight sessions loaded that wording, and `doctor` ran first in each.
+- **This record.** 8 of 8 first answers begin with the opener word for word: 1 build-plan and 7 recalculate-plan.
+  Every session with new workouts is among them, and those were where the tail lapsed. There are 0 repeats.
+- **More than one run, as the tail asked.**
+  - The runs on the same source (p1, p2, p3, p5 committed, and the p4 scratch run, which failed on a 30-minute turn
+    timeout, not an opener check) give the opener in 29 of 29 first answers: 24 recalculate-plan and 5 build-plan.
+    They have 0 repeats.
+  - The tail's records lapsed in 11 of 31 recalculate-plan first answers. One-sided Fisher exact test, 0 of 24 against
+    11 of 31: p ≈ 7e-4.
+
+### Earlier findings that recur (all optional)
+
+- P1F-07: "after a session you saved a new exercise order" (line 985). `events.json` dates the edit 14 December,
+  listed before that day's 17:23 workout.
+- P1F-08, in a milder form: "The new note on this exercise says 'a big step, so recalculate-plan asks first'" (line 694).
+  - The line is now attributed to the note this update would write, which is accurate.
+  - The user has not seen that note yet.
+- P1F-10, P1L-05: the plans are unchanged (a back extension in every session, B's at "0 kg added" through v6; no
+  knee-flexion hamstring work; the one-sided leg press as A's and C's knee lift).
+- P1F-11: no validator output in the record.
+- P1L-02: the same-load range change (35 kg, 6-12 from 6; line 1151) is a load step one run later (40 kg, 6-11;
+  line 1293).
+- P1L-03: "variety" is still the engine's reason for C's chest press, but the skill now says plainly that it is A's
+  machine and offers a swap (line 354).
+- P1C-04: "none fits, or the one that would is already in that session" (line 891).
+- Neither recurs: P1L-04 (line 727 now calls "Press through whole foot." a new cue, which is accurate: v1's note dropped
+  it for length) and P1C-03 (the tool's name appears 0 times).
+- P1C-05: not exercised.
+
+### New findings
+
+No new safety, requirement or correctness finding.
+
+#### Optional
+
+- **P1V-01. The preview's note changes list a line an exercise gains, never one it loses.**
+  - Session 5's preview says "Back Extension (Hyperextension): its note gets the pain-rule line" and "Unchanged: Single
+    Leg Press" (lines 1035 and 1036).
+  - The s5t2 write removes "STOP: sharp, rising or lingering pain -> stop and swap." from A's Single Leg Press note. The
+    s4t3 and s5t2 bodies for template 3FD83744 differ only by that line.
+  - The engine's `recalc-preview` `notes` for run-0004 (session log) list `A1 STOP` (added) and no entry for the Single
+    Leg Press. `noteChanges` (`recalc-preview.mjs` lines 1558 to 1580) walks only the labels this run gives, and DESIGN
+    5.3's `notes` shape (`{slot, label, before?, after}`, DESIGN.md line 1339) requires `after`, so a removed line
+    cannot be listed.
+  - BRIEF §9 asks the preview to show the note changes. No harm here: the line moved unchanged to the routine's new
+    first exercise, the preview names where it went, and every routine still has one STOP line and the routine note's
+    pain rule.
+  - Owner: engine (`recalc-preview` `noteChanges`, DESIGN 5.3 `notes`). List a removed generated line (`before`
+    without `after`), or a moved STOP as a move.
+- **P1V-02. The hand-over's "Back extensions and crunches: these 'stay there' once you reach the top" (line 600) also
+  covers B's Back Extension (Weighted Hyperextension).**
+  - That exercise's own note says "all sets at 12 -> add one weight step, restart at 8" (v1). The notes check names it
+    correctly (line 567: "the back extension, reverse crunch and crunch").
+  - Owner: build-plan, hand-over wording. Name the body-weight exercises, as line 567 does.
+- **P1V-03. Session 7 says "Hevy shows your routines as updated, but nothing you changed there needs a decision from
+  you" (line 1245).**
+  - `recalc-sync` gave every routine state `touched` with no items: "a workout was saved from it, nothing differs"
+    (`docs/skills/engine.md` line 319). Session 6 worded the same state as "as the plan left them" (line 1100).
+  - "nothing you changed" suggests the user edited something. BRIEF §9 asks the skill to tell Hevy's automatic updates
+    apart from deliberate edits.
+  - Owner: recalculate-plan (`reconcile.md`). Give `touched` one plain wording, such as "a workout was saved from it;
+    nothing in it differs from your plan".
+
+### Not verified
+
+- **The validator's own results.** The record keeps none (P1F-11). That every version passed rests on the apply gate and
+  the six writes.
+- **The run's uncommitted engine files.** Only the skill texts read are confirmed from the session logs. Between 34409c2
+  and HEAD the engine differs only in N18's ranking, which no P1 session reaches.
+- **The workout bodies behind the calibrated loads and the stall.** The record keeps none.
+- **Two engine claims I did not run the generator or preview to check:**
+  - that 7 exercises would keep sessions at about 42 minutes (line 306);
+  - that a finer-stepped shoulder press would make B too long (line 699).
+- **Anything about the real Hevy app.** The fake stood in for it.
+
+### Verdict
+
+**Clean: P1 passes the record checks and the critical-coach review with no open safety, requirement or correctness
+finding.**
+
+- **The record.** The record is a passing re-run on the final code:
+  - every record check and pilot check passes;
+  - every scripted session and turn ran;
+  - plans v1 to v6 each passed the plan validator.
+- **P1T-01 (requirement): resolved.** The opener heads all 8 first answers word for word, and 29 of 29 across the five
+  runs on the same source.
+- **P1C-01 (correctness): resolved.** This passing record replaces the one with the s5t1 repeat. No answer repeats the
+  opener.
+- **New optional items.** P1V-01 (a removed note line is never listed in the preview; engine), P1V-02 (hand-over wording;
+  build-plan) and P1V-03 (sync wording; recalculate-plan). No plan needs to change.
+- **As coaching.** P1 remains what a careful coach gives a new lifter who prefers machines:
+  - three interchangeable full-body sessions inside the cap;
+  - calibrated loads moved one grid step at a time;
+  - big steps asked first;
+  - a stall offered and answered;
+  - a reorder kept as the user's choice;
+  - a missed week handled without scolding;
+  - two re-runs that change nothing.

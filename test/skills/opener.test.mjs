@@ -128,3 +128,28 @@ describe('the shared docs describe the opener doctor prints', () => {
     assert.match(row, /printed on every outcome/);
   });
 });
+
+// Stage 6 tail and verification (D-086; findings P1T-01, N19, P4T-01, P5T-01, P6T-01, P4V-01). The opener lapsed in about
+// one session in two once the clause "(text between commands may not be shown)" was dropped from the opener sections:
+// the model said the opener between commands, where a headless run does not record it, and ended its first turn
+// without it. The nothing-new path of recalculate-plan still lapsed once after the clause was restored, because its
+// step told the model to "say" its line with no place relative to the opener. These tests keep both in place.
+describe('the opener heads the message that ends the first turn, on every path (D-086)', () => {
+  for (const skill of SKILLS) {
+    test(`${skill}: the opener section keeps the clause that places it in the first turn's last message`, () => {
+      const opener = collapse(section(bodyOf(read(`.claude/skills/${skill}/SKILL.md`)), /^The opener$/));
+      assert.ok(opener.includes('It heads the message that ends your first turn (text between commands may not be shown).'),
+        `${skill}: the opener section lost "(text between commands may not be shown)"`);
+      assert.match(opener, /Never repeat it later\./, `${skill}: the opener section no longer says it is said once`);
+    });
+  }
+
+  test('recalculate-plan: the nothing-new step says its line after the opener, not in its place', () => {
+    const body = collapse(bodyOf(read('.claude/skills/recalculate-plan/SKILL.md')));
+    const at = body.indexOf('- **Nothing new** (`nothingNew`):');
+    assert.ok(at >= 0, 'the nothing-new step is missing');
+    const step = body.slice(at, at + 200);
+    assert.match(step, /^- \*\*Nothing new\*\* \(`nothingNew`\): after the opener, say "Nothing new since your last run;/,
+      'the nothing-new step does not place its line after the opener');
+  });
+});

@@ -1,46 +1,57 @@
-## Preview: what will be saved
+Here's the preview. **Nothing has been sent to Hevy yet.**
 
-Nothing has been sent yet. This is what the save would do.
+## What will happen in Hevy
 
-**What changes in Hevy**
-- Your four existing routines in the "Upper Lower 4x" folder (**A - Upper, B - Lower, C - Upper, D - Lower**) are overwritten in place with the new plan.
-- No new folder and no new routines are created, and nothing is retired.
-- Any changes you made to these routines in the Hevy app are replaced.
-- Text you added yourself to exercise notes is kept, and your logged workouts aren't touched. The old versions stay in the history on your computer.
+This **replaces** your current "Upper Lower 4x" plan in place:
+- The folder stays.
+- Its four routines are overwritten with the new plan: **A - Upper, B - Lower, C - Upper, D - Lower**.
+- Nothing new is created and nothing is retired.
+- These are updates, not new objects. Your Hevy account has no logged workouts, so there's no workout history to touch either way.
+- Any edits you made to these routines in the Hevy app are replaced. Text you added yourself to exercise notes is kept.
+- The old version stays in the local history on this computer.
+- Hevy objects can't be deleted through the API, only in the app. This save doesn't create any new ones.
 
-**What changes in each routine compared with what's in Hevy now.** The new plan fits 50 minutes, so a few exercises from the old version drop out:
-- **A - Upper:** the cable biceps curl becomes Reverse Crunch (5 × 10–20), still paired with the lateral raise. The reverse fly is no longer in a superset and gets 1 min 15 s rest. The cable overhead triceps extension and the separate 2-set reverse crunch are removed.
-- **B - Lower:** the split squat drops from 5 to 4 sets and is no longer paired (2 min rest). Then comes the dumbbell Romanian deadlift paired with single-leg calf raises, and crunches drop to 2 sets at the end. The seated leg curl is removed.
-- **C - Upper:** the kettlebell shoulder press rest drops from 2 min 30 s to 2 min. The triceps extension drops from 3 to 2 sets and is no longer paired (1 min rest). The cable lateral raise is removed.
-- **D - Lower:** the leg extension is removed. Weighted crunches drop from 5 to 3 sets and are no longer paired (1 min rest).
+## What changes compared with your current routines
 
-**The routines after the save.** Every weight is left empty for you to find in your first session.
-- **A:** Bench Press (Dumbbell) 5 × 8–10 + Chest Supported Incline Row (Dumbbell) 5 × 8–10 (superset); Lateral Raise (Dumbbell) 5 × 12–20 + Reverse Crunch 5 × 10–20 (superset); Chest Supported Reverse Fly (Dumbbell) 3 × 12–20
-- **B:** Bulgarian Split Squat (Dumbbell) 4 × 8–10 per side; Romanian Deadlift (Dumbbell) 5 × 8–10 + Single Leg Standing Calf Raise (Dumbbell) 5 × 12–20 per side (superset); Crunch 2 × 12–30
-- **C:** Kettlebell Shoulder Press 2 × 8–10 per side; Lat Pulldown (Cable) 5 × 8–10; Chest Fly (Dumbbell) 5 × 10–15 + Face Pull 5 × 12–20 (superset); Triceps Extension (Dumbbell) 2 × 10–15
-- **D:** Romanian Deadlift (Barbell) 5 × 6–10; Single Leg Press (Machine) 5 × 8–10 + Calf Press (Machine) 5 × 12–20 (superset); Crunch (Weighted) 3 × 10–15
+- **A - Upper**
+  - Bicep Curl (Cable) is replaced by Reverse Crunch, 5 x 10-20.
+  - The separate 2-set Reverse Crunch and Overhead Triceps Extension (Cable) are removed.
+  - Chest Supported Reverse Fly is no longer in a superset, so it gets 1 min 15 s rest.
+  - Bench press, row and lateral raise are unchanged.
+- **B - Lower**
+  - Seated Leg Curl (Machine) is removed.
+  - Bulgarian Split Squat goes from 5 to 4 sets and is no longer in a superset, so it gets 2 min rest.
+  - Crunch goes from 5 to 2 sets and moves to the end.
+  - Order: split squat, dumbbell Romanian deadlift paired with the calf raise, then crunch.
+- **C - Upper**
+  - Lateral Raise (Cable) is removed.
+  - Kettlebell press rest goes from 2 min 30 s to 2 min.
+  - Triceps Extension (Dumbbell) goes from 3 to 2 sets and is no longer in a superset, so it gets 1 min rest.
+- **D - Lower**
+  - Leg Extension (Machine) is removed.
+  - Crunch (Weighted) goes from 5 to 3 sets, is no longer in a superset, and now has "stop 1-2 before failure".
 
-Effort and rest are as in my tables above, but that summary doesn't include the notes' text. The notes check below shows it.
+**Worth knowing:** your current routines have a cable curl, a cable overhead triceps extension, a cable lateral raise, a leg extension and a seated leg curl. The new plan drops all five, and that's where the biceps, triceps, side delt and quad shortfalls you accepted come from. If you'd rather keep some of that arm or leg work, now is the time to say so.
 
-**Note lines that change**
+## The notes
 
-Where a new exercise takes a spot, its whole note is new:
-- **A - Reverse Crunch:** "DO: 5 x 10-20, stop 1-2 reps before failure. Rest 1 min." · "HOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly." · "PROGRESS: all sets at 20 -> stay there; recalculate-plan looks for a next step." · "SWAP: none as gentle here; if pain says stop, skip it today."
-- **B - Romanian Deadlift (Dumbbell):** "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 2 left." · HOW (hips back, back flat, weights close) · "PROGRESS: all sets at 10 -> add one weight step, restart at 8." · "SWAP: Back Extension (Hyperextension) / Cable Pull Through"
-- **B - Single Leg Standing Calf Raise (Dumbbell):** "DO: 5 x 12-20 per side, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left." · HOW (hand on a wall, heel below the step) · "PROGRESS: all sets at 20 -> add one weight step, restart at 12." · "SWAP: Single Leg Standing Calf Raise / Standing Calf Raise"
-- **B - Crunch:** "DO: 2 x 12-30, stop 1-2 reps before failure. Rest 1 min." · HOW (on back, curl shoulder blades up) · "PROGRESS: all sets at 30 -> stay there; recalculate-plan looks for a next step." · "SWAP: Reverse Crunch"
-- **D - Crunch (Weighted):** "DO: 3 x 10-15, stop 1-2 reps before failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left." · HOW (weight held on the chest) · "SWAP: Crunch / Reverse Crunch"
+Each routine's note starts with the plan name and version and describes the warm-up. It also says what to do after a missed day, gives the pain rule and includes the general-guidance line. Each exercise note has DO (sets, reps, effort, rest), HOW (setup and cues), PROGRESS (the next step) and SWAP lines. One exercise per routine carries the STOP line.
 
-Where the same exercise stays, only the DO line changes:
-- **A - Reverse Fly:** "Rest 0 s, go straight to the superset partner" becomes "Rest 1 min 15 s".
-- **B - Split Squat:** "5 x 8-10 per side … Rest 0 s" becomes "4 x 8-10 per side, stop 1-2 reps before failure. Rest 2 min. Start light: find a weight for about 9 reps with 2 left."
-- **C - Shoulder Press:** "Rest 2 min 30 s" becomes "Rest 2 min".
-- **C - Triceps Extension:** "3 x 10-15 … Rest 0 s, go straight to the superset partner" becomes "2 x 10-15 … Rest 1 min".
+The note lines that change:
+- **A - Upper:** the old curl's lines become the Reverse Crunch's:
+  - "5 x 10-20, stop 1-2 reps before failure. Rest 1 min"
+  - how to do it: "Curl the hips off the floor. Abs, not a leg swing."
+  - progress: at 20 reps on all sets it stays there, and recalculate-plan looks for a next step
+  - SWAP: "none as gentle here; if pain says stop, skip it today."
+  - The reverse fly's rest becomes 1 min 15 s.
+- **B - Lower:** the split squat becomes "4 x 8-10 per side, rest 2 min". The Romanian deadlift, calf raise and crunch notes move with the new order. The calf raise's sets are per side. The crunch becomes 2 x 12-30.
+- **C - Upper:** the kettlebell press keeps "2 x 8-10 per side", with rest of 2 min. The triceps extension becomes 2 x 10-15 with 1 min rest.
+- **D - Lower:** the weighted crunch gets its own lines: 3 x 10-15, weight held on the chest, swaps Crunch / Reverse Crunch.
 
-All other exercise notes stay as they are.
+One correction to what I told you before: the **split squat, single-leg calf raise and kettlebell press sets are per side**, which I didn't mention earlier.
 
-**Permanence:** this save only updates your four existing routines, so it creates nothing new in Hevy. Anything in Hevy can be deleted only in the app, not through the API. Your account is Pro, so the free-account limits don't apply.
+Your account is Pro, so Hevy's free-account routine limits don't apply.
 
-**Notes**: before you decide, would you like to read the exact notes?
-- **Show me**: Recommended: every note as Hevy will show it, with each lift's set layout. Nothing is sent or saved.
-- **Not needed**
+**27. Before you decide, would you like to read the exact notes?**
+- A. **Show me**: Recommended: every note exactly as Hevy will show it, with each lift's set layout. Nothing is sent or saved.
+- B. **Not needed**

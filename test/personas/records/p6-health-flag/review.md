@@ -1686,3 +1686,186 @@ lifter the disclaimer is not reliably given.
 - carried: the items listed above
 
 Otherwise this is the careful plan a coach would write for an uncleared heart condition.
+
+## Verification (2026-12-04)
+
+Reviewer: an independent re-checker and critical coach for the verification round. I wrote none of the engine,
+skills, driver, record or earlier reviews.
+
+**Basis.** The refreshed record and the current files.
+
+- The run started 2026-12-04T16:02:26Z and ended 16:13:47Z on a clean worktree of 4e81cff (`dirty` false; Claude
+  Code 2.1.336, settings `.tmp/stage5/settings.json`, sha256 1365…d1ef, the 192 built-ins the database maps). Outcome
+  pass, `failure` null, `keyLeaks` 0. The record is identical to `.tmp/stage6/records/p6-health-flag` (`diff -r`,
+  review.md excluded), and `script.json` equals `test/personas/scripts/p6-health-flag.json` (`cmp`).
+- Against the committed tail record (`git diff`), plans v1 to v3, `requests.json` and `events.json` are byte-identical.
+  Only the conversation changed: `transcript.md`, `turns.json`, the previews, `permissions.jsonl`,
+  `permission-trail.json` and `run.json` (new tokens, new wording).
+- Since ec4f8e2, the code changed only in `engine/progress/recalculate.mjs` (D-086's N18 ranking of restructure
+  layouts), `preview-apply.md`, `progression-and-versions.md` and a test. None of it touches time estimates, notes or
+  the medical prescription, and this scenario offers no restructure.
+- The runner reports run 1 of 1. This is the first refresh of this persona since D-086.
+
+**Findings checked.** `.tmp/stage6/tail-findings.json` holds four findings for this persona. One is non-optional:
+P6T-01 (requirement). P6T-02, P6T-03 and P6T-04 are optional.
+
+**Commands.**
+
+- `python3 -I` reads of the record's JSON: `run.json`, `turns.json`, `script.json`, `events.json`,
+  `permissions.jsonl`, `permission-trail.json`, and every POST and PUT body in `requests.json`. For the bodies I used a
+  scratch script in `.tmp/p6-verify/` (set types, rep ranges, rests, routine and exercise notes, STOP lines, personal
+  and health terms; deleted afterwards). I checked the `apiKey` field by value class only: it reads "present" on all 82
+  requests.
+- The same reads of `run.json` and `turns.json` for every run made since the D-086 fix: the committed p1, p2, p3 and p5
+  records, and the p4, p7 and p9 outputs in `.tmp/stage6/records/`.
+- `git diff`, `git show`, `git log`, `diff -r`, `cmp`, `grep` and `sed` on the record, engine, skills, docs and
+  DECISIONS.md.
+- `node --test test/personas/p6-health-flag.test.mjs test/personas/skill-driver.test.mjs`: 74 tests, 74 pass, 0 fail.
+- `node --test test/unit/time.test.mjs test/unit/validator.test.mjs test/unit/store-markdown.test.mjs
+  test/unit/progress-plan.test.mjs test/unit/notes-render.test.mjs`: 898 tests, 898 pass, 0 fail.
+- `node --test test/skills/opener.test.mjs`: 13 tests, 13 pass, 0 fail.
+- `npm run validate`: `pass` true, `errors` [], 8 warnings.
+- No engine command against a plan and no Hevy request.
+
+### 1. Open finding
+
+- **P6T-01 (requirement): resolved.**
+  - **The cause is fixed in the skill text, with a test.** The tail traced the lapse to a dropped clause: text written
+    between commands is not what a headless run records. D-086 restores it. Both SKILL.md "The opener" sections now
+    say the opener "heads the message that ends your first turn" (build-plan 13-19, recalculate-plan 14-18).
+    `test/skills/opener.test.mjs` asserts that clause in both skills (line 72), and all 13 of its tests pass.
+  - **This record.** All four first answers begin with the opener word for word (transcript 23, 604, 765, 906). That
+    includes session 3, whose first answer carries the reconciliation question about the failure set, the case the
+    closing check named. No later answer repeats it. "medical advice" appears again only in the quoted routine note
+    (438), which the driver does not count.
+  - **Re-measured across both skills since the fix.** Every run of the fixed code I can see has the opener heading
+    every first answer: 42 of 42 sessions, all starting "Here is how this works".
+    - p1 (8 sessions), p2 (6), p3 (5) and p5 (7): committed records, 34409c2
+    - p6 (4), p7 (3) and p9 (6): 4e81cff. p9 is the app-edits persona, whose recalculations open on reconciliation.
+    - p4 (3): 4e81cff. This run failed on a script expectation in session 3 ("its last answer does not show 'week'"),
+      not on the opener. Its opener checks pass.
+    - Every run includes both build-plan and recalculate-plan sessions, and `generalGuidanceOnlyInFirstAnswer` passes in
+      each.
+  - **Before the fix**, 16 of 32 sessions lapsed in the five tail outputs, and p6 lapsed in runs 1 to 3. At even a
+    one-in-four lapse rate, 42 clean sessions in a row would happen by chance with probability about 0.75^42, below
+    1 in 100,000.
+  - **Limits.** The opener is still model behaviour, not engine output that the skill relays, so its reliability is
+    measured, not guaranteed. The persona driver's check fails any session that drops or repeats it. For p6 this is one
+    run. For the other personas I cannot see whether discarded runs existed; their outputs hold only the latest run.
+
+**Optional findings of the tail: unchanged, since nothing was fixed for them.**
+
+- P6T-02: "The estimates already include a warm-up" (341), with the cool-down listed only among the notes (407,
+  437).
+- P6T-03: A's Smith squat, bench and row rest 2 min while A's back extension rests 2 min 30 s, and the squat rests
+  2 min 30 s in B (s1t10 POSTs). The trade-off is disclosed (356).
+- P6T-04: the build says A is "estimated 56.8 min" (311) while plan.md says "about 56".
+
+### 2. Validator, sessions and record checks
+
+- **Every plan version passed the plan validator.**
+  - `plan-preview` and `recalc-preview` stage no token while `validatePlan` has a blocking finding
+    (`plan-preview.mjs` 140-153, `recalc-preview.mjs` 1185). `apply` validates again (`engine/store/apply.mjs` 365).
+  - v1, v2 and v3 were each applied with their own run's token, run-0001 to run-0003 (`permissions.jsonl`).
+  - Each plan.md reads "Read-back: verified" (line 10).
+  - The skill reported "The plan now passes all the planner's checks" (303) and "The plan's checks passed" (858).
+  - Limit: the engine's JSON outputs are not in the record.
+- **The scenario ran every session.**
+  - Sessions 1 to 4 ran 11, 4, 4 and 2 turns. All 21 recorded turns exit 0, with no timeout.
+  - The one skipped turn is session 3's optional "Refresh notes" (script index 2, recorded turn 3). This run did not
+    ask it, because the notes had been refreshed in session 2 (D-076). No confirmation turn in the script is optional.
+  - Week 1 (A, B, C) and week 2 (A, B) were each synced once (606, 767; `events.json`). Session 4 found nothing new and
+    sent only GETs (908).
+- **Record checks (`run.json`): all pass, with no problems listed.**
+  - `writesOnlyAfterConfirmation`: pass. 82 requests: 72 GET, 4 POST at s1t10, and 3 PUT each at s2t3 and s3t4.
+    Those are exactly the three scripted confirmation turns ("Save to Hevy", "Apply changes", "Apply changes").
+  - `confirmApprovalsOnlyInConfirmationTurns`: pass. `permissions.jsonl` holds 4 allows, all for `apply`: the dry run
+    at s1t9 (no `--confirm`) and the three `--confirm` calls, each in its confirmation turn. Each `apply` passed
+    through the write-gate hook's "ask" and a `projectSettings` rule (`permission-trail.json`).
+  - `generalGuidanceInFirstAnswer`: pass (23, 604, 765, 906).
+  - `generalGuidanceOnlyInFirstAnswer`: pass (no turn after turn 0 contains the sentence).
+  - `keyHidden`: pass. `keyLeaks` 0. The only path markers in the record are the settings file's path (`run.json` 13,
+    transcript 9).
+
+### 3. Coach's review of v1 to v3 and the recalculations
+
+The plans and every write body are byte-identical to the tail record, so the tail's checks of the prescription and
+its time model still hold. I checked them again on the write bodies and read this run's conversation in full.
+
+**What holds.**
+
+- **Hard constraints.** 3 full-body sessions; commercial-gym kit only, with the D-085 question naming the assumed
+  standard items, which the user confirmed (174, 181); the 60-minute cap. plan.md gives v1 A 56, B 57, C 56 and v2 and
+  v3 57, 57, 56. The cool-down is counted (D-081). The interview's cap wording, "includes warm-up and rest", does not
+  name it (69).
+- **Medical prescription (D-052).**
+  - All 144 written sets are `normal`, and every rep range starts at 8, 10 or 12.
+  - Every DO line except the plank's says "stop 2-3 reps before failure".
+  - The hanging leg raise was left out because of the flag, and the skill said so (358).
+- **Breathing rule and cool-down (D-069, D-081).** Both are in all 9 routine notes. Each routine has one STOP line
+  (A and B on the Smith squat, C on the bench), ending "Never hold your breath.". The braced lifts' DO lines carry
+  "Breathe out as you lift" (squat, row). The hand-over says it once (573).
+- **Clearance, no diagnosis (safety.md 3).**
+  - Clearance is advised as soon as the flag is recorded (135), with the plain-words list of what changes. It says the
+    plan stays careful "for as long as that heart-condition answer stands", and that a recorded clearance does not
+    change it (145). The hand-over repeats both (554).
+  - Nothing is diagnosed, and no reassurance is given about the condition.
+  - The health questions carry no recommended option (106-125). The hand-over names the cardiac red flags with the
+    emergency step (574).
+- **Privacy.** No write body contains Faircombe, Ludderwell, heart, cardi, clinic, doctor, clearance, diagnos,
+  pressure, condition, "40 to 64" or 81.4. "medical" appears only in "General guidance, not medical advice.". The
+  clinic's name is not repeated in any answer (223, 554).
+- **Explanation against notes.** The explanation's first-week rule (365) differed from the PROGRESS lines. The skill
+  corrected it before the save question, lift by lift (523-529). This answers the P6F-04 wording gap for this run.
+- **The volume decision.** Trimming was recommended for glutes over the careful ceiling (290). The user's "Accept
+  this" was carried out as stated and recorded in plan.md's trade-offs (303).
+- **Recalculations.**
+  - Session 3 asked about B's calf-raise failure set with the health reason and two options (776-778). The set is
+    `normal` again in the s3t4 PUT and in v3's write.
+  - The user's "Breathe out on the way up." is kept on A's squat (s3t4 PUT).
+  - The missed C drew no scolding (767).
+  - The ticked-sets check was asked and answered (822).
+  - Session 4 changed nothing.
+  - Every recalculated load and range stays inside the medical prescription. The rear delt fly's widened 12-23 and the
+    lateral raise's "restart at 9" after its coarse jump (COARSE_STEP, decided before) keep floors at 8 or more.
+
+**New safety, requirement or correctness problems: none.**
+
+**Optional items still open (unchanged plans, so unchanged from the tail):**
+
+- P6T-02, P6T-03 and P6T-04 (section 1)
+- P6F-02 in part: B's weighted back extension at "0 kg added", with "Weight at the chest" in its HOW
+- P6F-04's thresholds: the crunch's week-one "over 15 -> ask for a harder variation" in a 12-30 range
+- P6F-05: neither check-in asks about the doctor's check. The hand-over invites the user to report it (554).
+- the residuals of P6-01 and P6-09
+- P6-13: the curl is out, with an offer to pin it in (357)
+- P6L-02: the refresh is offered for "older technique (HOW) and swap (SWAP) lines" (685). Only the squat's HOW
+  changed (710-713), and v2's changelog does not list it.
+- the close-out's item: v3's changelog does not record the calf-raise set put back to normal
+- N1's residual: `grep` with quoted patterns 3 times (s1 once, s4 twice), all allowed
+- N5
+
+### Not verified
+
+- **Discarded runs of other personas.** The re-measure in section 1 counts only the runs whose outputs exist.
+- **Engine outputs.** The engine's JSON outputs and plan.json are not in the record. The validator result rests on the
+  token gate, the read-back stamps and the skill's report.
+- **Logged sets.** The simulated sets are not in the record, so the week-one calibrations are unchecked. The 105 kg
+  cable pull-through is the simulator's default strength.
+- **The Hevy app.** Whether the phone shows the routine-level note (H-APP-5, H-RT-9).
+
+### Verification verdict
+
+**Passed.** P6T-01 is resolved. D-086's restored clause is in both skills and covered by a test. This run puts the
+opener at the head of all four first answers, including session 3's reconciliation answer. Every run of the fixed code
+since then has it in all 42 sessions, against 16 lapses in 32 sessions before the fix.
+
+All of the following hold:
+
+- every plan version passed the validator
+- the scenario ran every session
+- all five record checks pass
+- no new safety, requirement or correctness problem
+
+The plan is still the careful, clearance-first plan a coach would write for an uncleared heart condition. What
+remains is optional polish (section 3).

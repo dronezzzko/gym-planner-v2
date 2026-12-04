@@ -1,40 +1,28 @@
-Here's the preview. **Nothing goes to Hevy.** This step only shows what will be saved on this computer.
+The preview passed every check. Here's what saving will do:
 
-**What gets saved** (in the folder `plans/home-start-3x/`):
-- `hevy-entry.md`: what to type into Hevy, with every note's exact text.
-- `plan.md`: the readable plan.
-- `plan.json`: the planner's own record (version 1, local-only).
+**Saved on this computer only; nothing is sent to Hevy.** Three files go in `plans/home-start-3x/`:
+- `plan.json`: the plan's machine-readable record
+- `plan.md`: the readable plan, with every note's exact text
+- `hevy-entry.md`: your step-by-step sheet for typing the plan into Hevy
 
-**What you'll create in Hevy by hand:** a routine folder called **Home Start 3x** with three routines, **A - Full Body**, **B - Full Body** and **C - Full Body**. Add each exercise by the exact Hevy title in the file. Since we're not connected, the planner couldn't check the titles against your Hevy exercise list. If you're on a free Hevy account, 3 routines fit its limit of 4 in total, as long as you have no more than one other routine saved.
+**What you'll enter into Hevy by hand:** a folder called **Home Start 3x** holding three routines.
+- **A - Full Body:** Romanian Deadlift (Dumbbell) 2 × 8-12; Split Squat (Dumbbell) 2 × 8-12; Floor Press (Dumbbell) 3 × 8-12, paired with Chest Supported Reverse Fly (Dumbbell) 3 × 12-20; Chest Supported Incline Row (Dumbbell) 3 × 8-12, paired with Reverse Crunch 3 × 10-20
+- **B - Full Body:** Goblet Squat 2 × 8-15 at 12.5 kg, paired with Standing Calf Raise 4 × 15-30; Shoulder Press (Dumbbell) 2 × 8-12; Negative Pull Up 2 × 5-8, paired with Crunch 2 × 12-30; Single Leg Romanian Deadlift (Dumbbell) 2 × 8-12
+- **C - Full Body:** Romanian Deadlift (Dumbbell) 2 × 8-12; Split Squat (Dumbbell) 2 × 8-12; Floor Press (Dumbbell) 3 × 8-12, paired with Lateral Raise (Dumbbell) 3 × 12-20; Chest Supported Incline Row (Dumbbell) 2 × 8-12, paired with Single Leg Standing Calf Raise (Dumbbell) 2 × 12-20
 
-**The routines** are as I explained them above:
-- **A:** Romanian Deadlift, Split Squat, then Floor Press paired with Chest Supported Reverse Fly, then Chest Supported Incline Row paired with Reverse Crunch.
-- **B:** Goblet Squat (12.5 kg) paired with Standing Calf Raise, Shoulder Press, Negative Pull Up paired with Crunch, then Single Leg Romanian Deadlift.
-- **C:** Romanian Deadlift, Split Squat, then Floor Press paired with Lateral Raise, then Chest Supported Incline Row paired with Single Leg Standing Calf Raise.
+The effort target, rests and starting weights are as I explained above: stop 2 reps before failure, and find your working weight wherever no weight is given.
 
-Every set stops 2 reps before failure. The rests are as listed earlier. Every weight except the goblet squat is "find your working weight".
+**The notes you'll paste in:**
+- **Each routine's note:** the plan name and version, the warm-up (5 minutes easy, then light ramp-up sets before the lifts it names), what to do after a missed day, the pain rule, and a one-line reminder that this is general guidance.
+- **Each exercise's note:**
+  - DO: sets, reps, effort and rest
+  - HOW: setup and form cues
+  - PROGRESS: when to add weight
+  - SWAP: one or two exercises no harder on any joint. Seven notes name none: the reverse fly, the row (A and C), reverse crunch, standing calf raise, shoulder press and lateral raise.
+- **The STOP line:** one exercise per routine carries the pain rule in short form.
 
-**The notes.** Each routine note has:
-- the plan name and version
-- the warm-up (5 minutes easy, then 2 light ramp sets before the lifts it names)
-- what to do after a missed day
-- the pain rule
-- a line saying this is general guidance
+The exact note text will be in `hevy-entry.md` once it's saved. Nothing in the titles or notes mentions you, your home or your answers. Those stay in the local plan files.
 
-Each exercise note has these lines:
-- **DO:** sets, reps, effort and rest
-- **HOW:** setup and cues
-- **PROGRESS:** your next step
-- **SWAP:** one or two gentler options, or none
-
-One exercise per routine also carries the **STOP** line (the pain rule). The seven notes that name no swap belong to:
-- Chest Supported Reverse Fly and Reverse Crunch (A)
-- Chest Supported Incline Row (A and C)
-- Standing Calf Raise and Shoulder Press (B)
-- Lateral Raise (C)
-
-You'll see the exact wording in `hevy-entry.md` once the files are saved, before you type anything into Hevy.
-
-**Save:** what would you like to do? Neither option is recommended, because this choice is yours.
-1. **Change something**: nothing is saved. Tell me what to change.
+**Save: shall I save the plan?**
+1. **Change something**: nothing is saved; tell me what to change.
 2. **Save locally only**: nothing goes to Hevy. The plan is saved as files you can enter by hand, or send to Hevy later.

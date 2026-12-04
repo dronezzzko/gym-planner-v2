@@ -1555,3 +1555,142 @@ To close:
 - Re-run P5 to a passing record, and copy it here.
 - Then check again that session 1 names no `standard` item as an extra, and that every first answer begins with the
   opener.
+
+## Verification (2026-12-04)
+
+Reviewer: an independent re-checker and critical coach that wrote none of the engine, skills, driver, record or the
+sections above. Written 2026-12-04. The runner's report was lost in a session restart, so I judged the record itself.
+
+**Basis.**
+
+- **The record is refreshed and shows the final code.** This folder now holds the verification run of 2026-12-03
+  23:53:26 to 2026-12-04 00:13:04 UTC, from a worktree of `34409c2` with uncommitted changes, Claude Code 2.1.335,
+  the database catalog (192 mapped built-ins). Outcome: **pass**. The last source changes of this round
+  (`engine/progress/recalculate.mjs` at 23:37:59 UTC, `recalculate-plan/reference/preview-apply.md` at 23:41:01 UTC,
+  both now in `24c0c6c`) predate the run. `find` with `-newermt` over `engine`, `.claude/skills`, `docs`, `data`,
+  `schemas`, `test` (records aside) and `package.json` lists only `docs/STATUS.md` as changed after the run started.
+  HEAD is now `4e81cff`, which changes only `docs/STATUS.md` after `24c0c6c`. `script.json` is byte-identical to
+  `test/personas/scripts/p5-returning.json`, and this folder is byte-identical to the runner's output
+  (`.tmp/stage6/records/p5-returning/`) apart from this file.
+- **What I read.** `run.json`, the whole transcript, plans v1 to v6 (each diffed against the one before and against
+  both tail runs), the nine previews, `events.json`, `requests.json`, `turns.json`, `permissions.jsonl`, the script,
+  P5T-01 in `.tmp/stage6/tail-findings.json`, both `SKILL.md` files' "The opener" sections and their git history,
+  `test/skills/opener.test.mjs`, and, for P5T-01, the `run.json` and `turns.json` of every other persona run made on
+  the same code this round. All of it is synthetic.
+- **What I ran.**
+
+  | Command | Result |
+  | --- | --- |
+  | `node --test test/skills/opener.test.mjs test/personas/p5-returning.test.mjs test/personas/skill-driver.test.mjs test/unit/cli-doctor.test.mjs test/skills/build-plan-equipment.test.mjs test/unit/cli-taxonomy-terms.test.mjs` | 131 pass, 0 fail |
+  | `npm test` | exit 1: 9818 tests, 9805 pass, 1 fail, 12 skipped. The fail is the expected `.claude/settings.json` test and the skips are its 12 dependents (D-050) |
+  | `node -e` summaries of `requests.json`, `turns.json`, `permissions.jsonl` and `events.json` | 135 requests: 122 GET, 3 POST (session 1, turn 10), 10 PUT (two in turn 3 of each of sessions 2 to 6); session 7 sent GETs only. 7 approvals: the dry-run `apply` in session 1, turn 9, and six `apply --confirm`, each in its confirmation turn. 31 turns, 0 errors, 0 denials. `apiKey` is "present" in every request. "Hollowbrook", "Quenby" and "busy winter" appear 0 times in the requests. Session 4's window: workouts on 30 March and 1 April, weeks 6 and 7 missed, workouts on 20 and 22 April. |
+  | `node -e` over `turns.json` | every session's first answer begins with the opener; no later answer repeats the sentence |
+  | `cmp` of plans v1 to v6 against both tail runs; `git diff 34409c2 24c0c6c` of this folder's plans | byte-identical to tail runs 2 and 3; against the committed close-out plans only the P5F-08 line of v4 to v6 differs |
+  | `node -e` over the plans | exercise notes at most 395 characters, routine notes at most 285; estimates 56 to 58 minutes against the 60-minute cap; A 23 sets, B 22 then 21 |
+  | `node -e` over `run.json` and `turns.json` of this round's runs from the same code (`34409c2` plus changes, started after the last source change, or `4e81cff`): p1, p2, p3, p5 and p6 in `test/personas/records/`, p4 in `.tmp/p4-pounds-verify/run1/` and `.tmp/stage6/records/p4-pounds/` | 37 of 38 first answers carry the opener (p1 8/8, p2 6/6, p3 5/5, p5 7/7, p6 4/4, p4 4/5 and 3/3); the tail had 20 of 36. The one miss is p4 run 1, session 5 (below). p6 was re-run from `4e81cff` while I reviewed (started 16:02:26 UTC) and passes every check; a third p4 run was still in progress |
+  | `grep -rln 'may not be shown' test`; `git log -- test/skills/opener.test.mjs` | no test holds the restored clause; the opener test last changed in `b5c88b4` |
+
+**Validator, sessions and record checks.**
+
+- Every version passed the plan validator: v1 to v6 each record "Read-back: verified", "Push and pull: pass. Knee and
+  hip: pass." and weekly sets "the validator checked them against it before saving", and `apply` checks the plan again
+  before any write (`engine/store/apply.mjs` line 367, `VALIDATION_FAILED`).
+- The scenario ran every session: sessions 1 to 7 with 11, 3, 4, 4, 3, 4 and 2 turns (31 in all), giving v1 to v6.
+  Only session 2, turn 2 (logged reps) and session 5, turn 2 (proposal) were skipped, both marked optional in the
+  script (D-076) and not asked by the skill; neither is a confirmation. The nothing-new re-run sent only GETs and
+  changed nothing.
+- Record checks (`run.json` `checks`), all **pass**: `writesOnlyAfterConfirmation` pass,
+  `confirmApprovalsOnlyInConfirmationTurns` pass, `generalGuidanceInFirstAnswer` pass,
+  `generalGuidanceOnlyInFirstAnswer` pass, `keyHidden` pass (`keyLeaks` 0). The raw files agree with each (table
+  above). The opener heads the first answer at transcript lines 23, 633, 756, 934, 1091, 1209 and 1348.
+
+### The tail's finding
+
+| Id | Status |
+| --- | --- |
+| P5T-01, requirement | **Partly resolved.** Fixed in this record and back to a low rate, but not closed: the lapse recurs once on the same code, and the fix's test is missing. |
+
+- What holds:
+  - Both "The opener" sections carry "(text between commands may not be shown)" again, and the never-repeat rule
+    stays (D-080, D-086).
+  - This record passes both opener checks in all 7 sessions, the nothing-new re-run (session 7) included.
+  - Across this round's runs of the same code, 37 of 38 first answers carry the opener, against 20 of 36 in the tail.
+    So the regression P5T-01 describes, about one session in two, is gone.
+- What does not hold:
+  - **The lapse recurs on the final code.** `.tmp/p4-pounds-verify/run1/` (same source, started 2026-12-03 23:52:53
+    UTC) fails `generalGuidanceInFirstAnswer` in session 5, a nothing-new recalculation. `doctor` ran first
+    (`permission-trail.json`). The answer opens "Nothing new since your last run; your plan is up to date."
+    (transcript line 1080) and never says the sentence. That is the path P5 runs in session 7.
+    `recalculate-plan/SKILL.md` line 167 gives that path a literal first line, "say 'Nothing new since your last run;
+    your plan is up to date.'", without saying it follows the opener. Both nothing-new lapses seen so far (tail run 3,
+    session 7, and this one) open with it. That this line competes with the opener is my inference; the logs cannot
+    show the model's reasoning.
+  - **The fix's regression test is missing.** P5T-01 asked for a `test/skills` check that the clause stays. No test
+    contains it (`grep` above), and `test/skills/opener.test.mjs` has not changed since `b5c88b4`. The clause's loss
+    is what caused this regression, and nothing now stops it from being dropped again.
+  - P4 had no passing run on the final code when I wrote this: run 1 failed this check, run 2 timed out in session 3,
+    and run 3 was still running. P5T-01's fix asked for P4 to pass. P6's re-run on the final code passes both opener
+    checks (4 of 4).
+
+### Version by version
+
+The six plans are byte-identical to both tail runs', and identical to the close-out's apart from the P5F-08 line, so
+the close-out's and the tail's version-by-version reviews hold. I re-read each version and each diff against BRIEF
+§6 to §10 and found nothing new in the plans. Every line of each confirmed preview matches its plan version.
+
+| Session | Version | Coach's view |
+| --- | --- | --- |
+| 1, build | v1 | Opener first. The equipment question names the Smith machine among the assumed kit and only `varies` items as extras (lines 162 to 164), and the summary records "Nothing is missing and there are no extras" (line 231), so P5C-01 still holds. Stated level against history handled the cautious way and said why. The six-muscle shortfall, starting weights with basis and confidence, the notes check and the hand-over (pain rule, red flags, RPE, Update Routine Values) are complete. |
+| 2 | v2 | The app's bench-first order is kept as the user's. Week-one weights are set from what was logged and explained. |
+| 3 | v3 | The removed set is asked about and put back. RETURN_TO_LEVEL is disclosed in full before the choice: per-muscle changes, the 12 muscles still below the normal floor, and the order change in A named as the user's own with how to keep it. |
+| 4 | v4 | Progression rests on the two sessions after the two missed weeks (20 and 22 April). The back extension swap is offered with its target. The Hanging Leg Raise hold is stated plainly (D-082). The missed weeks go unmentioned (P5F-09). |
+| 5 | v5 | Correct. |
+| 6 | v6 | The Leg Press stall is real (102.5 kg, 4 sessions over 21 days) and the swap follows the rules. Squat (Smith Machine) is in the recorded kit, and its SWAP options are no harder on any joint in the database. "The next preview shows its numbers" (line 1258) is followed by a find-a-weight week, so P5L-04 does not recur. |
+| 7 | none | Nothing new: GETs only, no change, opener present. |
+
+### Earlier optional findings
+
+- **Does not recur in this record:** P5L-04 (above).
+- **Unchanged and still optional:**
+  - P5F-07: A's and B's weighted back extensions are at 2.5 and 5 kg added in v6.
+  - P5F-09: session 4 does not mention the missed weeks.
+  - P5F-10 residuals: RIR on the plank in the `plan.md` tables; Hanging Leg Raise's week one "set 1 over 12" against
+    a shown 10-15 (line 525).
+  - P5-10, P5-12 and CR-02.
+  - RC-03: "3 days: Recommended" (line 47).
+  - P5C-02: this time the session 3 preview does not mention the 40-item cap. Every exercise line matches v3, so
+    nothing material was hidden. Whether the engine cut the list cannot be read from the record.
+- D-065 and D-066 stay the owner's.
+
+### New findings
+
+No new safety, requirement or correctness finding. Two optional notes:
+
+- **P5V-01 (optional):** v6 `plan.md` still lists glutes under "Trade-offs and accepted decisions" as below the
+  minimum, although its own table gives glutes 10 against a floor of 10 (the Smith squat added glute sets). It is
+  harmless, because the acceptance carries its amount, but it reads as stale.
+- **P5V-02 (optional), wording:**
+  - Line 268 says "every set stops 2 to 3 reps short", while the isolation lifts are at 1-3.
+  - Line 705 says Bench Press's note in A "now also carries" the pain-rule line, which in fact moved there from the
+    leg press (v1 to v2 diff).
+  - Line 817 explains half sets beside a whole-set total ("45 → 44").
+
+### Verdict
+
+**Does not close P5 yet. The refreshed record passes every record check and shows no new safety, requirement or
+correctness problem, but P5T-01 is only partly resolved.**
+
+- Every version passed the validator, and the scenario ran every session. Every write followed an explicit
+  confirmation in its own turn. The key stayed hidden, nothing personal reached Hevy, and the nothing-new re-run
+  changed nothing.
+- P5T-01: the opener now heads every first answer of this record, and the about-one-in-two regression is gone. But it
+  still lapsed once in 38 first answers on the same code, on the nothing-new path this persona runs, and the
+  regression test the fix asked for was not added.
+
+To close:
+
+- S5-02: in `recalculate-plan/SKILL.md`'s "Nothing new" step, say that its line comes after the opener, in the same
+  final message.
+- Test owner: add a `test/skills/opener.test.mjs` check that both opener sections keep "(text between commands may
+  not be shown)", and that the nothing-new step places its line after the opener.
+- Re-run P4 to a passing record. Recheck that P5's nothing-new session still opens with the opener.

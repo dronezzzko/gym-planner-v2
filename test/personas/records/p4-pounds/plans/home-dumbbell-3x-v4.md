@@ -253,9 +253,9 @@ Push and pull: pass. Knee and hip: pass.
 
 ## Open proposals
 
-- Incline Bench Press (Dumbbell) in C - Full Body: you have outgrown the heaviest weight available; suggested: swap to a similar exercise.
-- Dumbbell Row: you have outgrown the heaviest weight available; suggested: swap to a similar exercise.
-- Incline Bench Press (Dumbbell) in A - Full Body: you have outgrown the heaviest weight available; suggested: swap to a similar exercise.
+- Incline Bench Press (Dumbbell) in C - Full Body: you have outgrown the heaviest weight available.
+- Dumbbell Row: you have outgrown the heaviest weight available.
+- Incline Bench Press (Dumbbell) in A - Full Body: you have outgrown the heaviest weight available.
 
 You choose on these the next time you run recalculate-plan.
 

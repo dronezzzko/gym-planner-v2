@@ -100,6 +100,51 @@ describe('proposal options carry their own numbers (P9R-03, P5-05)', () => {
   });
 });
 
+// Stage 6 finding p3-advanced/verify/N20 (D-086: the skill cites a preference for supersets only beside the pairs a
+// layout makes, naming each by exercise and routine): a generated layout's superset pairs (`effect.pairs`, `{session,
+// entryIds}`) are printed with `names`, each exercise's Hevy title in the order of `entryIds` (the title Hevy shows
+// when the catalog's drifted), so the skill never resolves an entry id itself; a layout that pairs nothing new prints
+// none.
+describe('a superset layout names the pairs it makes (N20)', () => {
+  /** A RESTRUCTURE_SHORTER whose superset layout pairs two exercises in each of the toy plan's first two sessions. */
+  function pairsProposal(head) {
+    const [first, second] = head.prescription.sessions.filter((s) => s.status === 'active');
+    const ids = (s) => s.slots.map((slot) => slot.entryId).filter((id) => typeof id === 'string');
+    assert.ok(ids(first).length >= 2 && ids(second).length >= 3, 'the toy plan has the exercises to pair');
+    const pairs = [{ session: first.key, entryIds: ids(first).slice(0, 2) }, { session: second.key, entryIds: ids(second).slice(1, 3).reverse() }];
+    return {
+      pairs,
+      stored: {
+        proposalId: 'pr-000000000006', kind: 'RESTRUCTURE_SHORTER', scope: {}, reason: { code: 'OVER_TIME_CAP', params: { share: 1 } },
+        options: [
+          { id: 'SUPERSETS', validatorOk: true, effect: { generated: true, minutes: { [first.key]: 40, [second.key]: 41 }, removed: [], pairs } },
+          { id: 'FEWER_SETS', validatorOk: true, effect: { generated: true, minutes: { [first.key]: 42, [second.key]: 43 }, removed: [] } },
+        ],
+        recommended: 'SUPERSETS',
+      },
+    };
+  }
+
+  test('each pair keeps its session and entry ids, with its exercises\' Hevy titles in the same order', () => {
+    const { head } = plan();
+    const { pairs, stored } = pairsProposal(head);
+    const [view] = proposalsOf([stored], head, I, []);
+    const [supersets, fewer] = view.options;
+    assert.deepEqual(supersets.pairs, pairs.map((p) => ({ session: p.session, entryIds: p.entryIds, names: p.entryIds.map((id) => hevyTitle(id)) })));
+    assert.equal(Object.hasOwn(fewer, 'pairs'), false, 'a layout that pairs nothing new prints no pairs');
+    assert.deepEqual(stored.options[0].effect.pairs, pairs, 'the stored option is left as it was');
+  });
+
+  test('a pair names an exercise by the title Hevy shows when the catalog\'s title drifted', () => {
+    const { head } = plan();
+    const { pairs, stored } = pairsProposal(head);
+    const [a, b] = pairs[0].entryIds;
+    const drifted = { ...RESOLUTION, entries: { ...RESOLUTION.entries, [a]: { ...RESOLUTION.entries[a], titleDrift: { live: 'My Renamed Exercise' } } } };
+    const [view] = proposalsOf([stored], head, { ...I, resolution: drifted }, []);
+    assert.deepEqual(view.options[0].pairs[0].names, ['My Renamed Exercise', hevyTitle(b)]);
+  });
+});
+
 // D-084 (Stage 6 finding p3-advanced/closeout/N16; BRIEF §1 the time cap is a hard constraint and the user's call):
 // when no layout that passes fits the cap at the lifter's pace, the preview gives the recommendation recalculation made
 // (the closest layout) with its costs, and carries the cap question to ask beside it: raise the limit to what the

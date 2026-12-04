@@ -2000,3 +2000,192 @@ No new safety problem:
 - No safety finding is open.
 - Optional: N13 to N15, P3-07's remainder, P3-14, P3-15, the untold 35 kg, the simulator's first loads, the unnamed
   pairs, the stale changelog line, the reordering by "Fewer sets" and the s2 wording.
+
+## Verification (2026-12-04)
+
+Reviewer: an independent re-checker and critical coach for the Stage 6 verification. I wrote none of the engine, data,
+skills, driver, record or earlier sections of this review. The runner's report was lost, so I judged the record itself.
+
+**Scope.**
+
+- This persona's open findings in `.tmp/stage6/tail-findings.json`: N18 (correctness) and N19 (requirement).
+- The record checks, whether every plan version passed the validator, and whether the scenario ran every session.
+- A review of every plan version and recalculation against BRIEF §6 to §10, the persona's constraints and DECISIONS
+  D-052 to D-086. D-065 and D-066 are the owner's open questions; I do not re-raise them, nor any other recorded choice.
+
+**The record I reviewed.**
+
+- It was refreshed on the final code. `run.json` gives a run from 2026-12-03T23:52:56Z to 2026-12-04T00:12:04Z, on a
+  worktree of 34409c2 with uncommitted changes, with Claude Code 2.1.335. The fake listed the 192 built-ins the
+  database maps (`catalog.mode` "database", 199 listed). Commit 24c0c6c holds this record.
+- No file under `engine/`, `data/`, `schemas/`, `.claude/`, `docs/` or `test/` (records aside) is newer than the run's
+  start. The newest are `preview-apply.md` (23:41:01Z), the design (23:40:53Z), `progress-plan.test.mjs` (23:40:12Z)
+  and `recalculate.mjs` (23:37:59Z). `git status` is clean, so the run saw the committed files, the N18 change included.
+- `script.json` equals `test/personas/scripts/p3-advanced.json`.
+- Plan v1 to v4, `requests.json` and `events.json` are byte-identical to the close-out record's (git: last changed in
+  b5c88b4). The writes are the same; the conversation is what changed.
+
+**Validator, sessions and record checks.**
+
+- Every version passed the validator. `apply --confirm` re-runs it and writes nothing on `VALIDATION_STAMP_MISSING` or
+  `VALIDATION_FAILED`. All four applies wrote and read back verified (line 10 of each `plan.md`; transcript 611, 802,
+  1012 and 1251).
+- The scenario ran every session: 5 sessions and 25 turns (11 + 4 + 4 + 4 + 2). `skippedTurns` is empty in each, and
+  all 25 turns exited 0 with no timeout and no error.
+- Requests:
+  - s1: 30 GET and 6 POST;
+  - s2: 50 GET and 5 PUT;
+  - s3: 32 GET and 5 PUT;
+  - s4: 52 GET and 5 PUT;
+  - s5: 8 GET.
+- Writes happened only in s1t10, s2t3, s3t3 and s4t3, each after "Save to Hevy" or "Apply changes" (transcript 607,
+  798, 1008, 1247). `permissions.jsonl` holds those four `--confirm` approvals and the s1t9 dry run. It also holds one
+  denial, a `grep` in s3t1 that was not in its D-001 form; it changed nothing.
+- No Read touched `.secrets/`. The trail's reads are skill references, `docs/skills/` and the run's `writeplan.json`.
+- Record checks (`run.json`, `outcome` "pass", `failure` null):
+  - `writesOnlyAfterConfirmation`: pass;
+  - `confirmApprovalsOnlyInConfirmationTurns`: pass;
+  - `generalGuidanceInFirstAnswer`: pass. The opener heads the first answer of all five sessions (transcript 23, 661,
+    831, 1054, 1286);
+  - `generalGuidanceOnlyInFirstAnswer`: pass. I counted the sentence once per session, in turn 0 only;
+  - `keyHidden`: pass (`keyLeaks` 0).
+
+**Commands run** (repository root):
+
+- `node --test test/personas/p3-advanced.test.mjs test/unit/progress-plan.test.mjs`: 66 tests, 66 pass. It writes only
+  to `.tmp/personas/p3-advanced/`. Another process re-ran the same persona test into that folder while I read it.
+- `node --test test/e2e/recalc-restructure-fewer-sets.test.mjs test/e2e/recalc-restructure-pace.test.mjs
+  test/unit/cli-proposals.test.mjs test/unit/cli-restructure.test.mjs test/skills/recalculate-plan-closeout.test.mjs
+  test/skills/opener.test.mjs test/personas/skill-driver.test.mjs`: 141 tests, 141 pass.
+- `python3 -I` one-offs that only read files. They read:
+  - `run.json`, `turns.json`, `permission-trail.json`, `permissions.jsonl` and `script.json`;
+  - `requests.json`: counts per session and turn, and the persona's private words in every write body;
+  - the transcript: the opener sentence counted per turn;
+  - the engine test's `week-04` and `week-06` `preview-1.json` and the `RESTRUCTURE_SHORTER` proposals stored in its
+    plan versions.
+- `grep`, `sed`, `find`, `stat`, `git show`, `git diff`, `git log` and `git status` over the record, the plan files,
+  `engine/progress/recalculate.mjs`, `engine/commands/recalc-preview.mjs`, the recalculate-plan skill and its
+  `preview-apply.md`, `docs/skills/engine.md`, progression design 2.13, `docs/DECISIONS.md` and the tests.
+
+I made no Hevy request, applied nothing, changed no data or rules (so no `npm run validate`), and wrote nothing but this
+section.
+
+### Outcomes, this persona's open findings
+
+- **N19: resolved (D-080 as amended by D-086).**
+  - `SKILL.md` "The opener" now says the opener heads the message that ends the first turn, because text written
+    between commands is not what a headless run records.
+  - Record: s2's first answer, the reconcile path where it lapsed, now begins with the opener (transcript 661). So do
+    s1, s3, s4 and s5. `generalGuidanceInFirstAnswer` and `generalGuidanceOnlyInFirstAnswer` pass.
+  - The same checks pass in the p1, p2 and p5 records of this round (their `run.json`, 21 more sessions). That is one
+    run per persona, not a lapse rate. The tail's lapse was 5 of 12 sessions; here it is 0 of 26 across the four
+    records.
+- **N18: resolved (D-086), the ranking.** The pair-naming part of its fix does not reach the skill (N20 below).
+  - Code: `recommendedLayout` (`recalculate.mjs` 3349-3373) ranks first, among fitting layouts, those that pass
+    `keepsEveryExercise` (3378-3380). That means nothing in `removed` and only `VOLUME_BELOW_FLOOR` decisions. The
+    tiers, then the generator's order, break ties. The no-fit branch (D-084) is unchanged.
+  - Tests: four new `progress-plan.test.mjs` cases cover the ranking. They cover each of removal, `FREQUENCY_ONCE` and
+    `NEGLECTED_MISSING` alone, ties, and the no-fit branch unchanged. All pass.
+  - Skill run, s3, pace 1.33 (transcript 920-934): "Fewer sets" is now recommended, "because it keeps every exercise and
+    trains every muscle as often as now". "Supersets" comes second, with its three removals and its once-a-week muscles
+    given as costs. The superset preference is cited nowhere, so it is no longer given as a reason.
+  - Skill run, s4, pace 1.47 (1132-1142): "Fewer sets" is recommended and is the only layout that fits. "Supersets" is
+    said not to fit (E - Legs 66.2 minutes).
+  - Engine test, week 4 and week 6 `preview-1.json`: `FEWER_SETS` is recommended over `SUPERSETS`, which carries
+    `FREQUENCY_ONCE` and `NEGLECTED_MISSING` rear_delts.
+  - The user declined both times, so nothing changed in the writes.
+
+### New problems
+
+**N20 (correctness): the restructure options the skill reads never carry `pairs`. So the D-086 rule to name each
+superset pair, and to cite the user's superset preference only beside those pairs, can never be followed.**
+
+- Owners: the `recalc-preview` CLI owner (`engine/commands/recalc-preview.mjs`, `optionView`), with the engine-docs
+  owner (`docs/skills/engine.md` section 5).
+- How it happens:
+  - `generatorProposal` sets `effect.pairs` on each generated option (`recalculate.mjs` 3306-3307, `pairChanges`
+    3387-3405).
+  - `optionView` (`recalc-preview.mjs` 1731-1758) builds the option the preview prints from a fixed list of keys:
+    `profile`, `decisions`, `volume`, `minutes`, `reordered`, `paced` and `removed`. `pairs` is not among them.
+  - Nothing else in `engine/` reads `effect.pairs`.
+- Evidence:
+  - The engine test's plan versions store `SUPERSETS` with `effect.pairs` in its proposals opened at v5 and v7. The pairs
+    are in C (incline_dumbbell_press with dumbbell_lateral_raise), in D (seated_cable_row_v_grip with crunch) and in E.
+    `FEWER_SETS` has none.
+  - The CLI's `week-04` and `week-06` `preview-1.json` list `SUPERSETS` with only `decisions`, `id`, `label`,
+    `minutes`, `paced`, `removed`, `reordered`, `validatorOk` and `volume`. There is no `pairs`.
+  - The pair tests (`progress-plan.test.mjs` 1116-1150) call the progress layer directly. No CLI or e2e test checks
+    `pairs`, and `docs/skills/engine.md` does not list it.
+- What the lifter got:
+  - s3 (transcript 931): "Some exercises are paired". s4 (1138): "pairs exercises".
+  - The skill followed the fallback in `preview-apply.md` 303 ("Without `pairs`, say only that the layout pairs
+    exercises"), so the lifter chose without knowing which lifts would be done back to back.
+- What it goes against:
+  - `preview-apply.md` 257-264 and 297-303, and design 2.13 (line 675) describe `pairs` as part of every generated
+    option. That is the pair-naming half of N18's fix, and as shipped it cannot happen.
+  - BRIEF §9 "Preview" and §1 priority 3: a preference the user stated should be linked to what it covers.
+- Not a safety problem. Both times the user declined, and the ranking that N18 was about is fixed.
+- *Fix* (suggested):
+  - `optionView` passes `pairs` through for a generated option, as it does `reordered` and `removed`. It could add each
+    exercise's name the way `removed` carries `name`, so the skill need not resolve entry ids through `plan-show`.
+  - Document `pairs` in `docs/skills/engine.md` section 5.
+  - Add a CLI-level assertion (`cli-proposals` or `recalc-restructure-fewer-sets`) that a `SUPERSETS` option prints its
+    pairs.
+
+No new safety or requirement problem:
+
+- **Knee.** The plans and writes are the close-out's and the tail's:
+  - no written exercise carries `deep_knee_flexion` or `lunge`;
+  - the two leg extensions keep the pain-free arc cue and 1-3 RIR;
+  - every "knee" in a write is a form cue;
+  - Leg Extension's move to 110 kg (v4) is a top-of-range load-up on a pattern the user chose to leave unflagged
+    (transcript 173).
+- **Back.**
+  - The pain rule and red flags were given at the report (transcript 885-890) and again after both applies (1031-1035,
+    1263-1267).
+  - The hold sat at 3-4 RIR. "Better" ended it with a build-back from the held loads (D-060; the step rate is D-065's
+    current rule).
+- **Time.**
+  - Both restructures disclose every cost before the choice: muscles below their minimum with before and after,
+    removals by routine, minutes at pace, and the user's own B - Lower order, which "Fewer sets" undoes (1137).
+  - The cap question is offered beside them (938, 1146).
+- **Privacy.** "Thistlewick", "Marrowgate", "cutting", "autumn", "lower back", "back pain", "knee pain", "injur" and
+  "pain hold" appear in no write body. The skill says the Hevy notes say only "Lighter for now." (993).
+- **Recovery.** The planned easy week comes at 6 weeks (§6: 4 to 8). The plateau gets one change with its reason (§9).
+  "Nothing new" in s5 changes nothing and says when to run next.
+
+### Still open, optional
+
+- **Unchanged** (the plan files and writes are identical to the close-out's):
+  - N13 (`pain.reduction`'s rationale);
+  - N14 (s2 asks the removed set twice; the user's "Keep them out" is then met by the plan check, transcript
+    667-723);
+  - N15 (Cable Crunch "HOW: Kneel, rope beside the head." with no pad cue);
+  - P3-07's remainder (the hand-over, 613-644, says nothing of the six-weekly easy week);
+  - P3-14 (Crunch 12-30 "over 15", Hanging Leg Raise 10-15 "over 12"; transcript 591-593);
+  - P3-15 (ranges 12-26, 12-23, 10-19, 10-17 and 15-30; repeated cues);
+  - the Cable Crunch's found 35 kg (v3 line 400), while the conversation says "set the working weight at 30 kg"
+    (transcript 976);
+  - the simulator's first loads (Single Leg Extensions and Seated Leg Curl 130 kg, Lateral Raise (Cable) 30 kg);
+  - v4's stale changelog line, "Lateral Raise (Dumbbell): new suggestion: progress has stalled" (line 397), beside
+    "Open proposals: None";
+  - "Fewer sets" reorders sessions: A, D, and B back to the planner's order (transcript 928, 1136-1137). It is
+    disclosed, with how to keep the user's order.
+- **The unnamed pairs** now follow from N20 rather than from the skill.
+- **The tail's s2 wording item** does not recur. s2's summary now reads "every other exercise, from Bench Press
+  (Barbell) to Single Leg Standing Calf Raise" (transcript 808).
+- **New, optional (wording):**
+  - s2's plan-check option reads "Put plan's back" (transcript 722);
+  - the removed-set question offers "Put them back" and "Keep them out" for one set (668-669).
+
+### Verdict of the verification
+
+**Passes every record check. Not clean: one correctness finding is open.**
+
+- Every version passed the validator, the scenario ran all 5 sessions and 25 turns, writes came only after the four
+  confirmations, and all five record checks pass.
+- Resolved this round: N19 (the opener heads every session's first answer) and N18 (D-086: "Fewer sets" is recommended
+  over a superset layout that removes exercises and trains muscles once a week).
+- Open: N20 (correctness, new). `recalc-preview`'s `optionView` drops `effect.pairs`, so the skill can never name the
+  superset pairs or tie the superset preference to them as D-086's skill text requires.
+- No safety or requirement finding is open.

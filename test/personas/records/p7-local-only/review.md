@@ -1864,3 +1864,176 @@ Local-only mode holds end to end:
 - the preview matched every number saved;
 - the knee was worked around;
 - the re-run changed nothing.
+
+## Verification (2026-12-04)
+
+Independent re-check and critical-coach review of the record refreshed on 2026-12-04, by a Stage 6 agent who wrote
+none of the engine, skills, data, driver, record or reviews above. Line numbers in this section refer to the refreshed
+record. Choices that DECISIONS.md records are not re-raised.
+
+**The refreshed record.**
+
+- It was refreshed. `run.json` runs from 2026-12-04T16:02:30.776Z to 16:12:44Z, in a worktree of 4e81cff
+  (`dirty: false`), with Claude Code 2.1.336, `.tmp/stage5/settings.json` (sha256 136518…7d1c) and the database
+  catalog. Outcome: pass, on the first run.
+- `diff -rq` against `.tmp/stage6/records/p7-local-only` shows only `review.md` as extra.
+- The four plan files are byte-identical to the committed ones (`git diff --quiet` on `plans/`). So v1 and v2 are the
+  plans the close-out reviewed; only the conversation and the previews changed. `previews/s2-t02-…` is gone because
+  this run staged nothing in session 2's turn 2 (see v2 below).
+- 18 calls (11, 5 and 2), each exit 0, `subtype` success, no time-out and no denial (`turns.json`). `skippedTurns` is
+  `[]` in every session, so every session ran every scripted turn to its end.
+
+**Record checks (`run.json`), each recomputed from `turns.json` and `permissions.jsonl`.**
+
+| Check | `run.json` | Recomputed |
+| --- | --- | --- |
+| writesOnlyAfterConfirmation | pass | pass: no request in any turn; `requests.json` and `events.json` are `[]` |
+| confirmApprovalsOnlyInConfirmationTurns | pass | pass: exactly two `apply --confirm` approvals, s1 t10 after "Save locally only" and s2 t4 after "Apply changes", both confirmation turns |
+| generalGuidanceInFirstAnswer | pass | pass: the opener heads turn 0 of each session (lines 23, 501 and 695) |
+| generalGuidanceOnlyInFirstAnswer | pass | pass: no later answer says the sentence (line 419 only describes the routine note's line) |
+| keyHidden | pass | pass: key `none`, `keyLeaks` 0 |
+
+- In `permission-trail.json` the two applies are the only calls not accepted from config; each went through the
+  write-gate hook's "ask".
+- Plan files were written only in those two turns: s1 t10 added `plan.json`, `plan.md` and `hevy-entry.md`; s2 t4
+  changed them and added `history/v0001.json`. Session 3 wrote only `runs/run-0003/reconcile.json`.
+- "Brindlecote" and "Wexmoor" appear only in the user's reply (line 214) and the script, in no plan or preview file.
+  The skill said only "Your flat with neighbours below" (line 249).
+
+**Did each version pass the plan validator, and did every session run?** Yes, by the engine's gates. The record keeps
+no `plan.json`, so the validator's own output is not in it.
+
+- **v1.** `plan-preview --local-only` stages a run only when `validatePlan` passes (`engine/commands/plan-preview.mjs`,
+  lines 140 to 152). It was staged (s1 t9: "The preview passed every check", line 404). `apply --confirm` validates
+  again and refuses with `VALIDATION_FAILED` before writing (`engine/store/apply.mjs`, lines 365 to 367); it wrote the
+  files (s1 t10).
+- **v2.** `recalc-preview` validates and stages nothing on a failure (`engine/commands/recalc-preview.mjs`, lines 149,
+  170 and 1188). It printed a token (s2 t3), and the apply wrote version 2 (s2 t4).
+- **Session 3** changed and saved nothing (line 718).
+
+**Commands run.**
+
+- `node --test test/personas/p7-local-only.test.mjs test/e2e/recalc-local-only-big-step.test.mjs test/e2e/build-local-only.test.mjs test/e2e/recalc-local-only-notes.test.mjs`:
+  16 tests, 16 pass.
+- `npm run test:personas`: 156 tests, 156 pass.
+- `git status`, `git diff`, `git show`, `diff -rq`, `grep`, `sed`, and `node -e` to read the record's JSON and
+  `.tmp/stage6/tail-findings.json`.
+- I ran no engine subcommand by hand, sent no Hevy request, applied nothing and made no scratch files.
+
+### Open findings decided
+
+- `.tmp/stage6/tail-findings.json` holds 10 findings, and none has persona `p7-local-only`. There is nothing of this
+  persona's to decide.
+- Cross-check of the tail's opener findings (P1T-01, P4T-01, P5T-01, P6T-01, p3 N19, other personas'): in this run the
+  opener heads the final message of each session's first turn and is never repeated (D-080 as amended by D-086). That
+  is one run, not a rate.
+- The close-out's verdict (no open safety, requirement or correctness finding) stands.
+
+### Coach's review, version by version
+
+**v1, the build (2026-11-23).** The plan is unchanged since the close-out. I re-read both entry sheets against BRIEF §6
+to §8 and the persona:
+
+- 3 days, about 42 minutes a session against the 45-minute cap (`plan.md`). Only the listed kit, plus the household
+  step, chair and wall (D-085). Nothing involves jumping, and the negative pull-up steps up from a box.
+- Full body in every session: a knee-dominant lift, a hinge, a push and a pull.
+- The Goblet Squat starts at 12.5 kg from 16 kg x 10 at RPE 7, low confidence, with a week-one rule (line 384). Every
+  other load is find-your-weight, shown with its basis before saving (BRIEF §7).
+- Notes keep DO / HOW / PROGRESS / SWAP, one STOP line per routine, and the routine note BRIEF §8 asks for.
+- The negative pull-up check now has a "Not sure" path (line 303). Left unanswered by "your recommended option for
+  each", the plan keeps it with the local-only instructions (lines 320 and 388), as `building.md` item 10.4 says.
+- The hand-over (lines 442 to 485) covers every item of `saving.md` section 11 as changed for a local-only plan:
+  - where the plan is (`hevy-entry.md`) and how to run a session, with the seven notes that name no swap;
+  - the lifter takes each step, and the ceiling lines wait for a swap at a check-in;
+  - "every week or two is ideal";
+  - the whole pain rule and both red-flag groups;
+  - RPE helps only once the plan is in Hevy; "Update Routine Values"; edits in the app are invisible;
+  - sharing, the local copy, and a later key making a second copy.
+
+**v2, check-in only (2026-11-30).**
+
+- **The preview matches v2.** I checked every row of s2 t3 (lines 597 to 637) against the v1 -> v2 diff of the entry
+  sheets: sets, rests and pairs; the Goblet Squat's load, reserve, caution and PROGRESS line; the new cautions; the
+  dropped calf raise; the "unchanged" lists.
+- **The cost was told before "Apply changes".** 44 -> 36 sets a week, and every muscle number in line 624 matches the
+  v2 table. Each session is about 37 minutes against 40 (`plan.md`).
+- **The knee is worked around, not through.** The Goblet Squat is lighter, with more reserve and box depth; the split
+  squats and the single-leg RDL get cautions; the SWAP lines are no harsher. The pain rule and red flags were given.
+  No note carries anything personal (D-012).
+- **Hand entry.** The summary says to re-enter all three routines whole (line 662), as `preview-apply.md` section 7
+  says for restructured routines.
+- **The flow changed.** After the check-in, turn 2 asked one follow-up: which knee movements, options a to c, the most
+  cautious first, no default. The proposals came later:
+  - The scripted turn-3 reply named "Fit 40 minutes" and "your recommended option" for anything else.
+  - The skill recorded those, ran `recalc-preview` again and went straight to the preview, so the two proposals were
+    never asked as questions.
+  - The preview gave each alternative before "Apply changes": "Cap 45 min" with its minutes (line 626), the temporary
+    hold for the Goblet Squat and how to choose it (line 628), and the 40-minute layout's cost (line 624).
+  - So the confirmation was informed (new optional point 2 below).
+
+**Session 3 (2026-11-30, 30 minutes later).** Nothing to report and the knee about the same: nothing changed and
+nothing was saved (line 718), as §9 asks. The pain rule and the full red-flag list were given (lines 722 to 726).
+
+### New problems
+
+No new safety, requirement or correctness problem.
+
+**New, optional.**
+
+1. **Session 2's red flags are partial.**
+   - After the knee report (lines 576 to 578) and in the summary (lines 670 to 675), the urgent list leaves out
+     dizziness and the back-pain-with-groin-numbness, bladder or bowel, and both-legs signs.
+   - `docs/skills/safety.md` section 6 and `checkin.md` section 4 say to name the red flags after every pain report.
+     The committed run gave the full list at this point; this one did not.
+   - Not raised above optional: every sign that bears on a knee ache was named, the omitted ones are spinal, and the
+     full list was given in the build's hand-over (lines 474 to 476) and in session 3 (lines 725 and 726).
+   - Owner: recalculate-plan (`checkin.md` section 4, `preview-apply.md` section 8). The red flags could be quoted from
+     engine output, as the opener is.
+2. **Session 2's proposals were answered in advance, so they were never asked.**
+   - SKILL.md step 6 says to ask each proposal with its reason. Here the user's explicit advance answer was used, and
+     the alternatives appeared only in the preview (above).
+   - Owner: recalculate-plan, if it wants the proposals shown even when they were answered in advance.
+3. **Session 3's closing overstates the notes.** "It tells you when to add weight and when to step back" (line 728),
+   but only v2's Goblet Squat line has a way back. This is the close-out's point about session 2's opener, now in
+   session 3. Owner: recalculate-plan.
+4. **The build's find-weight line counts the negative pull-up as a loaded lift.** "add weight set by set ... about 6 on
+   the negative pull-up" (line 385), but a body-weight negative takes no added weight here. This is the FR-04 class.
+5. **D-086's ranking does not reach a check-in cap change.**
+   - v2's layout removes C's calf raise and trains calves once a week (`plan.md` lines 292 and 293).
+   - D-086 (N18) ranks first a fitting layout that removes nothing and keeps every muscle twice a week. It ranks only
+     `RESTRUCTURE_SHORTER`'s layouts (`recommendedLayout`, `engine/progress/recalculate.mjs`).
+   - A cap change from the check-in (`PROFILE_RESTRUCTURE`) gets one generated layout and priced options, and no
+     "Fewer sets" (D-083).
+   - This is FR-03, disclosed before "Apply changes" (line 624). Owner: the lead, if N18 should also govern a profile
+     restructure's generated layout.
+
+**Optional, still standing from the close-out.**
+
+- `engine/plan/validate.mjs` and `engine/plan/assemble.mjs` still render without `localOnly` (S4-11, S4-10).
+- DECISIONS.md still has no entry for the local big-step rule.
+- The local big step ignores the plan's reach estimate, and "under 8 twice -> back" does not say "sessions".
+- v2 `plan.md` line 322 still reads "no weight increases while it hurts".
+- The local ceiling lines say "recalculate-plan looks for a next step".
+- FR-03 to FR-06, N8, N10, P7-15 and "3 reps short".
+
+### Not verified
+
+- The validator's own output for each version. The record keeps no `plan.json` or `preview.json`, so the passes rest
+  on the gates cited above and on the e2e and persona tests that re-run this scenario through the CLI (16 of 16 pass).
+- The proposals' exact options in session 2. `questions.json` is not kept in the record; I read them from the preview
+  text and the engine's code.
+
+### Verdict of the verification
+
+**Passes the critical-coach review.**
+
+- **Record checks:** all five pass in `run.json`, and each passes when recomputed from the record.
+- **Validator and sessions:** both versions passed the validator's gates, and all three sessions ran every scripted
+  turn.
+- **Open findings of this persona:** none in `.tmp/stage6/tail-findings.json`, so none unresolved.
+- **New safety, requirement or correctness problems:** none.
+- **Optional:** the five new points above and the close-out's optional items.
+
+Local-only mode holds end to end on the final code: the fake received no request, the files were written only after
+"Save locally only" and "Apply changes", the preview matched every number saved, the knee was worked around, and the
+re-run changed nothing.

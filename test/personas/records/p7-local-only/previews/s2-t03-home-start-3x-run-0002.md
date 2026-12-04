@@ -1,41 +1,41 @@
-Here's the full preview. Nothing is saved yet.
+The preview is ready. I took your answers as given: the layout that fits 40-minute sessions, and the planner's recommended choice for the Goblet Squat. Nothing is saved yet.
 
-**What changes and why**
-- **Your knee:** some exercises get a knee-friendly cue at the start of their how-to (HOW) note. The Goblet Squat stays lighter, as you chose.
-- **Your 40-minute limit:** some exercises lose a set, a few rests get shorter or longer, and one exercise leaves session C. The planner estimates each session at about 37 minutes, and total sets per week go from 44 to 36.
+**What changes**
 
-**A - Full Body**
-- Split Squat (Dumbbell): HOW now starts with "Longer stance, pain-free depth.", for your knee.
+A - Full Body
 - Floor Press (Dumbbell): 3 → 2 sets, to fit 40 minutes.
-- Chest Supported Reverse Fly (Dumbbell): 3 → 2 sets, rest 70 s → 60 s, to fit 40 minutes.
-- Chest Supported Incline Row (Dumbbell): 3 → 2 sets. It's no longer paired with Reverse Crunch, so rest goes from 0 to 2 min.
-- Reverse Crunch: 3 → 2 sets, no longer paired (rest stays 1 min).
+- Chest Supported Reverse Fly (Dumbbell): 3 → 2 sets; rest 70 s → 60 s.
+- Chest Supported Incline Row (Dumbbell): 3 → 2 sets. It's no longer paired with Reverse Crunch, so rest goes from 0 s to 2 min.
+- Reverse Crunch: 3 → 2 sets, no longer paired.
+- Split Squat (Dumbbell): same numbers. New cue at the start of HOW: "Longer stance, pain-free depth." (safer for the knee)
 - Unchanged: Romanian Deadlift (Dumbbell).
 
-**B - Full Body**
-- Goblet Squat: 12.5 kg → **10 kg**, still 2 × 8–15. Stop 3 reps before failure instead of 2. This lighter setting is now the plan's own, as you chose.
-  - HOW: the cue "Sit between the heels" is replaced by "Squat to a box, pain-free depth."
-  - PROGRESS: the week-1 calibration line becomes "all sets at 15 -> add 2.5 kg, restart at 8; under 8 twice -> back." You make that step yourself.
+B - Full Body
+- Goblet Squat: 12.5 kg → 10 kg, and stop 3 reps before failure instead of 2. This is because of the knee. You took the planner's recommended "Keep reduced", so this lighter setting becomes the plan's own and builds up from 10 kg by the note's PROGRESS line: "all sets at 15 -> add 2.5 kg, restart at 8; under 8 twice -> back." HOW now reads "Squat to a box, pain-free depth. Dumbbell at the chest, toes out. Chest up, weight close. Drive through whole foot." (this replaces "Sit between the heels").
 - Standing Calf Raise: 4 → 2 sets, to fit 40 minutes.
-- Single Leg Romanian Deadlift (Dumbbell): HOW now starts with "Hold a support, soft knee.", for your knee.
+- Single Leg Romanian Deadlift (Dumbbell): new cue "Hold a support, soft knee." (safer)
 - Unchanged: Shoulder Press (Dumbbell), Negative Pull Up, Crunch.
 
-**C - Full Body**
-- Split Squat (Dumbbell): the same knee cue as in A.
+C - Full Body
 - Romanian Deadlift (Dumbbell): rest 2 min 30 s → 2 min.
-- Chest Supported Incline Row (Dumbbell): its partner leaves, so it's no longer paired, and rest goes from 0 to 2 min.
-- Single Leg Standing Calf Raise (Dumbbell): **removed**, to fit 40 minutes. Calves are now trained only in B.
+- Chest Supported Incline Row (Dumbbell): no longer paired, so rest goes from 0 s to 2 min.
+- Single Leg Standing Calf Raise (Dumbbell): leaves C - Full Body.
+- Split Squat (Dumbbell): new cue "Longer stance, pain-free depth." (safer)
 - Unchanged: Floor Press (Dumbbell), Lateral Raise (Dumbbell).
 
-The DO lines of the changed exercises are updated to match. The plan's rules check passed.
+The DO lines in the notes are updated to match.
 
-Your knee notes and the new 40-minute limit are kept only in the local plan. The notes you'll type into Hevy say nothing about your knee. Shared routines, shared folders and public profiles do show routine titles and notes.
+**What the 40-minute layout costs:** about 37 minutes per session by the planner's estimate (not timed by you). Weekly working sets drop from 44 to 36. Calves go from 6 to 2 sets a week and are now trained only in session B. Chest (6 → 5), abs (5 → 4), biceps (3.5 → 3), rear shoulders (5.5 → 4) and triceps (4 → 3.5) end up below their usual weekly minimum. Front shoulders, lats and upper back also lose a little.
 
-If you ever want this back, an undo can restore the current version.
+The other option, "Cap 45 min", keeps every exercise and set at about 42 minutes per session, but only if you can give sessions 45 minutes.
 
-**Apply these changes?** This saves the updated plan files on this computer (`plan.md` and `hevy-entry.md`). Nothing is sent to Hevy.
-- a. Change something: tell me what to change, and I'll preview again.
-- b. Apply changes: save the updated plan files on this computer.
-- c. Not now: nothing is saved.
+**About the Goblet Squat:** swapping it for a Split Squat would go past the time the planner plans for session B, so that wasn't possible. If you'd rather keep the lighter weight as a temporary hold, choose "Change something". Under the hold it's even easier (4 reps before failure), with no step-up until the knee feels better.
 
-Please reply with a, b or c. If you choose b, Claude Code may also ask you to approve the save command.
+**Saving:** this plan lives only on this computer, so nothing goes to Hevy. Saving updates `plan.md` and `hevy-entry.md`, and afterwards I'll list what to change in each routine in Hevy by hand.
+
+**7. Apply:** Apply these changes?
+- a) Change something: go back and adjust an answer.
+- b) Apply changes: save the updated local plan files (`plan.md` and `hevy-entry.md`).
+- c) Not now: save nothing; I'll ask about the knee again next time.
+
+Please reply with a, b or c. This one needs your own answer.

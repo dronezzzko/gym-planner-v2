@@ -1665,3 +1665,216 @@ record or the sections above. Written 2026-12-03.
 handles the in-app swap and note line correctly, names and fixes the shoulder-press stall, and times the easy week by
 the calendar. Its notes and estimates agree. It now tells a lifter at the heaviest dumbbell plainly that those lifts
 are parked, and what would unlock them.
+
+## Verification (2026-12-04)
+
+Reviewer: an independent Stage 6 re-checker and critical coach for P4. I wrote none of the engine, skills, driver,
+record or the sections above. Written 2026-12-04.
+
+**Basis.**
+
+- **The record is refreshed.** The runner's run 4 replaced every file in this folder except this review:
+  - `run.json`: started 2026-12-04T16:35:32Z and ended 16:53:39Z. A worktree of 4e81cff, database catalog (192 mapped
+    built-ins), outcome `pass`, five sessions, $7.72.
+  - "dirty" comes from other personas' record files. `git diff HEAD` outside `test/personas/records` is empty, and
+    4e81cff was committed at 16:02:20Z, before the run started.
+  - The files: plans v1 to v4, the seven previews, the transcript (`:N` below is a line of `transcript.md`),
+    `requests.json` (110 requests: 97 GET, 4 POST, 9 PUT), `events.json`, `script.json`, `turns.json` and the
+    permission files.
+- **Against the committed record** (the close-out run):
+  - v1 is identical.
+  - v2 to v4 differ only in "Open proposals", which no longer add "; suggested: swap to a similar exercise".
+  - So this folder now shows D-082 live.
+- **Script.**
+  - The record's `script.json` is the same JSON as `test/personas/scripts/p4-pounds.json`.
+  - Against the committed record, two things changed: the guard on s1 turn 8 (`expect` went from "30", "40", "45"
+    to "30", "abs") and the `about` text that explains it. The reply is unchanged.
+- **The runner's report.**
+  - This is run 4 of 6.
+  - The report reached me cut off in the middle of run 3's stop reason, so I do not know why run 3 stopped.
+  - Runs 1 to 3 keep no record. I checked run 1's claim against its Claude session log (P4V-01).
+- **Code read.**
+  - In `.claude/skills/recalculate-plan/SKILL.md`: "The opener" and step 3's nothing-new bullet.
+  - In `.claude/skills/build-plan/SKILL.md`: "The opener".
+  - `OPENERS` in `engine/commands/doctor.mjs` and `recheck` in `engine/store/apply.mjs`.
+  - `checks()` and `finish()` in `test/personas/driver/run.mjs`.
+  - DECISIONS D-080 to D-086.
+- **Commands.**
+  - `npm run test:personas`: 156 tests, 156 pass, 0 fail.
+  - Read-only `node -e` scripts over the record:
+    - the first four record checks, recomputed from `turns.json` by the driver's rules;
+    - requests per method and turn, and the written loads;
+    - the sentinel words, the key marker, note lengths and STOP lines;
+    - each first answer against `OPENERS`;
+    - the tool calls and file paths in the permission trail;
+    - the opener checks of all nine current records.
+  - Git checks:
+    - `git diff HEAD` on this folder;
+    - the record's script against the working-tree script;
+    - `git check-ignore` on the record files.
+  - Read-only scripts over the Claude session logs of the persona runs written since 2026-12-03T23:50Z. That is 59
+    sessions, and the scripts read the first answer of each.
+- I sent no Hevy request, did not open `.secrets/`, did not run `doctor`, ran no persona through `claude -p` and left
+  no scratch files.
+
+### The scenario ran, every version passed the validator, and every record check passed
+
+- **Every session ran.**
+  - Build (2026-12-02): turns 0 to 12, ending with "Save to Hevy" (s1 turn 12, :579).
+  - Run 2 (2026-12-17): 6 workouts. Real reps, the goblet-squat swap and Refresh notes, then "Apply changes" (:759).
+  - Run 3 (2026-12-31): 5 workouts and one missed B session.
+    - The in-app swap in C and the note line in A are both kept (:798-799).
+    - C's incline press takes the third set (:856), then "Apply changes" (:915).
+  - Run 4 (2027-01-29): 11 workouts and one missed A session.
+    - The shoulder-press stall is named with its reason, "hadn't moved on in 5 sessions over 42 days", and gets one
+      change (:1022).
+    - The planned easy week is offered (:999) and applied (:1067).
+  - Run 5 (2027-01-30): nothing new, "All good", 8 GETs and no write (:1103-1129).
+  - Only optional turns were skipped: s3 turn 2, and s4 turns 3 and 4.
+- **Validator.** `apply --confirm` wrote each of v1 to v4.
+  - Its `recheck` (`apply.mjs` 353-371) re-runs `validatePlan`. On a failure it refuses with VALIDATION_FAILED before
+    any write.
+  - Every apply wrote, and every plan.md says "Read-back: verified". No refusal or error appears in the transcript.
+  - As before, this rests on that gate: the record keeps plan.md, not plan.json.
+- **Record checks: all five pass.** I recomputed the first four from `turns.json`.
+  - writesOnlyAfterConfirmation: pass. The 4 POSTs come at s1t12, and 3 PUTs each at s2t3, s3t4 and s4t5. All four
+    are confirmation turns.
+  - confirmApprovalsOnlyInConfirmationTurns: pass. The four `apply --confirm` approvals are in those four turns. The
+    only other apply (s1t11) is a dry run.
+  - generalGuidanceInFirstAnswer: pass. Each first answer begins with `doctor`'s opener for its skill, word for word
+    (:23, :640, :793, :947, :1099).
+  - generalGuidanceOnlyInFirstAnswer: pass. No later answer repeats it.
+  - keyHidden: pass, and `keyLeaks` is 0. The marker "<fake API key>" appears in no record file.
+- **Hard constraints.**
+  - 3 days a week.
+  - Estimates: A 27, B 26 and C 24 min (C 26 from v3), against the 27-min budget of the 30-min cap. Simulated
+    sessions take 20.65 to 23.57 min, and none is over the cap.
+  - Dumbbells, the bench and body weight only.
+  - Every written load is 25, 35, 45 or 50 lb. In v4 the shoulder press returns at 30 lb after the easy week.
+- **Notes and privacy.**
+  - One STOP line per routine in every write and every version.
+  - Generated exercise notes are at most 396 characters. v3's 419 and v4's 414 include the user's "Bench at the
+    second notch.". Routine notes are 276 to 297 characters.
+  - "Gorsefield", "Wimbleby", "garage" and "quiet" appear in no request, plan file or preview.
+  - No record file is git-ignored, and none holds a local path.
+  - The skills read only skill references, `docs/skills/` and the plan's own files. Nothing under `.secrets/` was
+    read.
+
+### Status of the open finding
+
+| Finding | Outcome |
+| --- | --- |
+| P4T-01 (requirement) | Resolved as filed. A narrower part remains as P4V-01 |
+
+**P4T-01: resolved.**
+
+- **The cause is fixed.**
+  - Both SKILL.md files again say the opener "heads the message that ends your first turn (text between commands may
+    not be shown)".
+  - Both keep "Never repeat it later."
+  - D-086 records it.
+- **This record shows it.**
+  - All five first answers open with the opener word for word.
+  - No later answer repeats it.
+  - `run.json` passes both opener checks.
+- **Lapses went from about half the sessions to rare.**
+  - The logs hold 59 persona sessions since the clause came back: 15 build-plan and 44 recalculate-plan. One first
+    answer lacks the opener (P4V-01).
+  - All nine current records pass both opener checks, over 48 sessions.
+- **The record now shows the current code**, D-082 included:
+  - plan.md v2 to v4 suggest no option for the blocked ceiling lifts;
+  - the hold is stated plainly, with what would unlock it (:688, :772, :852, :1004-1008);
+  - "good news" is said only of lifts that move up (:993).
+
+### New problems
+
+#### P4V-01 (requirement; outside this record, confirmed in a session log): the nothing-new step can still leave out the opener
+
+- **Evidence.**
+  - **Run 1 failed the check.** The runner's run 1 (34409c2 with uncommitted changes) failed
+    generalGuidanceInFirstAnswer in session 5.
+  - **Its log shows it.** In its Claude session log (`c46e1051-6554-404d-916c-08a667442997.jsonl`, 2026-12-04T00:10Z),
+    `doctor` ran first, and the first answer then began "Nothing new since your last run; your plan is up to date."
+    with no opener.
+  - **The skill text was the final one.** The opener paragraph loaded in that session is the current one, word for
+    word. Between 34409c2 and HEAD, the only skill file that changed is `reference/preview-apply.md`.
+  - **How often.** It is the only miss among the 59 sessions above. It is 1 of the 11 nothing-new first answers.
+  - **Likely cause (unverified).**
+    - Step 3 of recalculate-plan SKILL.md gives the nothing-new answer its own first words: `say "Nothing new since
+      your last run; your plan is up to date."`.
+    - Both misses on this path begin with exactly those words: this one and the tail's run 5, session 5.
+    - So the quoted sentence probably competes with the opener.
+  - **The harm is small.** The lifter heard the sentence in every earlier session, and every routine note says
+    "General guidance, not medical advice."
+  - **Still a requirement.** D-080 asks for the opener in every session. This miss came in this persona's own
+    scenario step, on the final skill text.
+- **Owner and fix.**
+  - S5-02: in step 3's nothing-new bullet, say that the sentence comes after the opener, for example "after the
+    opener, say ...".
+  - The driver's check stays the guard.
+  - A re-run cannot show that a rare lapse is gone. The evidence would be a `test/skills` check that the nothing-new
+    instruction puts the opener first.
+
+#### P4V-02 (optional): the build's recommended fit option did not say it also cut the user's favourite lateral raise
+
+- **What the option said.**
+  - At s1 turn 7, the recommended "Drop abs and calves" option says the plan "would give abs and calves no direct work
+    at all" (:292).
+  - It lists "side shoulders trained in only one session a week" among what is left to decide (:293).
+  - It does not say that session C also loses the lateral raise, one of the user's favourites.
+- **What came after.**
+  - After the choice, the skill said it itself: "Side shoulders went from 3 to 1, because the lateral raise (one of
+    your favourites) was cut from C. I should have mentioned that before you chose." (:315).
+  - The user then accepted the side-delt trade-offs (:319-321, :351).
+  - The explanation lists the dropped favourites (:417).
+  - No harm.
+- **Owner and fix.** S5-01, with S4-10 if the option data lacks it: name the exercises a fit option removes,
+  favourites first, before the user chooses.
+
+#### Earlier optional findings, seen in this run
+
+- **P4T-04: resolved.** The build calls the lateral lunge "body weight only" (:381, :430). Nothing tells the user to
+  find a load for it.
+- **P4T-02: not seen.** No build in between is described as adding must-includes. The user's "nothing to add" stands
+  (:226).
+- **P4C-03: still there, and no longer explained.**
+  - Six slots run the easy week at the 45 lb they already use, and their notes say "Lighter this week." (:1028,
+    :1033-1041; v4).
+  - Run 4 does not explain that "lighter" is measured against the new 50 lb. The tail's run 5 did.
+- **Still present:**
+  - P4C-01: two counts for the smallest workable layout, 6 at :285 and 5 at :411.
+  - P4C-02: C's 3-set incline press is paired with a 2-set RDL, and nothing explains it (:889).
+  - P4L-02: the v3 changelog still says "safety cautions ... updated".
+  - P4F-05: run 2 offers to refresh "HOW lines ... and SWAP lines" (:701), but only HOW cues changed (:770).
+  - P4F-06 and P4F-07.
+  - P4T-03: Squat (Dumbbell) starts with no weight (:726).
+  - P4T-05: v2 to v4 still say "You choose on these ...", and run 4 says "Those suggestions stay open" (:1052, :1078).
+  - P4-12: the pre-fills still recommend "Beginner" (:28), "1 day" (:40) and "55 minutes" (:70).
+
+### Verdict
+
+**Does not pass the critical-coach review, on one requirement finding from outside this record (P4V-01).**
+
+- **The record is clean.**
+  - It ran the whole scenario on the final code.
+  - Every version went through the validator gate.
+  - Every record check passes.
+  - I found no safety, requirement or correctness problem in its plans, recalculations or answers.
+- **Resolved:** P4T-01, the regression and the stale record. P4T-04 (optional) is resolved live.
+- **Open requirement: P4V-01.**
+  - On the final skill text, the nothing-new step left out the opener once in this persona's scenario (run 1,
+    confirmed in its log). Overall that is 1 of 44 recalculate-plan sessions.
+  - The fix is one clause in recalculate-plan step 3.
+  - If the lead accepts a lapse at this rate under D-080, this record passes as it stands.
+- **Optional:** P4V-02, plus the carried P4C-01 to P4C-03, P4L-02, P4F-05 to P4F-07, P4T-03, P4T-05 and P4-12.
+
+**What holds.**
+
+- The plan is safe and keeps every hard constraint.
+- It keeps the pound grid and the user's privacy.
+- It handles the in-app swap and the note line correctly.
+- It names the shoulder-press stall with its reason and makes one change for it.
+- It times the easy week by the calendar.
+- Its notes and its estimates agree.
+- It tells a lifter at the heaviest dumbbell plainly which lifts are on hold and what would let them progress again.
+- Every session opens with the opener and says it only once.

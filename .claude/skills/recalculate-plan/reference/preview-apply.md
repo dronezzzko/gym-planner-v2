@@ -255,8 +255,8 @@ weight steps", not "a finer-stepped variation").
   exercise as Hevy shows it): a session the layout no longer has lists all of its exercises, and an empty list means it
   keeps every exercise where it is; on a `RESTRUCTURE_SHORTER`, `RESTRUCTURE_FEWER_DAYS` or `RETURN_TO_LEVEL` option,
   `pairs`, the superset pairs the layout makes that the plan does not already have, each with `session` (the session
-  key) and `entryIds` (the paired exercises by `entryId`, in order; `plan-show` names them), absent when it pairs
-  nothing new; and, on a `RESTRUCTURE_SHORTER` option, `paced` (below). Give what an option carries, in plain words: the
+  key), `entryIds` (the paired exercises by `entryId`, in order) and `names` (their Hevy titles, in the same order;
+  name each pair from these), absent when it pairs nothing new; and, on a `RESTRUCTURE_SHORTER` option, `paced` (below). Give what an option carries, in plain words: the
   muscles in `lowered` as a cost, every exercise in `removed` by name and routine title ("Romanian Deadlift (Barbell)
   leaves Lower A"; an exercise can leave one session and stay in another, so never say it leaves the plan), every pair
   in `pairs` by name and routine title, the minutes against the time limit (the option's own `profile.sessionCapMin`

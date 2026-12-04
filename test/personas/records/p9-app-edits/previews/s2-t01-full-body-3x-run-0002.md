@@ -1,16 +1,20 @@
-Thanks, that's all recorded. The planner has now gone through your first week. For most exercises, week 1 was **calibration** (finding the right working weight), and it has set weights from what you logged. Two things need your answer before I can show you the full preview:
+Thanks. Nothing new on pain or health, recovery good, effort about right, no swaps and nothing changed. I've noted all of that.
 
-**1. Logged reps: Back Extension (Hyperextension), in A - Full Body and C - Full Body**
-Some of its sets were logged with exactly the grey placeholder numbers Hevy fills in, with no effort rating. Ticking a set without typing anything logs those numbers. Were those the reps you really did?
-- a. Real reps: Recommended: you really did them, so they count normally.
-- b. Just ticked: you ticked without typing, so the planner leaves those sets out.
+Your first week gave the planner working weights for nearly every exercise. Three things need your answer before I can show the final preview:
 
-**2. Seated Shoulder Press (Machine), in B - Full Body: a big step**
-You reached 15 reps on every set at 15 kg, the top of its range. The range is now 8-15 (it was 8-12). The next weight on this machine is 20 kg, which is a big jump from 15 kg, so the planner asks before taking it.
-- a. Take the jump: Recommended: 20 kg from your next session, with a new range of 5-15, starting at 5 reps. The planner expects only about 5 reps at that weight at first, and you add reps from there. If your reps drop below the range in several sessions in a row, the planner brings the weight back down.
-- b. Not now: stay at 15 kg with your reps at the top of the range. I'll ask again at the next update.
-- c. No thanks: stay at 15 kg. The planner won't offer this jump again until the exercise's weight changes.
+**1. Logged reps:** In both A and C, your sets of **Back Extension (Hyperextension)** were logged with exactly the grey numbers Hevy fills in. Were those the reps you really did?
+- a) Real reps (recommended): you really did them, so they count normally.
+- b) Just ticked: you ticked the sets without typing your real reps, so they're left out.
 
-The planner also considered swapping to a similar exercise or adding a set. Either would take session B past the time the planner plans for it, so they aren't options.
+**2. Seated Shoulder Press (Machine), session B:** You hit **15 reps on every set at 15 kg**, the top of the range. (The range is now 8-15; it was 8-12.) On this machine the next weight up is a big jump, which is why the exercise note says "a big step, so recalculate-plan asks first". This is that question.
+- a) Take the jump (recommended): from your next session B, 20 kg. The range becomes **5-15**, and you restart at **5 reps**, because the planner expects about 5 reps at the heavier weight. You then build reps back up from there. If your reps fall below the range in sessions in a row, the planner brings the weight back down.
+- b) Not now: stay at 15 kg for now, and I'll ask again at the next update.
+- c) No thanks: stay at 15 kg, and I won't ask again until this exercise's weight changes.
 
-You can reply like **"1: a, 2: a"**.
+The other two options don't fit right now. A similar exercise with smaller weight steps (Overhead Press (Smith Machine)) or a third set would both make session B run longer than the planner allows for it.
+
+**3. Exercise notes:** One exercise's note has technique (HOW) and alternative-exercise (SWAP) lines from an older version of the planner's notes. Should I update them?
+- a) Refresh notes: update those lines to the current version.
+- b) Keep them: leave those lines as they are.
+
+Reply like this: `1: a, 2: a, 3: a`.

@@ -208,26 +208,6 @@
         "hooks": []
       },
       {
-        "tool": "Bash",
-        "command": "node engine/cli.mjs exercise-search --q back-extension --muscle hamstrings",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Bash",
-        "command": "node engine/cli.mjs exercise-search --q cable-pull-through --muscle hamstrings",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
         "tool": "Edit",
         "file_path": "<clone>/plans/_inbox/profile.json",
         "decision": {
@@ -280,7 +260,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan steady-full-body --run run-0001 --token a373dd76d0f59c42",
+        "command": "node engine/cli.mjs apply --plan steady-full-body --run run-0001 --token e4cfa53b8cd42737",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -309,7 +289,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan steady-full-body --run run-0001 --token a373dd76d0f59c42 --confirm",
+        "command": "node engine/cli.mjs apply --plan steady-full-body --run run-0001 --token e4cfa53b8cd42737 --confirm",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -328,7 +308,7 @@
       },
       {
         "tool": "Bash",
-        "command": "grep -n -i \"not_readable\" docs/skills/engine.md",
+        "command": "grep -n -i \"not_readable\\|routineNote\" docs/skills/engine.md",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -347,12 +327,12 @@
         "hooks": []
       },
       {
-        "tool": "Bash",
-        "command": "grep -rn -i \"not_readable\\|routine note.*read\" docs/skills docs/PLATFORM-FACTS.md",
+        "tool": "Read",
+        "file_path": "<clone>/docs/skills/engine.md",
         "decision": {
           "decision": "accept",
           "source": "config",
-          "reasonType": "subcommandResults"
+          "reasonType": "mode"
         },
         "hooks": []
       }
@@ -415,6 +395,16 @@
       },
       {
         "tool": "Read",
+        "file_path": "<clone>/.claude/skills/recalculate-plan/reference/reconcile.md",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "mode"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Read",
         "file_path": "<clone>/docs/skills/safety.md",
         "decision": {
           "decision": "accept",
@@ -434,32 +424,12 @@
         "hooks": []
       },
       {
-        "tool": "Read",
-        "file_path": "<clone>/.claude/skills/recalculate-plan/reference/reconcile.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "mode"
-        },
-        "hooks": []
-      },
-      {
         "tool": "Bash",
         "command": "node engine/cli.mjs plan-show --plan steady-full-body --profile",
         "decision": {
           "decision": "accept",
           "source": "config",
           "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Read",
-        "file_path": "<clone>/.claude/skills/recalculate-plan/reference/preview-apply.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "mode"
         },
         "hooks": []
       },
@@ -471,6 +441,16 @@
           "source": "config",
           "reasonType": "rule",
           "ruleSource": "cliArg"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Read",
+        "file_path": "<clone>/.claude/skills/recalculate-plan/reference/preview-apply.md",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "mode"
         },
         "hooks": []
       },
@@ -517,7 +497,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan steady-full-body --run run-0002 --token 2b25b1c22acf2943 --confirm",
+        "command": "node engine/cli.mjs apply --plan steady-full-body --run run-0002 --token d9e1578c896823e1 --confirm",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -582,16 +562,6 @@
         "hooks": []
       },
       {
-        "tool": "Read",
-        "file_path": "<clone>/docs/skills/safety.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "mode"
-        },
-        "hooks": []
-      },
-      {
         "tool": "Bash",
         "command": "node engine/cli.mjs catalog-sync",
         "decision": {
@@ -632,8 +602,18 @@
         "hooks": []
       },
       {
+        "tool": "Read",
+        "file_path": "<clone>/docs/skills/safety.md",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "mode"
+        },
+        "hooks": []
+      },
+      {
         "tool": "Bash",
-        "command": "node engine/cli.mjs plan-show --plan steady-full-body --profile",
+        "command": "node engine/cli.mjs plan-show --plan steady-full-body --handover",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -643,7 +623,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs plan-show --plan steady-full-body --handover",
+        "command": "node engine/cli.mjs plan-show --plan steady-full-body --profile",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -705,27 +685,7 @@
       },
       {
         "tool": "Bash",
-        "command": "grep -n -i \"label\" docs/skills/engine.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Read",
-        "file_path": "<clone>/docs/skills/engine.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "mode"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan steady-full-body --run run-0003 --token be89882e6eb14b6e --confirm",
+        "command": "node engine/cli.mjs apply --plan steady-full-body --run run-0003 --token 39e189980f41b11c --confirm",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -821,7 +781,37 @@
       },
       {
         "tool": "Bash",
+        "command": "grep -rn -i \"unreadable\" docs/skills .claude/skills/recalculate-plan",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "subcommandResults"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Read",
+        "file_path": "<clone>/docs/skills/engine.md",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "mode"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Bash",
         "command": "node engine/cli.mjs plan-show --plan steady-full-body",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "subcommandResults"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Bash",
+        "command": "grep -n \"^## \" .claude/skills/recalculate-plan/reference/preview-apply.md",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -836,6 +826,16 @@
           "decision": "accept",
           "source": "config",
           "reasonType": "mode"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Bash",
+        "command": "node engine/cli.mjs plan-show --plan steady-full-body --handover",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "subcommandResults"
         },
         "hooks": []
       }

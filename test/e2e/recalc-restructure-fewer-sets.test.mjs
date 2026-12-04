@@ -11,6 +11,8 @@
 // - At pace 1.47, "Fewer sets" is offered: it keeps every exercise where it is (nothing `removed`), trims sets evenly,
 //   never below sets.min and never adding one, fits the cap at that pace and so is recommended (D-084: a layout that
 //   fits ranks first). Taken, it trains every major muscle at least twice a week.
+// - At pace 1.47 the superset layout names each pair it makes (`pairs`), its exercises by their Hevy titles, so the
+//   skill never resolves an entry id itself (Stage 6 finding p3-advanced/verify/N20, D-086); "Fewer sets" makes none.
 // - At pace 2.2 no layout fits: the recommendation is the passing layout closest to the cap, with its costs, and the
 //   proposal carries the cap question (raise the limit to what that layout needs at the pace, or keep it).
 //
@@ -130,6 +132,22 @@ async function scenario(label, pace) {
   return { world, built, head, report, preview, proposal };
 }
 
+/** Per session key, the plan's superset groups of database exercises, each as its entry ids in slot order. */
+function pairsBySession(plan) {
+  const out = {};
+  for (const s of activeSessions(plan)) {
+    const groups = new Map();
+    for (const slot of s.slots) {
+      if (!Number.isInteger(slot.supersetGroup) || typeof slot.entryId !== 'string') continue;
+      groups.set(slot.supersetGroup, [...(groups.get(slot.supersetGroup) ?? []), slot.entryId]);
+    }
+    out[s.key] = [...groups.values()].filter((ids) => ids.length >= 2);
+  }
+  return out;
+}
+
+const sameGroup = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+
 /** "Fewer sets" against the plan it was laid out from: every exercise kept, none given a set or taken below sets.min. */
 function assertKeepsEveryExercise(head, sets, label) {
   for (const [key, kept] of Object.entries(setsBySession(head))) {
@@ -170,6 +188,27 @@ describe('five days at a logged pace of 1.47: "Fewer sets" keeps every exercise 
     assert.deepEqual(fewer.volume.raised, [], 'no muscle gains sets');
     assert.equal(s.proposal.recommended, 'FEWER_SETS', 'a layout that fits ranks first (D-084), and only "Fewer sets" fits here');
     assert.equal(Object.hasOwn(s.proposal, 'capQuestion'), false, 'a layout fits, so there is no cap question');
+  });
+
+  // Stage 6 finding p3-advanced/verify/N20 (D-086: a preference for supersets is cited only beside the pairs a layout
+  // makes, each named by exercise and routine): the superset layout prints the pairs it makes, each with its exercises'
+  // Hevy titles in the pair's order (`names`), so the skill never resolves an entry id itself. Recalculation computed
+  // the pairs and the preview dropped them before.
+  test('the superset layout names each pair it makes by its session and its exercises\' Hevy titles', () => {
+    const supersets = s.proposal.options.find((o) => o.id === 'SUPERSETS');
+    assert.ok(supersets, `the profile allows supersets if needed, so a superset layout is offered: ${JSON.stringify(s.proposal.options.map((o) => o.id))}`);
+    assert.ok(Array.isArray(supersets.pairs) && supersets.pairs.length > 0, `the preview prints the pairs the superset layout makes: ${JSON.stringify(supersets)}`);
+    const had = pairsBySession(s.head);
+    for (const pair of supersets.pairs) {
+      const where = `${pair.session} ${JSON.stringify(pair.entryIds)}`;
+      assert.deepEqual(Object.keys(pair).sort(), ['entryIds', 'names', 'session'], where);
+      assert.ok(Object.hasOwn(supersets.minutes, pair.session), `${where}: a session of the layout`);
+      assert.ok(pair.entryIds.length >= 2, `${where}: a pair holds at least two exercises`);
+      assert.deepEqual(pair.names, pair.entryIds.map((id) => ENTRIES.get(id).hevy.title), `${where}: each exercise by its Hevy title, in the pair's order`);
+      assert.ok(!had[pair.session].some((ids) => sameGroup(ids, pair.entryIds)), `${where}: a pair the plan does not already make`);
+      for (const r of supersets.removed) assert.ok(r.session !== pair.session || !pair.entryIds.includes(r.entryId), `${where}: ${r.entryId} leaves the session, so it is in no pair there`);
+    }
+    assert.equal(s.proposal.options.find((o) => o.id === 'FEWER_SETS').pairs, undefined, '"Fewer sets" makes no pair of its own, so it prints none');
   });
 
   test('taken, it keeps every exercise, trims evenly, and trains every major muscle at least twice a week', async () => {

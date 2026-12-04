@@ -1,19 +1,19 @@
-Thanks, I've saved those answers. The planner has recalculated the plan, and one choice is left for you before I show the full preview.
+Your swap in **C - Full Body** passed the plan's checks, so Incline Bench Press (Dumbbell) stays there. Because you made the swap in C only, that exercise now progresses separately in C, while the one in A keeps the plan's numbers.
 
-**You've reached the heaviest dumbbells on three lifts.** Each one is at the top of its rep range, 15 reps on every set, at the heaviest weight available for it:
-- **Incline Bench Press (Dumbbell)** in C - Full Body (the one you swapped in) is at 50 lb per dumbbell.
-- **Incline Bench Press (Dumbbell)** in A - Full Body is at 50 lb per dumbbell.
-- **Dumbbell Row** in A and C is at 50 lb.
+Your reps went up on Bulgarian Split Squat, Chest Supported Incline Row and Lateral Lunge, and the planner found a working weight for Squat (Dumbbell). I'll show every number in the preview.
 
-For the incline press in C, the planner has a way to keep it growing: add a third set. For the A incline press and the row it has no next step yet:
-- No similar exercise fits a swap, or the one that would is already in that session.
-- An extra set would go past the time the planner allows for that session.
+**Exercises that have hit a limit.** You now get every set to 15 reps at your heaviest dumbbells, which is a real result. The planner has no heavier weight to move you to:
+- **Incline Bench Press (Dumbbell), A - Full Body:** 50 lb per dumbbell, every set at 15.
+- **Incline Bench Press (Dumbbell), C - Full Body:** 50 lb per dumbbell, every set at 15.
+- **Dumbbell Row (A and C):** 50 lb, every set at 15.
 
-So those two stay at their current weight, with reps at the top of the range, for now. Heavier dumbbells would open more options for all three lifts. A longer session limit would also help the A incline press and the row. You can tell me about either at any update, under "Changes".
+None of them can be swapped for a similar exercise: either none fits, or the one that would is already in that session. In A, and for Dumbbell Row, an extra set would also go past the time the planner allows for those sessions. So for now, Incline Bench Press in A and Dumbbell Row stay at that weight with every set at 15, without progressing. Heavier dumbbells or a gym would let them progress again, and so would longer sessions for an extra set. You can report either change at any check-in.
 
-**1. Incline Bench Press (Dumbbell), C - Full Body:** Add a set?
-- a. Set count: Recommended: 3 sets instead of 2 in C - Full Body, from your next session.
-- b. Not now: the plan carries on as it is, and I'll ask again at the next update.
+In C there is room for one more set, so there's one question:
+
+**1. Incline press:** Add a third set of Incline Bench Press (Dumbbell) in C - Full Body?
+- a. Add a third set: Recommended: from your next C session, 3 sets of 8-15 at 50 lb per dumbbell instead of 2. It fits the time planned for that session.
+- b. Not now: the plan stays as it is, and I'll ask again at the next update.
 - c. No thanks: I won't ask again until that exercise's weight changes.
 
-Reply "1: a", "1: b" or "1: c". Then I'll show you the full list of changes before anything is saved.
+Reply with a, b or c. Then I'll show you the full preview.

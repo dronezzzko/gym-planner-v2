@@ -1258,3 +1258,165 @@ No new safety, requirement or correctness finding.
 - N1, this persona's only open finding, is resolved in the engine, in its tests and in this record.
 - No new safety, requirement or correctness problem was found. C1 to C5 and the remainders above are optional.
 - With no open requirement, correctness or safety finding, P2 meets §12 item 4.
+
+## Verification (2026-12-04)
+
+Reviewer: an independent re-checker and critical coach that wrote none of the planner, its skills, the driver, this
+record or the sections above. The runner's report was lost in a session restart, so this section judges the record
+itself. Record reviewed: the run of 2026-12-03T23:53:11Z to 2026-12-04T00:12:45Z (`run.json`: outcome pass, failure
+null; a worktree of 34409c2 with uncommitted changes, since committed as 24c0c6c; settings `.tmp/stage5/settings.json`;
+catalog mode `database`, 192 templates; six sessions, 29 turns). Read: `run.json`, `script.json`, `transcript.md` in
+full, `plans/` v1 to v5, `previews/`, every write body in `requests.json`, `events.json`, `turns.json`,
+`permission-trail.json` and `permissions.jsonl`. Judged against BRIEF §1, §6 to §10 and the persona's hard
+constraints, with DECISIONS D-052 to D-086 read so as not to re-raise recorded choices (D-065 and D-066 stand).
+
+**The record was refreshed on the final code.** No file under `engine/`, `.claude/skills/`, `docs/skills/`, `data/` or
+`schemas/` is newer than the record. The four files the tail commit changed after 34409c2 (`recalculate.mjs`,
+`preview-apply.md`, `progression-and-versions.md`, `progress-plan.test.mjs`) were last modified at 23:37 to 23:41Z, before the
+run started, and the tree is clean at 24c0c6c. `git diff b5c88b4 HEAD` shows that `plans/` v1 to v5, `requests.json`,
+`events.json` and `script.json` are byte-identical to the record the close-out passed. Only the conversation is new
+(`transcript.md`, `turns.json`, `previews/`, the permission files and `run.json`). Every Hevy write and every plan
+version is therefore the same as before, now produced by the final code.
+
+**Commands.**
+
+- Four scratch `node` scripts over the record, in `.tmp/p2-verify-1204/` and deleted at the end. They counted requests
+  by method and turn, writes against the confirm turns, the opener in each session, note lengths, the user's note line,
+  sets per routine, the sentinel names, the missed sessions and edits, and the tool calls in the permission trail.
+- `git diff --stat b5c88b4 HEAD` on this folder; `find engine .claude/skills docs/skills data schemas -newer run.json`
+  (nothing); the modification times of the tail's four files; `git status` (clean before and after).
+- `node --test test/personas/p2-intermediate.test.mjs test/personas/skill-driver.test.mjs`: 85 tests, 85 pass, 0 fail.
+- `npm run validate`: `pass: true`, V1 to V12 pass, 0 errors, 8 warnings.
+- `grep` and `sed` over the transcript, plans, skill references, `docs/skills/engine.md`, `engine/commands/apply.mjs`,
+  `engine/sync/reconcile.mjs`, `test/fake-hevy/state.mjs` and `data/exercises/`.
+
+No Hevy request was made, nothing was applied, and only this section was written.
+
+### Record checks (`run.json`)
+
+| Check | Result | My recount |
+| --- | --- | --- |
+| `writesOnlyAfterConfirmation` | pass | 192 requests: 171 GET, 5 POST, 16 PUT. Every write is in s1t11 (5), s2t2, s3t3, s4t3 or s5t3 (4 each), the five confirm turns. Session 6 sent only GETs. |
+| `confirmApprovalsOnlyInConfirmationTurns` | pass | `permissions.jsonl` has 6 asks, all `apply`. The s1t10 one is a dry run without `--confirm`. The five with `--confirm` are each in a confirm turn, right after its preview. All were allowed, with 0 denials. |
+| `generalGuidanceInFirstAnswer` | pass | The opener ending "This is general fitness guidance, not medical advice." heads the first answer of all six sessions (transcript 23, 711, 839, 999, 1179, 1330). |
+| `generalGuidanceOnlyInFirstAnswer` | pass | No later answer in any session repeats the sentence. |
+| `keyHidden` | pass | `keyLeaks` 0. `requests.json` records the key only as `"apiKey": "present"`. |
+
+The outcome is pass with failure null, and `skippedTurns` is empty in every session.
+
+### Validator and scenario
+
+- **Every version passed the validator.** `apply` re-checks the validator before it writes anything (it fails with
+  `VALIDATION_FAILED`, `apply.mjs` header). All five `--confirm` applies wrote, and v1 to v5 each say "Read-back:
+  verified" (line 10). The build turn says "The plan has now passed the planner's checks" (373). Session 5 says "All
+  the planner's checks passed" (1286).
+- **Every session ran.**
+  - Six sessions of 12, 3, 4, 4, 4 and 2 turns (the script's replies plus the opening prompt). All 29 turns exited 0,
+    with no timeout or error. The optional "Refresh notes" turn was asked and sent (1268 to 1278).
+  - The scenario covers progress (every recalculation) and a stall (the squat in session 3: "9 sessions over 28 days",
+    890).
+  - It covers missed sessions: A on 06-07, 06-28 and 07-26.
+  - It covers in-app edits: a note line in A, the leg-curl swap in D, an added pushdown set in C and an
+    "Update Routine" set on D's squat.
+  - It ends with a nothing-new run (session 6).
+- **Hard constraints, writes and privacy, in every version.**
+  - Every version has 4 days, and A to D are about 57 minutes each against the 60-minute cap (56.7 to 56.9 at the build,
+    425). Every version uses commercial-gym kit only.
+  - No overhead press and no dip is in any version or write body. The database's only four dips are the four left out
+    by name (327).
+  - The two sentinel names appear only in the user's lines (131, 216): never in a write body, plan or preview.
+    "Shoulder" appears in the write bodies only inside technique cues.
+  - Planner note text is at most 395 characters. The user's "Grip one finger wider." is kept in all four A PUTs, which
+    are 418 characters with it. No routine has more than 25 sets (C), against the limit of 150.
+
+### Open findings re-checked
+
+`.tmp/stage6/tail-findings.json` has no entry with persona `p2-intermediate`. Its 10 entries are for p1 (2), p3 (2), p4 (1), p5 (1)
+and p6 (4). The close-out left no open requirement, correctness or safety finding for P2, so there is nothing to
+resolve.
+
+### Per version and recalculation
+
+The plans are byte-identical to the close-out's. I re-read them against BRIEF §6 to §10, and checked every number the
+conversation gives against them.
+
+- **v1 (build, 2027-06-07).**
+  - The shoulder decision was informed. The skill said why the bench was out, offered to narrow the record and named
+    the catch (293 to 299). It then named the four dips it left out (327).
+  - The bench is the focus: it opens A (top set and back-offs, 2 to 3 RIR) and C (4 x 6-10).
+  - Eight exercises carry shoulder cautions. Heavy compounds stay 1 to 2 RIR, and isolation sets end in failure only on
+    low-risk work.
+  - The explanation tables, the preview and the notes check match v1 row for row. The single-leg calf raise's "per side"
+    slip was corrected in the notes check itself (634).
+  - The starting weights carry their basis and confidence (461 to 476). The hand-over covers everything §7 asks for
+    (659 to 694). Sound.
+- **v2 (2027-06-21).**
+  - Every figure in the preview (761 to 787) matches v2.
+  - The user's bench note line is kept (713, 818).
+  - The calibrations and steps follow §6 and §9. Sound.
+- **v3 (2027-07-12).**
+  - The stall surfaced with one recommended change and its reason, plus the alternatives (889 to 900).
+  - The squat-only easy week was written (v3 104 and 238). Its timing advice is "about a week" (980).
+  - The app swap was kept at the user's own level: 40 kg, 2 x 10-15 (947 to 949).
+  - All other figures match v3. Sound.
+- **v4 (2027-08-02).**
+  - Both put-backs went as the user chose. The recommendations follow D-066: keep the sixth pushdown set at 58.6 min,
+    within the cap, and put back the fourth back-off squat set at 60.4 min, over the cap (1051 to 1057).
+  - The planned easy week came after 7 weeks (§6: 4 to 8). It spares the squat after its own lighter week (D-083; 1061,
+    1091).
+  - Every "this week" and "after" figure matches v4 and v5. Sound.
+- **v5 (2027-08-09).**
+  - The base numbers return.
+  - The squat goes from 87.5 to 85 kg from its logged effort, and the user is told why (1245, 1308).
+  - "Refresh notes" restores the cut bench cue (1284). Sound.
+- **Session 6 (2027-08-10).** Nothing new: GETs only, a check-in with no default, nothing changed (1332 to 1352).
+  Correct.
+
+### New findings
+
+No new safety, requirement or correctness finding.
+
+#### Optional
+
+- **V1 (recalculate-plan).** Session 3's first message says "9 exercises get more reps" (887). The preview and v3's
+  changelog list 12 (919 to 951; v3 374 to 396). The next message corrects this only as "more than that" (916). The
+  close-out's run did not make this slip. Take the count from the change list, or give the corrected number.
+- **V2 (recalculate-plan).** Session 2's summary puts the A bench under "You reached the top of the range on every set
+  of these" (815). v2 gives its reason as "set from the effort you logged on the top set", and the preview said so
+  (762).
+- **V3 (recalculate-plan).** Session 4 says the DO line reads "'Easier this week.' where the weight stays the same"
+  (1113). The pushdown (25 kg), the single-leg calf raise (17.5 kg) and the lying leg curl (40 kg) keep the weight
+  their routines already had, yet their DO lines say "Lighter this week." (v4 137, 209, 272). The word compares with
+  the new base (30, 20 and 45 kg), as D-083 provides, and that rule is not re-raised. The rows the user saw are right
+  (1093, 1100, 1106). Only the skill's one-line summary of the note wording is off.
+
+### Earlier optional remainders still open in this record
+
+- **N3.** The easy week still cuts A bench's last HOW cue (1115). The refresh question still names "HOW ... and SWAP
+  ... lines" when only HOW differs (1268, 1286).
+- **O2.** v3 lists the lying leg curl twice (v3 377 and 389).
+- **O3 and P2-02.** Chest sits at its floor of 10 against a focus target of 17.5. Triceps have 10 sets, 5 of them direct.
+  There is no close bench variation.
+- **O4.** The skill ran five `grep` calls over the docs, which the run's settings allowed: one in session 1, two in
+  session 4 (for "spared"), one in session 5 and one in session 6.
+- **P2-13, P2-14, P2-15, P2-16, P2-17, N2, P2R-06, P2F-08 and P2F-01.** Unchanged, since the plans and the events
+  are identical. The pre-fills are still 3 days, 50 minutes and "Both together" (42, 70, 165).
+- **C1.** v4's changelog still does not name the spared squat.
+- **C2.** `spared` is still undocumented: in session 4 the skill searched the docs and skills for it, and found nothing.
+- **C3.** Partly improved: session 5 says "It's off for about half your sets now" (1311), but session 6 still says
+  "turn it on" (1355).
+- **C5.** Unchanged.
+- **C4.** Did not recur: the label was "Accept this" (311, 359). The script's `expect` still checks only "Accept".
+
+### Verdict
+
+**Passed.**
+
+- The record was refreshed on the final code.
+- All five `run.json` checks pass, the outcome is pass, and my recount agrees with each check.
+- Every version passed the validator, and every session ran to its end with every turn exiting 0.
+- The hard constraints (4 days, the 60-minute cap, equipment, the shoulder) hold in every version, and the write, key
+  and privacy checks pass.
+- `tail-findings.json` has no open finding for this persona.
+- No new safety, requirement or correctness problem was found. V1 to V3 and the remainders above are optional.
+- With no open requirement, correctness or safety finding, P2 meets §12 item 4.

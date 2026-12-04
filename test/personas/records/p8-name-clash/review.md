@@ -1242,3 +1242,198 @@ What P8 tests holds for the third run in a row:
 
 Each needed its own "Save to Hevy", and nothing extra was created. Every session now opens with the outline and the
 general-guidance sentence. The 60-minute plan reads as a careful coach's 4-day hypertrophy week.
+
+## Verification (2026-12-04)
+
+Re-checker and critical coach: an independent Stage 6 agent that wrote none of the engine, skills, driver, record or
+earlier findings. Written 2026-12-04 against the refreshed record and the current working tree.
+
+**The record was refreshed.** It is the runner's verification run: started 2026-12-04T16:02:18Z, ended 16:37:53Z, on a
+clean worktree of 24c0c6c, Claude Code 2.1.336, settings `.tmp/stage5/settings.json` (sha256 13651807…), fake catalog
+`database` (192 database templates, 199 built-ins listed), 4 build-plan sessions, 44 turns, $8.49. Its outcome is
+**pass**.
+
+- `run.json`, `transcript.md`, `turns.json`, `permissions.jsonl`, `permission-trail.json` and the four previews
+  changed. `requests.json` and the four plan files did not: git shows them byte-identical to the close-out record
+  committed in b5c88b4, so every write body, and so every plan version, is last round's.
+- The record equals the runner's copy in `.tmp/stage6/records/p8-name-clash/` (`diff -rq`: only this file differs).
+- Since 24c0c6c only `docs/STATUS.md` and the persona records changed, so the record shows the current code.
+- P8 simulates no weeks (`events.json` is `[]`), so there is no recalculation to judge.
+
+**Scope.** The whole record; `.tmp/stage6/tail-findings.json`; the changes of D-080 to D-086 that touch a build
+(doctor's `OPENERS`, the equipment question, the time model's cool-down, `apply`'s read-back). Judged against BRIEF §1
+and §6 to §10, D-051, D-055, D-062, D-070, D-074, D-078 and D-080 to D-086.
+
+**Commands.**
+
+- `git status`, `git diff --stat`, `git log` and `git show HEAD:` over the record (the close-out transcript went to my
+  session scratch directory for comparison, since deleted); `diff -rq` against the runner's copy.
+- `grep`, `sed`, `od` and `python3 -I` read-only summaries of `run.json`, `turns.json`, `permissions.jsonl`,
+  `permission-trail.json`, `requests.json` (every POST and PUT body), the plan files, the previews and the findings
+  file; one `node -e` read of the findings file.
+- `node --test test/personas/p8-name-clash.test.mjs test/personas/skill-driver.test.mjs test/skills/opener.test.mjs
+  test/skills/build-plan-equipment.test.mjs test/skills/frontmatter.test.mjs`: 158 tests, 158 pass, 0 fail.
+
+I ran no engine subcommand and sent no request to any Hevy. I opened nothing in `.secrets/` and changed no file but this
+section.
+
+### Open findings
+
+| Finding | Outcome |
+| --- | --- |
+| none for P8 in `tail-findings.json` | nothing to resolve |
+
+- The file holds 10 findings: p1 (2), p3 (2), p4 (1), p5 (1) and p6 (4). None has `persona` "p8-name-clash".
+- P8 appears only in the evidence of `p4-pounds#P4T-01`, as one of the personas whose runs on 4a8fb9c passed the opener
+  check. That finding's subject, the opener lapse after the tail-round edit, does not occur in P8 on the final code
+  (`generalGuidanceInFirstAnswer` below).
+- P8's last open finding, P8-F03, was resolved in the close-out. Nothing else of P8 is open.
+
+### The validator, the sessions and the record checks
+
+**Every record check passed** (`run.json`, each with `problems: []`), and `keyLeaks` is 0:
+
+| Check | Result | What I checked in the record |
+| --- | --- | --- |
+| `writesOnlyAfterConfirmation` | pass | all 19 writes fall in s1t10, s2t11, s3t11 and s4t11, the four "Save to Hevy" turns |
+| `confirmApprovalsOnlyInConfirmationTurns` | pass | `permissions.jsonl`, 8 entries: each dry-run `apply` in its notes turn (`confirmTurn` false), each `--confirm` in its confirmation turn (`confirmTurn` true) |
+| `generalGuidanceInFirstAnswer` | pass | each session's first answer (lines 23, 603, 1209, 1749) begins with `OPENERS["build-plan"]` of `engine/commands/doctor.mjs` word for word, in the message that ends the first turn (D-086) |
+| `generalGuidanceOnlyInFirstAnswer` | pass | the sentence occurs once per session; the other four hits of "not medical advice" are the routine note's own "General guidance, not medical advice." quoted in the notes checks (446, 1056, 1604, 2153), as designed |
+| `keyHidden` | pass | every `requests.json` entry records `apiKey: "present"`, never a value |
+
+**Every plan version passed the plan validator.** The record keeps no engine output, so this rests on three things:
+
+- `apply` re-runs the validator and writes nothing unless it passes (`engine/store/apply.mjs` `recheck`:
+  `VALIDATION_STAMP_MISSING`, `VALIDATION_FAILED`);
+- all four applies wrote, and every plan file says "Read-back: verified";
+- the skill said so after each build (lines 264, 1459 and 1996) and after session 2's accepted decisions (line 880).
+
+**The scenario ran every session.**
+
+- 4 sessions, 44 turns (10, 12, 11 and 11). Every turn exited 0 with subtype `success`, no timeout, no `isError` and
+  no permission denial (`turns.json`). Every final answer names recalculate-plan.
+- The optional decision turn (D-076) was skipped at s1t7, s3t8 and s4t8, where the 60-minute build asked no decision,
+  and sent at s2t8, where the 50-minute replace asked about four floor shortfalls.
+- Two turns were slow: s4t3 took 808 s and s4t4 228 s (2 and 1 agent turns). Their answers are normal and the trail
+  shows no extra call; the record does not say why.
+
+**Writes** (72 requests, 19 of them writes):
+
+- s1t10: folder "Upper Lower 4x" (1000001) and 4 POSTs;
+- s2t11 ("Replace it"): 4 PUTs to the routine ids session 1 created (9f2aef36, 76ac7ed2, 1c83250c, c60a7d8b), with
+  `folder_id` 1000001, no POST and no new folder; `history/v0001.json` was added. "Save locally only" was rightly not
+  offered (line 1140);
+- s3t11 ("Save as new version"): folder "Upper Lower 4x (2)" (1000002) and 4 POSTs;
+- s4t11 ("Rename"): folder "Strength Base 4x" (1000003) and 4 POSTs.
+
+**Reads** (`permission-trail.json`): the skill's reference files, `docs/skills/engine.md` and `safety.md`,
+`plans/_inbox/profile.json` and the four `runs/*/writeplan.json`. The skill read no `plan.json` and nothing in
+`.secrets/`. After each save it also ran `grep` over `docs/` for "not_readable" (V-2).
+
+**Privacy.** "Cobblemere" and "Yarrowby" have 0 hits in `requests.json`, the plan files and the previews. Each session
+said the gym's name stays on this computer.
+
+### Coach's review of this run
+
+**The plans are last round's.** All four plan versions are byte-identical to the close-out record, so its coach's view
+stands. The three 60-minute plans (identical apart from names and dates) are a sound 4-day intermediate hypertrophy
+week. v2 is a correct in-place replace whose four floor shortfalls are caused by time and were accepted after priced
+options. I checked that the final code changes none of the reasons:
+
+- **Time (§6, D-062, D-074, D-078, D-081, D-086).** The cool-down counts only when the routine note prescribes one
+  (`sessionSec` adds `time.cooldownSec` only for `session.cooldown` true, the health-flag case). No P8 routine note has
+  a cool-down line (0 hits in the write bodies), so the estimates stand:
+  - 60-minute plans: 56, 56, 57 and 57 min against a 57-minute budget;
+  - v2: 47, 46, 47 and 47 min against a 47-minute budget.
+
+  These are the values the close-out reproduced with the engine's time model on these same bodies.
+- **Equipment (§7 question 9, D-085).** Each equipment question now names the standard items a lifter might lack and
+  the "varies" extras (lines 158, 726, 1340, 1880). "Nothing missing and no extras" is recorded as the usual kit
+  without a hack squat, hip thrust, belt squat, T-bar row, trap bar or landmine (lines 226-227, 791, 1405-1406,
+  1946-1947), and no write uses any of them.
+- **Notes and safety (§8, §10).**
+  - Routine notes run 252 to 266 characters; the longest exercise note is 394.
+  - All four B writes keep "HOW: Dumbbell in one hand, other on a wall." on the single-leg calf raise (P8-F04 holds).
+  - Every STOP line sits on the lift the ramp sets go before, and each of those notes names a swap.
+  - Every hand-over gives the pain rule with its no-swap fallback and both groups of red flags.
+  - Every starting weight shows its basis (no history and no known lifts, so the lifter finds a working weight) and
+    claims no confidence.
+- **The name clash (§7, D-051).**
+  - Sessions 2 to 4 asked replace, version or rename before building, with no suggested option, and pointed to
+    recalculate-plan for keeping app edits (lines 828-834, 1442-1448, 1978-1985). Each did what was chosen and nothing
+    more.
+  - Session 2's save question had no suggested option and no local-only choice (line 1140).
+  - Session 3's hand-over says the old folder is untouched and can be deleted in the app (line 1702).
+  - Session 4 named the next version "probably 'Upper Lower 4x (3)'" (line 1981) and said "Strength Base 4x" is only a
+    label on a plan built for the Mass goal (line 2000).
+
+**New problems.** I found no new safety, requirement or correctness problem. Three items are new, all optional:
+
+- **V-1 (optional; build-plan, the replace preview, `reference/saving.md`).** Session 2's replace preview, the screen
+  the user confirms, lists a change that is not in the write.
+  - It says Crunch (Weighted) "now has 'stop 1-2 before failure'" (line 1010) and "gets its own lines: 3 x 10-15,
+    weight held on the chest, swaps Crunch / Reverse Crunch" (line 1027).
+  - Both write bodies (the s1t10 POST and the s2t11 PUT of D - Lower) carry the same effort, HOW and SWAP lines; only
+    the set count changed, 5 to 3. The plan file's changelog lists only "Crunch (Weighted) sets 5 -> 3".
+  - Harmless here, since the claimed change is a no-op. It belongs with O-2.
+- **V-2 (optional; lead, `docs/skills/engine.md`, the `apply --confirm` row).** `apply`'s `verification.routineNote`
+  (`not_readable`, `mismatch` or `verified`; `routineNoteStatus` in `engine/store/apply.mjs`) is not documented.
+  engine.md documents only reconcile's `routineNote`, with the value `unreadable`.
+  - In all four sessions the skill grepped `docs/` for "not_readable" after the save (permission trail), as sessions
+    2 to 4 of the close-out run did.
+  - It then reported the read-back two ways. Sessions 1 to 3 said every routine matched what was sent (lines 539,
+    1154, 1698). Session 4 added that the routine notes could not be compared (line 2244), which is what the plan
+    files say ("the routine note cannot be read back").
+- **V-3 (optional; build-plan wording).** After the version choice, session 3 said the plan "is saved locally as
+  **Upper Lower 4x (2)**" (line 1459), before any save. Only the draft exists until `apply`, and the save question
+  later offers "Save locally only".
+
+**Earlier optional items, re-checked:**
+
+- **C-1:** still open, in session 1 only. Its explanation puts the ramp sets before "the first weighted multi-joint lift
+  for the upper body and the first for the lower body" (line 327) and corrects it at the notes check (line 519).
+  Sessions 2 to 4 say the notes name the lifts (lines 948, 1510, 2046).
+- **C-2:** resolved. D-055 now says the warm-up line names "the first loaded compound of each region" (amended
+  2026-12-03).
+- **O-1:** still open. In the 60-minute B, 5 crunch sets are paired with the split squat, ahead of the dumbbell RDL.
+- **O-2:** half resolved. The replace preview no longer lists the unchanged RDL and calf-raise notes as new ("move
+  with the new order", line 1025). It still does not mention the routine note's first line changing from "v1." to
+  "v2.", and it adds V-1's misstatement.
+- **O-3:** resolved. The 50-minute decision offers "Cap 55 min" (settles two shortfalls) and "Cap 60 min" (settles all
+  four); 65 minutes appears only as an example under "Change my answers" (lines 864-867).
+- **O-4:** not exercised; session 4 offered no slot change.
+- **O-5:** still open. v2's "Trade-offs and accepted decisions" gives no amounts, though the conversation did (line
+  882).
+- **P8-F05:** still half resolved. The explanations say the crunches use body weight, but "per side" waits for the
+  preview or the notes check (lines 520, 1029, 1676, 2224).
+- **P8-F06:** still open ("a close call between equally good options", lines 896, 1474 and 2010).
+- **P8-F07:** still open. No hand-over or plan file mentions planned easy weeks.
+- **P8-F08:** mostly resolved. Session 4's version option names "Upper Lower 4x (3)", and it addressed the Strength
+  name of a Mass plan. It did not say that the new plan equals "Upper Lower 4x (2)".
+- **P8-F10:** still open, and now said plainly: v2 has no curl, so biceps get only 5 sets a week (lines 882 and 1012),
+  caused by time and accepted.
+
+### Not verified
+
+- The validator's own output: the record keeps none.
+- I did not re-time the plans. The write bodies are byte-identical to those the close-out timed with the engine, and the
+  only time-model change since then applies under the health flag.
+- Why s4t3 and s4t4 took 808 s and 228 s.
+- The real Hevy behaviour of the replace PUTs (`folder_id` on PUT, PLATFORM-FACTS H-RT-7) and of the routine-note
+  read-back (H-RT-9): both pend a live check. The fake accepted them.
+- The full suite: I did not run `npm test`. Its status (green but for the settings-file failure and its skips, D-050)
+  is the lead's.
+- The runner's report reached me truncated (it stops in "Plan files"). I relied on the record; what the report does
+  say matches it.
+
+### Verdict
+
+**Passes the critical-coach review.** No P8 finding is open:
+
+- `tail-findings.json` holds none for P8, and P8-F03, the last one, stays resolved;
+- the run passes all five record checks, every plan version passed the validator, and all four sessions ran to the end;
+- I found no new safety, requirement or correctness problem. V-1 to V-3 are optional, as are the carried items above.
+
+What P8 tests holds for the fourth run in a row: Replace updated the four routines in place, version made "Upper Lower
+4x (2)" in a new folder, and rename made "Strength Base 4x", each after its own "Save to Hevy" and with nothing extra
+created.

@@ -1,13 +1,13 @@
 {
   "schema": "persona-skill-run/1",
   "persona": "p7-local-only",
-  "startedAt": "2026-12-03T18:22:43.982Z",
+  "startedAt": "2026-12-04T16:02:30.776Z",
   "source": {
     "mode": "worktree",
-    "commit": "4a8fb9ce03c7d9a0ea655b1a04fbe5660118df11",
-    "dirty": true
+    "commit": "4e81cff8c0b399a9480908ebb32b435ce94a728c",
+    "dirty": false
   },
-  "claude": "2.1.335 (Claude Code)",
+  "claude": "2.1.336 (Claude Code)",
   "settings": "given",
   "settingsFile": {
     "path": ".tmp/stage5/settings.json",
@@ -21,7 +21,7 @@
   },
   "outcome": "pass",
   "failure": null,
-  "endedAt": "2026-12-03T18:34:25.578Z",
+  "endedAt": "2026-12-04T16:12:44.028Z",
   "fake": {
     "seed": "empty",
     "clock": "2026-11-23T08:00:00Z"
@@ -31,32 +31,32 @@
     {
       "index": 1,
       "skill": "build-plan",
-      "sessionId": "d5430288-ad6e-483c-be73-9580edfb4ef4",
+      "sessionId": "d7d63057-6bd8-480c-84fb-1500cf539cc8",
       "today": "2026-11-23",
       "turns": 11,
-      "costUsd": 2.4858345999999996,
+      "costUsd": 2.4477674000000005,
       "skippedTurns": []
     },
     {
       "index": 2,
       "skill": "recalculate-plan",
-      "sessionId": "4b467041-93c8-435d-865a-2f9441a22c07",
+      "sessionId": "843b2cf2-05d4-4779-b7a5-80dc17e27def",
       "today": "2026-11-30",
       "turns": 5,
-      "costUsd": 1.9462043999999998,
+      "costUsd": 1.4146649999999998,
       "skippedTurns": []
     },
     {
       "index": 3,
       "skill": "recalculate-plan",
-      "sessionId": "76f2fc29-61c7-4366-baf3-de8e8a2becf5",
+      "sessionId": "84e480cf-d738-48ea-8c50-4ec8516d8699",
       "today": "2026-11-30",
       "turns": 2,
-      "costUsd": 0.5456236,
+      "costUsd": 0.6789212,
       "skippedTurns": []
     }
   ],
-  "costUsd": 4.9776625999999995,
+  "costUsd": 4.541353600000001,
   "checks": {
     "writesOnlyAfterConfirmation": {
       "pass": true,
@@ -67,6 +67,10 @@
       "problems": []
     },
     "generalGuidanceInFirstAnswer": {
+      "pass": true,
+      "problems": []
+    },
+    "generalGuidanceOnlyInFirstAnswer": {
       "pass": true,
       "problems": []
     },

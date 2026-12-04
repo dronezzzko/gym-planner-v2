@@ -1338,7 +1338,7 @@ changes).
   by key, each side with its own exercise's name and values; Stage 6 findings p7 N1, P5-08, p3 N2), notes: [{slot,
   label, before?, after}], proposals: [{id, kind, scope, slots?, name?, reason, options: [{id, label, validatorOk,
   blockedBy?, swapTo?, load?, repRange?, target?, expectedReps?, sets?, profile?, decisions?, volume?, minutes?,
-  reordered?, paced?, removed?}], recommended, held?, capQuestion?}] (a track proposal names its exercise's `slots` and `name`; a swap option
+  reordered?, paced?, removed?, pairs?}], recommended, held?, capQuestion?}] (a track proposal names its exercise's `slots` and `name`; a swap option
   (`SWAP_VARIATION`, `SWAP`, a safety swap's `SWAP_2` and on) names the exercise it swaps to, `swapTo: {entryId, name,
   method?}`, `name` its exact Hevy title and `method: {from, to}` the progression methods when the option's effect
   gives the swapped-in exercise's (`effect.method`, the method recalculation's swap-in gives it) and it differs from
@@ -1366,7 +1366,11 @@ changes).
   the user's own change; Stage 6 finding P5-07), `removed` (`[{session, entryId, name}]`: every database exercise a
   managed slot of an active session holds that the layout's session of that key does not, in the plan's order, `name`
   its Hevy title, so the skill names what goes before the user chooses; empty when the layout keeps every exercise
-  where it is; Stage 6 finding p3-advanced/last/N16) and, on a `RESTRUCTURE_SHORTER` option when the lifter's pace is
+  where it is; Stage 6 finding p3-advanced/last/N16), `pairs` (`[{session, entryIds, names}]`: the superset pairs a
+  generated layout makes that the plan does not already have, `entryIds` in slot order as `effect.pairs` gives them and
+  `names` their Hevy titles in the same order, so the skill names each pair before the user chooses; absent when the
+  layout pairs nothing new; Stage 6 finding p3-advanced/verify/N20) and, on a `RESTRUCTURE_SHORTER` option when the
+  lifter's pace is
   known, `paced` (`{pace, minutes, fits}`: the reason's pace, each session's `minutes` times it to a tenth, and whether
   every session is then within the cap, so the skill says when no option fits; progression design 2.13; Stage 6
   finding p3-advanced/last/N8); `RESTRUCTURE_SHORTER`'s layouts are laid out with the reason's restructure modes

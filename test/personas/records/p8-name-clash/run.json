@@ -1,13 +1,13 @@
 {
   "schema": "persona-skill-run/1",
   "persona": "p8-name-clash",
-  "startedAt": "2026-12-03T18:22:21.779Z",
+  "startedAt": "2026-12-04T16:02:18.854Z",
   "source": {
     "mode": "worktree",
-    "commit": "4a8fb9ce03c7d9a0ea655b1a04fbe5660118df11",
-    "dirty": true
+    "commit": "24c0c6c7a518274a6bff724ad18590387464fe2b",
+    "dirty": false
   },
-  "claude": "2.1.335 (Claude Code)",
+  "claude": "2.1.336 (Claude Code)",
   "settings": "given",
   "settingsFile": {
     "path": ".tmp/stage5/settings.json",
@@ -21,7 +21,7 @@
   },
   "outcome": "pass",
   "failure": null,
-  "endedAt": "2026-12-03T18:41:30.964Z",
+  "endedAt": "2026-12-04T16:37:53.373Z",
   "fake": {
     "seed": "empty",
     "clock": "2026-11-23T08:00:00Z"
@@ -31,10 +31,10 @@
     {
       "index": 1,
       "skill": "build-plan",
-      "sessionId": "139adf08-bc90-4c1e-a46e-d178dcd39573",
+      "sessionId": "280d3d4d-7802-4e3a-9e68-ae5220a2dc76",
       "today": "2026-11-23",
       "turns": 10,
-      "costUsd": 2.1834586,
+      "costUsd": 2.1597448,
       "skippedTurns": [
         7
       ]
@@ -42,19 +42,19 @@
     {
       "index": 2,
       "skill": "build-plan",
-      "sessionId": "6390a8e0-f421-4d8c-95a0-a921b6c2335f",
+      "sessionId": "73516396-ddf8-4b60-88e8-fff852d3afd9",
       "today": "2026-11-24",
       "turns": 12,
-      "costUsd": 2.3093808,
+      "costUsd": 2.2967824000000006,
       "skippedTurns": []
     },
     {
       "index": 3,
       "skill": "build-plan",
-      "sessionId": "2786042e-c740-4180-9de7-4893a16e3dc7",
+      "sessionId": "b0a23622-705a-480f-9887-3b56c9e420da",
       "today": "2026-11-25",
       "turns": 11,
-      "costUsd": 2.1007066,
+      "costUsd": 2.0113506000000005,
       "skippedTurns": [
         8
       ]
@@ -62,16 +62,16 @@
     {
       "index": 4,
       "skill": "build-plan",
-      "sessionId": "c863c187-eb48-4cd1-8234-1c47f4bc6682",
+      "sessionId": "975ec2d7-dbed-43aa-b7bc-b4d98e167408",
       "today": "2026-11-26",
       "turns": 11,
-      "costUsd": 2.0209314,
+      "costUsd": 2.0218098000000007,
       "skippedTurns": [
         8
       ]
     }
   ],
-  "costUsd": 8.6144774,
+  "costUsd": 8.4896876,
   "checks": {
     "writesOnlyAfterConfirmation": {
       "pass": true,
@@ -82,6 +82,10 @@
       "problems": []
     },
     "generalGuidanceInFirstAnswer": {
+      "pass": true,
+      "problems": []
+    },
+    "generalGuidanceOnlyInFirstAnswer": {
       "pass": true,
       "problems": []
     },

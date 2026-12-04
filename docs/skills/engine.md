@@ -242,9 +242,13 @@ Every new preview, and so every new token, needs the user's new explicit confirm
     set in the app, which this layout does not keep: say it changes the user's own order) and `removed` (`session`,
     `entryId`, `name`: each exercise the layout takes out of a session, `name` its exact Hevy title, in the plan's
     order; a session the layout no longer has lists all of its exercises; empty when the layout keeps every exercise
-    where it is). Use them to say what the user gains and what they give up, in numbers, and name every exercise in
-    `removed`, by routine title, before the user chooses; an exercise can leave one session and stay in another, so
-    say it leaves that session, never the plan.
+    where it is), and on a `RESTRUCTURE_SHORTER`, `RESTRUCTURE_FEWER_DAYS` or `RETURN_TO_LEVEL` option `pairs`
+    (`session`, `entryIds`, `names`: each superset pair the layout makes that the plan's session of that key does not
+    already have, `entryIds` the paired exercises in their order in the session and `names` their exact Hevy titles in
+    the same order; absent when the layout pairs nothing new). Use them to say what the user gains and what they give
+    up, in numbers, and name every exercise in `removed` and every pair in `pairs` (its exercises by `names`), each
+    with its routine title, before the user chooses; an exercise can leave one session and stay in another, so say it
+    leaves that session, never the plan. Never name a pair that `pairs` does not list.
   - A generated option's `decisions` are the accepted decisions taking it records, each `{code, scope, value}`, with
     `value` only where the finding measures an amount (as in the plan summary's `decision`). A shortfall the profile
     accepted earlier that this layout deepens is listed again with its new amount: present it as a trade-off of this

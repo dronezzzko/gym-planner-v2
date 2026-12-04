@@ -1620,7 +1620,7 @@ export function proposalsOf(proposals, plan, I, heldTracks, head = plan) {
       scope: structuredClone(p.scope ?? {}),
       ...(slots.length > 0 ? { slots, name: entryTitle(I, I.db.entries.get(entryId)) ?? null } : {}),
       reason: shownLoads(p.reason ?? null, show),
-      options: listOf(p.options).map((o) => optionView(o, show, swapTarget(o, swapped, nameOf))),
+      options: listOf(p.options).map((o) => optionView(o, show, swapTarget(o, swapped, nameOf), nameOf)),
       recommended: p.recommended ?? null,
       ...(typeof trackId === 'string' && held.has(trackId) ? { held: true } : {}),
       ...withCapQuestion(p, plan),
@@ -1719,16 +1719,18 @@ const OPTION_RX_KEYS = Object.freeze(['load', 'repRange', 'target', 'expectedRep
  * - a generated option (a restructure), the profile fields it changes (`profile`), the decisions accepting it
  *   records (`decisions`), the weekly volume before and after it (`volume`: `{setsBefore, setsAfter, raised,
  *   lowered, weekly}`, `weekly` the changed muscles' `[before, after]` weekly sets), each session's estimated minutes
- *   under its layout (`minutes`, by session key) and the exercises it moves within a session (`reordered`), so the
- *   skill can say what the user gains and gives up for it;
+ *   under its layout (`minutes`, by session key), the exercises it moves within a session (`reordered`) and the
+ *   superset pairs it makes that the plan does not already have (`pairs`, `pairsView`), so the skill can say what the
+ *   user gains and gives up for it;
  * - a swap option (`SWAP_VARIATION`, `SWAP`, a safety swap's `SWAP_n`), the exercise it swaps to (`swapTo`: `{entryId,
  *   name, method?}`, `_view.mjs` `swapTarget`), so the skill names it before the user chooses (Stage 6 finding p2 N6).
  * @param {object} o
  * @param {(c: number) => string | null} show the proposal's track's load shower (`trackLoadShower`)
  * @param {object | null} swapTo the option's swap target (`swapTarget`), null for an option that swaps nothing in
+ * @param {(entryId: string) => string} nameOf an exercise's Hevy title by entry id (`proposalsOf`'s)
  * @returns {object}
  */
-function optionView(o, show, swapTo) {
+function optionView(o, show, swapTo, nameOf) {
   const effect = isObject(o.effect) ? o.effect : {};
   const label = typeof effect.label === 'string' && effect.label !== '' ? effect.label[0].toUpperCase() + effect.label.slice(1) : labelOf(o.id);
   const rx = {};
@@ -1754,7 +1756,17 @@ function optionView(o, show, swapTo) {
     ...(effect.generated === true && listOf(effect.reordered).length > 0 ? { reordered: structuredClone(effect.reordered) } : {}),
     ...(effect.generated === true && isObject(effect.paced) ? { paced: structuredClone(effect.paced) } : {}),
     ...(effect.generated === true && Array.isArray(effect.removed) ? { removed: structuredClone(effect.removed) } : {}),
+    ...(effect.generated === true && listOf(effect.pairs).length > 0 ? { pairs: pairsView(effect.pairs, nameOf) } : {}),
   };
+}
+
+// Stage 6 finding p3-advanced/verify/N20 (D-086: the skill names each pair a layout makes by exercise and routine): a
+// generated option's superset pairs as recalculation gives them (`effect.pairs`, `pairChanges`: `[{session,
+// entryIds}]`, per active session of the layout each superset group it makes that the plan's session of that key does
+// not, by entry id in slot order), each with `names`, the exercises' Hevy titles in the order of `entryIds`, named the
+// way `removed` names an exercise, so the skill never resolves an entry id itself.
+function pairsView(pairs, nameOf) {
+  return listOf(pairs).filter(isObject).map((p) => ({ ...structuredClone(p), names: listOf(p.entryIds).map((id) => nameOf(id)) }));
 }
 
 const RUN_QUESTIONS_FILE = 'questions.json';
