@@ -1,38 +1,43 @@
-The planner is done. You told me to take the recommended option on anything else, so I accepted its one new suggestion: a fresh rep range for **Shoulder Press (Dumbbell)**. Once your reps there counted as real, the logs showed it hadn't moved on in 5 sessions over 42 days. That's a normal plateau, and a fresh range often gets it moving again. "Change something" below can undo it.
+The preview is ready. One more suggestion came up, and I answered it with the planner's recommendation as you asked:
 
-## The preview
+**Shoulder Press (Dumbbell): new rep range.** It hasn't progressed in 5 sessions over 42 days. That's a normal plateau. The planner's pick is a slightly lighter weight with a higher rep range: 30 lb per dumbbell for 10-15 reps, starting at 10. A new range often gets things moving again. The other option was a lighter week just for this exercise. A swap wasn't possible (no similar exercise fits), and neither was an extra set (it would run past the time the planner plans for session B). If you'd rather not change it, pick "Change something" below.
 
-**Good results first:** every set reached the top of the range on Bulgarian Split Squat, both Romanian Deadlifts, Squat, Single Leg Romanian Deadlift and Chest Supported Incline Row. They all move up to the next weight.
+I counted the shoulder press sets as real reps, as you said.
 
-**This week (easy week), every exercise:** 1 set (2 for Incline Bench Press in C, was 3). Stop 3–4 reps before failure (was 1–2). Reps start at the bottom of the range. Each note says "Lighter this week." ("Easier this week." for Lateral Lunge, which uses no weight) and "hold steady: no step up yet".
+## What changes
 
-**After the easy week:** the numbers below, with 1–2 reps short of failure again.
+**This week is the easy week, for every exercise:**
+- 1 set instead of 2 (2 instead of 3 for Incline Bench Press in C)
+- 3-4 RIR instead of 1-2
+- the weights listed under "Easy week" below
+
+Each note ends with "Lighter this week." ("Easier this week." on Lateral Lunge), and the progress line says to hold steady.
 
 **A - Full Body**
-- Bulgarian Split Squat (Dumbbell): 45 lb per dumbbell, 2 × 8–13. **Easy week:** 45 lb per dumbbell, 1 × 8–15. **After:** 50 lb per dumbbell, 2 × 8–15, starting at 8 reps.
-- Romanian Deadlift (Dumbbell): same change as Bulgarian Split Squat.
-- Dumbbell Row: 50 lb, 2 × 8–15. **Easy week:** 45 lb, 1 × 8–15. **After:** back to 50 lb, 2 × 8–15. This is your heaviest dumbbell (as above).
-- Incline Bench Press (Dumbbell): 50 lb per dumbbell, 2 × 8–15. **Easy week:** 45 lb per dumbbell, 1 × 8–15. **After:** back to 50 lb per dumbbell, 2 × 8–15 (as above).
+- **Bulgarian Split Squat (Dumbbell):** was 45 lb per dumbbell, 8-13 reps. Easy week: 45 lb per dumbbell. After: **50 lb per dumbbell, 8-15 reps, starting at 8**. You got every set to 13, so it moves up a weight. 50 lb is your heaviest dumbbell, so the range goes up to 15 to give you room to add reps.
+- **Dumbbell Row:** easy week 45 lb, then back to 50 lb, 8-15 reps. It stays at your heaviest dumbbell, as explained earlier.
+- **Romanian Deadlift (Dumbbell):** was 45 lb per dumbbell, 8-13 reps. Easy week: 45 lb per dumbbell. After: **50 lb per dumbbell, 8-15 reps, starting at 8**. You got every set to 13.
+- **Incline Bench Press (Dumbbell):** easy week 45 lb per dumbbell, then back to 50 lb per dumbbell, 8-15 reps. It stays at your heaviest dumbbell.
 
 **B - Full Body**
-- Squat (Dumbbell): 45 lb per dumbbell, 2 × 8–13. **Easy week:** 45 lb per dumbbell, 1 × 8–15. **After:** 50 lb per dumbbell, 2 × 8–15, starting at 8.
-- Single Leg Romanian Deadlift (Dumbbell): 45 lb, 2 × 8–13. **Easy week:** 45 lb, 1 × 8–15. **After:** 50 lb, 2 × 8–15, starting at 8.
-- Chest Supported Incline Row (Dumbbell): 45 lb per dumbbell, 2 × 8–13. **Easy week:** 45 lb per dumbbell, 1 × 8–15. **After:** 50 lb per dumbbell, 2 × 8–15, starting at 8.
-- Shoulder Press (Dumbbell): 35 lb per dumbbell, 2 × 8–14. **Easy week:** 25 lb per dumbbell, 1 × 10–15. **After:** 30 lb per dumbbell, 2 × 10–15, starting at 10. This is the fresh range described above.
+- **Squat (Dumbbell):** was 45 lb per dumbbell, 8-13 reps. Easy week: 45 lb per dumbbell. After: **50 lb per dumbbell, 8-15 reps, starting at 8**. You got every set to 13.
+- **Shoulder Press (Dumbbell):** was 35 lb per dumbbell, 8-14 reps, aiming for 9. Easy week: 25 lb per dumbbell, 10-15 reps. After: **30 lb per dumbbell, 2 sets of 10-15, starting at 10** (the new range above).
+- **Single Leg Romanian Deadlift (Dumbbell):** was 45 lb, 8-13 reps. Easy week: 45 lb. After: **50 lb, 8-15 reps, starting at 8**. You got every set to 13.
+- **Chest Supported Incline Row (Dumbbell):** was 45 lb per dumbbell, 8-13 reps. Easy week: 45 lb per dumbbell. After: **50 lb per dumbbell, 8-15 reps, starting at 8**. You got every set to 13.
 
 **C - Full Body**
-- Romanian Deadlift (Dumbbell): same as in A.
-- Incline Bench Press (Dumbbell): 50 lb per dumbbell, 3 × 8–15. **Easy week:** 45 lb per dumbbell, 2 × 8–15. **After:** back to 50 lb per dumbbell, 3 × 8–15 (as above).
-- Lateral Lunge: 2 × 8–15, aiming for 11. **Easy week:** 1 × 8–15. **After:** 2 × 8–15, aiming for 13. Your reps went up, so the new aim is one more than your weakest set. In Hevy, the aim shows in the note; the set rows keep the range.
-- Dumbbell Row: same as in A.
+- **Romanian Deadlift (Dumbbell):** same as in A.
+- **Incline Bench Press (Dumbbell):** was 3 sets at 50 lb per dumbbell. Easy week: 2 sets at 45 lb per dumbbell. After: back to 3 sets of 8-15 at 50 lb per dumbbell.
+- **Lateral Lunge:** was aiming for 11 reps. Easy week: 1 set, starting at 8. After: **aim for 13 reps**. You did more reps, so the new target is one more than your weakest set.
+- **Dumbbell Row:** same as in A.
 
-**Why the ranges change:** for the exercises moving to 50 lb, the range goes from 8–13 to 8–15. The range moves with the weight, and since 50 lb is your heaviest dumbbell, you get more room to add reps there.
+**How the "after" numbers get to Hevy:** do each session once at the lighter level, which takes about a week. Then run this update again, and that run puts the "after" numbers into Hevy.
 
-**Still open, nothing to answer:** Incline Bench Press (A and C) and Dumbbell Row (A and C) stay at 50 lb, as explained above. Those suggestions stay open.
+**What gets written:** updates to your three existing routines, A, B and C - Full Body, plus the local plan. Nothing new is created in Hevy.
 
-**What gets written:** the three routines A, B and C - Full Body are updated in Hevy, and the local plan is saved. Nothing new or permanent is created.
+## Apply these changes?
+- a. Change something: tell me what to adjust, and I'll preview again.
+- b. Apply changes: update the three routines in Hevy and save the plan locally.
+- c. Not now: nothing is sent or saved, and the next update starts from these same workouts.
 
-**Apply these changes?** This one has no recommended option, so I need your own answer:
-- a) Change something: tell me what, and I'll preview it again.
-- b) Apply changes: update the three routines in Hevy and save the plan.
-- c) Not now: nothing is sent or saved, and the next run starts from these same workouts.
+Your "recommended option" instruction doesn't cover this question, so please type your choice yourself.

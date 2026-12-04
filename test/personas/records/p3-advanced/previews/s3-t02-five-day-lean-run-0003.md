@@ -1,45 +1,57 @@
-You chose to leave the four lower-back choices open and said no thanks to shorter sessions. There were no outdated note lines to refresh this time, so that offer didn't come up. Here is the full preview. Nothing has been sent yet.
+I'll update all five routines in Hevy with the changes below, but only once you type "Apply changes". There were no outdated note lines this time (the planner found 0), so there was nothing to refresh.
 
-Nice work: your reps went up at the same weight on Incline Bench Press, Seated Cable Row, Lateral Raise (Cable) and Seated Calf Raise.
-
-**A - Upper**
-- **Bent Over Row (Barbell)**: 62.5 kg → **50 kg**, stopping 3–4 reps before failure (was 1–2). This is the pain hold for your lower back, so the weight stays here for now. Once your back is better, it builds back toward 60 kg a step at a time, stopping 2–3 reps short.
-  - Note: HOW now starts "Torso higher, back braced." (was "Hinge to 45 degrees, back braced."). DO and PROGRESS are updated to match.
+```text
+A - Upper
+- Bent Over Row (Barbell): 62.5 kg x 6-10, stop 1-2 reps short -> for now 50 kg x 6-10, start at 6,
+  stop 3-4 reps short. Cue "Hinge to 45 degrees" becomes "Torso higher". Pain hold for your lower back.
+  Once it's better: back toward 60 kg (stop 2-3 short), a step at a time.
 - Unchanged: Bench Press (Barbell), Lateral Raise (Dumbbell), Bicep Curl (Dumbbell).
 
-**B - Lower**
-- **Romanian Deadlift (Barbell)**: 77.5 kg → **60 kg**, starting at 6 reps (was aim for 10), stopping 3–4 reps short (was 1–2). This is the pain hold. Afterwards it builds back toward 75 kg a step at a time, stopping 2–3 reps short.
-  - Note: HOW adds "Stop before your back rounds." in place of "Stop at a big stretch."
-- **Seated Calf Raise**: 70 kg, aim for 17 reps (was 16). Your reps went up, so the new aim is one more than your weakest set at this weight. The note in Hevy shows the new aim, and the set rows keep 12–20.
-- **Crunch**: the numbers stay the same. HOW now starts "Shoulder blades only, slow." (safer for your back).
+B - Lower
+- Romanian Deadlift (Barbell): 77.5 kg x 6-10 (aim for 10), stop 1-2 short -> for now 60 kg, start at 6,
+  stop 3-4 short. "Stop before your back rounds" replaces "Stop at a big stretch". Pain hold.
+  Once it's better: back toward 75 kg (stop 2-3 short), a step at a time.
+- Seated Calf Raise: 70 kg, aim for 17 (was 16). More reps at the same weight.
+- Crunch: new cue "Shoulder blades only, slow." Safer for your lower back. Numbers unchanged.
 - Unchanged: Leg Extension (Machine), Seated Leg Curl (Machine).
 
-**C - Push**
-- **Incline Bench Press (Dumbbell)**: 25 kg per dumbbell, aim for 12 reps (was 8). That's one more than your weakest set at this weight, capped at the top of the range.
-- **Lateral Raise (Cable)**: 30 kg, aim for 16 reps (was 15).
-- **Cable Crunch**: it had no weight yet (you were finding your working weight).
-  - **Weight and effort**: The planner set the working weight at 30 kg from what you logged. Under the pain hold it runs at **25 kg**, stopping 3–4 reps short (was 1–2). Afterwards it builds back toward 30 kg a step at a time, stopping 2–3 reps short.
-  - **Range**: 10–15 → 10–16, because the next step on this cable is a big jump at this weight, so you get a little more room before it.
-  - **Note**: HOW now starts "Shorter curl; lighter if it aches." in place of "Round the whole back.", and the find-your-weight line is gone.
+C - Push
+- Incline Bench Press (Dumbbell): 25 kg per dumbbell, aim for 12 (was 8). More reps at the same weight.
+- Lateral Raise (Cable): 30 kg, aim for 16 (was 15). More reps at the same weight.
+- Cable Crunch: working weight set from your logs. For now 25 kg x 10-16 (was 10-15), stop 3-4 short
+  (was 1-2). "Shorter curl; lighter if it aches." replaces "Round the whole back." Pain hold.
+  Once it's better: back toward 30 kg (stop 2-3 short), a step at a time.
 - Unchanged: Triceps Extension (Dumbbell).
 
-**D - Pull**
-- **Seated Cable Row - V Grip (Cable)**: 60 kg, aim for 10 reps (was 8). HOW now starts "No rocking; lighter if it aches.", which means keep to the routine's weight and go a step lighter if your back complains.
-- **Reverse Crunch**: the numbers stay the same. HOW now starts "Slow curl, no swing."
+D - Pull
+- Seated Cable Row - V Grip (Cable): 60 kg, aim for 10 (was 8). More reps at the same weight.
+  New cue "No rocking; lighter if it aches."
+- Reverse Crunch: new cue "Slow curl, no swing." Numbers unchanged.
 - Unchanged: Lat Pulldown (Cable), Face Pull, Bicep Curl (Cable).
 
-**E - Legs**
-- **Romanian Deadlift (Dumbbell)**: 25 → **20 kg per dumbbell**, starting at 8 reps (was aim for 12), stopping 3–4 reps short (was 1–2). This is the pain hold. Afterwards it builds back toward 22.5 kg per dumbbell a step at a time, stopping 2–3 reps short.
-  - Note: HOW adds "Stop before your back rounds." in place of "Stop at a big stretch."
+E - Legs
+- Romanian Deadlift (Dumbbell): 25 kg per dumbbell x 8-12 (aim for 12), stop 1-2 short -> for now
+  20 kg per dumbbell, start at 8, stop 3-4 short. "Stop before your back rounds". Pain hold.
+  Once it's better: back toward 22.5 kg per dumbbell (stop 2-3 short), a step at a time.
 - Unchanged: Single Leg Extensions, Single Leg Standing Calf Raise.
+```
 
-**Still open, at your choice:** the lower-back choices for Bent Over Row (Barbell), both Romanian Deadlifts and Cable Crunch. The pain hold above covers them for now, and I'll ask again at the next update. **Shorter sessions:** you said no thanks, so that isn't suggested again for a few weeks unless your sessions run longer still.
+How to read it:
+- **Your progress:** you got more reps at the same weight on Incline Bench Press, Lateral Raise (Cable), Seated Cable Row and Seated Calf Raise. Each new aim is one more than your weakest set at that weight. In Hevy, the aim appears in the exercise note's DO line; the set rows keep the range.
+- **The pain holds:** while a hold is on, the note's PROGRESS line says to hold steady with no step up. Even after it ends, the "once it's better" numbers stay a little more careful than before, because your lower back is now in your profile.
+- **"Lighter if it aches" cues:** use the routine's weight, and drop a step lighter only if your back complains.
+- **Cable Crunch range (10-16):** the top is set so that after the next weight step up you can still do at least 10 reps.
+- **Privacy:** the Hevy notes only say "Lighter for now". Your back is never mentioned, and anyone you share routines with sees only that.
 
-**What gets written:** your five routines in Hevy are updated (A - Upper, B - Lower, C - Push, D - Pull, E - Legs), and your lower-back report is saved in the local plan only. Nothing new is created in Hevy and nothing is retired, so nothing here is permanent. The Hevy notes say only "Lighter for now.", never why. Anyone you share these routines with can see the titles and notes.
+Still open, as you chose:
+- **The four lower-back choices:** keep reduced or swap. Their holds stay on, and I'll ask about your back and these choices again next update.
+- **Shorter sessions:** declined, so it won't be offered again for a few weeks unless sessions get longer. If you'd rather raise your 60-minute limit, report it at a check-in.
 
-**Apply these changes?**
-- a. **Change something**: go back and adjust an answer, then see a new preview.
-- b. **Apply changes**: update the five routines in Hevy and save the plan locally.
-- c. **Not now**: nothing is sent or saved.
+Nothing here is permanent: no new routines or folders are created.
 
-Please type your choice.
+**Apply: Apply these changes?**
+- a. **Change something**: change an answer, then I show a new preview.
+- b. **Apply changes**: updates A - Upper, B - Lower, C - Push, D - Pull and E - Legs in Hevy and saves your local plan.
+- c. **Not now**: nothing is sent or saved. These workouts and your lower-back report wait for the next run.
+
+Please type your answer.

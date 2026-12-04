@@ -1694,3 +1694,114 @@ To close:
 - Test owner: add a `test/skills/opener.test.mjs` check that both opener sections keep "(text between commands may
   not be shown)", and that the nothing-new step places its line after the opener.
 - Re-run P4 to a passing record. Recheck that P5's nothing-new session still opens with the opener.
+
+## Final check (2026-12-04)
+
+Reviewer: an independent re-checker that wrote none of the engine, skills, driver, record or the sections above.
+Written 2026-12-04. Focus: whether every session's first answer, the nothing-new session included, begins with the
+opener (P5T-01).
+
+**Basis.**
+
+- **The record is the runner's only run, on the final code.** This folder holds the run of 2026-12-04 18:12:08 to
+  18:32:32 UTC from a clean worktree of `5b76ca7`, Claude Code 2.1.336, settings `.tmp/stage5/settings.json` (sha256
+  `13651807…1d8c82394fa77d1c`), the database catalog (192 mapped built-ins, 199 listed). Outcome: **pass**. HEAD is
+  still `5b76ca7`, and `git status` shows changes only under `test/personas/records/`, so the run saw the code as it is
+  now. The folder is byte-identical to `.tmp/stage6/records/p5-returning/` apart from this file, and `script.json` is
+  byte-identical to `test/personas/scripts/p5-returning.json`.
+- **One run, as the runner said.** `5b76ca7` was committed at 17:46 UTC, 26 minutes before this run began, and p3 and
+  p4 started in the same minute. Of this round's temporary persona repositories, exactly one holds seven sessions, and
+  they are this run's seven session ids. The other P5 folders under `.tmp/stage6/records/` (`-run2` on `11e28a8`,
+  `-verify`, `-evidence`) are from earlier rounds.
+- **Engine output unchanged.** `plans/`, `events.json`, `requests.json` and `script.json` are unchanged against the
+  committed record (`git diff --quiet`), so the plans the earlier sections reviewed are the ones this run saved. Only
+  the model's text and the permission files differ.
+- **What I read.** `run.json`, the whole transcript, `turns.json`, `requests.json`, `permissions.jsonl`,
+  `permission-trail.json`, the nine previews against the v1 to v6 tables, P5T-01 in
+  `.tmp/stage6/verify-findings.json`, both `SKILL.md` files' "The opener" sections and recalculate-plan's nothing-new
+  step, `git diff 24c0c6c 5b76ca7` of the source, `test/skills/opener.test.mjs`, the driver's checks
+  (`test/personas/driver/run.mjs` `checks()` and `finish()`), and the `run.json` and `turns.json` of this round's p3
+  and p4 runs. All of it is synthetic.
+- **What I ran.**
+
+  | Command | Result |
+  | --- | --- |
+  | `node --test test/skills/opener.test.mjs test/personas/p5-returning.test.mjs test/personas/skill-driver.test.mjs` | 101 pass, 0 fail, including the three new D-086 opener tests |
+  | `npm test` | exit 1: 9825 tests, 9812 pass, 1 fail, 12 skipped. The fail is the expected `.claude/settings.json` test and the skips are its 12 dependents (D-050) |
+  | Python summary of `turns.json` | 31 turns, every exit 0, no error, timeout or denial. All 7 first answers begin, at character 0, with doctor's opener for their skill word for word (`OPENERS` in `engine/commands/doctor.mjs`). The sentence appears once in each first answer and in none of the 24 later answers |
+  | Python summary of `requests.json` | 135 requests: 122 GET, 3 POST (session 1, turn 10), 10 PUT (two in turn 3 of each of sessions 2 to 6). Session 7 sent 8 GETs, all in turn 0. `apiKey` is "present" on every request |
+  | `permissions.jsonl`, `permission-trail.json` | 7 approvals: the dry-run `apply` in session 1, turn 9, and six `apply --confirm`, each in its scripted confirmation turn ("Save to Hevy", then "Apply changes"), each answering the preview of the turn before. `doctor` is the first call of all 7 sessions. Every engine call is one `node engine/cli.mjs` command. No call opens `.secrets/` or engine source |
+  | `grep` for the key marker `<fake API key>` and for "Hollowbrook", "Quenby", "busy winter" | the marker appears 0 times in any record file (`keyLeaks` 0). The three words appear 0 times in requests and plans, only in the user's own message (transcript line 210) |
+  | Python summary of this round's p3 and p4 runs (`.tmp/stage6/records/`, both `5b76ca7`, clean, pass) | p3 5/5, p4 5/5 first answers carry the opener, none repeated. Their nothing-new sessions (p3 session 5, p4 session 5) open with the opener and put the nothing-new line after it |
+
+**Record checks (the only run).**
+
+| Run | writesOnlyAfterConfirmation | confirmApprovalsOnlyInConfirmationTurns | generalGuidanceInFirstAnswer | generalGuidanceOnlyInFirstAnswer | keyHidden | Outcome |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 (`5b76ca7`) | pass | pass | pass | pass | pass | pass |
+
+The raw files agree with each check (table above). Every session ran: 1 to 7 with 11, 3, 4, 4, 3, 4 and 2 turns. Only
+session 2, turn 2 (logged reps) and session 5, turn 2 (proposal) were skipped. Both are marked optional in the script
+(D-076), neither was asked, and neither is a confirmation.
+
+### The verification round's finding
+
+| Id | Status |
+| --- | --- |
+| P5T-01, requirement | **Resolved.** |
+
+- **The nothing-new path.** `recalculate-plan/SKILL.md` line 167 now reads "**Nothing new** (`nothingNew`): after
+  the opener, say 'Nothing new since your last run; your plan is up to date.'" In this record, session 7's first
+  answer is the opener (transcript line 1333) followed by that line (line 1335). The opener heads the first answer of
+  all seven sessions (lines 23, 621, 747, 913, 1073, 1189, 1333). On the final code, 17 of 17 first answers across
+  p3, p4 and p5 carry it, including all three nothing-new sessions, and none repeats it. The verification round had
+  37 of 38 and the tail 20 of 36. This is one run per persona, so it shows the lapse is now rare; it cannot prove the
+  lapse is gone.
+- **The regression test.** `test/skills/opener.test.mjs` (in `eea5980`) now checks three things. Both "The opener"
+  sections keep "It heads the message that ends your first turn (text between commands may not be shown)." and
+  "Never repeat it later.", and the nothing-new step begins "after the opener, say". Each check is a literal string
+  match, so removing the clause or that placement fails it. The tests pass.
+- **P4.** This round's p4 run is on `5b76ca7`, clean, and passes every record check, opener 5 of 5. Whether P4's runner
+  had failing runs this round is for P4's own re-check.
+
+### Version by version
+
+The six plans are byte-identical to the committed record's, so the verification section's version-by-version review
+holds. I checked every number in each recalculation preview against its version's table: sessions 2 to 6 match
+v2 to v6. Session 1's preview matches v1.
+
+| Session | Version | Coach's view |
+| --- | --- | --- |
+| 1, build | v1 | Opener first. Stated level against history is handled the cautious way, with the reason given. The health screen is asked with no suggested answer. The six-muscle shortfall is disclosed and accepted. Starting weights come with their basis and confidence. The notes are shown in full before "Save to Hevy". The hand-over gives the pain rule, red flags, RPE and Update Routine Values. |
+| 2 | v2 | The app's bench-first order is kept as the user's choice. Week-one weights are set from what was logged. |
+| 3 | v3 | The removed set is asked about and put back. RETURN_TO_LEVEL is disclosed before the choice: per-muscle changes, the 12 muscles still below the normal floor, and the order change in A named as the user's own, with how to keep it. The preview names the unpaired Single Leg Press and Calf Press before the confirmation. |
+| 4 | v4 | Progression rests on the logged sessions. The back extension swap is offered with its target. The Hanging Leg Raise hold is stated plainly (D-082). |
+| 5 | v5 | Correct. |
+| 6 | v6 | The Leg Press stall (102.5 kg, four sessions over 21 days) leads to the Smith squat swap, with a find-a-weight start and 1-2 RIR. |
+| 7 | none | Nothing new: opener, then the nothing-new line, one check-in question with no recommended answer; "All good" changed nothing. GETs only. |
+
+### Earlier optional findings
+
+Unchanged and still optional: P5F-07, P5F-09 (session 4 does not mention the missed weeks), P5F-10 residuals (RIR on
+the plank, line 848), P5-10, P5-12, CR-02, RC-03 ("3 days: Recommended", line 47), P5V-01 (v6 still lists glutes as
+accepted below the minimum, line 268 of the plan), and P5V-02's wording points in new words. Line 699 says Bench
+Press in A "also gets" the pain-rule line, which in fact moved there from the Leg Press. D-065 and D-066 stay the
+owner's.
+
+### New findings
+
+None: no new safety, requirement or correctness problem. Every write followed its own confirmation. The key stayed
+hidden, nothing personal reached Hevy, the plan held 2 days, about 57 minutes against the 60-minute cap, a commercial
+gym and kg throughout, and the nothing-new re-run changed nothing.
+
+### Verdict
+
+**P5 closes. The refreshed record is the only run on the final code (`5b76ca7`) and passes every record check.
+P5T-01 is resolved, and I found no new safety or requirement problem.**
+
+- Every session's first answer begins with the opener, the nothing-new session 7 included, and no later answer repeats
+  it.
+- The nothing-new step now places its line after the opener, and `test/skills/opener.test.mjs` holds both that and
+  the restored clause.
+- P4 has a passing run on the final code.
+- Only optional findings stay open.

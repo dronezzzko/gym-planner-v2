@@ -2189,3 +2189,121 @@ No new safety or requirement problem:
 - Open: N20 (correctness, new). `recalc-preview`'s `optionView` drops `effect.pairs`, so the skill can never name the
   superset pairs or tie the superset preference to them as D-086's skill text requires.
 - No safety or requirement finding is open.
+
+## Final check (2026-12-04)
+
+Reviewer: an independent re-checker for the Stage 6 final check. I wrote none of the engine, data, skills, driver,
+record or earlier sections of this review. Focus: whether the restructure preview now names every superset pair by
+exercise and routine (N20), and cites the user's superset preference only beside those pairs.
+
+**Scope.**
+
+- This persona's open finding in `.tmp/stage6/verify-findings.json`: `p3-advanced#p3-advanced/verify/N20`
+  (correctness).
+- The record checks across every run the runner made, and new safety or requirement problems only (BRIEF §6 to §10,
+  the persona's constraints, DECISIONS D-052 to D-086; D-065 and D-066 are the owner's open questions and are not
+  re-raised).
+
+**The record I reviewed.**
+
+- `test/personas/records/p3-advanced/` is the runner's `.tmp/stage6/records/p3-advanced/` (`diff -rq`: identical but
+  for this file). `run.json`: 2026-12-04T18:12:24Z to 18:32:10Z, worktree of 5b76ca7 with `dirty` false, Claude Code
+  2.1.336, `catalog.mode` "database" (192 mapped, 199 listed), `outcome` "pass", `failure` null.
+- 5b76ca7 contains eea5980, the N20 change (`git merge-base --is-ancestor`). `git status` shows no change under
+  `engine/`, `data/`, `schemas/`, `.claude/`, `docs/` or `test/` outside the records, so the run saw the committed code.
+- One run only. In the run window Claude Code kept three persona workspaces' session logs; one holds the five
+  sessions of this record (plan `five-day-lean`), the other two are p5 (`comeback-2x`) and p4 (`home-dumbbell-3x`).
+  No discarded p3 run exists to count.
+- Plan v1 to v4, `requests.json` and `events.json` are unchanged from the committed record (`git status`), so the
+  writes are the verification round's; the conversation is what changed.
+
+**Sessions and record checks** (my own recount, `python3 -I` over the record):
+
+- All 5 sessions and 25 turns ran (11 + 4 + 4 + 4 + 2); every turn exit 0, `subtype` "success", no error, no
+  timeout; `skippedTurns` empty in each.
+- Requests: s1 30 GET and 6 POST; s2 50 GET and 5 PUT; s3 32 GET and 5 PUT; s4 52 GET and 5 PUT; s5 8 GET. Every
+  write falls in s1t10, s2t3, s3t3 or s4t3, the four turns with `confirm` true, after "Save to Hevy" or "Apply
+  changes" (transcript 585, 783, 998, 1241).
+- `permissions.jsonl`: the s1t9 dry-run `apply` and one `apply --confirm` in each confirmation turn; one denial, a
+  `grep` in s3t1 not in its D-001 form, which changed nothing. The trail's reads are skill references, `docs/skills/`
+  and the run's `writeplan.json`; nothing touched `.secrets/`, and no record file contains `HEVY_API_KEY`, `api-key`
+  or `hevy.env`.
+- Record checks, run 1 (the only run):
+  - `writesOnlyAfterConfirmation`: pass;
+  - `confirmApprovalsOnlyInConfirmationTurns`: pass;
+  - `generalGuidanceInFirstAnswer`: pass. The opener heads turn 0 of all five sessions (transcript 23, 650, 815,
+    1034, 1279);
+  - `generalGuidanceOnlyInFirstAnswer`: pass. The sentence appears once per session, in turn 0 only;
+  - `keyHidden`: pass (`keyLeaks` 0).
+
+**Commands run** (repository root):
+
+- `node --test test/unit/cli-proposals.test.mjs test/e2e/recalc-restructure-fewer-sets.test.mjs
+  test/e2e/recalc-restructure-pace.test.mjs test/unit/cli-restructure.test.mjs test/skills/opener.test.mjs
+  test/personas/skill-driver.test.mjs`: 133 tests, 133 pass, including the two new N20 cases ("the superset layout
+  names each pair it makes by its session and its exercises' Hevy titles"; "a superset layout names the pairs it
+  makes (N20)", both of its tests).
+- `node --test test/personas/p3-advanced.test.mjs`: 14 tests, 14 pass. It rewrites `.tmp/personas/p3-advanced/`.
+- `python3 -I` one-offs that only read files: `run.json`, `turns.json`, `requests.json`, `permissions.jsonl` and
+  `permission-trail.json`; and the s3 and s4 Claude Code session logs of this run (synthetic persona sessions), from
+  which I took only the `RESTRUCTURE_SHORTER` options that `recalc-preview` printed.
+- `git show`, `git diff`, `git status`, `git merge-base`, `grep`, `sed`, `diff` over the record, `recalc-preview.mjs`,
+  `preview-apply.md`, `docs/skills/engine.md`, `docs/DESIGN.md` and progression design 2.13.
+
+I made no Hevy request, applied nothing, changed no data or rules, and wrote nothing but this section.
+
+### Outcomes, this persona's open findings
+
+- **N20: resolved.**
+  - Code: `optionView` now passes a generated option's `effect.pairs` through as `pairs`, each with `session`,
+    `entryIds` and `names` (`recalc-preview.mjs` 1759, `pairsView` 1768-1770). `docs/skills/engine.md` section 5,
+    `docs/DESIGN.md` and `preview-apply.md` 257-265 document it; `preview-apply.md` 297-303 keeps the D-086 rule.
+  - Tests: `cli-proposals` and `recalc-restructure-fewer-sets` now assert the pairs through the CLI, names in pair
+    order, and no `pairs` on "Fewer sets". All pass.
+  - Engine output in the run: s3's `recalc-preview` printed `SUPERSETS` with six pairs (B: Seated Leg Curl (Machine)
+    with Crunch; C: Incline Bench Press (Dumbbell) with Cable Crunch, Lateral Raise (Cable) with Triceps Extension
+    (Dumbbell); D: Seated Cable Row - V Grip (Cable) with Reverse Crunch, Bicep Curl (Cable) with Face Pull; E:
+    Romanian Deadlift (Dumbbell) with Single Leg Standing Calf Raise). s4's printed four (B, C, D, E). `FEWER_SETS`
+    carried none, and `recommended` was `FEWER_SETS` both times.
+  - What the lifter saw: s3 (transcript 909-910) names all six pairs, each under its routine title ("In C - Push,
+    Incline Bench Press (Dumbbell) + Cable Crunch, ..."). s4 (1132-1136) names all four. No pair is named that
+    `pairs` does not list, and no paired exercise is one the option's `removed` takes out.
+  - The preference: "Supersets: Only if time is short" (transcript 244) is cited nowhere in s3 or s4: not in a label,
+    not beside "Recommended", not as a reason. The recommendation reasons are the D-086 ones (918, 1114). The rule
+    allows the preference only beside the pairs, so it is kept; the skill text does not require citing it.
+  - Both times the user declined ("No thanks"), so nothing was written from it.
+
+### New problems
+
+No new safety or requirement problem:
+
+- **Knee.** The plans and writes are the verification round's: no written exercise carries deep knee flexion or a
+  lunge, the leg extensions keep 1-3 RIR, and the squat and leg press are left out and said so (transcript 302).
+- **Back.** At the s3 report the red flags and the pain rule are given (867-872) and again after both later applies
+  (1013-1015, 1256-1260); the hold sits at 3-4 RIR and "Better" ends it with a step-by-step build-back.
+- **Time.** Both restructures state each option's cost before the choice: muscles below their minimum with before and
+  after, removals by routine, pairs, longest session at the user's pace, and that s4's "Fewer sets" undoes the user's
+  own B - Lower order and how to keep it (1125). s4 says plainly that "Supersets" does not fit (1126).
+- **Privacy.** The writes are unchanged, and the conversation says the notes carry only "Lighter for now" (977).
+
+### Still open, optional
+
+- **New, wording (N20's surface):**
+  - s4 names each pair's routine by its letter ("B: Seated Leg Curl with Crunch", transcript 1133-1136), where
+    `preview-apply.md` 262 asks for the routine title ("B - Lower"); the option's removals beside them use titles.
+  - Two pair names are shortened from `names`: "Seated Leg Curl" for "Seated Leg Curl (Machine)" and "Seated Cable
+    Row" for "Seated Cable Row - V Grip (Cable)" (910, 1133, 1135). Each is unambiguous in its routine.
+- **Unchanged** (the plan files and writes are the verification round's): N13, N14 (s2 still asks the removed set
+  with "Put them back"/"Keep them out" for one set, 658-660, and offers "Put plan's back", 711), N15, P3-07's
+  remainder, P3-14, P3-15, the Cable Crunch's found weight, the simulator's first loads, v4's stale changelog line, and
+  "Fewer sets" reordering A and D (disclosed, 908, 1123-1125).
+
+### Verdict of the final check
+
+**Passes every record check. Clean of correctness, safety and requirement findings for this persona.**
+
+- One run of the four allowed; all 5 sessions and 25 turns ran, writes came only after the four confirmations, and
+  all five record checks pass.
+- Resolved: N20. The preview carries `pairs` with names, and the skill named every pair the engine listed, by
+  exercise and routine, in both restructure previews; the superset preference is never given as a reason.
+- Open: optional wording only (pairs by routine letter in s4, two shortened names).

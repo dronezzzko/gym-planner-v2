@@ -1,15 +1,18 @@
-Your check-in is saved: nothing new on pain or health, recovery normal, effort about right, no swaps, and no changes.
+Thanks, that's all recorded. The planner has recalculated: nearly every exercise moves up this time, with either a heavier weight or more reps. I'll show you the full list before anything is saved. First, one decision is needed.
 
-The planner has worked out your next targets, and the numbers went up in both sessions. Bench press, row, overhead press, both leg presses, lat pulldown and the weighted back extension all move up in weight, and most other exercises get a higher rep target. I'll show the full list in a moment. One thing needs your answer first.
+**Two exercises have reached the top of their range.** Every set hit 15 reps, which is the most these two go to in the plan (neither uses added weight):
+- **Back Extension (Hyperextension)** in A - Full Body (3 x 10-15)
+- **Hanging Leg Raise** in A - Full Body (2 x 10-15)
 
-**Two exercises have hit the top of their range.** Back Extension (Hyperextension) and Hanging Leg Raise, both in A - Full Body, are at the most reps the plan gives them: every set reached 15, the top of their 10–15 range. Neither uses a weight, so adding reps is the only way to progress them, and that has run out.
+That's a solid result. The question is how each one keeps progressing.
 
-- **Back Extension (Hyperextension):** the planner suggests swapping in **Back Extension (Weighted Hyperextension)**. It's the version with added weight, which you already do in B - Full Body, so it can keep progressing. Adding a set instead would push the session past the time the planner allows for it, so that isn't offered.
-- **Hanging Leg Raise:** nothing fits right now. A swap to Cable Crunch and an extra set would both push A - Full Body past the time the planner allows for it. It stays as its note says: 15 reps with every set at the top, for now. A longer session time is the one thing that would open these options. If you ever want that, you can report it as a time change at a check-in.
+**Hanging Leg Raise:** nothing fits right now. A swap to Cable Crunch or a third set would both take A - Full Body past the time the planner allows for that session. So for now it stays at 15 reps on every set, and there's nothing for you to decide. If you ever get more time per session, report it at a check-in and more options open up.
 
-**1. Back extension:** Swap Back Extension (Hyperextension) in A - Full Body for the weighted version?
-- a. Swap variation: Recommended: Back Extension (Weighted Hyperextension) takes its place, so it can keep progressing with added weight. The next preview shows it before anything is saved.
-- b. Not now: it stays as it is, and I ask again at the next update.
-- c. No thanks: it stays as it is, and this isn't offered again for a while.
+**Back Extension (Hyperextension):** there is a next step. The planner suggests swapping it for **Back Extension (Weighted Hyperextension)**, the version you already do in B - Full Body, so you can add weight from here. (A fourth set would take the session past the time the planner allows.)
 
-Reply with a, b or c.
+**6. Back extension in A - Full Body:** what would you like to do?
+- a) Swap variation: Recommended: switch to the weighted version so it can keep progressing. I'll show its starting numbers in the next preview, before anything is saved.
+- b) Not now: it stays at 3 x 10-15 and I'll ask again at the next update.
+- c) No thanks: it stays as it is and won't be suggested again for a while.
+
+You can reply with just the letter, for example `6: a`.

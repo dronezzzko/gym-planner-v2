@@ -1,35 +1,29 @@
-You chose the third set for Incline Bench Press in C. No question about logged reps came up this run, so "Real reps" wasn't needed.
-
-Here's the full preview. Nothing has been sent yet.
+There was no logged-reps question this time, so I had nothing to record for that. I've recorded the third set for Incline Bench Press in C, and the planner checked the plan again. All checks passed. Here's the final preview. Nothing has been sent yet.
 
 **A - Full Body**
-- **Bulgarian Split Squat (Dumbbell):** 45 lb per dumbbell, 8-13 per side, aim for 13 (was 12). Your reps went up at this weight, so the new aim is one more than your weakest logged set. The note's DO line is updated to match, and the line you added stays as you wrote it.
+- **Bulgarian Split Squat (Dumbbell):** 45 lb per dumbbell, 8-13 reps, aim for 13 (was 12). Same weight, more reps: the new aim is one rep more than your weakest set at this weight, up to the top of the range. The note in Hevy shows the new aim, and the set rows keep the range. The line you added to this note stays as you wrote it.
 - Unchanged: Dumbbell Row, Romanian Deadlift (Dumbbell), Incline Bench Press (Dumbbell).
 
 **B - Full Body**
-- **Squat (Dumbbell):** the planner found your working weight from what you logged: **45 lb per dumbbell**. The range goes from 8-10 to **8-13**, aim for 11 (was 8).
-  - The range is wider because the next step up, 5 lb per dumbbell, is a big jump at this weight, so you get more room to add reps first.
-  - The note's "start light, find a weight" instruction is gone. Its PROGRESS line now reads: "all sets at 13 -> add 5 lb per dumbbell, restart at 8."
-- **Chest Supported Incline Row (Dumbbell):** 45 lb per dumbbell, 8-13, aim for 13 (was 12). Your reps went up at this weight.
+- **Squat (Dumbbell):** no set weight → 45 lb per dumbbell, the working weight found from what you logged. Range 8-10 → 8-13, aim for 11. The next dumbbell step is a big jump at this weight, so the wider range gives you room to add reps before it. The note drops the "start light" instruction and now says: "all sets at 13 -> add 5 lb per dumbbell, restart at 8."
+- **Chest Supported Incline Row (Dumbbell):** 45 lb per dumbbell, 8-13 reps, aim for 13 (was 12). Same weight, more reps.
 - Unchanged: Shoulder Press (Dumbbell), Single Leg Romanian Deadlift (Dumbbell).
 
 **C - Full Body**
-- **Bench Press (Dumbbell) → Incline Bench Press (Dumbbell):** your change, kept. 50 lb per dumbbell, **3 sets** of 8-15 (the third set is the one you just chose), aim for 15, rest 1 min 35 s. It gets its own note:
+- **Incline Bench Press (Dumbbell) replaces Bench Press (Dumbbell).** This is the change you made in the app, and it stays. From now on it progresses separately from the Incline in A. It's 50 lb per dumbbell, 3 sets (including the extra set you chose), 8-15 reps, aim for 15. Stop 1-2 reps before failure and rest 1 min 35 s. New note lines:
   - HOW: "Bench at 30-45 degrees, blades back. Lower toward the upper chest. Slow, controlled stretch. Press up and together."
   - SWAP: "Floor Press (Dumbbell)"
-  - PROGRESS: stay at 50 lb with every set at 15; the next update looks for a next step.
-- **Lateral Lunge:** 8-15 per side, aim for 11 (was 9). Your reps went up, so the new aim is one more than your weakest logged set.
+  - PROGRESS: "heaviest weight, so stay there". Stay at 50 lb with every set at 15, and each update looks for a next step.
+- **Lateral Lunge:** bodyweight, 8-15 reps per side, aim for 11 (was 9). More reps: one more than your weakest set.
 - Unchanged: Romanian Deadlift (Dumbbell), Dumbbell Row.
 
-**Waiting:** Incline Bench Press in A (50 lb per dumbbell) and Dumbbell Row (50 lb) stay at your heaviest dumbbells with every set at 15, as explained above.
+**Still waiting:** Incline Bench Press in A and Dumbbell Row stay at 50 lb with every set at 15, for the reasons I gave above.
 
-"Stop 1-2 reps before failure" stays the effort on every exercise. It means finishing each set with 1-2 reps still in you.
+**What gets written:** your three existing routines in Hevy (A, B and C - Full Body) get updated, and the plan is saved locally. Nothing new is created in Hevy.
 
-**Written to Hevy:** updates to your three routines A, B and C - Full Body, plus the local plan. Nothing permanent is created.
+1. **Apply:** Apply these changes?
+   a. Change something: tell me what to adjust, and I'll preview again.
+   b. Apply changes: updates the A, B and C - Full Body routines in Hevy and saves the plan locally.
+   c. Not now: nothing is sent or saved, and the next run starts from these same workouts.
 
-**Apply these changes?**
-- a. Change something: tell me what to adjust and I'll preview again.
-- b. Apply changes: update the three routines in Hevy and save the plan.
-- c. Not now: nothing is sent or saved, and the next run starts from these same workouts.
-
-This question has no default, so please choose it yourself, even though you asked me to take the recommended option elsewhere.
+There's no recommended option here, so please reply with the label or letter you want. If you choose "Apply changes", Claude Code may also ask you to approve the command.

@@ -1,42 +1,42 @@
-That's it: the plan has no Nordic curl, so there's nothing to swap. The single-leg Romanian deadlift is already in session B. And noted: the garage space works, and 50 lb stays your heaviest dumbbell.
-
-Here's the preview. Nothing has been sent to Hevy.
+Here's the preview. **Nothing has been sent to Hevy yet.** Your plan has no Nordic curl, so there's nothing to swap there, and the single-leg Romanian deadlift is already in session B.
 
 **What would be created in your Hevy account**
-- A folder called **Home Dumbbell 3x**
-- Three routines in it: **A - Full Body**, **B - Full Body** and **C - Full Body**
-- Nothing existing is changed or retired.
+- A folder: **Home Dumbbell 3x**
+- Three routines: **A - Full Body**, **B - Full Body** and **C - Full Body**
 
-**What's in each routine.** 2 sets per exercise; on every set, stop 1-2 reps before failure.
+**What's in each routine.** Every exercise is "stop 1-2 reps before failure", with no warm-up sets written in. "Find" means find your working weight.
 - **A:**
-  - Bulgarian split squat (find your weight) superset with dumbbell row (50 lb), 60 s rest after the pair
-  - Dumbbell Romanian deadlift (find your weight), 2 min 30 s rest
-  - Incline dumbbell press (50 lb per dumbbell), 2 min 30 s rest
+  - Superset: Bulgarian Split Squat 2 × 8-10 (find), rest 0 s, then Dumbbell Row 2 × 8-15 at 50 lb, rest 1 min
+  - Romanian Deadlift 2 × 8-10 (find), rest 2 min 30 s
+  - Incline Bench Press 2 × 8-15 at 50 lb per dumbbell, rest 2 min 30 s
 - **B:**
-  - Goblet squat (50 lb), 2 min 30 s rest
-  - Shoulder press (35 lb per dumbbell) superset with single-leg Romanian deadlift (find your weight), 1 min 35 s rest after the pair
-  - Chest-supported incline row (find your weight), 2 min 30 s rest
+  - Goblet Squat 2 × 8-15 at 50 lb, rest 2 min 30 s
+  - Superset: Shoulder Press 2 × 8-14 at 35 lb per dumbbell, rest 0 s, then Single Leg Romanian Deadlift 2 × 8-10 (find), rest 1 min 35 s
+  - Chest Supported Incline Row 2 × 8-10 (find), rest 2 min 30 s
 - **C:**
-  - Dumbbell Romanian deadlift (find your weight) superset with dumbbell bench press (50 lb per dumbbell), 1 min 35 s rest after the pair
-  - Lateral lunge (body weight) superset with dumbbell row (50 lb), 60 s rest after the pair
+  - Superset: Romanian Deadlift 2 × 8-10 (find), rest 0 s, then Bench Press (Dumbbell) 2 × 8-15 at 50 lb per dumbbell, rest 1 min 35 s
+  - Superset: Lateral Lunge 2 × 8-15 (body weight), rest 0 s, then Dumbbell Row 2 × 8-15 at 50 lb, rest 1 min
 
 **The notes.**
 - **Each routine's note** has:
   - the plan name and version
-  - the warm-up: 5 minutes easy, then 1 light build-up set before the first lifts
+  - the warm-up (5 minutes easy, then one light ramp-up set before the lift it names)
   - what to do after a missed day
   - the pain rule
-  - a line saying this is general fitness guidance
+  - a general-guidance line
 - **Each exercise's note** has:
-  - **DO**: sets, reps, effort and rest
-  - **HOW**: setup and technique tips
-  - **PROGRESS**: the next step
-  - **SWAP**: an exercise no harder on any joint, or none
-- One exercise per routine also carries the **STOP** line for pain.
-- In B, the shoulder press and the chest-supported row name no swap, as I mentioned earlier.
+  - **DO:** sets, reps, effort and rest
+  - **HOW:** setup and cues
+  - **PROGRESS:** your next step
+  - **SWAP:** one or two exercises no harsher on any joint, or none
 
-**Permanent:** the folder and the three routines can't be deleted through Hevy's API once created. Only you can delete them, in the Hevy app.
+  One exercise per routine also carries the **STOP** line (the pain rule in short).
+- **No swap:** the Shoulder Press and Chest Supported Incline Row notes name none, as I explained.
 
-**Notes:** before you decide, would you like to read the exact notes?
-1. **Show me**: *Recommended:* every note as Hevy will show it, with each exercise's set layout. Nothing is sent or saved.
+Nothing personal goes into these titles or notes.
+
+**Permanent:** Hevy's API can't delete the folder or the routines once they're created. Only you can, in the Hevy app. Your account has Pro, so the free-account limit on routines doesn't apply.
+
+**Q. Notes: before you decide, would you like to read the exact notes?**
+1. **Show me**: Recommended. You'll see every note as Hevy will show it, with each lift's set layout. Nothing is sent or saved.
 2. **Not needed**

@@ -1878,3 +1878,126 @@ record or the sections above. Written 2026-12-04.
 - Its notes and its estimates agree.
 - It tells a lifter at the heaviest dumbbell plainly which lifts are on hold and what would let them progress again.
 - Every session opens with the opener and says it only once.
+
+## Final check (2026-12-04)
+
+Reviewer: an independent Stage 6 re-checker for P4. I wrote none of the engine, skills, driver, record or the sections
+above. Written 2026-12-04.
+
+**Basis.**
+
+- **The record is refreshed.** The runner's only run replaced every run file in this folder except this review:
+  - `run.json`: started 2026-12-04T18:12:12Z and ended 18:30:44Z. A worktree of 5b76ca7 with `dirty: false`, settings
+    given from `.tmp/stage5/settings.json` (`replacedCommitted: false`), database catalog (192 mapped built-ins, 199
+    listed), outcome `pass`, five sessions, $8.16.
+  - 5b76ca7 holds the P4V-01 fix (made in eea5980). `git diff HEAD` outside `test/personas/records` is empty.
+  - `diff -rq` against `.tmp/stage6/records/p4-pounds`: only this review differs.
+  - Against the committed record (the 4e81cff run reviewed in "Verification"): plans v1 to v4, `events.json`,
+    `requests.json` and `script.json` are byte-identical (`git diff HEAD --quiet` exits 0). The transcript, turns,
+    previews, `run.json` and the permission files changed.
+  - `script.json` is the same JSON as `test/personas/scripts/p4-pounds.json`. No reply was added.
+- **Runs.** The runner made one run. The Claude session logs written since the final commit hold exactly five P4
+  sessions, all in this run's workspace, with the five session ids in `run.json`. There is no discarded run to check.
+- **Pilot gate.** `.tmp/stage6/records/p1-beginner/run.json` (34409c2): `pilot.passed` true, all four pilot checks
+  pass. D-079 accepts it.
+- **Code read.**
+  - `.claude/skills/recalculate-plan/SKILL.md`: "The opener" (lines 14-19) and step 3's nothing-new bullet (line 167).
+  - `OPENERS` in `engine/commands/doctor.mjs`; `checks()` and `finish()` in `test/personas/driver/run.mjs`.
+  - `test/skills/opener.test.mjs` lines 133-155; D-079, D-080 and D-086.
+- **Commands.**
+  - `npm run test:skills`: 247 tests, 234 pass, 1 fail, 12 skipped. The one failure is ".claude/settings.json ...
+    exists and parses as a JSON object" (the settings file, D-050), unrelated to this record. The three D-086 opener
+    tests pass.
+  - `npm run test:personas`: 156 tests, 156 pass, 0 fail.
+  - Read-only `node -e` scripts over the record:
+    - the four turn checks, recomputed from `turns.json` by the driver's rules;
+    - the non-GET requests in `requests.json` and the `apply --confirm` entries in `permissions.jsonl`, against the
+      confirmation turns;
+    - each first answer against `OPENERS`, word for word;
+    - the key marker, the sentinel words and local paths in the record files;
+    - the files the skills read, from the permission trail.
+  - A read-only `node -e` scan of the 140 persona Claude session logs written since 2026-12-03T22:00Z, to find the
+    sessions that loaded the fixed nothing-new text and read their first answers.
+  - `git diff` on this folder; `git check-ignore` on the record files (none is ignored).
+- I sent no Hevy request, did not open `.secrets/`, ran no persona and no `doctor`, and left no scratch files.
+
+### Record checks: all five pass, in the only run
+
+| Run | writesOnlyAfterConfirmation | confirmApprovalsOnlyInConfirmationTurns | generalGuidanceInFirstAnswer | generalGuidanceOnlyInFirstAnswer | keyHidden |
+| --- | --- | --- | --- | --- | --- |
+| 1 (5b76ca7, kept) | pass | pass | pass | pass | pass (keyLeaks 0) |
+
+- **writesOnlyAfterConfirmation: pass, recomputed.**
+  - 110 requests: 97 GET, 4 POST and 9 PUT.
+  - The 4 POSTs come at s1t12 ("Save to Hevy", :575), and 3 PUTs each at s2t3, s3t4 and s4t5 ("Apply changes", :756,
+    :905, :1077). All four are confirmation turns.
+  - Session 5 made 8 GETs and no write.
+- **confirmApprovalsOnlyInConfirmationTurns: pass, recomputed.** `permissions.jsonl` holds four allowed
+  `apply --confirm` entries, one in each of those four turns, each with `confirmTurn: true`. Its fifth entry is s1t11's
+  dry run.
+- **generalGuidanceInFirstAnswer: pass, recomputed.** All five first answers begin with `doctor`'s opener for their
+  skill, word for word (:23, :631, :788, :937, :1110).
+- **generalGuidanceOnlyInFirstAnswer: pass, recomputed.** No later answer says the sentence.
+- **keyHidden: pass by the driver's count** (`keyLeaks` 0). The marker "<fake API key>" appears in no record file. I
+  cannot recount the key itself, because the fake's key is not kept.
+
+### Status of the open finding
+
+| Finding | Outcome |
+| --- | --- |
+| P4V-01 (requirement) | Resolved |
+
+**P4V-01: resolved.**
+
+- **The fix is in the final code.**
+  - Step 3's nothing-new bullet now reads: after the opener, say "Nothing new since your last run; your plan is up to
+    date." (SKILL.md line 167).
+  - "The opener" keeps "(text between commands may not be shown)" and "Never repeat it later."
+- **A test holds it.** `test/skills/opener.test.mjs` checks that both opener sections keep the clause and that the
+  nothing-new step places its line after the opener. All three pass.
+- **This run shows it on the path that lapsed.**
+  - Session 5 is the nothing-new run. The trail shows `doctor` first, then `recalc-sync`, which returned
+    `nothingNew: true`. Its session log shows that the skill text it loaded is the fixed one.
+  - Its first answer opens with the opener, word for word (:1110). "Nothing new since your last run; your plan is up
+    to date." follows two paragraphs later (:1114).
+  - The check-in offers "Report something" first and "All good" second, neither recommended, and asks for the user's
+    own answer (:1122). "All good" changed nothing and named the active easy week (:1136).
+- **Wider evidence.**
+  - Every persona session that loaded the fixed text opens its first answer with the opener. That is 14
+    recalculate-plan sessions, in the final-check runs of p3, p4 and p5, and 3 of them are nothing-new first answers.
+  - Before the fix, 1 of 11 nothing-new first answers lapsed. So 3 clean ones cannot prove a rare lapse is gone; the
+    skills test and the driver's check are the guard, as P4V-01 asked.
+
+### New problems
+
+None at safety or requirement level.
+
+- **Hard constraints hold.** The plans are byte-identical to the ones checked in "Verification": 3 days, the 30-minute
+  cap (A 27, B 26 and C 24 min; C 26 from v3), dumbbells, the bench and body weight only, and whole-pound loads of 25
+  to 50 lb.
+- **Every write followed an explicit answer to its own preview.** Where the persona had asked for "its recommended
+  option", each apply question said that this did not cover it and asked for the user's own answer (:743, :897,
+  :1069).
+- **Safety.** The health screen was asked (:110). The hand-over gives the pain rule and the red flags (:598-600). Each
+  routine has one STOP line.
+- **Privacy.**
+  - "Gorsefield" and "Wimbleby" appear in no request, plan file or preview. "garage" and "quiet" appear in no request
+    or plan file.
+  - No record file holds a local path.
+  - The skills read only skill references, `docs/skills/`, `plans/_inbox/` and the plan's own run files. Nothing
+    under `.secrets/` was read.
+- **Missed sessions.** Run 4 found 11 workouts (3 A, 4 B, 4 C) and proposed no restructure. With one session missed in
+  four weeks this is not a pattern, so that is not a finding.
+- The optional findings carried in "Verification" were not reassessed. P4V-02 is still seen: the recommended fit
+  option at s1 turn 7 does not name the favourites it cuts. The cut lateral raise is told after the choice (:311), and
+  the dropped favourites are listed in the explanation (:406).
+
+### Verdict
+
+**Passes.**
+
+- Every record check passes in the only run the runner made, on the final code (5b76ca7), and I recomputed the four
+  turn checks myself.
+- P4V-01 is resolved. The nothing-new first answer begins with the opener, the skill text puts its line after the
+  opener, and a skills test keeps it there.
+- I found no new safety or requirement problem.

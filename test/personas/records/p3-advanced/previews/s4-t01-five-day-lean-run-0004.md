@@ -1,54 +1,63 @@
-The check-in is recorded and the planner has recalculated. Before I show you the full list of changes, it has **three suggestions** that need your decision. Here's what's already in the update:
+The rest of the update is ready, including the end of your lower-back hold now that it's better. Before I show it, the planner needs three choices from you. Reply like `1: a, 2: a, 3: a`.
 
-- Your lower back is better, so its pain hold ends. Bent Over Row, both Romanian Deadlifts and Cable Crunch will build back toward their normal weights step by step.
-- Leg Extension goes up a weight step.
-- Several exercises get a higher rep target.
+**1. Lateral Raise (Dumbbell), in A - Upper**
+It hasn't moved on in 5 sessions over 28 days. The plan has it at 7.5 kg per dumbbell for 5 sets of 12-26. That's a normal plateau.
+- a) **Change rep range.** Recommended: drop to 5 kg per dumbbell with a new range of 15-30, restarting at 15 reps. A fresh range often gets things moving again.
+- b) **Swap variation.** Switch to Lateral Raise (Cable) in A - Upper. You already do that one in C - Push.
+- c) **Easy week.** One lighter week for this exercise only, then back to its plan. Everything else carries on as planned.
+- d) **Not now.** Nothing changes and I'll ask again next update.
 
-I'll show every change once you've answered.
+Adding a set isn't an option, because it already has the most sets the plan allows.
 
-**1. Session length.** Your sessions are running past your 60-minute limit. Logged time against the planner's estimate:
+**2. Session length**
+Every recent session ran past your 60-minute limit. Your sessions take about 1.47 times the planner's estimate:
 
-| Routine | Logged | Planner's estimate |
+| Session | Logged min | Planner's estimate |
 | --- | --- | --- |
-| A - Upper | 80.1 min | 55.9 min |
-| B - Lower | 86.9 min | 56.2 min |
-| C - Push | 83.8 min | 55.5 min |
-| D - Pull | 73.2 min | 55.3 min |
-| E - Legs | 76.5 min | 56.9 min |
+| A - Upper | 80.1 | 55.9 |
+| B - Lower | 86.9 | 56.2 |
+| C - Push | 83.8 | 55.5 |
+| D - Pull | 73.2 | 55.3 |
+| E - Legs | 76.5 | 56.9 |
 
-Your sessions take about 1.47 times the planner's estimate.
+- a) **Fewer sets.** Recommended, because it's the only layout that fits your limit at your real pace and it keeps every exercise.
+  - **Time:** at your pace the longest session (A - Upper) takes about 57.3 min.
+  - **Cost:** sets are trimmed evenly, from 92 to 59 working sets a week, and every muscle gets fewer. These drop below the plan's usual weekly minimum (sets per week, before → after):
+    - chest 10→6, triceps 10→6
+    - lats 12→7, upper back 13.5→7.5, biceps 12→9.5
+    - side delts 10→6, rear delts 10→5.5
+    - quads 10→6, hamstrings 12→7, glutes 10→5, calves 10→6
+    - abs 12→9
+  - **Order changes:**
+    - In A - Upper, Bicep Curl comes before Lateral Raise.
+    - In D - Pull it becomes Lat Pulldown, Seated Cable Row, Bicep Curl (Cable), Face Pull, Reverse Crunch.
+    - In B - Lower it puts Leg Extension back before Seated Leg Curl. You moved it after Seated Leg Curl yourself in the app. To keep your order, choose Not now or No thanks, or move it back in the app after saving and the next update keeps that.
+- b) **Supersets** (two exercises done back to back, alternating sets). This one doesn't fit your limit: at your pace, E - Legs still takes about 66.2 min.
+  - **Exercises removed:**
+    - Lateral Raise (Dumbbell) and Bicep Curl (Dumbbell) leave A - Upper.
+    - Leg Extension (Machine) and Seated Calf Raise leave B - Lower.
+    - Cable Crunch leaves C - Push.
+    - Face Pull leaves D - Pull.
+  - **Pairs:**
+    - B: Seated Leg Curl with Crunch
+    - C: Incline Bench Press (Dumbbell) with Lateral Raise (Cable)
+    - D: Seated Cable Row with Reverse Crunch
+    - E: Romanian Deadlift (Dumbbell) with Single Leg Standing Calf Raise
+  - **Cost:** 92 → 64 working sets a week.
+    - Calves, quads and side delts get trained only once a week.
+    - Rear delts lose their direct work.
+    - These drop below the weekly minimum: abs 12→7, biceps 12→9, calves 10→5, quads 10→5, rear delts 10→5, side delts 10→5.
+    - Forearms and upper back get fewer sets too.
+  - **Order changes:** D - Pull and E - Legs.
+- c) **Not now.** The plan stays as it is, so sessions keep running past 60 minutes. I'll ask again next update.
+- d) **No thanks.** I won't ask again for a few weeks, unless sessions get longer.
 
-   a. **Fewer sets (Recommended)**
-      - Keeps every exercise in its session and trims working sets evenly, from 92 to 59 sets a week.
-      - At your pace the longest session (A - Upper) would take about 57.3 minutes, which fits inside your 60. It's the only layout that fits.
-      - **Cost:** these muscles drop below their usual weekly minimum: abs 12→9, biceps 12→9.5, calves 10→6, chest 10→6, glutes 10→5, hamstrings 12→7, lats 12→7, quads 10→6, rear delts 10→5.5, side delts 10→6, triceps 10→6, upper back 13.5→7.5. Adductors (5→2.5), lower-back muscles (5→2.5) and front delts (5→3) also get fewer sets.
-      - **Order changes:** in A - Upper, Bicep Curl moves before Lateral Raise. In D - Pull, Lat Pulldown goes first and Bicep Curl (Cable) moves before Face Pull.
-      - **Your B - Lower order:** you moved Seated Leg Curl before Leg Extension in the app, and this layout puts Leg Extension first again. To keep your order, pick "Not now" or "No thanks". You can also move it back in Hevy after saving, and the next update will keep that as your change.
-   b. **Supersets:** pairs exercises.
-      - It takes out Lateral Raise (Dumbbell) and Bicep Curl (Dumbbell) from A - Upper, Leg Extension (Machine) and Seated Calf Raise from B - Lower, Cable Crunch from C - Push, and Face Pull from D - Pull.
-      - Weekly sets go from 92 to 64. Calves, quads and side delts would be trained only once a week, and rear delts lose their direct work.
-      - Below the weekly minimum: abs 12→7, biceps 12→9, calves 10→5, quads 10→5, rear delts 10→5, side delts 10→5. Forearms (3→1.5) and upper back (13.5→11) also drop.
-      - Even so, at your pace E - Legs would take about 66.2 minutes, past your 60.
-   c. **Not now:** the plan stays as it is, so sessions keep running past 60 minutes. I'll ask again at the next update.
-   d. **No thanks:** I won't ask again for a few weeks, unless the sessions get longer.
+If 60 minutes isn't really your limit any more, that's your call: tell me and I'll record it as a schedule change.
 
-   If 60 minutes isn't your real limit, a longer one is your call. Just tell me and I'll record it as a time change.
+**3. A planned easy week**
+You've had 6 weeks of hard training since the plan started, so an easy week is due. An easy week is a lighter week to recover: every session gets fewer sets, slightly lighter weights and more RIR (reps in reserve, how many more reps you could have done). The update after that week returns to the planned loads by itself. It's a normal part of good training.
+- a) **Easy week.** Recommended: one lighter week across the whole plan.
+- b) **Not now.** I'll ask again next update.
+- c) **No thanks.** I won't offer it again for a while.
 
-**2. Lateral Raise (Dumbbell).** The plan has it at 7.5 kg per dumbbell for 12-26 reps. It hasn't progressed in 5 sessions over 28 days, which is a normal plateau.
-
-   a. **Change rep range (Recommended):** a lighter weight with a fresh range, 5 kg per dumbbell for 15-30 reps, restarting at 15. A new range often gets things moving again.
-   b. **Swap variation:** swap in Lateral Raise (Cable). You already do that one in C - Push.
-   c. **Easy week:** one lighter week for this lateral raise only, then back to its plan.
-   d. **Not now:** I'll ask again at the next update, and the plan carries on as it is.
-
-   An extra set isn't possible because it's already at the most sets the planner allows.
-
-**3. Easy week.** One is due after 6 weeks of hard training since the plan started. An easy week means a lighter week for the whole plan, for one week's sessions: fewer sets, slightly lighter weights and more reps in reserve (reps in reserve: how many more reps you could still have done). Recovering lets the hard weeks pay off, so this is part of good training. The update after it brings back the planned loads automatically.
-
-   a. **Easy week (Recommended)**
-   b. **Not now:** I'll ask again at the next update.
-   c. **No thanks:** I won't ask again for a few weeks.
-
-The planner applies the options you accept one at a time. If one no longer fits with another, the next preview shows it as blocked and explains why.
-
-Reply like this: `1: a, 2: a, 3: a`
+Your choices apply one at a time. If one no longer fits alongside another, the next preview shows it as blocked and says why.

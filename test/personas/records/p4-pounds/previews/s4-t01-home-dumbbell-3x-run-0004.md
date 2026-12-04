@@ -1,18 +1,31 @@
-Thanks, that's all recorded. The planner has run the numbers and there's good news: several lifts move up to 50 lb. Two things need your answer before I can show the full preview:
+Thanks, I've saved those answers. The planner has recalculated your plan. Before I can show you the final preview, there's one question and one suggestion.
 
-**1. Shoulder Press (Dumbbell), B - Full Body.** Over several sessions in a row, this exercise was logged with exactly the grey numbers Hevy fills in. Were those the reps you really did?
-- a) Real reps: Recommended. You really did them, so they count normally.
-- b) Just ticked: you ticked the sets without typing your reps, so those sets are left out.
+**Five exercises go up to 50 lb.** All their sets reached the top of the range, so these step up to the next weight: Bulgarian Split Squat, Romanian Deadlift (in A and C), Squat, Single Leg Romanian Deadlift and Chest Supported Incline Row. Lateral Lunge gets a higher rep target. I'll show the full list of changes once we've settled the two items below.
 
-**2. An easy week.** You've had 8 weeks of training since the plan started, so a planned easy week is due. An easy week is a lighter week to recover: for one round of sessions across the whole plan you'd do fewer sets, slightly lighter weights and more reps in reserve (RIR: how many more reps you could have done). The update after that goes back to the planned weights by itself. It's a normal part of good training, and it's what lets the next block of steady progress happen.
-- a) Easy week: Recommended. One lighter week, then back to the plan.
-- b) Not now: the plan carries on as it is, and I'll ask again at the next update.
-- c) No thanks: not offered again for a few weeks, unless things get harder.
+**Two exercises are at your heaviest dumbbells.** You got every set to 15 reps on both. That's the top of the range at the heaviest weight you have:
+- **Incline Bench Press (Dumbbell)**, in A and C: 50 lb per dumbbell
+- **Dumbbell Row**, in A and C: 50 lb
 
-**For your information (nothing to answer):** On **Incline Bench Press (Dumbbell)** (A and C) and **Dumbbell Row** (A and C), you've reached 50 lb, your heaviest dumbbell, with every set at the top of the range (15 reps). There's no next step with your current equipment right now:
-- **Swap:** no similar exercise fits, or the one that would is already in that session.
-- **Extra set:** it would push the session past the time the planner allows for it.
+The planner found no next step for them:
+- **A swap is out.** No similar exercise fits, or the one that would is already in that session.
+- **An extra set is out.** It would run past the time the planner plans for that session.
 
-So these exercises stay at 50 lb with every set at 15, and they won't progress for now. Two things would give them a next step: heavier dumbbells, or a longer session time limit (that would allow the extra set). Both are changes you'd tell me about. If either applies, just say so.
+So both stay at 50 lb with every set at 15 and won't progress for now. Two changes would open more options, and you'd report either at a future check-in:
+- heavier dumbbells, if you get them
+- a longer session time
 
-Reply like this: `1: a, 2: a`
+**1. Logged reps.** Some sets of **Shoulder Press (Dumbbell)** in *B - Full Body* were logged at exactly the numbers Hevy fills in by default. Were those the reps you really did?
+- a. Real reps: recommended. You really did them, so they count normally.
+- b. Just ticked: you only ticked the sets, so they're left out.
+
+**2. Easy week.** It's been 8 weeks of hard training since the plan started, so a planned lighter week is due. It covers the whole plan for one week:
+- fewer sets
+- slightly lighter weights
+- more RIR (reps in reserve: how many more reps you could still have done)
+
+The update after that week puts you back on your planned weights automatically. Regular easy weeks are part of good training: they help you recover so you can keep progressing. It won't change the 50 lb limit above.
+- a. Easy week: recommended. One lighter week, then back to the plan.
+- b. Not now: the plan carries on as it is, and I'll ask again at the next update.
+- c. No thanks: I won't suggest it again for a few weeks, unless things get worse.
+
+Reply like this: `1: a, 2: a`. Nothing has been sent to Hevy yet.

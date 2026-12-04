@@ -1,58 +1,54 @@
-Thanks. I've recorded your lower back as a mild, steady ache with no particular exercise or movement linked to it, and no advice from a professional. Nothing you described is a warning sign. Watch for these, though:
+No warning signs in what you describe. A mild, steady ache is something the plan can work around. Keep these in mind:
 
-- **Back pain with numbness around the groin, new bladder or bowel problems, or weakness or numbness in both legs.** The same goes for chest pain, feeling faint, unusual breathlessness or palpitations. If you get any of these: stop now. If it is happening now, call your local emergency number; otherwise see a doctor promptly, before you train again.
-- **Numbness, tingling or weakness spreading into a leg, pain that wakes you at night or keeps getting worse, or sudden sharp pain with swelling, locking or giving way.** That one needs a doctor or physio to look at it before you train that area again.
+- **Stop now** if you get chest pain or pressure, feel faint or dizzy, faint, get breathless out of proportion to the effort, or have palpitations. The same applies to back pain with numbness around the groin, new bladder or bowel problems, or weakness or numbness in both legs. If it is happening now, call your local emergency number; otherwise see a doctor promptly, before you train again.
+- **See a doctor or physio before you train that area again** if you get sudden sharp joint pain with swelling, locking or giving way, numbness, tingling or weakness spreading into a limb, or pain that wakes you at night or keeps getting worse.
 
 **The pain rule:** Pain-free or mild, non-worsening discomfort is fine. Sharp, increasing or lingering pain means stop that exercise and use its swap. If its note names no swap, or the swap hurts too, skip that exercise for today, carry on with the rest of the session under the same rule, and report the pain the next time you run recalculate-plan.
 
-**What the planner did:** It put a *pain hold* on four exercises that load your lower back. A pain hold means lighter loads until your back is better, and those sets stop 3–4 reps short of failure instead of 1–2. It also added a short caution to the notes of Seated Cable Row - V Grip (Cable), Crunch and Reverse Crunch. It has a few questions about these, plus one about session time.
+Because of your lower back, the planner put a **pain hold** on the four exercises that load it most. A pain hold means a lighter weight and more **reps in reserve** (RIR: how many more reps you could still do) until the back feels better. It has a few questions before I show the full preview. Reply with each number and letter, for example `5: a`. A question you leave out stays open: the hold below stays in place and I'll ask again next update.
 
-**1. Bent Over Row (Barbell), A - Upper:** 50 kg under the hold (was 62.5 kg)
-- a. **Keep reduced**: Recommended. The lighter setting (50 kg) becomes this exercise's own plan. The temporary hold on it ends, and your lower back stays on record with its cautions.
-- b. **Swap**: Chest Supported Incline Row (Dumbbell) takes its place. The next preview shows its numbers before anything is saved.
+**1. Bent Over Row (Barbell), A - Upper.** Plan: 62.5 kg, 5 × 6-10. Under the hold: 50 kg, stopping 3-4 reps before failure, with your torso higher.
+- a. **Keep reduced**: Recommended: 50 kg with more reps in reserve becomes this exercise's own setting. The temporary hold on it ends, and your lower back stays in your profile with its cautions.
+- b. **Swap**: Chest Supported Incline Row (Dumbbell) takes its place.
 
-**2. Romanian Deadlift (Barbell), B - Lower:** 60 kg under the hold (was 77.5 kg)
-- a. **Keep reduced**: Recommended. 60 kg becomes its own plan, and the hold on it ends.
-- b. **Swap**: Romanian Deadlift (Dumbbell), the same exercise you already do in E - Legs.
+**2. Romanian Deadlift (Barbell), B - Lower.** Plan: 77.5 kg, 5 × 6-10. Under the hold: 60 kg, stopping 3-4 reps before failure and before your back rounds.
+- a. **Keep reduced**: Recommended: 60 kg becomes its own setting, as above.
+- b. **Swap**: Romanian Deadlift (Dumbbell) takes its place.
 
-**3. Cable Crunch, C - Push:** 25 kg under the hold. The planner set its working weight from what you logged.
-- a. **Keep reduced**: Recommended. 25 kg becomes its own plan, and the hold on it ends.
+**3. Cable Crunch, C - Push.** The planner has now set its working weight from your logs: 25 kg under the hold, with a shorter curl.
+- a. **Keep reduced**: 25 kg becomes its own setting. This is the only option that fits right now. Swapping to Crunch would push C - Push past the time the planner plans for it.
 
-  This is the only option that fits. A swap to Crunch would run past the time the planner plans for C - Push.
-
-**4. Romanian Deadlift (Dumbbell), E - Legs:** 20 kg per dumbbell under the hold (was 25 kg)
-- a. **Keep reduced**: Recommended. 20 kg per dumbbell becomes its own plan, and the hold on it ends.
+**4. Romanian Deadlift (Dumbbell), E - Legs.** Plan: 25 kg per dumbbell, 5 × 8-12. Under the hold: 20 kg per dumbbell, stopping 3-4 reps before failure.
+- a. **Keep reduced**: Recommended: 20 kg per dumbbell becomes its own setting.
 - b. **Swap**: Back Extension (Hyperextension) takes its place.
 
-Dropping one of these isn't offered: it would fail one of the plan's checks. You can also leave any of 1–4 unanswered. The pain hold then stays as shown and the weight stays where it is for now. I'll ask about your back next time, and once it's better the weight builds back a step at a time.
+For questions 1 to 4, the planner doesn't allow dropping the exercise, because that fails one of the plan's checks.
 
-**5. Session time:** About two thirds of your recent sessions ran past your 60-minute limit. Here is the median time you logged per session, next to the planner's estimate:
-- A - Upper: 73.6 vs 55.9 minutes
-- B - Lower: 76.5 vs 56.2
-- C - Push: 74 vs 55.5
-- D - Pull: 67.1 vs 55.3
-- E - Legs: 50.9 vs 56.9
+**5. Session time.** Most of your sessions are running past your 60-minute limit. Each session's time against the planner's estimate:
 
-Overall your sessions take about 1.33 times the planner's estimate. Two layouts would fit your 60 minutes at that pace:
+| Session | Your time | Planner's estimate |
+| --- | --- | --- |
+| A - Upper | 73.6 min | 55.9 min |
+| B - Lower | 76.5 min | 56.2 min |
+| C - Push | 74 min | 55.5 min |
+| D - Pull | 67.1 min | 55.3 min |
+| E - Legs | 50.9 min | 56.9 min |
 
-- a. **Fewer sets**: Recommended.
-  - **What changes:** Every exercise stays in its session. Working sets are trimmed evenly, from 92 to 66 a week.
-  - **Fits?** Yes. At your pace the longest session is C - Push, at 57.2 minutes.
-  - **Cost:** Every muscle gets fewer weekly sets. Calves, chest, glutes, hamstrings, lats, quads, rear delts, side delts, triceps and upper back drop below their weekly minimum.
-    - Below the minimum: calves 10→6, chest 10→6, glutes 10→6, hamstrings 12→8, lats 12→8, quads 10→7, rear delts 10→6, side delts 10→8, triceps 10→7, upper back 13.5→8.5.
-    - Also fewer sets: abs 12→10, biceps 12→10, adductors 5→3, lower-back muscles 5→3, front delts 5→3.
-  - **Order:** A - Upper does Bicep Curl (Dumbbell) before Lateral Raise (Dumbbell). D - Pull starts with Lat Pulldown.
-  - **Why the planner picks it:** it keeps every exercise and trains every muscle as often as now.
-- b. **Supersets** (two exercises done back to back, alternating sets).
-  - **What changes:** Some exercises are paired, and three come out: Lateral Raise (Dumbbell) from A - Upper, Seated Calf Raise from B - Lower and Single Leg Extensions from E - Legs. Weekly sets go from 92 to 77.
-  - **Fits?** Yes. At your pace the longest sessions are A - Upper and D - Pull, at 57.2 minutes.
-  - **Cost:** Calves, quads and side delts drop from 10 to 5 weekly sets, below their minimum, and are trained only once a week.
-  - **Order:** The order changes in C - Push and D - Pull.
-- c. **Not now**: The plan stays as it is and keeps running past your limit. I'll ask again at the next update.
-- d. **No thanks**: Not asked again for a few weeks, unless your sessions run longer still.
+That's just how your training is going, and it's worth fitting the plan to the time you really have. Both layouts below fit within 60 minutes at your pace.
+- a. **Fewer sets**: Recommended: every exercise stays, and the weekly sets go from 92 to 66.
+  - Ten muscles drop below their usual weekly minimum: calves 10→6, chest 10→6, glutes 10→6, hamstrings 12→8, lats 12→8, quads 10→7, rear delts 10→6, side delts 10→8, triceps 10→7, upper back 13.5→8.5.
+  - These also lose sets: abs 12→10, adductors 5→3, biceps 12→10, lower back 5→3, front delts 5→3.
+  - Your longest session at your pace: C - Push, about 57.2 min.
+  - New order: in A - Upper, Bicep Curl (Dumbbell) comes before Lateral Raise (Dumbbell). In D - Pull: Lat Pulldown, Seated Cable Row, Bicep Curl (Cable), Face Pull, Reverse Crunch.
+- b. **Supersets** (two exercises done back to back, alternating sets): weekly sets go from 92 to 77.
+  - New pairs: in B - Lower, Seated Leg Curl + Crunch. In C - Push, Incline Bench Press (Dumbbell) + Cable Crunch, and Lateral Raise (Cable) + Triceps Extension (Dumbbell). In D - Pull, Seated Cable Row + Reverse Crunch, and Bicep Curl (Cable) + Face Pull. In E - Legs, Romanian Deadlift (Dumbbell) + Single Leg Standing Calf Raise.
+  - It also removes Lateral Raise (Dumbbell) from A - Upper, Seated Calf Raise from B - Lower and Single Leg Extensions from E - Legs.
+  - Calves, quads and side delts are then trained only once a week, at 5 sets each (from 10), below their minimum.
+  - Your longest sessions at your pace: A - Upper and D - Pull, about 57.2 min.
+  - The order changes in C - Push and D - Pull.
+- c. **Not now**: the plan stays as it is, and I'll ask again next update.
+- d. **No thanks**: not asked again for a few weeks unless sessions get longer.
 
-If 60 minutes is no longer your real limit, tell me. A longer limit is your call, and it changes what fits.
+The planner recommends Fewer sets because it keeps every exercise and only lowers weekly sets. Supersets removes three exercises and leaves three muscles trained once a week. If a longer session limit suits you better, just say so; that's your call.
 
-Accepted options apply one at a time. If one no longer fits with another (for example a swap and a new layout), it comes back marked as blocked, with the reason.
-
-Reply with each number and your letter, for example "5: a". Nothing is saved yet: I'll show you the full preview before anything goes to Hevy.
+Your choices are applied one at a time. If one no longer fits with another (for example a swap together with the superset layout), it comes back to you with the reason. After your answers I'll show the full preview, and nothing is saved until you say so.
