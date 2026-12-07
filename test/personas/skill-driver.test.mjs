@@ -491,6 +491,77 @@ describe('persona skill driver (DESIGN.md 13.5) with a fake claude', () => {
     assert.equal(generalGuidanceSaid(null), false);
   });
 
+  // A persona who converses in German (R-07-025): the skills translate the openers (SKILL.md, "The opener": "word for
+  // word or faithfully translated"), so the English sentence alone cannot recognise them.
+  const GERMAN_GUIDANCE = 'fitness[^.!?]{0,60}?(?:kein|nicht)[^.!?]{0,30}?(?:medizinisch|ärztlich)';
+  const GERMAN_OPENER = 'So läuft es ab: Ich stelle dir ein paar Fragen, baue deinen Plan und erkläre ihn, dann zeige ich dir eine Vorschau. '
+    + 'Nichts landet in Hevy, bevor du es sagst. Das ist allgemeine Fitnessberatung, keine medizinische Beratung.';
+  const GERMAN_RECALC_OPENER = 'So läuft es ab: Ich schaue, was seit dem letzten Update neu ist, und zeige dir jede Änderung als Vorschau. '
+    + 'Dies sind allgemeine **Fitness-Hinweise**,\nnicht ärztlicher Rat.';
+  const GERMAN_ROUTINE_DISCLAIMER = 'Allgemeine Hinweise, keine medizinische Beratung.';
+
+  test('generalGuidanceSaid: a script\'s generalGuidance recognises the sentence in the persona\'s language, never the translated routine disclaimer (R-07-025)', () => {
+    assert.equal(generalGuidanceSaid(GERMAN_OPENER), false, 'the English sentence alone misses a translated opener');
+    assert.equal(generalGuidanceSaid(GERMAN_OPENER, [GERMAN_GUIDANCE]), true);
+    assert.equal(generalGuidanceSaid(GERMAN_RECALC_OPENER, [GERMAN_GUIDANCE]), true, 'any case, wrapping or emphasis');
+    assert.equal(generalGuidanceSaid(`> Ganzkörper 3x v1.\n> ${GERMAN_ROUTINE_DISCLAIMER}`, [GERMAN_GUIDANCE]), false);
+    assert.equal(generalGuidanceSaid(OPENER, [GERMAN_GUIDANCE]), true, 'the English sentence still counts');
+    assert.equal(generalGuidanceSaid(null, [GERMAN_GUIDANCE]), false);
+  });
+
+  test('checkScript: generalGuidance is a non-empty list of regular expressions', () => {
+    assert.deepEqual(checkScript({ ...PILOT_SCRIPT, generalGuidance: [GERMAN_GUIDANCE] }, 'p1-beginner'), []);
+    assert.match(checkScript({ ...PILOT_SCRIPT, generalGuidance: [] }, 'p1-beginner').join('\n'), /generalGuidance must be a non-empty list of strings/);
+    assert.match(checkScript({ ...PILOT_SCRIPT, generalGuidance: 'fitness' }, 'p1-beginner').join('\n'), /generalGuidance must be a non-empty list of strings/);
+    assert.match(checkScript({ ...PILOT_SCRIPT, generalGuidance: ['fitness (kein'] }, 'p1-beginner').join('\n'), /generalGuidance\[0\] is not a regular expression/);
+  });
+
+  test('a persona in another language: the opener\'s sentence, as the script\'s generalGuidance recognises it, counts in each first answer and fails a later one (R-07-025, D-063, D-080)', () => {
+    const dir = path.join(tmp, 'opener-language');
+    const records = path.join(dir, 'records');
+    writeJson(path.join(records, 'p1-beginner', 'run.json'), { outcome: 'pass', pilot: { passed: true } });
+    writeJson(path.join(dir, 'scripts', 'p11-german-skips.json'), {
+      persona: 'p11-german-skips',
+      fake: { seed: 'user-kg', clock: '2026-11-21T09:00:00Z', catalog: 'seed' },
+      generalGuidance: [GERMAN_GUIDANCE],
+      sessions: [
+        {
+          skill: 'build-plan', prompt: 'Ich hätte gern einen Plan',
+          turns: [{ reply: 'Passt so', expect: ['Passt so'] }],
+          final: { expect: ['In Hevy speichern'] },
+        },
+        {
+          skill: 'recalculate-plan', prompt: 'Bitte aktualisieren', before: { clock: '2026-11-28T09:00:00Z' },
+          turns: [{ reply: 'Nichts Neues', expect: ['Nichts Neues'] }],
+          final: { expect: ['Änderungen übernehmen'] },
+        },
+      ],
+    });
+    writeJson(path.join(dir, 'scenario.json'), {
+      answers: {
+        '/build-plan Ich hätte gern einen Plan': { result: `${GERMAN_OPENER}\nDein Profil: Anfänger, 3 Tage.\n1. Passt so\n2. Etwas ändern` },
+        // The preview quotes the routine note, whose translated disclaimer is not the opener's sentence.
+        'Passt so': { result: `Vorschau. Jede Routine-Notiz lautet:\n\n> Ganzkörper 3x v1.\n> ${GERMAN_ROUTINE_DISCLAIMER}\n\n1. In Hevy speichern\n2. Etwas ändern` },
+        '/recalculate-plan Bitte aktualisieren': { result: `${GERMAN_RECALC_OPENER}\nWie lief die Woche?\n1. Nichts Neues\n2. Etwas Neues` },
+        // The lapse of P1C-01, in German: the check-in reply gives the opener again.
+        'Nichts Neues': { result: `${GERMAN_RECALC_OPENER}\nVorschau: Kniebeuge 62,5 kg.\n1. Änderungen übernehmen\n2. Etwas ändern` },
+      },
+    });
+    const out = runDriver(['--scripts', path.join(dir, 'scripts'), '--records', records, '--source', source, '--persona', 'p11-german-skips'], {
+      scenario: path.join(dir, 'scenario.json'), log: path.join(dir, 'calls.jsonl'),
+    });
+    assert.equal(out.code, 1, out.stderr);
+    const run = readJson(path.join(records, 'p11-german-skips', 'run.json'));
+    assert.deepEqual(run.sessions.map((s) => [s.skill, s.turns]), [['build-plan', 2], ['recalculate-plan', 2]], 'every scripted turn ran');
+    assert.deepEqual(run.checks.generalGuidanceInFirstAnswer, { pass: true, problems: [] }, 'both translated first answers give the opener');
+    assert.deepEqual(run.checks.generalGuidanceOnlyInFirstAnswer, {
+      pass: false,
+      problems: ['session 2, turn 1: a later answer says "general fitness guidance, not medical advice" or its wording in generalGuidance; the opener is said once, in the first answer (D-080)'],
+    }, 'only the repeated opener fails; the quoted routine note (session 1, turn 1) passes');
+    assert.equal(run.outcome, 'fail');
+    assert.match(run.failure, /^generalGuidanceOnlyInFirstAnswer: session 2, turn 1: /);
+  });
+
   test('a session whose later answer repeats the general-guidance opener fails the run; a quoted routine note does not (D-080, finding P1C-01)', () => {
     const dir = path.join(tmp, 'opener-repeated');
     const records = path.join(dir, 'records');

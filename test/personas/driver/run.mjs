@@ -58,6 +58,7 @@
  *    "fake": {"seed": "empty" | "user-kg" | "user-lbs" | "user-not-pro", "clock": "<ISO instant>", "variants": {...},
  *      "catalog": "database" | "seed"},
  *    "key": "file" | "env" | "paste" | "none",
+ *    "generalGuidance": ["<regular expression>", ...],
  *    "preHistory": {"startDate": "YYYY-MM-DD", "weeks": n, "seed": n, "behaviour": {...}},
  *    "sessions": [{"skill": "build-plan" | "recalculate-plan", "prompt": "text after the slash command",
  *      "before": {"simulate": {"startDate", "weeks", "seed", "behaviour", "planId", "anchorOnPlan", "steadyEffort"},
@@ -68,6 +69,11 @@
  *      "final": {"expect": ["..."]}}]}
  * `key` (default "file"): "file" writes the fake's key to the state's `.secrets/hevy.env`, "env" sets `HEVY_API_KEY`,
  * "paste" leaves both empty and puts the key into each reply in place of `{{key}}`, "none" gives no key (local-only).
+ * `generalGuidance` is for a persona who converses in another language (R-07-025): the skills give the openers'
+ * general-guidance sentence in the user's language, so these regular expressions (JavaScript, matched case-insensitively
+ * against each answer as plain text: Markdown emphasis removed, white space collapsed, lower case) recognise its
+ * wording there, besides the English sentence, for both opener checks (below). They must tell the sentence from the
+ * routine note's own disclaimer as the English check does.
  * `preHistory` and `before.simulate` are test/sim/simulate.mjs's `preHistory` and `simulate` on the fake (strength and
  * carry pass from one to the next); `before.clock` moves the fake's clock forward. A stall is the lifter's strength on
  * a lift held flat (DESIGN.md 12.2), so it shows only once the plan's loads reach that strength: a lifter whose history
@@ -125,8 +131,9 @@
  *
  * Checks, every persona: writes reach the fake only in confirmation turns; an approved `apply --confirm` happens only
  * in one; the key never appears; the first answer of every session, build-plan and recalculate-plan alike, gives the
- * opener's general-guidance sentence, "general fitness guidance, not medical advice" (D-063, BRIEF §10; review findings
- * P8-F03 and LR-01), and no later answer of the session gives it again (D-080; finding P1C-01). The pilot also: every interview reply was sent, and the profile written, no later than the turn of
+ * opener's general-guidance sentence, "general fitness guidance, not medical advice" or a wording the script's
+ * `generalGuidance` recognises (D-063, BRIEF §10; review findings P8-F03 and LR-01), and no later answer of the session
+ * gives it again (D-080; finding P1C-01). The pilot also: every interview reply was sent, and the profile written, no later than the turn of
  * the first draft; the prompt tool approved `apply --confirm` in the "Save to Hevy" turn, and Claude Code's session log
  * shows that call sent to the prompt tool by a project-settings rule with the write-gate hook answering "ask" for it
  * (both not required with --no-write-gate); the fake received the folder and routine POSTs in that turn.
@@ -281,11 +288,13 @@ export function missingExpectations(text, expected) {
  * Whether an answer gives the openers' general-guidance sentence (D-063, BRIEF §10: the opener of each skill's first
  * message, on every path, and in no later message, D-080; Stage 6 P8-F03, LR-01, P1C-01), in any letter case and line
  * wrapping, with or without Markdown emphasis. The routine note's "General guidance, not medical advice." is not it.
+ * `patterns` (a script's `generalGuidance`) recognise the sentence as a persona's other language words it.
  * @param {string | null} text
+ * @param {string[]} [patterns] regular expressions matched against the answer as plain lower-case text
  */
-export function generalGuidanceSaid(text) {
+export function generalGuidanceSaid(text, patterns = []) {
   const plain = String(text ?? '').replace(/[*_`]/g, '').replace(/\s+/g, ' ').toLowerCase();
-  return plain.includes(GENERAL_GUIDANCE.toLowerCase());
+  return plain.includes(GENERAL_GUIDANCE.toLowerCase()) || patterns.some((source) => new RegExp(source, 'iu').test(plain));
 }
 
 function claudeCommand(value) {
@@ -366,6 +375,19 @@ function stringListProblems(value, where) {
   return value.every(isNonEmptyString) ? [] : [`${where} holds an empty or non-string item`];
 }
 
+function patternListProblems(value, where) {
+  const problems = stringListProblems(value, where);
+  if (problems.length > 0) return problems;
+  return value.flatMap((source, i) => {
+    try {
+      new RegExp(source, 'iu');
+      return [];
+    } catch (error) {
+      return [`${where}[${i}] is not a regular expression (${error.message})`];
+    }
+  });
+}
+
 function simulationProblems(value, where, { plan }) {
   if (!isObject(value)) return [`${where} must be an object`];
   const problems = keysProblems(value, ['startDate', 'weeks', 'seed', 'behaviour', ...(plan ? ['planId', 'anchorOnPlan', 'steadyEffort'] : [])], where);
@@ -432,7 +454,7 @@ function turnProblems(turn, where, keyMode) {
  */
 export function checkScript(script, name) {
   if (!isObject(script)) return [`${name}.json must hold a JSON object`];
-  const problems = keysProblems(script, ['persona', 'about', 'fake', 'key', 'preHistory', 'sessions'], name);
+  const problems = keysProblems(script, ['persona', 'about', 'fake', 'key', 'generalGuidance', 'preHistory', 'sessions'], name);
   if (script.persona !== name || !PERSONA_NAME.test(name)) problems.push(`persona must be "${name}", the file's name (lowercase letters, digits and -)`);
   if (script.about !== undefined && typeof script.about !== 'string') problems.push('about must be a string');
   if (!isObject(script.fake)) problems.push('fake must be an object with seed and clock');
@@ -447,6 +469,7 @@ export function checkScript(script, name) {
   }
   const keyMode = script.key ?? 'file';
   if (!KEY_MODES.has(keyMode)) problems.push(`key must be one of ${[...KEY_MODES].join(', ')}`);
+  if (script.generalGuidance !== undefined) problems.push(...patternListProblems(script.generalGuidance, 'generalGuidance'));
   if (script.preHistory !== undefined) problems.push(...simulationProblems(script.preHistory, 'preHistory', { plan: false }));
   if (!Array.isArray(script.sessions) || script.sessions.length === 0) {
     problems.push('sessions must be a non-empty list');
@@ -1266,19 +1289,22 @@ class PersonaRun {
         if (p.decision === 'allow' && parseApplyCommand(p.command)?.confirm && !turn.confirm) approvals.push(`${label}: approved ${p.command}`);
       }
     }
+    // A persona in another language: the script's `generalGuidance` recognises the sentence as that language words it.
+    const patterns = this.script.generalGuidance ?? [];
+    const sentence = patterns.length > 0 ? `"${GENERAL_GUIDANCE}" or its wording in generalGuidance` : `"${GENERAL_GUIDANCE}"`;
     const opener = [];
     for (const session of this.sessions) {
       const first = this.turns.find((turn) => turn.session === session.index && turn.turn === 0);
-      if (first && !generalGuidanceSaid(first.result)) {
-        opener.push(`session ${session.index}: the first answer does not say "${GENERAL_GUIDANCE}" (D-063)`);
+      if (first && !generalGuidanceSaid(first.result, patterns)) {
+        opener.push(`session ${session.index}: the first answer does not say ${sentence} (D-063)`);
       }
     }
     // The opener is said once (D-080, BRIEF §10 "say so once, briefly"; review finding P1C-01): no answer after a
     // session's first gives the sentence again. The routine note's own "General guidance, not medical advice." does not
     // match GENERAL_GUIDANCE, so a quoted note never trips this.
     const repeated = this.turns
-      .filter((turn) => turn.turn > 0 && generalGuidanceSaid(turn.result))
-      .map((turn) => `session ${turn.session}, turn ${turn.turn}: a later answer says "${GENERAL_GUIDANCE}"; ` +
+      .filter((turn) => turn.turn > 0 && generalGuidanceSaid(turn.result, patterns))
+      .map((turn) => `session ${turn.session}, turn ${turn.turn}: a later answer says ${sentence}; ` +
         'the opener is said once, in the first answer (D-080)');
     const out = {
       writesOnlyAfterConfirmation: { pass: writes.length === 0, problems: writes },

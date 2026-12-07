@@ -1,0 +1,1739 @@
+[
+  {
+    "turn": "s1t0",
+    "method": "GET",
+    "path": "/v1/user/info",
+    "at": "2026-11-16T07:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t0",
+    "method": "GET",
+    "path": "/v1/exercise_templates",
+    "query": {
+      "page": "1",
+      "pageSize": "100"
+    },
+    "at": "2026-11-16T07:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t0",
+    "method": "GET",
+    "path": "/v1/exercise_templates",
+    "query": {
+      "page": "2",
+      "pageSize": "100"
+    },
+    "at": "2026-11-16T07:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t0",
+    "method": "GET",
+    "path": "/v1/workouts/count",
+    "at": "2026-11-16T07:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t0",
+    "method": "GET",
+    "path": "/v1/workouts",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-11-16T07:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t0",
+    "method": "GET",
+    "path": "/v1/body_measurements",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-11-16T07:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t8",
+    "method": "GET",
+    "path": "/v1/user/info",
+    "at": "2026-11-16T07:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t8",
+    "method": "GET",
+    "path": "/v1/routine_folders",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-11-16T07:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t9",
+    "method": "GET",
+    "path": "/v1/user/info",
+    "at": "2026-11-16T07:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t9",
+    "method": "GET",
+    "path": "/v1/routine_folders",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-11-16T07:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t10",
+    "method": "POST",
+    "path": "/v1/routine_folders",
+    "at": "2026-11-16T07:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine_folder": {
+        "title": "Ganzkörper 3x"
+      }
+    }
+  },
+  {
+    "turn": "s1t10",
+    "method": "POST",
+    "path": "/v1/routines",
+    "at": "2026-11-16T07:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine": {
+        "title": "A - Full Body",
+        "folder_id": 1000001,
+        "notes": "Ganzkörper 3x v1.\nAufwärmen: 5 Min. locker, dann 2 leichte Steigerungssätze vor Single Leg Press (Machine) und vor Chest Press (Machine).\nTag verpasst? Mach einfach das nächste Training.\nSchmerz: leicht und konstant ist ok; scharf, steigend oder anhaltend heißt stopp und tauschen.\nAllgemeine Tipps, keine medizinische Beratung.",
+        "exercises": [
+          {
+            "exercise_template_id": "3FD83744",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "MACHEN: 2 x 8-12 pro Seite, 2 Wdh. vor dem Versagen stoppen. Pause 2 min. Leicht starten: Gewicht für ca. 10 Wdh. mit 2 Reserve finden.\nTECHNIK: Ein Fuß mittig, Sicherungen gesetzt. Kontrolliert absenken. Hüfte gerade am Polster.\nSTEIGERUNG: alle Sätze bei 12 -> 5 kg mehr, neu ab 8.\nERSATZ: Reverse Lunge / Single Leg Extensions\nSTOPP: Schmerz scharf, steigend oder anhaltend -> stopp, tauschen.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "4F5866F8",
+            "superset_id": 0,
+            "rest_seconds": 0,
+            "notes": "MACHEN: 2 x 10-15, 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner.\nTECHNIK: Polster knapp unter den Hüftknochen. Mit geradem Rücken beugen. Mit dem Gesäß hochkommen. Langsam in die Dehnung.\nSTEIGERUNG: alle Sätze bei 15 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nERSATZ: Cable Pull Through / Glute Bridge",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "7952B5CD",
+            "superset_id": 0,
+            "rest_seconds": 60,
+            "notes": "MACHEN: 2 x 10-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min.\nTECHNIK: Rückenlage, Knie gebeugt über Hüfte. Becken vom Boden einrollen. Bauch, kein Beinschwung. Langsam absenken.\nSTEIGERUNG: alle Sätze bei 20 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nERSATZ: keine ebenso schonende; bei Schmerz heute auslassen.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 20
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "7EB3F7C3",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "MACHEN: 3 x 8-12, 2 Wdh. vor dem Versagen stoppen. Pause 2 min. Leicht starten: Gewicht für ca. 10 Wdh. mit 2 Reserve finden.\nTECHNIK: Griffe Brustmitte, Rücken am Polster. Schultern tief beim Drücken. Langsam zurück in Dehnung.\nSTEIGERUNG: alle Sätze bei 12 -> 5 kg mehr, neu ab 8.\nERSATZ: Floor Press (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "1DF4A847",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "MACHEN: 2 x 8-12, 2 Wdh. vor dem Versagen stoppen. Pause 2 min. Leicht starten: Gewicht für ca. 10 Wdh. mit 2 Reserve finden.\nTECHNIK: Griffe Brustmitte, Brust am Polster. Brust bleibt am Polster. Ellbogen nach hinten. Langsam nach vorn strecken.\nSTEIGERUNG: alle Sätze bei 12 -> 5 kg mehr, neu ab 8.\nERSATZ: Chest Supported Incline Row (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "D8281C62",
+            "superset_id": null,
+            "rest_seconds": 60,
+            "notes": "MACHEN: 2 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min. Leicht starten: Gewicht für ca. 16 Wdh. mit 2 Reserve finden.\nTECHNIK: Brust ans Polster, Griffe schulterhoch. Arme weit nach hinten. Ellbogen fest gebeugt. Langsam zurück.\nSTEIGERUNG: alle Sätze bei 20 -> 5 kg mehr, neu ab 12.\nERSATZ: Rear Delt Reverse Fly (Cable) / Chest Supported Reverse Fly (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "turn": "s1t10",
+    "method": "GET",
+    "path": "/v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1",
+    "at": "2026-11-16T07:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t10",
+    "method": "POST",
+    "path": "/v1/routines",
+    "at": "2026-11-16T07:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine": {
+        "title": "B - Full Body",
+        "folder_id": 1000001,
+        "notes": "Ganzkörper 3x v1.\nAufwärmen: 5 Min. locker, dann 2 leichte Steigerungssätze vor Leg Press (Machine) und vor Seated Shoulder Press (Machine).\nTag verpasst? Mach einfach das nächste Training.\nSchmerz: leicht und konstant ist ok; scharf, steigend oder anhaltend heißt stopp und tauschen.\nAllgemeine Tipps, keine medizinische Beratung.",
+        "exercises": [
+          {
+            "exercise_template_id": "C7973E0E",
+            "superset_id": 0,
+            "rest_seconds": 0,
+            "notes": "MACHEN: 2 x 8-12, 2 Wdh. Reserve. Pause 0 s. Gewicht für 10 Wdh. finden, 2 Reserve.\nTECHNIK: Gesäß am Polster, Füße mittig. Kontrolliert absenken. Knie in Linie mit Zehen.\nSTEIGERUNG: alle Sätze bei 12 -> 2.5 kg mehr, neu ab 8.\nERSATZ: Squat (Bodyweight) / Leg Extension (Machine)\nSTOPP: Schmerz scharf, steigend oder anhaltend -> stopp, tauschen.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "91237BDD",
+            "superset_id": 0,
+            "rest_seconds": 70,
+            "notes": "MACHEN: 3 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min 10 s. Leicht starten: Gewicht für ca. 16 Wdh. mit 2 Reserve finden.\nTECHNIK: Fußballen an der Kante, Sicherung an. Über große Zehen drücken. Tief in die Dehnung sinken. Unten kurz pausieren.\nSTEIGERUNG: alle Sätze bei 20 -> 2.5 kg mehr, neu ab 12.\nERSATZ: Standing Calf Raise / Seated Calf Raise",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "091737FA",
+            "superset_id": null,
+            "rest_seconds": 150,
+            "notes": "MACHEN: 2 x 8-12, 2 Wdh. vor dem Versagen stoppen. Pause 2 min 30 s. Leicht starten: Gewicht für ca. 10 Wdh. mit 2 Reserve finden.\nTECHNIK: Gewicht vor der Brust, Hüfte frei. Mit geradem Rücken beugen. Mit dem Gesäß hochkommen. Langsam in die Dehnung.\nSTEIGERUNG: alle Sätze bei 12 -> 1.25 kg mehr, neu ab 8.\nERSATZ: Cable Pull Through / Glute Bridge",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "9237BAD1",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "MACHEN: 2 x 8-12, 2 Wdh. vor dem Versagen stoppen. Pause 2 min. Leicht starten: Gewicht für ca. 10 Wdh. mit 2 Reserve finden.\nTECHNIK: Sitz einstellen, Griffe schulterhoch. Drücken bis Arme gestreckt. Rücken und Kopf am Polster. Langsam zu den Schultern.\nSTEIGERUNG: alle Sätze bei 12 -> 5 kg mehr, neu ab 8.\nERSATZ: Shoulder Press (Dumbbell) / Overhead Press (Smith Machine)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "6A6C31A5",
+            "superset_id": 1,
+            "rest_seconds": 0,
+            "notes": "MACHEN: 2 x 8-12, 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner. Leicht starten: Gewicht für ca. 10 Wdh. mit 2 Reserve finden.\nTECHNIK: Knie fest, Griff 1-1,5x schulterbreit. Zur Brust, Ellbogen runter. Leicht zurück, kein Schwung. Oben langsam dehnen.\nSTEIGERUNG: alle Sätze bei 12 -> 5 kg mehr, neu ab 8.\nERSATZ: Pull Up (Assisted) / Rope Straight Arm Pulldown",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "DCF3B31B",
+            "superset_id": 1,
+            "rest_seconds": 60,
+            "notes": "MACHEN: 3 x 12-30, 2 Wdh. vor dem Versagen stoppen. Pause 1 min.\nTECHNIK: Rückenlage, Knie gebeugt, Füße flach. Schulterblätter hochrollen. Rippen Richtung Becken. Langsam absenken.\nSTEIGERUNG: alle Sätze bei 30 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nERSATZ: Reverse Crunch",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "turn": "s1t10",
+    "method": "GET",
+    "path": "/v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb",
+    "at": "2026-11-16T07:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s1t10",
+    "method": "POST",
+    "path": "/v1/routines",
+    "at": "2026-11-16T07:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine": {
+        "title": "C - Full Body",
+        "folder_id": 1000001,
+        "notes": "Ganzkörper 3x v1.\nAufwärmen: 5 Min. locker, dann 2 leichte Steigerungssätze vor Single Leg Press (Machine) und vor Chest Press (Machine).\nTag verpasst? Mach einfach das nächste Training.\nSchmerz: leicht und konstant ist ok; scharf, steigend oder anhaltend heißt stopp und tauschen.\nAllgemeine Tipps, keine medizinische Beratung.",
+        "exercises": [
+          {
+            "exercise_template_id": "3FD83744",
+            "superset_id": null,
+            "rest_seconds": 150,
+            "notes": "MACHEN: 2 x 8-12 pro Seite, 2 Wdh. Reserve. Pause 2 min 30 s. Gewicht für 10 Wdh. finden, 2 Reserve.\nTECHNIK: Ein Fuß mittig, Sicherungen gesetzt. Kontrolliert absenken. Hüfte gerade am Polster.\nSTEIGERUNG: alle Sätze bei 12 -> 5 kg mehr, neu ab 8.\nERSATZ: Reverse Lunge / Single Leg Extensions\nSTOPP: Schmerz scharf, steigend oder anhaltend -> stopp, tauschen.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "4F5866F8",
+            "superset_id": 0,
+            "rest_seconds": 0,
+            "notes": "MACHEN: 2 x 10-15, 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner.\nTECHNIK: Polster knapp unter den Hüftknochen. Mit geradem Rücken beugen. Mit dem Gesäß hochkommen. Langsam in die Dehnung.\nSTEIGERUNG: alle Sätze bei 15 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nERSATZ: Cable Pull Through / Glute Bridge",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "422B08F1",
+            "superset_id": 0,
+            "rest_seconds": 60,
+            "notes": "MACHEN: 3 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min. Leicht starten: Gewicht für ca. 16 Wdh. mit 2 Reserve finden.\nTECHNIK: Hanteln seitlich, Ellbogen locker. Bis auf Schulterhöhe heben. Ellbogen führen. Langsam absenken.\nSTEIGERUNG: alle Sätze bei 20 -> 2.5 kg pro Kurzhantel mehr, neu ab 12.\nERSATZ: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "7EB3F7C3",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "MACHEN: 2 x 8-12, 2 Wdh. vor dem Versagen stoppen. Pause 2 min. Leicht starten: Gewicht für ca. 10 Wdh. mit 2 Reserve finden.\nTECHNIK: Griffe Brustmitte, Rücken am Polster. Schultern tief beim Drücken. Langsam zurück in Dehnung.\nSTEIGERUNG: alle Sätze bei 12 -> 5 kg mehr, neu ab 8.\nERSATZ: Floor Press (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "1DF4A847",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "MACHEN: 2 x 8-12, 2 Wdh. vor dem Versagen stoppen. Pause 2 min. Leicht starten: Gewicht für ca. 10 Wdh. mit 2 Reserve finden.\nTECHNIK: Griffe Brustmitte, Brust am Polster. Brust bleibt am Polster. Ellbogen nach hinten. Langsam nach vorn strecken.\nSTEIGERUNG: alle Sätze bei 12 -> 5 kg mehr, neu ab 8.\nERSATZ: Chest Supported Incline Row (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "E05C2C38",
+            "superset_id": null,
+            "rest_seconds": 60,
+            "notes": "MACHEN: 2 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min. Leicht starten: Gewicht für ca. 16 Wdh. mit 2 Reserve finden.\nTECHNIK: Polster auf Schultern, Füße an Kante. Hoch auf die Zehen. Tief in die Dehnung sinken. Unten kurz pausieren.\nSTEIGERUNG: alle Sätze bei 20 -> 5 kg mehr, neu ab 12.\nERSATZ: Standing Calf Raise / Calf Press (Machine)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "turn": "s1t10",
+    "method": "GET",
+    "path": "/v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2",
+    "at": "2026-11-16T07:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/user/info",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/exercise_templates",
+    "query": {
+      "page": "1",
+      "pageSize": "100"
+    },
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/exercise_templates",
+    "query": {
+      "page": "2",
+      "pageSize": "100"
+    },
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/user/info",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/body_measurements",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/workouts/events",
+    "query": {
+      "since": "2026-11-09T07:00:00Z",
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/workouts/events",
+    "query": {
+      "since": "2026-11-09T07:00:00Z",
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/workouts/count",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/workouts",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/routines",
+    "query": {
+      "page": "1",
+      "pageSize": "10"
+    },
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t0",
+    "method": "GET",
+    "path": "/v1/routine_folders/1000001",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t1",
+    "method": "GET",
+    "path": "/v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t1",
+    "method": "GET",
+    "path": "/v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t1",
+    "method": "GET",
+    "path": "/v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t3",
+    "method": "GET",
+    "path": "/v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t3",
+    "method": "GET",
+    "path": "/v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t3",
+    "method": "GET",
+    "path": "/v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t3",
+    "method": "GET",
+    "path": "/v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t3",
+    "method": "GET",
+    "path": "/v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t3",
+    "method": "GET",
+    "path": "/v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t3",
+    "method": "GET",
+    "path": "/v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t3",
+    "method": "GET",
+    "path": "/v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t3",
+    "method": "GET",
+    "path": "/v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t3",
+    "method": "GET",
+    "path": "/v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t3",
+    "method": "GET",
+    "path": "/v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t3",
+    "method": "GET",
+    "path": "/v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t4",
+    "method": "GET",
+    "path": "/v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t4",
+    "method": "PUT",
+    "path": "/v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine": {
+        "title": "A - Full Body",
+        "folder_id": 1000001,
+        "notes": "Ganzkörper 3x v2.\nAufwärmen: 5 min locker, dann 2 leichte Aufwärmsätze vor Single Leg Press (Machine) und vor Chest Press (Machine).\nTag verpasst? Einfach die nächste Einheit machen.\nSchmerz: leicht und gleichbleibend ok; scharf, steigend oder anhaltend: stopp und tauschen.\nAllgemeine Tipps, keine medizinische Beratung.",
+        "exercises": [
+          {
+            "exercise_template_id": "3FD83744",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "MACHEN: 2 x 8-12 (Ziel 10) pro Seite, 2 Wdh. vor dem Versagen stoppen. Pause 2 min.\nTECHNIK: Ein Fuß mittig, Sicherungen gesetzt. Kontrolliert absenken. Hüfte gerade am Polster. Über den ganzen Fuß drücken.\nSTEIGERUNG: alle Sätze bei 12 -> 5 kg mehr, neu ab 8.\nERSATZ: Reverse Lunge / Single Leg Extensions\nSTOPP: Schmerz scharf, steigend oder anhaltend -> stopp, tauschen.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 75,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 75,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "4F5866F8",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "MACHEN: 2 x 10-15 (Ziel 12), 2 Wdh. vor dem Versagen stoppen. Pause 2 min.\nTECHNIK: Polster knapp unter den Hüftknochen. Mit geradem Rücken beugen. Mit dem Gesäß hochkommen. Langsam in die Dehnung.\nSTEIGERUNG: alle Sätze bei 15 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nERSATZ: Cable Pull Through / Glute Bridge",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "7EB3F7C3",
+            "superset_id": 0,
+            "rest_seconds": 0,
+            "notes": "MACHEN: 3 x 8-14 (Ziel 12), 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner.\nTECHNIK: Griffe Brustmitte, Rücken am Polster. Schultern tief beim Drücken. Langsam zurück in Dehnung.\nSTEIGERUNG: alle Sätze bei 14 -> 5 kg mehr, neu ab 8.\nERSATZ: Floor Press (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 35,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 14
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 35,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 14
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 35,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 14
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "7952B5CD",
+            "superset_id": 0,
+            "rest_seconds": 60,
+            "notes": "MACHEN: 3 x 10-20 (Ziel 11), 2 Wdh. vor dem Versagen stoppen. Pause 1 min.\nTECHNIK: Rückenlage, Knie gebeugt über Hüfte. Becken vom Boden einrollen. Bauch, kein Beinschwung. Langsam absenken.\nSTEIGERUNG: alle Sätze bei 20 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nERSATZ: keine ebenso schonende; bei Schmerz heute auslassen.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 20
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "1DF4A847",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "MACHEN: 2 x 8-14 (Ziel 13), 2 Wdh. vor dem Versagen stoppen. Pause 2 min.\nTECHNIK: Griffe Brustmitte, Brust am Polster. Brust bleibt am Polster. Ellbogen nach hinten. Langsam nach vorn strecken.\nSTEIGERUNG: alle Sätze bei 14 -> 5 kg mehr, neu ab 8.\nERSATZ: Chest Supported Incline Row (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 35,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 14
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 35,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 14
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "BE640BA0",
+            "superset_id": null,
+            "rest_seconds": 75,
+            "notes": "MACHEN: 2 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min 15 s. Leicht starten: Gewicht für ca. 16 Wdh. mit 2 Reserve finden.\nTECHNIK: Seil über Kopfhöhe, Untergriff. Richtung Nase ziehen. Daumen enden nach hinten. Ellbogen unter Schulterhöhe.\nSTEIGERUNG: alle Sätze bei 20 -> 5 kg mehr, neu ab 12.\nERSATZ: Rear Delt Reverse Fly (Machine) / Chest Supported Reverse Fly (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "turn": "s2t4",
+    "method": "GET",
+    "path": "/v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t4",
+    "method": "GET",
+    "path": "/v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t4",
+    "method": "PUT",
+    "path": "/v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine": {
+        "title": "B - Full Body",
+        "folder_id": 1000001,
+        "notes": "Ganzkörper 3x v2.\nAufwärmen: 5 min locker, dann 2 leichte Aufwärmsätze vor Leg Press (Machine) und vor Seated Shoulder Press (Machine).\nTag verpasst? Einfach die nächste Einheit machen.\nSchmerz: leicht und gleichbleibend ok; scharf, steigend oder anhaltend: stopp und tauschen.\nAllgemeine Tipps, keine medizinische Beratung.",
+        "exercises": [
+          {
+            "exercise_template_id": "C7973E0E",
+            "superset_id": 0,
+            "rest_seconds": 0,
+            "notes": "MACHEN: 2 x 8-12 (Ziel 9), 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner.\nTECHNIK: Gesäß am Polster, Füße mittig. Kontrolliert absenken. Knie in Linie mit Zehen. Über den ganzen Fuß drücken.\nSTEIGERUNG: alle Sätze bei 12 -> 2.5 kg mehr, neu ab 8.\nERSATZ: Squat (Bodyweight) / Leg Extension (Machine)\nSTOPP: Schmerz scharf, steigend oder anhaltend -> stopp, tauschen.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 75,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 75,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "91237BDD",
+            "superset_id": 0,
+            "rest_seconds": 70,
+            "notes": "MACHEN: 3 x 12-20 (Ziel 14), 2 Wdh. vor dem Versagen stoppen. Pause 1 min 10 s.\nTECHNIK: Fußballen an der Kante, Sicherung an. Über große Zehen drücken. Tief in die Dehnung sinken. Unten kurz pausieren.\nSTEIGERUNG: alle Sätze bei 20 -> 2.5 kg mehr, neu ab 12.\nERSATZ: Standing Calf Raise / Seated Calf Raise",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 45,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 45,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 45,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "091737FA",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "MACHEN: 2 x 8-12 (Ziel 10), 2 Wdh. vor dem Versagen stoppen. Pause 2 min.\nTECHNIK: Gewicht vor der Brust, Hüfte frei. Mit geradem Rücken beugen. Mit dem Gesäß hochkommen. Langsam in die Dehnung.\nSTEIGERUNG: alle Sätze bei 12 -> 1.25 kg mehr, neu ab 8.\nERSATZ: Cable Pull Through / Glute Bridge",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 0,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 0,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "9237BAD1",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "MACHEN: 3 x 6-15, 2 Wdh. vor dem Versagen stoppen. Pause 2 min.\nTECHNIK: Sitz einstellen, Griffe schulterhoch. Drücken bis Arme gestreckt. Rücken und Kopf am Polster. Langsam zu den Schultern.\nSTEIGERUNG: alle Sätze bei 15 -> 5 kg mehr, neu ab 5; großer Schritt, recalculate-plan fragt vorher.\nERSATZ: Shoulder Press (Dumbbell) / Overhead Press (Smith Machine)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 20,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 6,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 20,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 6,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 20,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 6,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "6A6C31A5",
+            "superset_id": 1,
+            "rest_seconds": 0,
+            "notes": "MACHEN: 2 x 8-14 (Ziel 12), 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner.\nTECHNIK: Knie fest, Griff 1-1,5x schulterbreit. Zur Brust, Ellbogen runter. Leicht zurück, kein Schwung. Oben langsam dehnen.\nSTEIGERUNG: alle Sätze bei 14 -> 5 kg mehr, neu ab 8.\nERSATZ: Pull Up (Assisted) / Rope Straight Arm Pulldown",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 35,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 14
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 35,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 14
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "DCF3B31B",
+            "superset_id": 1,
+            "rest_seconds": 60,
+            "notes": "MACHEN: 2 x 12-30 (Ziel 14), 2 Wdh. vor dem Versagen stoppen. Pause 1 min.\nTECHNIK: Rückenlage, Knie gebeugt, Füße flach. Schulterblätter hochrollen. Rippen Richtung Becken. Langsam absenken.\nSTEIGERUNG: alle Sätze bei 30 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nERSATZ: Reverse Crunch",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "turn": "s2t4",
+    "method": "GET",
+    "path": "/v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t4",
+    "method": "GET",
+    "path": "/v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  },
+  {
+    "turn": "s2t4",
+    "method": "PUT",
+    "path": "/v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present",
+    "body": {
+      "routine": {
+        "title": "C - Full Body",
+        "folder_id": 1000001,
+        "notes": "Ganzkörper 3x v2.\nAufwärmen: 5 min locker, dann 2 leichte Aufwärmsätze vor Single Leg Press (Machine) und vor Chest Press (Machine).\nTag verpasst? Einfach die nächste Einheit machen.\nSchmerz: leicht und gleichbleibend ok; scharf, steigend oder anhaltend: stopp und tauschen.\nAllgemeine Tipps, keine medizinische Beratung.",
+        "exercises": [
+          {
+            "exercise_template_id": "3FD83744",
+            "superset_id": null,
+            "rest_seconds": 150,
+            "notes": "MACHEN: 2 x 8-12 (Ziel 10) pro Seite, 2 Wdh. vor dem Versagen stoppen. Pause 2 min 30 s.\nTECHNIK: Ein Fuß mittig, Sicherungen gesetzt. Kontrolliert absenken. Hüfte gerade am Polster. Über den ganzen Fuß drücken.\nSTEIGERUNG: alle Sätze bei 12 -> 5 kg mehr, neu ab 8.\nERSATZ: Reverse Lunge / Single Leg Extensions\nSTOPP: Schmerz scharf, steigend oder anhaltend -> stopp, tauschen.",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 75,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 75,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 12
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "4F5866F8",
+            "superset_id": 0,
+            "rest_seconds": 0,
+            "notes": "MACHEN: 2 x 10-15 (Ziel 12), 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner.\nTECHNIK: Polster knapp unter den Hüftknochen. Mit geradem Rücken beugen. Mit dem Gesäß hochkommen. Langsam in die Dehnung.\nSTEIGERUNG: alle Sätze bei 15 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nERSATZ: Cable Pull Through / Glute Bridge",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "422B08F1",
+            "superset_id": 0,
+            "rest_seconds": 60,
+            "notes": "MACHEN: 3 x 12-30 (Ziel 30), 2 Wdh. vor dem Versagen stoppen. Pause 1 min.\nTECHNIK: Hanteln seitlich, Ellbogen locker. Bis auf Schulterhöhe heben. Ellbogen führen. Langsam absenken.\nSTEIGERUNG: alle Sätze bei 30 -> 2.5 kg pro Kurzhantel mehr, neu ab 9; großer Schritt, recalculate-plan fragt vorher.\nERSATZ: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 5,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 5,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 5,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "7EB3F7C3",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "MACHEN: 2 x 8-14 (Ziel 13), 2 Wdh. vor dem Versagen stoppen. Pause 2 min.\nTECHNIK: Griffe Brustmitte, Rücken am Polster. Schultern tief beim Drücken. Langsam zurück in Dehnung.\nSTEIGERUNG: alle Sätze bei 14 -> 5 kg mehr, neu ab 8.\nERSATZ: Floor Press (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 35,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 14
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 35,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 14
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "1DF4A847",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "MACHEN: 2 x 8-14 (Ziel 13), 2 Wdh. vor dem Versagen stoppen. Pause 2 min.\nTECHNIK: Griffe Brustmitte, Brust am Polster. Brust bleibt am Polster. Ellbogen nach hinten. Langsam nach vorn strecken.\nSTEIGERUNG: alle Sätze bei 14 -> 5 kg mehr, neu ab 8.\nERSATZ: Chest Supported Incline Row (Dumbbell)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 35,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 14
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 35,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 14
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "E05C2C38",
+            "superset_id": null,
+            "rest_seconds": 60,
+            "notes": "MACHEN: 2 x 12-20 (Ziel 14), 2 Wdh. vor dem Versagen stoppen. Pause 1 min.\nTECHNIK: Polster auf Schultern, Füße an Kante. Hoch auf die Zehen. Tief in die Dehnung sinken. Unten kurz pausieren.\nSTEIGERUNG: alle Sätze bei 20 -> 5 kg mehr, neu ab 12.\nERSATZ: Standing Calf Raise / Calf Press (Machine)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": 45,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": 45,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "turn": "s2t4",
+    "method": "GET",
+    "path": "/v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2",
+    "at": "2026-11-30T09:00:00.000Z",
+    "apiKey": "present"
+  }
+]

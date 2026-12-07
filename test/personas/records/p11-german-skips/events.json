@@ -1,0 +1,131 @@
+[
+  {
+    "before": "session 2",
+    "planId": "ganzk-rper-3x",
+    "workouts": 6,
+    "events": [
+      {
+        "type": "workout",
+        "week": 1,
+        "date": "2026-11-16",
+        "session": "A",
+        "routineId": "9f2aef36-9f79-4868-881c-759a4af045e1",
+        "workoutId": "4a30249b-dafa-4a21-b4b1-dc41d6e9054f",
+        "startTime": "2026-11-16T17:43:07Z",
+        "endTime": "2026-11-16T18:17:56Z",
+        "minutes": 34.82,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "workout",
+        "week": 1,
+        "date": "2026-11-18",
+        "session": "B",
+        "routineId": "76ac7ed2-3987-4c60-9cc8-81ec7646fabb",
+        "workoutId": "b7122309-5fca-4a92-a88a-142c1492d4ec",
+        "startTime": "2026-11-18T17:23:58Z",
+        "endTime": "2026-11-18T17:59:21Z",
+        "minutes": 35.38,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "workout",
+        "week": 1,
+        "date": "2026-11-20",
+        "session": "C",
+        "routineId": "1c83250c-0013-4fa3-9462-cb991cf4e6f2",
+        "workoutId": "1378d539-21e3-4b34-8efb-b320f3c29538",
+        "startTime": "2026-11-20T17:23:46Z",
+        "endTime": "2026-11-20T17:59:47Z",
+        "minutes": 36.02,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "edit",
+        "week": 2,
+        "date": "2026-11-23",
+        "op": "amendWorkout",
+        "workoutId": "4a30249b-dafa-4a21-b4b1-dc41d6e9054f"
+      },
+      {
+        "type": "workout",
+        "week": 2,
+        "date": "2026-11-23",
+        "session": "A",
+        "routineId": "9f2aef36-9f79-4868-881c-759a4af045e1",
+        "workoutId": "6c73c8dd-6318-40c3-88ac-66a56869800a",
+        "startTime": "2026-11-23T17:32:05Z",
+        "endTime": "2026-11-23T18:08:32Z",
+        "minutes": 36.45,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "workout",
+        "week": 2,
+        "date": "2026-11-25",
+        "session": "B",
+        "routineId": "76ac7ed2-3987-4c60-9cc8-81ec7646fabb",
+        "workoutId": "72663a03-e15b-4f26-9952-2d009e4a4202",
+        "startTime": "2026-11-25T17:22:34Z",
+        "endTime": "2026-11-25T17:57:55Z",
+        "minutes": 35.35,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "workout",
+        "week": 2,
+        "date": "2026-11-27",
+        "session": "C",
+        "routineId": "1c83250c-0013-4fa3-9462-cb991cf4e6f2",
+        "workoutId": "41e9c5cb-1df8-416d-9cc0-2bb19c6bb211",
+        "startTime": "2026-11-27T17:19:13Z",
+        "endTime": "2026-11-27T17:54:15Z",
+        "minutes": 35.03,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "edit",
+        "week": 3,
+        "date": "2026-11-30",
+        "op": "amendWorkout",
+        "workoutId": "6c73c8dd-6318-40c3-88ac-66a56869800a"
+      },
+      {
+        "type": "missed",
+        "week": 3,
+        "date": "2026-11-30",
+        "session": "A",
+        "routineId": "9f2aef36-9f79-4868-881c-759a4af045e1",
+        "reason": "missWeek"
+      },
+      {
+        "type": "missed",
+        "week": 3,
+        "date": "2026-12-02",
+        "session": "B",
+        "routineId": "76ac7ed2-3987-4c60-9cc8-81ec7646fabb",
+        "reason": "missWeek"
+      },
+      {
+        "type": "missed",
+        "week": 3,
+        "date": "2026-12-04",
+        "session": "C",
+        "routineId": "1c83250c-0013-4fa3-9462-cb991cf4e6f2",
+        "reason": "missWeek"
+      }
+    ]
+  }
+]

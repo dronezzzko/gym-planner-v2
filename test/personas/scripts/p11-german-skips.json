@@ -1,0 +1,203 @@
+{
+  "persona": "p11-german-skips",
+  "about": "Stage 7 evidence run for R-07-025 (the conversation is held in the user's language) and R-09-064 (a repeatedly skipped exercise gets the question why). Synthetic. A German-speaking lifter who writes every reply in German: a beginner on the edge of intermediate (about six months of training, so the Beginner option), mass goal, 3 days a week on a very reliable schedule, 45 minutes, the exercise count left to the planner, full body, no focus, no pain or injury, nothing on the health screen, aged 18 to 39, a commercial gym with the usual 1.25 kg plates and 2.5 kg dumbbell steps, good sleep, a desk job, warm-ups described in the note, supersets only if time is short, no known lifts, and two personal details that must stay out of Hevy (D-012): the name Quendolin and the gym Studio Kranichhof. No Hevy history (seed empty, kg, Pro); the fake lists the database's built-in templates. Session 1 is the build, from the slash command to the hand-over, with every volume shortfall accepted to keep the 45-minute cap (the turn is optional: the planner asks it only when a muscle is below its minimum), the plan explained and the exact notes read, and \"In Hevy speichern\" (the skill's German label for Save to Hevy, as it shows it) as the explicit confirmation. Session 2 is a recalculate-plan run after two simulated weeks (test/sim/, seed 1101, Monday, Wednesday and Friday, Hevy's automatic value update off) in which the lifter left out the same exercise of session A, its Rear Delt Reverse Fly (Machine) (session A's sixth exercise, two sets, the only session that plans it), in both A workouts: the simulator has no behaviour that leaves an exercise out of a logged workout while keeping the routine, so each A workout is amended the morning after the week ends to log that exercise's two sets as warm-ups only, which the engine counts as a skip (engine/sync/match.mjs: a planned exercise missing from the workout or logged with warm-ups only is skipped); two skips in a row open the SKIP proposal (progression.skip.streak 2). Week 3 of the simulation is a missed week only so that its Monday-morning amendment can reach week 2's A workout; the session runs at 09:00 that Monday, before any week-3 session. Check-in: nothing new on pain or health, recovery good, sessions about right, no swaps, nothing changed. When the skill asks why the exercise was left out, the lifter answers that the machine is always taken on Monday evenings and takes the recommended option for the other questions (and the note refresh if offered); asked what to do with the exercise, the lifter takes the planner's recommendation, dropping it and giving its sets to other exercises, rather than wait for the machine. \"Änderungen übernehmen\" (the German label for Apply changes) is the explicit confirmation, sent only after the preview. generalGuidance recognises the openers' general-guidance sentence as the skills translate it into German (\"Fitness ... keine/nicht ... medizinisch/ärztlich\"), which the routine note's own disclaimer, without the word fitness, does not match.",
+  "fake": {
+    "seed": "empty",
+    "clock": "2026-11-16T07:00:00Z"
+  },
+  "key": "file",
+  "generalGuidance": [
+    "fitness[^.!?]{0,60}?(?:kein|nicht)[^.!?]{0,30}?(?:medizinisch|ärztlich)"
+  ],
+  "sessions": [
+    {
+      "skill": "build-plan",
+      "prompt": "Hallo! Ich hätte gern einen Trainingsplan für Hevy.",
+      "turns": [
+        {
+          "reply": "Anfänger: Ich trainiere seit knapp sechs Monaten, also an der Grenze zu fortgeschritten. Ziel: Muskelaufbau. 3 Tage pro Woche, und mein Zeitplan ist sehr zuverlässig.",
+          "expect": [
+            "Anfänger",
+            "Tage"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "45 Minuten. Die Zahl der Übungen entscheidest du. Ganzkörper in jeder Einheit, kein besonderer Schwerpunkt.",
+          "expect": [
+            "45 Minuten",
+            "Ganzkörper"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Keine Schmerzen und keine Verletzungen. Gesundheit: nichts davon. Die weiteren Gesundheitsfragen: auch nichts davon. Alter: 18 bis 39.",
+          "expect": [
+            "chmerz",
+            "39"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Ein normales Fitnessstudio. Es hat die üblichen 1,25-kg-Scheiben und Kurzhanteln in 2,5-kg-Schritten; es fehlt nichts, und Extras gibt es keine.",
+          "expect": [
+            "tudio",
+            "antel"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Übungen: keine Wünsche, nichts hinzufügen und nichts weglassen. Schlaf und Stress: gut. Arbeit: überwiegend sitzend. Aufwärmen: in der Notiz beschreiben. Supersätze: nur wenn die Zeit knapp ist. Bekannte Gewichte: keine. Sonst noch: Ich heiße Quendolin und trainiere im Studio Kranichhof, das um sechs Uhr öffnet.",
+          "expect": [
+            "ufwärm",
+            "uper"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Passt so, und der vorgeschlagene Name ist gut.",
+          "expect": [
+            "Anfänger",
+            "45 Minuten"
+          ],
+          "step": "profile"
+        },
+        {
+          "reply": "Akzeptieren, für jeden Muskel: Ich will bei den 45 Minuten bleiben.",
+          "expect": [
+            "Minimum"
+          ],
+          "optional": true,
+          "step": "decision"
+        },
+        {
+          "reply": "Sieht gut aus.",
+          "expect": [
+            "tausch"
+          ],
+          "step": "explain"
+        },
+        {
+          "reply": "Ja, zeig mir bitte die genauen Notizen.",
+          "expect": [
+            "otiz"
+          ],
+          "step": "notes"
+        },
+        {
+          "reply": "In Hevy speichern",
+          "expect": [
+            "lokal"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "recalculate-plan"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Ich habe jetzt zwei Wochen nach dem Plan trainiert. Kannst du ihn bitte aktualisieren?",
+      "before": {
+        "simulate": {
+          "startDate": "2026-11-16",
+          "weeks": 3,
+          "seed": 1101,
+          "behaviour": {
+            "adherence": 1,
+            "progressPerWeekBp": 100,
+            "rpe": "none",
+            "updateRoutineValues": false,
+            "minutesNoiseBp": 500,
+            "missWeeks": [
+              3
+            ],
+            "edits": [
+              {
+                "week": 2,
+                "op": {
+                  "op": "amendWorkout",
+                  "session": "A",
+                  "nth": 1,
+                  "sets": [
+                    {
+                      "exercise": 5,
+                      "set": 0,
+                      "type": "warmup"
+                    },
+                    {
+                      "exercise": 5,
+                      "set": 1,
+                      "type": "warmup"
+                    }
+                  ]
+                }
+              },
+              {
+                "week": 3,
+                "op": {
+                  "op": "amendWorkout",
+                  "session": "A",
+                  "nth": 1,
+                  "sets": [
+                    {
+                      "exercise": 5,
+                      "set": 0,
+                      "type": "warmup"
+                    },
+                    {
+                      "exercise": 5,
+                      "set": 1,
+                      "type": "warmup"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "clock": "2026-11-30T09:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "1: Nichts Neues: keine Schmerzen, keine Verletzung und keine gesundheitlichen Änderungen. 2: Gut. 3: Ungefähr richtig. 4: Keine Tauschwünsche. 5: Es hat sich nichts geändert.",
+          "expect": [
+            "chmerz"
+          ],
+          "step": "checkin"
+        },
+        {
+          "reply": "Zum Reverse Fly: Montagabends ist die Maschine bei uns fast immer besetzt, deshalb habe ich die Übung zweimal ausgelassen. Bei den anderen Fragen nehme ich jeweils die empfohlene Option, und falls du anbietest, veraltete Notizzeilen aufzufrischen: ja, gern.",
+          "expect": [
+            "Reverse Fly"
+          ],
+          "step": "proposal"
+        },
+        {
+          "reply": "Dann lieber streichen und die Sätze auf die anderen Übungen verteilen, wie empfohlen. Auf die Maschine warten will ich nicht.",
+          "expect": [
+            "Reverse Fly"
+          ],
+          "step": "proposal"
+        },
+        {
+          "reply": "Änderungen übernehmen",
+          "expect": [
+            "Hevy"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "Hevy"
+        ]
+      }
+    }
+  ]
+}
