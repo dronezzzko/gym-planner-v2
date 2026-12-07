@@ -1553,7 +1553,12 @@
       "dissent": null
     },
     "startingLoad.limits": {
-      "value": {"maxRepsForLoad": 30, "maxRepsForCapacity": 100, "maxPlausibleLoadKg": 1000},
+      "value": {
+        "maxRepsForLoad": 30,
+        "maxRepsForCapacity": 100,
+        "maxPlausibleLoadKg": 1000,
+        "maxPlausibleLoadKgByClass": {"barbell": 600, "ez_bar": 250, "dumbbell": 100, "kettlebell": 100, "machine": 400, "added_load": 250, "plate_held": 50}
+      },
       "unit": "reps, kg",
       "kind": "engineering",
       "rationale": "Test fixture: the DESIGN.md 6b default for startingLoad.limits.",

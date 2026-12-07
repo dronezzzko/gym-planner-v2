@@ -256,9 +256,11 @@ describe('a consented custom exercise is staged with its template POST first and
 });
 
 describe("every routine request carries the routine note rendered with the note step's phrasebook, its dropped set included (DESIGN.md 4.18, 4.14 stageRun, 10.3, 10.4)", () => {
+  // D-097: the warm-up phrase states time.generalWarmupSec through {minutes}, as the English one does.
   const GERMAN = Object.freeze({
     'routine.title': '{name} Version {version}.',
-    'routine.warmup': 'Aufwärmen: 5 Min locker, dann 2 leichte Steigerungssätze vor {lifts}.',
+    'routine.warmup': 'Aufwärmen: {minutes} Min locker, dann 2 leichte Steigerungssätze vor {lifts}.',
+    'routine.range': 'Bewegungsumfang: voll, aber nur so weit, wie du ihn ohne Schmerz kontrollierst.',
     'routine.warmupLifts': '{first} und vor {second}',
     'routine.missedFullBody': 'Einen Tag verpasst? Mach einfach die nächste Einheit.',
     'routine.pain': 'Schmerz: leicht und gleichbleibend ist in Ordnung; stechend, zunehmend oder anhaltend heißt aufhören und tauschen.',
@@ -273,7 +275,8 @@ describe("every routine request carries the routine note rendered with the note 
     B: 'Romanian Deadlift (Barbell) und vor Overhead Press (Barbell)',
     C: 'Romanian Deadlift (Barbell) und vor Chest Press (Machine)',
   });
-  const linesFor = (version, key) => [`Full Body 3x Version ${version}.`, `Aufwärmen: 5 Min locker, dann 2 leichte Steigerungssätze vor ${LIFTS[key]}.`, GERMAN['routine.missedFullBody'], EN_PAIN, GERMAN['routine.disclaimer']];
+  // D-093: the range line follows the warm-up line.
+  const linesFor = (version, key) => [`Full Body 3x Version ${version}.`, `Aufwärmen: 5 Min locker, dann 2 leichte Steigerungssätze vor ${LIFTS[key]}.`, GERMAN['routine.range'], GERMAN['routine.missedFullBody'], EN_PAIN, GERMAN['routine.disclaimer']];
 
   test('a recalculation: every routine PUT sends the dropped phrase in English and the other lines in German, and records those lines as the ones it stores', async (t) => {
     const w = await world(t, 'stage-dropped-recalc');

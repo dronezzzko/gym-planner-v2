@@ -988,16 +988,16 @@ function withOwnExercise(fx, sessionKey, key, t = BAND_ROW) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // The one-session plan for the note checks: Bench Press (Barbell), 3 x 8-12, RIR 1-2, rest 120, 60 kg on the 2.5 kg
-// bar grid, whose note is DESIGN.md 10.1's example: 254 characters at level 0, 240 at level 2 ("1-2 reps short"), 310
-// and 296 with the STOP line. Every major is excluded and every neglected group opted out, so volume rules are silent;
-// the push-only balance failure is an accepted decision; one training day, so no frequency rule.
+// bar grid, whose note is DESIGN.md 10.1's example: 254 characters at level 0, 240 at level 2 ("1-2 reps short"), 341
+// and 327 with the STOP line in D-088's wording. Every major is excluded and every neglected group opted out, so volume
+// rules are silent; the push-only balance failure is an accepted decision; one training day, so no frequency rule.
 
 const EXAMPLE_NOTE = {
   DO: 'DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min.',
   HOW: 'HOW: Feet planted, shoulder blades pinched. Lower to mid-chest. Press up and slightly back.',
   PROGRESS: 'PROGRESS: all sets at 12 -> add 2.5 kg, restart at 8.',
   SWAP: 'SWAP: Bench Press (Dumbbell) / Chest Press (Machine)',
-  STOP: 'STOP: sharp, rising or lingering pain -> stop and swap.',
+  STOP: 'STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.',
 };
 
 // 328 characters: a fresh HOW from this setup leaves the note at 531 characters at level 3, over 400.
@@ -1038,7 +1038,7 @@ function notesFixture() {
 }
 
 // The one-session plan with a second managed exercise, the seated cable row (A1, 3 x 6-10, rest 120): its note is 202
-// characters, 258 with the STOP line; time 300 + 495 + 417 + 90 (the 1 ramp set the routine note describes before the
+// characters, 289 with the STOP line; time 300 + 495 + 417 + 90 (the 1 ramp set the routine note describes before the
 // bench press at a 30-minute cap, D-074) = 1,302 s of the 30-minute 1,620; push 3 sets, pull 3.
 function twoNoteNotes() {
   const fx = notesFixture();
@@ -2727,11 +2727,12 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
 
   // The routine note of 10.3 for "Full Body 2x" (full body, no ramp sets in the routine) names each session's lifts
   // the ramp sets go before (Stage 6 findings P5R-07 and P1L-01): A's "Squat (Barbell) and before Bench Press
-  // (Barbell)" makes 272 characters at version 1, B's "Leg Press (Machine) and before Incline Bench Press
-  // (Dumbbell)" 285, and version 10 adds one character to each (node as a calculator).
+  // (Barbell)" makes 330 characters at version 1, B's "Leg Press (Machine) and before Incline Bench Press
+  // (Dumbbell)" 343, and version 10 adds one character to each (node as a calculator). D-093's range line (57
+  // characters and its line break) made each 58 longer than the 272 and 285 before it.
   test('the routine note carries ctx.noteVersion, else the plan header\'s, else 1, and is measured with it', () => {
     const fx = baseFixture();
-    fx.rules = { 'notes.routineBudgetChars': 285 };
+    fx.rules = { 'notes.routineBudgetChars': 343 };
     assertPasses(run(fx));
     const over = [['ROUTINE_NOTE_OVER_BUDGET', { session: 'B' }]];
     fx.noteVersion = 10;
@@ -2744,6 +2745,21 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
     const plan = { schema: 'plan/1', header: { version: 10, noteVersion: 10 }, prescription: fx.plan };
     assertBlocks(validatePlan(plan, ctxOf(fx)), ...over);
     assertPasses(validatePlan(plan, { ...ctxOf(fx), noteVersion: 1 }));
+  });
+
+  // D-097 (DESIGN.md 10.3): the warm-up line states time.generalWarmupSec in whole minutes, the easy warm-up every
+  // estimate counts; a time it cannot state (90 s) is refused, never rounded, so C14 blocks each routine note. At 0 the
+  // line names the ramp sets alone and the plan still passes, as it does at 240 s (a longer warm-up would push this
+  // fixture's sessions past their cap, C5).
+  test('a general warm-up that is not a whole number of minutes blocks every routine note (ROUTINE_NOTE_RENDER_FAILED); 0 and 240 s pass', () => {
+    const fx = baseFixture();
+    fx.rules = { 'time.generalWarmupSec': 90 };
+    const r = run(fx);
+    for (const s of fx.plan.sessions) assertBlock(r, 'ROUTINE_NOTE_RENDER_FAILED', { session: s.key });
+    for (const sec of [0, 240]) {
+      fx.rules = { 'time.generalWarmupSec': sec };
+      assertPasses(run(fx));
+    }
   });
 
   describe('the plan name, checked in build mode only (10.7)', () => {
@@ -2975,74 +2991,123 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
     });
   });
 
-  // 10.1 and 16.4 #30 (8.1 change 122): every option the SWAP line names is no harsher than the entry (6a "Swap
-  // reasons": a shared primary muscle, a hard-set target for a hard-set entry, and no joint region above the entry's).
-  // Bench (chest; shoulder 2, elbow 1, wrist 1) names Bench Press (Dumbbell) (shoulder 1, elbow 1, wrist 1; same
-  // stimulus) and Chest Press (Machine) (shoulder 1, elbow 1; joint-friendlier). Knee stress 1, which bench does not
-  // load, makes a target harsher. The 347-character title of the floor press (chest; shoulder 1, elbow 1), added as a
-  // further joint-friendlier swap, cannot fit the note at any level, so NOTE_OVER_BUDGET shows that it is named.
-  describe('every option the SWAP line names is no harsher than the entry (10.1, 10.6)', () => {
+  // 10.1 by D-088 (BRIEF §8 "SWAP: <option 1> / <joint-friendly option 2>", amending 8.1 change 122 and 16.4 #30): the
+  // joint-friendly option 2, the only swap for pain, is no harsher than the entry (6a "Swap reasons": a shared primary
+  // muscle, a hard-set target for a hard-set entry, and no joint region above the entry's): its first such
+  // joint_friendlier swap, else its first such swap, else the slot's first such alternative. Option 1, for a busy or
+  // missing station, is any other available swap (same stimulus on other equipment first) and may be harsher, in which
+  // case the line marks option 2 "gentler:" or says "none gentler". Bench (chest; shoulder 2, elbow 1, wrist 1) lists
+  // Bench Press (Dumbbell) (shoulder 1, elbow 1, wrist 1; same stimulus and joint friendlier) and Chest Press (Machine)
+  // (shoulder 1, elbow 1; joint friendlier). Knee stress 1, which bench does not load, makes a target harsher. The
+  // 347-character title of the floor press (chest; shoulder 1, elbow 1), added as a further joint-friendlier swap or as
+  // a same-stimulus one, cannot fit the note at any level, so NOTE_OVER_BUDGET shows that it is named.
+  describe('the SWAP line\'s two options: option 2, the pain route, no harsher than the entry; option 1 any available swap (10.1, 10.6, D-088)', () => {
     const BENCH = { session: 'A', slot: 'A0' };
     const noneFits = (r) => findingOf(r, 'SWAP_NONE', BENCH);
-    const withLongSwap = (fx) => {
+    const withLongSwap = (fx, reason = 'joint_friendlier') => {
       addEntry(fx, 'long_title_press');
-      entryOf(fx, 'bench_press').swaps.push({ entryId: 'long_title_press', reasons: ['joint_friendlier'] });
+      entryOf(fx, 'bench_press').swaps.push({ entryId: 'long_title_press', reasons: [reason] });
       return fx;
     };
     const harsher = (fx, ...ids) => {
       for (const id of ids) entryOf(fx, id).joints.knee = 1;
       return fx;
     };
+    // The options C14 renders bench's line from (`noteSwapsFor`, which `swapsOf` calls), by entry id and role.
+    const optionsOf = (fx, slotKey = 'A0') => {
+      const slot = slotOf(fx, slotKey);
+      const db = makeDb(fx.entries);
+      const o = validator.noteSwapsFor(db.entries.get(slot.entryId), {
+        selfId: slot.entryId, alternatives: slot.alternatives ?? [], sessionEntryIds: sessionOf(fx, 'A').slots.map((x) => x.entryId), inPool: (id) => db.entries.has(id), db,
+      }, (id) => db.entries.get(id).hevy.title);
+      return { first: o.first === null ? null : [o.first.entryId, o.first.gentle], second: o.second?.entryId ?? null };
+    };
 
-    test('with both of bench\'s swaps harsher the line names none: SWAP_NONE, an info finding only', () => {
+    test('with both of bench\'s swaps harsher the line still names option 1 and says "none gentler": no SWAP_NONE, which fires only when the exercise has no available swap at all', () => {
       const plain = run(notesFixture());
       assertPasses(plain);
       assert.equal(noneFits(plain), undefined);
-      const none = run(harsher(notesFixture(), 'bench_press_dumbbell', 'chest_press_machine'));
-      assertPasses(none);
-      assert.equal(noneFits(none)?.severity, 'info');
+      const both = harsher(notesFixture(), 'bench_press_dumbbell', 'chest_press_machine');
+      assert.deepEqual(optionsOf(both), { first: ['bench_press_dumbbell', false], second: null });
+      const named = run(both);
+      assertPasses(named);
+      assert.equal(noneFits(named), undefined, 'the line names Bench Press (Dumbbell) for a busy station');
+      const none = notesFixture();
+      entryOf(none, 'bench_press').swaps = [];
+      assert.deepEqual(optionsOf(none), { first: null, second: null });
+      assertPasses(run(none));
+      assert.equal(noneFits(run(none))?.severity, 'info', 'no available swap at all: SWAP_NONE, an info finding only');
+      const banned = notesFixture();
+      banned.profile.overrides.ban = ['bench_press_dumbbell', 'chest_press_machine'];
+      assert.equal(noneFits(run(banned))?.severity, 'info', 'every swap out of the pool is no available swap');
     });
 
-    test('a harsher joint-friendlier swap is left off option 2: the next no-harsher swap takes the place', () => {
+    test('a harsher same-stimulus swap is option 1, named for a busy station, while option 2 stays the joint-friendly no-harsher one', () => {
+      const fx = () => {
+        const f = notesFixture();
+        addEntry(f, 'long_title_press');
+        entryOf(f, 'bench_press').swaps = [{ entryId: 'long_title_press', reasons: ['same_stimulus_other_equipment'] }, { entryId: 'chest_press_machine', reasons: ['joint_friendlier'] }];
+        return f;
+      };
+      assert.deepEqual(optionsOf(harsher(fx(), 'long_title_press')), { first: ['long_title_press', false], second: 'chest_press_machine' });
+      assertBlock(run(harsher(fx(), 'long_title_press')), 'NOTE_OVER_BUDGET', BENCH);
+      assert.deepEqual(optionsOf(fx()), { first: ['long_title_press', true], second: 'chest_press_machine' });
+      // With option 1 off the line (banned), option 2 alone fits.
+      const banned = harsher(fx(), 'long_title_press');
+      banned.profile.overrides.ban = ['long_title_press'];
+      assertPasses(run(banned));
+    });
+
+    test('a harsher joint-friendlier swap is left off option 2: the next no-harsher swap takes the place, and the harsher one may be option 1', () => {
       assertPasses(run(withLongSwap(notesFixture())));
-      assertBlock(run(harsher(withLongSwap(notesFixture()), 'chest_press_machine')), 'NOTE_OVER_BUDGET', BENCH);
-      // With the floor press harsher too, the line names one option and fits.
-      const one = run(harsher(withLongSwap(notesFixture()), 'chest_press_machine', 'long_title_press'));
-      assertPasses(one);
-      assert.equal(noneFits(one), undefined);
+      assert.deepEqual(optionsOf(withLongSwap(notesFixture())), { first: ['chest_press_machine', true], second: 'bench_press_dumbbell' });
+      assert.deepEqual(optionsOf(harsher(withLongSwap(notesFixture()), 'bench_press_dumbbell')), { first: ['bench_press_dumbbell', false], second: 'chest_press_machine' });
+      assertPasses(run(harsher(withLongSwap(notesFixture()), 'bench_press_dumbbell')));
+      // With both joint-friendlier presses harsher, option 2 is the floor press, whose title cannot fit.
+      assert.deepEqual(optionsOf(harsher(withLongSwap(notesFixture()), 'bench_press_dumbbell', 'chest_press_machine')), { first: ['bench_press_dumbbell', false], second: 'long_title_press' });
+      assertBlock(run(harsher(withLongSwap(notesFixture()), 'bench_press_dumbbell', 'chest_press_machine')), 'NOTE_OVER_BUDGET', BENCH);
+      // With the floor press harsher too there is no option 2: the line names option 1 and says "none gentler".
+      const none = run(harsher(withLongSwap(notesFixture()), 'bench_press_dumbbell', 'chest_press_machine', 'long_title_press'));
+      assertPasses(none);
+      assert.equal(noneFits(none), undefined);
     });
 
-    test('a harsher same-equipment swap is left off option 1: the first no-harsher swap takes it', () => {
-      // Option 1 becomes the chest press machine, so option 2 is the next no-harsher joint-friendlier swap.
-      assertBlock(run(harsher(withLongSwap(notesFixture()), 'bench_press_dumbbell')), 'NOTE_OVER_BUDGET', BENCH);
-    });
-
-    test('a target that trains another muscle, or a control drill (hardSets false), is never named', () => {
+    test('a target that trains another muscle, or a control drill (hardSets false), is never option 2: it is option 1, with "none gentler"', () => {
       const only = (swap) => {
         const fx = notesFixture();
         entryOf(fx, 'bench_press').swaps = [swap];
         return fx;
       };
-      const incline = run(only({ entryId: 'incline_press', reasons: ['same_stimulus_other_equipment'] }));
-      assertPasses(incline);
-      assert.equal(noneFits(incline), undefined);
+      const incline = only({ entryId: 'incline_press', reasons: ['same_stimulus_other_equipment'] });
+      assert.deepEqual(optionsOf(incline), { first: null, second: 'incline_press' });
+      assertPasses(run(incline));
+      assert.equal(noneFits(run(incline)), undefined);
       // The pulldown loads no region above bench's, but trains the lats.
-      assert.equal(noneFits(run(only({ entryId: 'lat_pulldown', reasons: ['joint_friendlier'] })))?.severity, 'info');
+      const pulldown = only({ entryId: 'lat_pulldown', reasons: ['joint_friendlier'] });
+      assert.deepEqual(optionsOf(pulldown), { first: ['lat_pulldown', false], second: null });
+      assert.equal(noneFits(run(pulldown)), undefined);
       const drill = only({ entryId: 'chest_press_machine', reasons: ['joint_friendlier'] });
       entryOf(drill, 'chest_press_machine').hardSets = false;
-      assert.equal(noneFits(run(drill))?.severity, 'info');
+      assert.deepEqual(optionsOf(drill), { first: ['chest_press_machine', false], second: null });
+      assert.equal(noneFits(run(drill)), undefined);
     });
 
-    test('the slot\'s alternatives fill a place only when no harsher', () => {
+    test('the slot\'s alternatives fill option 2 only when no harsher, and option 1 when nothing else is available', () => {
       const alternative = () => {
         const fx = harsher(notesFixture(), 'bench_press_dumbbell', 'chest_press_machine');
         slotOf(fx, 'A0').alternatives = ['incline_press'];
         return fx;
       };
+      assert.deepEqual(optionsOf(alternative()), { first: ['bench_press_dumbbell', false], second: 'incline_press' });
       const named = run(alternative());
       assertPasses(named);
       assert.equal(noneFits(named), undefined);
-      assert.equal(noneFits(run(harsher(alternative(), 'incline_press')))?.severity, 'info');
+      assert.deepEqual(optionsOf(harsher(alternative(), 'incline_press')), { first: ['bench_press_dumbbell', false], second: null });
+      assert.equal(noneFits(run(harsher(alternative(), 'incline_press'))), undefined);
+      const onlyAlternative = harsher(alternative(), 'incline_press');
+      entryOf(onlyAlternative, 'bench_press').swaps = [];
+      assert.deepEqual(optionsOf(onlyAlternative), { first: ['incline_press', false], second: null });
+      assert.equal(noneFits(run(onlyAlternative)), undefined);
     });
 
     test('a transient slot, which has no joint profile, keeps 8.11\'s list whatever its candidates\' joints', () => {
@@ -3054,17 +3119,76 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
       assert.equal(findingOf(r, 'SWAP_NONE', { session: 'A', slot: 'A4' }), undefined);
     });
 
-    // The stored SWAP names Bench Press (Dumbbell) / Chest Press (Machine); carried over it fits, rendered again with the
-    // floor press as option 2 it cannot.
-    test('a carried-over SWAP naming a swap a database release made harsher is rendered again', () => {
+    // The stored SWAP names Bench Press (Dumbbell) / Chest Press (Machine) unmarked, so it offers both for pain;
+    // carried over it fits, rendered again with the floor press as option 2 it cannot.
+    test('a carried-over SWAP whose pain route a database release made harsher is rendered again', () => {
       assertPasses(run(withLongSwap(carriedFixture({ longSetup: false }))));
-      assertBlock(run(harsher(withLongSwap(carriedFixture({ longSetup: false })), 'chest_press_machine')), 'NOTE_OVER_BUDGET', BENCH);
+      assertBlock(run(harsher(withLongSwap(carriedFixture({ longSetup: false })), 'bench_press_dumbbell', 'chest_press_machine')), 'NOTE_OVER_BUDGET', BENCH);
     });
 
-    test('so is one whose entry a release rated lower than a swap it names (bench at wrist 0, the dumbbell press at 1)', () => {
-      const fx = withLongSwap(carriedFixture({ longSetup: false }));
-      entryOf(fx, 'bench_press').joints.wrist = 0;
-      assertBlock(run(fx), 'NOTE_OVER_BUDGET', BENCH);
+    // D-088: C14's carried-SWAP safety holds only the line's pain route to the no-harsher rule. Chest Press (Machine)
+    // holds A1, so a fresh render cannot name it and takes the floor press as option 2 (over budget at every level).
+    // A release rates bench at wrist 0, which makes Bench Press (Dumbbell) (wrist 1) harsher than bench.
+    test('a carried line that marks option 2 "gentler" stays when only option 1 became harsher (bench at wrist 0, the dumbbell press at 1); unmarked, or with option 2 harsher, it is rendered again', () => {
+      const fx = (swapLine, swapIds) => {
+        const f = withLongSwap(notesFixture());
+        f.mode = 'recalc';
+        f.plan = buildPlan(
+          [{ key: 'A', kind: 'U', slots: [['A0', 'bench_press', 120, anchor('push')], ['A1', 'chest_press_machine', 120, { slotType: 'adopted' }]] }],
+          { bench_press: { ...TRACK_SPECS.bench_press, sets: 3 } },
+        );
+        sessionOf(f, 'A').agreedCount = 2;
+        entryOf(f, 'bench_press').joints.wrist = 0;
+        f.pushed = pushedFor(f, { ...EXAMPLE_NOTE, SWAP: swapLine }, { swapIds });
+        f.pushed.A.baseline.exercises[1].templateId = 'C0000008';
+        f.userOwned = {};
+        return f;
+      };
+      const ids = ['bench_press_dumbbell', 'chest_press_machine'];
+      assertPasses(run(fx('SWAP: Bench Press (Dumbbell) / gentler: Chest Press (Machine)', ids)));
+      assertPasses(run(fx('SWAP: Bench Press (Dumbbell) / none gentler; if pain says stop, skip it today.', ['bench_press_dumbbell'])));
+      assertBlock(run(fx(EXAMPLE_NOTE.SWAP, ids)), 'NOTE_OVER_BUDGET', BENCH);
+      assertBlock(run(harsher(fx('SWAP: Bench Press (Dumbbell) / gentler: Chest Press (Machine)', ids), 'chest_press_machine')), 'NOTE_OVER_BUDGET', BENCH);
+      assertBlock(run(fx('SWAP: Bench Press (Dumbbell)', ['bench_press_dumbbell'])), 'NOTE_OVER_BUDGET', BENCH);
+    });
+  });
+
+  // The stored SWAP line's pain route read from the line (D-088): `swapPainRoutes`, and the ids a rendered line names
+  // in line order (`namedSwapIds`, 10.6 generatedInputs.swapIds).
+  describe('swapPainRoutes and namedSwapIds: the roles of a SWAP line\'s names (10.1, 10.6, D-088)', () => {
+    const routes = validator.swapPainRoutes;
+    const NONE_GENTLER = 'none gentler; if pain says stop, skip it today.';
+    const GERMAN = { schema: 'phrasebook/1', lang: 'de', phrases: { 'label.SWAP': 'TAUSCH:', 'swap.gentler': 'sanfter: {name}', 'swap.noneGentler': 'keine sanftere; wenn der Schmerz Stopp sagt, lass sie heute aus.' } };
+
+    test('a line that marks option 2 offers only it for pain; "none gentler" offers none; every other line offers every name it records', () => {
+      assert.deepEqual(routes('SWAP: Bench Press (Dumbbell) / gentler: Chest Press (Machine)', ['a', 'b'], null), ['b']);
+      assert.deepEqual(routes(`SWAP: Bench Press (Dumbbell) / ${NONE_GENTLER}`, ['a'], null), []);
+      assert.deepEqual(routes('SWAP: Bench Press (Dumbbell) / Chest Press (Machine)', ['a', 'b'], null), ['a', 'b']);
+      assert.deepEqual(routes('SWAP: Chest Press (Machine)', ['b'], null), ['b']);
+      assert.deepEqual(routes('SWAP: none as gentle here; if pain says stop, skip it today.', [], null), []);
+      assert.deepEqual(routes(null, ['a'], null), ['a'], 'no stored line: the strict reading');
+      assert.deepEqual(routes('SWAP: Bench Press (Dumbbell) / gentler: Chest Press (Machine)', ['b'], null), ['b'], 'one id recorded for a marked line: every recorded id');
+    });
+
+    test('a translated marker counts in the plan\'s phrasebook; one translated again since, or a translation that marks nothing, is read the strict way', () => {
+      assert.deepEqual(routes('TAUSCH: Bankdrücken (Kurzhantel) / sanfter: Brustpresse (Maschine)', ['a', 'b'], GERMAN), ['b']);
+      assert.deepEqual(routes('TAUSCH: Bankdrücken (Kurzhantel) / keine sanftere; wenn der Schmerz Stopp sagt, lass sie heute aus.', ['a'], GERMAN), []);
+      assert.deepEqual(routes('TAUSCH: Bankdrücken (Kurzhantel) / sanfter: Brustpresse (Maschine)', ['a', 'b'], null), ['a', 'b']);
+      const bare = { ...GERMAN, phrases: { ...GERMAN.phrases, 'swap.gentler': '{name}' } };
+      assert.deepEqual(routes('TAUSCH: Bankdrücken (Kurzhantel) / Brustpresse (Maschine)', ['a', 'b'], bare), ['a', 'b']);
+    });
+
+    test('namedSwapIds: the options on the line in line order, a name the line does not hold left out, one exercise given as both options once', () => {
+      const named = validator.namedSwapIds;
+      const A = { entryId: 'a', title: 'Bench Press (Dumbbell)', gentle: false };
+      const B = { entryId: 'b', title: 'Chest Press (Machine)' };
+      assert.deepEqual(named('SWAP: Bench Press (Dumbbell) / gentler: Chest Press (Machine)', { first: A, second: B }, null), ['a', 'b']);
+      assert.deepEqual(named(`SWAP: Bench Press (Dumbbell) / ${NONE_GENTLER}`, { first: A, second: null }, null), ['a']);
+      assert.deepEqual(named('SWAP: Chest Press (Machine)', { first: { ...A, title: 'Press 100%' }, second: B }, null), ['b'], 'option 1 kept off the line');
+      assert.deepEqual(named('SWAP: Chest Press (Machine)', { first: { ...B, gentle: true }, second: B }, null), ['b']);
+      assert.deepEqual(named('TAUSCH: Bankdrücken (Kurzhantel) / sanfter: Brustpresse (Maschine)', { first: A, second: B }, { phrases: { 'name.a': 'Bankdrücken (Kurzhantel)', 'name.b': 'Brustpresse (Maschine)' } }), ['a', 'b']);
+      assert.deepEqual(named('SWAP: Bench Press (Dumbbell) / Chest Press (Machine)', [A, B], null), ['a', 'b'], 'the list form');
+      assert.deepEqual(named(undefined, { first: A, second: B }, null), []);
     });
   });
 
@@ -3172,6 +3296,35 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
       const fx = capped();
       entryOf(fx, 'chest_press_machine').joints.knee = 1;
       assertHeldBack(run(fx), ['SWAP']);
+    });
+
+    // D-088: a stored line that marks option 2 "gentler" offers only option 2 for pain, and one that says "none
+    // gentler" offers none, so a release that makes option 1 harsher hides no safety change; one that makes option 2
+    // harsher does, and so does a named swap the entry now lists only as harder (D-071; 10.6).
+    test('a stored SWAP that marks option 2: no finding when only option 1 became harsher; labels SWAP when option 2 did, or when a swap it names became one the entry lists only as harder', () => {
+      const MARKED = 'SWAP: Bench Press (Dumbbell) / gentler: Chest Press (Machine)';
+      const withLine = (line, swapIds) => {
+        const fx = capped();
+        fx.pushed = pushedFor(fx, { ...EXAMPLE_NOTE, SWAP: line }, swapIds === undefined ? {} : { swapIds });
+        return fx;
+      };
+      const option1Harsher = withLine(MARKED);
+      entryOf(option1Harsher, 'bench_press_dumbbell').joints.knee = 1;
+      const r = run(option1Harsher);
+      assertPasses(r);
+      assert.deepEqual(atCap(r), []);
+      const noneGentler = withLine('SWAP: Bench Press (Dumbbell) / none gentler; if pain says stop, skip it today.', ['bench_press_dumbbell']);
+      entryOf(noneGentler, 'bench_press_dumbbell').joints.knee = 1;
+      assert.deepEqual(atCap(run(noneGentler)), []);
+      const unmarked = capped();
+      entryOf(unmarked, 'bench_press_dumbbell').joints.knee = 1;
+      assertHeldBack(run(unmarked), ['SWAP']);
+      const option2Harsher = withLine(MARKED);
+      entryOf(option2Harsher, 'chest_press_machine').joints.knee = 1;
+      assertHeldBack(run(option2Harsher), ['SWAP']);
+      const harderOnly = withLine(MARKED);
+      entryOf(harderOnly, 'bench_press').swaps[0].reasons = ['harder'];
+      assertHeldBack(run(harderOnly), ['SWAP']);
     });
 
     // 8.1 change 133: the suitcase hold (a carry by duration, 3 x 30 s at 20 kg, rest 90) and the farmers walk (a carry

@@ -1,14 +1,18 @@
-Good news from your logs: on **Lateral Raise (Dumbbell)** in C - Full Body, every set reached **30 reps**, the top of its range, at **5 kg per dumbbell**. Nice work.
+Thanks, all noted. Your exercise notes are already up to date, so I don't need to refresh them.
 
-The rest of the update is ready too. Almost every exercise gets a higher rep target at the same weight. I'll show the full list once this one choice is settled.
+Before I show the full preview, the planner has one question:
 
-**1. Lateral raise:** The next dumbbell up is a big jump at this weight, so the planner asks first. Do you want to take it?
-- a. **Take the jump**: Recommended. From your next C session you'd use **7.5 kg per dumbbell** with a new range of **9-23**, starting again at **9 reps**. The range starts lower because you won't manage as many reps with the heavier weight. Its top leaves room to add reps before the next big step. If your reps drop below the range in sessions in a row, the planner brings the weight back down.
-- b. **Not now**: the exercise stays at 5 kg per dumbbell with the 12-30 range, and I'll ask again at the next update.
-- c. **No thanks**: the exercise stays as it is, and I won't offer the jump again until its weight changes.
+**Lateral Raise (Dumbbell), C - Full Body.** You did all 30 reps, the top of the range, on every set at 5 kg per dumbbell. The next dumbbell up is a big step at this weight, so the planner asks before taking it.
 
-Two other options weren't possible this time:
+If you take the jump, your next C session uses **7.5 kg per dumbbell**. The range becomes **9-23** (it was 12-30), and you start at 9 reps. The range is lower because a heavier dumbbell means fewer reps at first. It still leaves room to add reps before the next step. If your reps fall below 9 in several sessions in a row, the planner brings the weight back down.
+
+The planner couldn't offer two other options this time:
 - **A similar exercise with smaller weight steps:** none fits, or the one that would is already in that session.
-- **A fourth set:** it would go past the time the planner allows for session C.
+- **A 4th set:** it would make the session longer than the planner allows for it.
+
+**1. Take the jump to 7.5 kg?**
+- a) Take the jump. *Recommended:* 7.5 kg per dumbbell for 9-23 reps, starting at 9.
+- b) Not now: you stay at 5 kg, aiming for 30 reps, and I ask again at the next update.
+- c) No thanks: you stay at 5 kg, and the planner won't offer this again until the weight on this exercise changes.
 
 Reply a, b or c.

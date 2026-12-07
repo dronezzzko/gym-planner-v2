@@ -2655,11 +2655,20 @@
       "value": {
         "maxRepsForLoad": 30,
         "maxRepsForCapacity": 100,
-        "maxPlausibleLoadKg": 1000
+        "maxPlausibleLoadKg": 1000,
+        "maxPlausibleLoadKgByClass": {
+          "barbell": 600,
+          "ez_bar": 250,
+          "dumbbell": 100,
+          "kettlebell": 100,
+          "machine": 400,
+          "added_load": 250,
+          "plate_held": 50
+        }
       },
       "unit": "reps, kg",
       "kind": "engineering",
-      "rationale": "Validity bounds for logged sets: §6 prescribes at most 30 reps and longer sets say little about load; 100 reps bounds reps-only capacity; loads above 1000 kg are gross typos. Sets outside these bounds are not used.",
+      "rationale": "Validity bounds for logged sets: §6 prescribes at most 30 reps and longer sets say little about load; 100 reps bounds reps-only capacity; above 1000 kg is a gross typo, not used. A load above its class bound per implement, far above usual loads, is set aside as a possible typo the user can keep.",
       "sources": [],
       "confidence": null,
       "brief": "§6 Load and reps; §7 Starting weights",

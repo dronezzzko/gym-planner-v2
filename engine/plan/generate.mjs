@@ -6,7 +6,7 @@ import { countWeek, fullBodyCheck } from './volume.mjs';
 import { analysePool, compareKeys, creditedPrimaries, creditedSecondaries, deriveProfileFlags, groupHolds, hardSetsOf, isMedical, plannedMuscleIds, slotTemplateId, stressAt } from './select.mjs';
 import { allows, buildStructure, chooseSplit, finding, medicalRange, mustIncludeAlternatives, prescribeSlot } from './structure.mjs';
 import { allocate, countCaps, stateHalf } from './allocate.mjs';
-import { competing, describedRampSets, heavyPair, layoutSession, rampSets, rampsInOrder, sharedJointStress, snapOn, timeParams, timedOf } from './layout.mjs';
+import { competing, describedRampSets, heavyPair, layoutSession, outOfOrderPairs, rampSets, rampsInOrder, sharedJointStress, snapOn, timeParams, timedOf } from './layout.mjs';
 import { decisionCovers } from './validate.mjs';
 import { buildOptions } from './options.mjs';
 
@@ -197,6 +197,7 @@ function planOf(G, input, split, base, count, st, structural) {
   const sessions = st.sessions.map((s, i) => layoutSession(G, s, st.pairs[i], G.P));
   const { weekly, report } = metricsOf(G, sessions);
   const shortened = new Set(st.sessions.filter((s) => s.slots.some((x) => x.rest < x.rx.restDefault)).map((s) => s.key));
+  const outOfOrder = new Map(st.sessions.map((s, i) => [s.key, outOfOrderPairs(G, s, st.pairs[i])]));
   const findings = deriveFindings(G, {
     mode: 'generate',
     sessions,
@@ -206,6 +207,7 @@ function planOf(G, input, split, base, count, st, structural) {
     causes: st.causes,
     infeasible: !st.ok,
     shortened,
+    outOfOrder,
   });
   const status = statusOf(findings);
   const perSession = Object.fromEntries(sessions.map((s) => [s.key, s.exercises.length]));
@@ -1039,6 +1041,9 @@ function deriveFindings(G, c) {
 
   for (const s of sessions) {
     if (s.exercises.some((x) => x.supersetGroup !== null && x.supersetGroup !== undefined)) out.push(finding('SUPERSETS_USED', 'tradeoff', { session: s.key }, {}));
+    for (const p of evaluate ? carriedOutOfOrder(c.plan, s) : listOf(c.outOfOrder?.get(s.key))) {
+      out.push(finding('SUPERSET_OUT_OF_ORDER', 'tradeoff', { session: s.key, slots: [...p.slots] }, { slot: p.slot, entryId: p.entryId, ahead: [...p.ahead] }));
+    }
     const short = c.shortened ? c.shortened.has(s.key) : s.exercises.some((x) => (x.supersetGroup ?? null) === null && x.restSeconds < x.restDefault);
     if (short) out.push(finding('REST_SHORTENED', 'tradeoff', { session: s.key }, {}));
     if (s.exercises.some((x) => (x.slot?.lock === 'strengthMain' || x.slot?.lock === 'perfHeavy') && workingCount(x) < G.setsMain)) out.push(finding('MAIN_SETS_REDUCED', 'tradeoff', { session: s.key }, {}));
@@ -1058,6 +1063,29 @@ function deriveFindings(G, c) {
   out.push(...planChecks(G, sessions));
   for (const f of out) f.accepted = f.severity === 'decision' && !NEVER_ACCEPTED.has(f.code) && G.isAccepted(f);
   return dedupe(out).sort(compareFindings);
+}
+
+// D-092 (R-06-031) in a skill-edited plan (`evaluatePlan`, route-2 edits): the `SUPERSET_OUT_OF_ORDER` trade-offs the
+// generator reported for this session (`layout.mjs` `outOfOrderPairs`, from the time mode's own pairs) that still
+// stand: the two slots still one superset, next to each other, and the moved member still ahead of at least one of
+// the exercises it was reported ahead of (those still after the pair). An edit that unpairs, moves or splits the pair,
+// or moves those exercises ahead of it, ends the trade-off; a pair the edits make is the user's own and is not reported.
+// Keys never change in a route-2 edit (DESIGN.md 6c), so the finding's keys still name the same slots.
+function carriedOutOfOrder(plan, s) {
+  const out = [];
+  const at = (key) => s.exercises.findIndex((x) => x.key === key);
+  for (const f of listOf(plan?.findings)) {
+    if (f?.code !== 'SUPERSET_OUT_OF_ORDER' || f.scope?.session !== s.key) continue;
+    const [i, j] = listOf(f.scope.slots).map(at).sort((a, b) => a - b);
+    if (!(i >= 0 && j === i + 1)) continue;
+    const group = s.exercises[i].supersetGroup;
+    if (group === null || group === undefined || s.exercises[j].supersetGroup !== group) continue;
+    const moved = s.exercises[at(f.params?.slot)];
+    if (moved !== s.exercises[i] && moved !== s.exercises[j]) continue;
+    const ahead = listOf(f.params.ahead).filter((key) => at(key) > j).sort((a, b) => at(a) - at(b));
+    if (ahead.length > 0) out.push({ slots: [s.exercises[i].key, s.exercises[j].key], slot: moved.key, entryId: moved.entryId, ahead });
+  }
+  return out;
 }
 
 // D-075 step 3 (Stage 6 P4-01): an exercise whose start is held at the heaviest load of a bounded grid and that keeps a

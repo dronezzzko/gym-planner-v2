@@ -22,6 +22,7 @@ import { buildRoutineBody } from '../../engine/hevy/payload.mjs';
 import { canonicalJson, sha256Hex } from '../../engine/util/canonical.mjs';
 import { parseInstant } from '../../engine/util/time.mjs';
 import * as canonical from '../../engine/sync/canonical.mjs';
+import { diffItems } from '../../engine/sync/align.mjs';
 
 const { canonRoutine, canonWorkout, fingerprint, writeDiffs } = canonical;
 
@@ -1221,5 +1222,55 @@ describe('writeDiffs: the routine-level note when both sides can read it ([SYN 2
     const unreadable = canonRoutine(payload);
     assert.deepEqual(unreadable.note, { readable: false });
     assert.deepEqual(writeDiffs(unreadable, currentWith('Plan v1 edited'), null, TOL), []);
+  });
+});
+
+describe('exercise notes Hevy trims at both ends (H-LM-5: gate-5 live check, 2026-12-07, API part)', () => {
+  // The live check sent exercise notes with leading and trailing whitespace; Hevy returned them trimmed at both ends,
+  // with non-Latin text, emoji, line breaks, a tab and "@" inside intact. The note sent and the note read back are the
+  // same note for the read-back check (writeDiffs) and for reconciliation's drift items (diffItems); a difference
+  // inside the text is still one.
+  const INSIDE = 'DO: 3x8 @ RPE 8.\nHOW: Держи спину ровно 💪\tbrace.\n\nPROGRESS: 体重 +2.5 kg.';
+  const PADDINGS = [
+    ['spaces', '  ', '   '],
+    ['tabs', '\t', '\t\t'],
+    ['line breaks', '\n\n', '\n'],
+    ['CRLF, spaces and tabs', ' \r\n\t ', ' \r\n'],
+    ['Unicode spaces', ' 　', '　 '],
+    ['at the start only', ' \n ', ''],
+    ['at the end only', '', '\n \t'],
+  ];
+  const withNote = (note) => specWith(ROUTINE_A_SPEC, (spec) => { spec.exercises[0].note = note; });
+  const sent = (note) => desiredOf(withNote(note));
+  const readBack = (note) => currentOf(withNote(note));
+  const exerciseNoteItems = (items) => items.filter((x) => x.kind === 'exerciseNote');
+
+  test('the text inside is kept exactly, so the trimmed read-back is the canonical note', () => {
+    assert.equal(readBack(INSIDE).exercises[0].note, INSIDE);
+  });
+
+  for (const [name, before, after] of PADDINGS) {
+    test(`${name} around the note: sent and read back trimmed is no write diff and no drift item`, () => {
+      const padded = `${before}${INSIDE}${after}`;
+      assert.notEqual(padded, INSIDE);
+      assert.equal(sent(padded).exercises[0].note, INSIDE);
+      assert.deepEqual(writeDiffs(sent(padded), readBack(INSIDE), null, TOL), [], 'read-back right after the write');
+      assert.deepEqual(writeDiffs(sent(padded), readBack(INSIDE), readBack(INSIDE), TOL), [], 'a later run');
+      assert.deepEqual(diffItems(sent(padded), readBack(INSIDE)), [], 'baseline from the payload sent');
+      assert.deepEqual(diffItems(readBack(padded), readBack(INSIDE)), [], 'baseline from an untrimmed read');
+    });
+  }
+
+  test('a change inside the note is still a write diff and a drift item', () => {
+    const changes = [
+      `${INSIDE} Use the rack by the window.`,
+      INSIDE.replace('HOW: Держи', '  HOW: Держи'),
+      INSIDE.replace('\n\nPROGRESS', '\nPROGRESS'),
+      INSIDE.replace('@', 'at'),
+    ];
+    for (const changed of changes) {
+      assert.deepEqual(diffPaths(writeDiffs(sent(` ${INSIDE}\n`), readBack(changed), null, TOL)), ['ex0.note'], JSON.stringify(changed));
+      assert.equal(exerciseNoteItems(diffItems(sent(` ${INSIDE}\n`), readBack(changed))).length, 1, JSON.stringify(changed));
+    }
   });
 });

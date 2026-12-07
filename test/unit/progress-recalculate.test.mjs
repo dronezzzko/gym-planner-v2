@@ -557,6 +557,55 @@ describe('a check-in profile change: the re-fit ([PRO 2.22] steps 1 and 4, edge 
   });
 });
 
+// D-096 (2), the owner's answer to D-065 ([PRO 2.14], E11): "better" ends the hold with the base at the reduced load
+// (80 x 0.8 = 64 -> 62.5 kg) under the 80 kg pre-hold ceiling, marked as a pain build-back's; each pain-free
+// top-of-range exposure then closes half the remaining gap (62.5 -> 71.25, rounded down to 70; then 75), where the
+// one-step rule before D-096 gave 65 and 67.5. A ceiling a re-entry set or keeps takes one step at a time.
+describe('after a pain hold the build-back closes half the remaining gap per step up (D-096 (2), [PRO 2.14])', () => {
+  const better = { pain: [{ region: 'shoulder', status: 'better', quality: 'mild', exercises: [] }] };
+  const benchAt = (id, date, kg) => makeExposure({ id, slot: 'A0', trackId: BENCH, at: `${date}T17:00:00Z`, sets: at(kg, 12, 12, 12) });
+  const painMarks = (t) => t.counters.loadDowns.filter((e) => e.kind === 'PAIN_BUILD_BACK');
+  const ended = () => runRecalc({
+    plan: basePlan({ benchSpec: { state: 'PAIN_HOLD' }, overlays: { 'ov-0004': painOverlay([BENCH]) } }), exposures: [], runAt: '2026-11-24T09:00:00Z', checkin: better,
+  });
+
+  test('"better" marks the 80 kg ceiling it sets as a pain build-back\'s', () => {
+    const bench = track(ended(), BENCH);
+    assert.equal(bench.ceiling, 8000);
+    assert.deepEqual(painMarks(bench).map((m) => m.load), [8000]);
+  });
+
+  test('the next top-of-range sessions step 62.5 -> 70 -> 75 kg (half the gap each), each a LOAD_UP the changelog explains', () => {
+    const first = ended();
+    const second = runRecalc({ plan: commit(first), exposures: [benchAt('w-1126', '2026-11-26', 62.5)], runAt: '2026-11-27T09:00:00Z' });
+    assert.equal(track(second, BENCH).rx.load, 7000);
+    assert.equal(track(second, BENCH).ceiling, 8000);
+    assert.ok(kinds(second).includes('LOAD_UP'));
+    noSilentChange(commit(first), second);
+    const third = runRecalc({ plan: commit(second), exposures: [benchAt('w-1129', '2026-11-29', 70)], runAt: '2026-11-30T09:00:00Z' });
+    assert.equal(track(third, BENCH).rx.load, 7500);
+  });
+
+  test('a re-entry after a break drops the mark, so the build-back after the gap takes one step at a time', () => {
+    const first = ended();
+    const back = runRecalc({ plan: commit(first), exposures: [benchAt('w-0201', '2027-02-01', 60)], runAt: '2027-02-02T09:00:00Z' });
+    const bench = track(back, BENCH);
+    assert.ok(kinds(back).includes('REENTRY'), 'the 69-day break discounts the load');
+    assert.equal(bench.ceiling, 8000, 'the higher pre-hold ceiling stays');
+    assert.deepEqual(painMarks(bench), []);
+    assert.equal(bench.rx.load, 6250, 'one grid step up from the 60 kg session, not half the 20 kg gap (70 kg)');
+  });
+
+  test('"better" under a higher re-entry ceiling keeps that ceiling with the re-entry rule (no mark): one step, 62.5 -> 65', () => {
+    const head = basePlan({ benchSpec: { state: 'PAIN_HOLD', ceiling: 9000, reentryAt: '2026-11-10T09:00:00Z' }, overlays: { 'ov-0004': painOverlay([BENCH]) } });
+    const first = runRecalc({ plan: head, exposures: [], runAt: '2026-11-24T09:00:00Z', checkin: better });
+    assert.equal(track(first, BENCH).ceiling, 9000);
+    assert.deepEqual(painMarks(track(first, BENCH)), []);
+    const second = runRecalc({ plan: commit(first), exposures: [benchAt('w-1126', '2026-11-26', 62.5)], runAt: '2026-11-27T09:00:00Z' });
+    assert.equal(track(second, BENCH).rx.load, 6500);
+  });
+});
+
 describe('a pain build-back ceiling ages from when it was set, not from an old reentryAt ([PRO 2.15], S4-14-R16)', () => {
   // [PRO 2.15]: a ceiling older than reentry.ceilingMaxDays (28) is cleared at the track's next decision, and a
   // re-entry ceiling's age counts from reentryAt; the build-back ceiling that "better" sets (2.14) is new in this run.

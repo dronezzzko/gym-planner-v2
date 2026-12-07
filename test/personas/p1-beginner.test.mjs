@@ -61,6 +61,33 @@ describe('persona P1: beginner, no history, 3 days, 45 min, full body', () => {
     assert.equal(plan.validation.passed, true);
   });
 
+  // R-06-057, D-091 (BRIEF §6 Experience: "beginners get ... linear progression"): the saved plan's main lifts, every
+  // loaded compound lift in a session's knee, hip, push or pull anchor (and any database-main lift), are linear tracks,
+  // whatever the entry's database role; every accessory keeps double progression (or its hold or carry method).
+  test('build: the main lifts use linear loading and the accessories double progression (R-06-057, D-091)', () => {
+    assert.ok(built, 'the build ran');
+    const { entries, patterns } = designData();
+    const mains = [];
+    const accessories = [];
+    for (const session of activeSessions(built.plan)) {
+      for (const slot of session.slots) {
+        const entry = entries.get(slot.entryId);
+        const track = built.plan.prescription.tracks[slot.trackId];
+        const loaded = ['weight_reps', 'bodyweight_weighted'].includes(entry.hevy.type);
+        const anchor = slot.origin.slotType === 'anchor' && patterns.get(entry.movementPattern)?.kind === 'compound';
+        const row = { at: `${session.key} ${entry.id} (${slot.origin.slotType}${slot.origin.anchor ? `:${slot.origin.anchor}` : ''}, ${entry.role})`, slot, track };
+        if (loaded && (anchor || entry.role === 'main')) mains.push(row);
+        else accessories.push(row);
+      }
+    }
+    for (const session of activeSessions(built.plan)) assert.ok(mains.some((m) => m.at.startsWith(`${session.key} `)), `${session.key} holds a main lift`);
+    const problems = [];
+    for (const m of mains) if (m.track.method !== 'linear' || m.slot.scheme !== 'linear') problems.push(`${m.at}: ${m.track.method}, not linear`);
+    for (const a of accessories) if (!['double', 'duration', 'carry'].includes(a.track.method)) problems.push(`${a.at}: ${a.track.method}, not double progression`);
+    assert.ok(accessories.some((a) => a.track.method === 'double'), 'the accessories progress by double progression');
+    assertNoProblems('P1 build: linear main lifts, double-progression accessories (R-06-057)', problems);
+  });
+
   for (let n = 1; n <= script.weeks.count; n += 1) {
     test(`week ${n}: simulate, recalculate, apply`, async () => {
       assert.ok(built, 'the build ran');
@@ -196,11 +223,26 @@ describe('persona P1 variant: sessions missed in weeks running, outside any brea
     for (const o of p.options) assert.doesNotMatch(o.label, /\b(fail\w*|should|lazy|must|disappoint\w*|missed|skipp\w*)\b/i, `option label "${o.label}" names the change, not the lifter`);
   });
 
-  test('declined as the sheet says: three days kept, and week 3 does not ask again while the decline is snoozed', () => {
+  // [PRO 2.13]: a declined plan proposal waits out its 14-day snooze unless its signal worsens (new pain, or the share of
+  // regressing tracks up by progression.proposals.worsenShare). The simulated sets follow the plan, so since D-091 made
+  // this lifter's anchors linear tracks the lifter's draws differ, and in week 3 a linear reset (the Romanian deadlift)
+  // raises the regressing share from 0 to 0.5: the proposal comes back inside its snooze. The snooze recorded at each
+  // decline carries the share it was declined at.
+  test('declined as the sheet says: three days kept, and week 3 asks again inside the snooze only when the signal has worsened', () => {
     const p = weeks[1].proposals.find((x) => x.kind === 'RESTRUCTURE_FEWER_DAYS');
     assert.equal(run.decided.get(p.id)?.action, 'decline');
     assert.equal(activeSessions(weeks[1].after).length, 3);
     assert.equal(weeks[1].after.profile.schedule.days, 3);
-    assert.deepEqual(weeks[2].proposals.filter((x) => x.kind === 'RESTRUCTURE_FEWER_DAYS'), [], 'a declined plan proposal waits 14 days unless its signal worsens');
+    const snoozed = weeks[1].after.runtime.snoozes.RESTRUCTURE_FEWER_DAYS;
+    assert.equal(snoozed?.proposalId, p.id, 'the decline snoozes the proposal');
+    assert.ok(Date.parse(snoozed.until) > Date.parse(weeks[2].after.header.createdAt), 'week 3 runs inside the 14-day snooze');
+    const again = weeks[2].proposals.filter((x) => x.kind === 'RESTRUCTURE_FEWER_DAYS');
+    if (again.length === 0) return;
+    assert.deepEqual(again.map((x) => x.id), [p.id], 'the same proposal, for the same window');
+    assert.equal(run.decided.get(p.id)?.action, 'decline', 'declined again, as the sheet says');
+    assert.equal(weeks[2].after.profile.schedule.days, 3);
+    const now = weeks[2].after.runtime.snoozes.RESTRUCTURE_FEWER_DAYS;
+    const worsen = designData().value('progression.proposals').worsenShare;
+    assert.ok(now.regressingShare - snoozed.regressingShare >= worsen, `asked again only with a worse signal: regressing share ${snoozed.regressingShare} -> ${now.regressingShare}`);
   });
 });

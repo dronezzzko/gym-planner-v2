@@ -65,8 +65,10 @@ const LB_PER_KG = RULES.get('startingLoad.lbPerKg');
 // Persona 1 (generator.md 6.11) at 51 minutes, its 45 plus the 6 that the routine note's ramp sets take in each of its
 // full-body sessions (D-062, Stage 6 P8-03), so the plan is 6.11's as generator-golden recomputes it.
 const P1 = { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 51 };
+// Persona 1 at the intermediate level, whose accessory anchors keep double progression (D-091 is the beginners' rule).
+const P1_INTERMEDIATE = { ...P1, level: 'intermediate' };
 // Persona 1 with its three floors accepted (biceps, side delts, triceps; generator-golden's recomputed 6.11).
-const P1_OK = { ...P1, acceptedDecisions: ['biceps', 'side_delts', 'triceps'].map((muscle) => accepted('VOLUME_BELOW_FLOOR', { muscle })) };
+const P1_OK ={ ...P1, acceptedDecisions: ['biceps', 'side_delts', 'triceps'].map((muscle) => accepted('VOLUME_BELOW_FLOOR', { muscle })) };
 const P2 = {
   level: 'intermediate',
   goals: ['mass', 'strength'],
@@ -271,8 +273,11 @@ describe('8.16 step 2: track creation (progression T1, T2; top(L) for double tra
     }
     // Dead bug 3 x 10-15: trunk work whose one primary (abs) is a small muscle, so small isolation; repsCap 30 -> 10-30.
     assert.deepEqual(trackFor(draft, 'dead_bug').rx.repRange, [10, 30]);
+    // D-091: the hack squat, A's knee anchor, is a beginner's compound anchor lift, so linear at 8 fixed reps like the
+    // barbell RDL (8-12 double before).
     const hack = trackFor(draft, 'hack_squat');
-    assert.deepEqual(hack.base, { sets: 3, repRange: [8, 12], effort: { rirMin: 2, rirMax: 3 } }, 'the first slot\'s prescription (A: 3 sets)');
+    assert.deepEqual(hack.base, { sets: 3, repRange: [8, 8], effort: { rirMin: 2, rirMax: 3 } }, 'the first slot\'s prescription (A: 3 sets)');
+    assert.equal(hack.method, 'linear');
     assert.deepEqual(trackFor(draft, 'rdl_bb').base.repRange, [8, 8]);
     assert.equal(trackFor(draft, 'rdl_bb').method, 'linear');
   });
@@ -290,18 +295,22 @@ describe('8.16 step 2: track creation (progression T1, T2; top(L) for double tra
     }
   });
 
-  test('with a load the track is PROGRESSING and the double range is [lo, top(L)]: chest press 50 kg gives 8-12', () => {
-    const draft = assemble(generate(P1), { chest_press_m: 50 });
-    const t = trackFor(draft, 'chest_press_m');
+  // D-091 made every loaded compound of persona 1 a linear anchor lift, so the double compound is persona 1's leg press
+  // at the intermediate level (6.8's leg press accessory: double 6-10, RIR 1-2, the machine grid's 5 kg steps; the chest
+  // press was the beginner's double 8-12 before).
+  test('with a load the track is PROGRESSING and the double range is [lo, top(L)]: an intermediate\'s leg press at 50 kg gives 6-10', () => {
+    const draft = assemble(generate(P1_INTERMEDIATE), { leg_press: 50 });
+    const t = trackFor(draft, 'leg_press');
+    assert.deepEqual([t.method, t.base.repRange, t.rx.effort.rirMin], ['double', [6, 10], 1], 'test setup: a double compound track');
     assert.equal(t.state, 'PROGRESSING');
     assert.equal(t.rx.load, 5000, 'C: hundredths of a kilogram');
-    // need = ceil((55 x 40 - 50 x 32) / 50) = ceil(12) = 12; top = max(12, 12) = 12.
-    assert.deepEqual(t.rx.repRange, [8, 12]);
+    // need = ceil((55 x 37 - 50 x 31) / 50) = ceil(9.7) = 10; top = max(10, 10) = 10.
+    assert.deepEqual(t.rx.repRange, [6, 10]);
   });
 
-  test('a light machine load widens the range, capped at C18\'s limit for the rep class: chest press 20 kg gives 8-15', () => {
-    // need = ceil((25 x 40 - 20 x 32) / 20) = ceil(18) = 18 > cap 15 (compound) -> 15.
-    assert.deepEqual(trackFor(assemble(generate(P1), { chest_press_m: 20 }), 'chest_press_m').rx.repRange, [8, 15]);
+  test('a light machine load widens the range, capped at C18\'s limit for the rep class: an intermediate\'s leg press at 20 kg gives 6-15', () => {
+    // need = ceil((25 x 37 - 20 x 31) / 20) = ceil(15.25) = 16 > cap 15 (compound) -> 15.
+    assert.deepEqual(trackFor(assemble(generate(P1_INTERMEDIATE), { leg_press: 20 }), 'leg_press').rx.repRange, [6, 15]);
   });
 
   test('small isolation may widen to 30: the cable lateral raise at 10 kg gives 12-30', () => {
@@ -389,8 +398,10 @@ describe('8.16 steps 3 and 4: the rendered draft', () => {
 // 8.16 step 4: exercise notes, the STOP line and routine notes (DESIGN.md 10.1 to 10.3)
 
 const LABELS = ['DO', 'HOW', 'PROGRESS', 'SWAP'];
-const STOP_LINE = 'STOP: sharp, rising or lingering pain -> stop and swap.';
+// D-088: the STOP line points pain to the SWAP line's gentler option 2, or to skipping the exercise when there is none.
+const STOP_LINE = 'STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.';
 const SWAP_NONE = 'SWAP: none as gentle here; if pain says stop, skip it today.';
+const NONE_GENTLER = 'none gentler; if pain says stop, skip it today.';
 const noteOf = (draft, session, slot) => {
   const note = draft.draft.notes?.[session]?.[slot];
   if (!note) assert.fail(`draft.notes has no note for ${session} ${slot}`);
@@ -410,38 +421,43 @@ function noHarsher(t, e) {
 }
 
 /**
- * 10.1's SWAP line for one baseline exercise (8.1 change 122): among the swaps that are available and no harsher than
- * the entry, its first with reason same_stimulus_other_equipment, else its first; then its first joint_friendlier one
- * other than the first, else its next one (read as the first such swap in database order other than the first: the
- * fixture lists every same_stimulus_other_equipment swap first, so "next after the first" reads the same); the slot's
- * alternatives that are available and no harsher fill in when fewer than two are named. "Available" = passing the
- * pool for the profile (every G1 test of generator.md 2.2, the beginner skill test and its must-include exception
- * included: 10.1 "passing the pool", whose parenthetical traces R-08-033's filters and leaves out the type test too)
- * and not already in the session. `harsher` counts the available swaps left off for being harsher.
+ * 10.1's SWAP line for one baseline exercise by D-088 (BRIEF §8 "SWAP: <option 1> / <joint-friendly option 2>",
+ * amending 8.1 change 122). "Available" = passing the pool for the profile (every G1 test of generator.md 2.2, the
+ * beginner skill test and its must-include exception included: 10.1 "passing the pool", whose parenthetical traces
+ * R-08-033's filters and leaves out the type test too), not already in the session and never an exercise the entry
+ * lists only as harder (D-071). Option 2, the joint-friendly one and the only swap for pain, is no harsher than the
+ * entry: its first such swap with reason joint_friendlier, else its first such swap, else the slot's first such
+ * alternative. Option 1, for a busy or missing station, is any other available swap: its first with reason
+ * same_stimulus_other_equipment, else its first, else the slot's first other available alternative. The line reads
+ * "A / B" when option 1 is itself no harsher, "A / gentler: B" when it may be harsher, "A / none gentler; if pain says
+ * stop, skip it today." without an option 2, "B" without an option 1, and the none line only with neither.
+ * `harsher` counts the available swaps that are harsher than the entry (never option 2).
  */
 function expectedSwap(out, session, x) {
   const inSession = new Set(session.exercises.map((y) => y.entryId));
   const own = entryOf(x.entryId, out.db);
   // D-071 (Stage 6 P7-04): an exercise the entry lists only as harder is never named, from its swaps or the alternatives.
   const harderOnly = new Set(own.swaps.filter((w) => w.reasons.length > 0 && w.reasons.every((r) => r === 'harder')).map((w) => w.entryId));
-  const poolSafe = (id) => !inSession.has(id) && !harderOnly.has(id) && poolReasons(entryOf(id, out.db), out.profile, out.resolution).length === 0;
-  const available = (id) => poolSafe(id) && noHarsher(entryOf(id, out.db), own);
-  const harsher = own.swaps.filter((w) => poolSafe(w.entryId) && !available(w.entryId)).length;
+  const available = (id) => !inSession.has(id) && !harderOnly.has(id) && poolReasons(entryOf(id, out.db), out.profile, out.resolution).length === 0;
+  const gentle = (id) => available(id) && noHarsher(entryOf(id, out.db), own);
   const swaps = own.swaps.filter((w) => available(w.entryId));
-  const first = swaps.find((w) => w.reasons.includes('same_stimulus_other_equipment')) ?? swaps[0];
-  const second = swaps.find((w) => w !== first && w.reasons.includes('joint_friendlier')) ?? swaps.find((w) => w !== first);
-  const names = [first, second].filter(Boolean).map((w) => w.entryId);
-  const filled = [];
-  for (const id of x.alternatives) {
-    if (names.length >= 2) break;
-    if (!names.includes(id) && available(id)) {
-      names.push(id);
-      filled.push(id);
-    }
-  }
-  const line = names.length === 0 ? SWAP_NONE : `SWAP: ${names.map((id) => entryOf(id, out.db).hevy.title).join(' / ')}`;
+  const gentleSwaps = swaps.filter((w) => gentle(w.entryId));
+  const second = (gentleSwaps.find((w) => w.reasons.includes('joint_friendlier')) ?? gentleSwaps[0])?.entryId
+    ?? x.alternatives.find(gentle) ?? null;
+  const others = swaps.filter((w) => w.entryId !== second);
+  const first = (others.find((w) => w.reasons.includes('same_stimulus_other_equipment')) ?? others[0])?.entryId
+    ?? x.alternatives.find((id) => available(id) && id !== second) ?? null;
+  const firstGentle = first !== null && noHarsher(entryOf(first, out.db), own);
+  const title = (id) => entryOf(id, out.db).hevy.title;
+  let line = SWAP_NONE;
+  if (first === null && second !== null) line = `SWAP: ${title(second)}`;
+  else if (first !== null && second === null) line = firstGentle ? `SWAP: ${title(first)}` : `SWAP: ${title(first)} / ${NONE_GENTLER}`;
+  else if (first !== null) line = `SWAP: ${title(first)} / ${firstGentle ? '' : 'gentler: '}${title(second)}`;
+  const names = [first, second].filter((id) => id !== null);
+  const filled = names.filter((id) => !own.swaps.some((w) => w.entryId === id));
   const skipped = own.swaps.some((w) => inSession.has(w.entryId));
-  return { line, names, filled, skipped, harsher };
+  const harsher = swaps.filter((w) => !gentle(w.entryId)).length;
+  return { line, names, first, second, firstGentle, filled, skipped, harsher };
 }
 
 describe('8.16 step 4: the exercise notes (DESIGN.md 10.1, 10.2)', () => {
@@ -483,17 +499,21 @@ describe('8.16 step 4: the exercise notes (DESIGN.md 10.1, 10.2)', () => {
   test('DO: sets x reps, the effort phrase, the rest always stated, and with an empty load the find-your-weight extra of the starting-load instruction', () => {
     const out = generate(P1);
     const draft = assemble(out, { chest_press_m: 50 });
-    // A0: the barbell RDL, linear 2 x 8, RIR 2-3, rest 150; no load: instruction reps floor((8 + 8) / 2) = 8, RIR 3.
-    assert.equal(lineOf(noteOf(draft, 'A', 'A0'), 'DO'), 'DO: 2 x 8, stop 2-3 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 8 reps with 3 left.');
-    // A1: the hack squat, 3 x 8-12, rest 120; instruction reps floor(20 / 2) = 10.
-    assert.equal(lineOf(noteOf(draft, 'A', 'A1'), 'DO'), 'DO: 3 x 8-12, stop 2-3 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 3 left.');
-    // The chest press with its 50 kg load leads its pair with the row: no extra; its rest is the first member's 0 s,
-    // said as going straight to the partner (Stage 6 P5R-07, S4-12's phrasebook), and the row's the pair's round rest
-    // of 60 s.
+    // 6.11 as generator-golden recomputes it under D-091 and D-092 (time mode 4, the low rests): A0 the barbell RDL,
+    // linear 2 x 8, RIR 2-3, at its low rest 120; no load: instruction reps floor((8 + 8) / 2) = 8, RIR 3.
+    assert.equal(lineOf(noteOf(draft, 'A', 'A0'), 'DO'), 'DO: 2 x 8, stop 2-3 reps before failure. Rest 2 min. Start light: find a weight for about 8 reps with 3 left.');
+    // A1: the hack squat, A's knee anchor, linear 3 x 8 (D-091), its rest restored to 150 by the relax pass.
+    assert.equal(lineOf(noteOf(draft, 'A', 'A1'), 'DO'), 'DO: 3 x 8, stop 2-3 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 8 reps with 3 left.');
+    // The chest press (linear 3 x 8, D-091) with its 50 kg load leads its pair with the row: no extra; its rest is the
+    // first member's 0 s, said as going straight to the partner (Stage 6 P5R-07, S4-12's phrasebook), and the row's the
+    // pair's round rest of 65 s.
     const press = sessionOf(out.plan, 'A').exercises.find((x) => x.entryId === 'chest_press_m');
-    assert.equal(lineOf(noteOf(draft, 'A', press.key), 'DO'), `DO: ${workingSetsOf(press)} x 8-12, stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner.`);
+    assert.equal(lineOf(noteOf(draft, 'A', press.key), 'DO'), `DO: ${workingSetsOf(press)} x 8, stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner.`);
     assert.equal(press.restSeconds, 0);
-    assert.equal(sessionOf(out.plan, 'A').exercises.find((x) => x.entryId === 'cs_row_db').restSeconds, 60);
+    assert.equal(sessionOf(out.plan, 'A').exercises.find((x) => x.entryId === 'cs_row_db').restSeconds, 65);
+    // A double range: A5, the cable crunch, 4 x 10-15 (trunk, RIR 2-3) after the face pull in their pair, at the pair's
+    // round rest of 60 s; no load: instruction reps floor((10 + 15) / 2) = 12.
+    assert.equal(lineOf(noteOf(draft, 'A', 'A5'), 'DO'), 'DO: 4 x 10-15, stop 2-3 reps before failure. Rest 1 min. Start light: find a weight for about 12 reps with 3 left.');
   });
 
   test('DO for a top set with back-off sets and for a duration: 10.1\'s top-set and seconds forms', () => {
@@ -528,38 +548,41 @@ describe('8.16 step 4: the exercise notes (DESIGN.md 10.1, 10.2)', () => {
   test('PROGRESS: the track\'s real next step in the exercise\'s unit (double, linear, week-one calibration)', () => {
     const out = generate(P1);
     const press = sessionOf(out.plan, 'A').exercises.find((x) => x.entryId === 'chest_press_m').key;
-    // 50 kg on the machine grid (5 kg steps): top(50) = 12 (the track test above); high confidence: the double line.
-    const high = assemble(out, { chest_press_m: 50, rdl_bb: 60 });
-    assert.equal(lineOf(noteOf(high, 'A', press), 'PROGRESS'), 'PROGRESS: all sets at 12 -> add 5 kg, restart at 8.');
-    // The barbell RDL at 60 kg, linear (one 2.5 kg step).
+    const facePull = sessionOf(out.plan, 'A').exercises.find((x) => x.entryId === 'face_pull').key;
+    // D-091 made the chest press linear, so the double example is the face pull (small isolation 12-20, RIR 2-3) at 40 kg
+    // on the machine grid (5 kg steps): need = ceil((45 x 44 - 40 x 32) / 40) = ceil(17.5) = 18, top = max(20, 18) = 20;
+    // high confidence: the double line.
+    const high = assemble(out, { chest_press_m: 50, rdl_bb: 60, face_pull: 40 });
+    assert.equal(lineOf(noteOf(high, 'A', facePull), 'PROGRESS'), 'PROGRESS: all sets at 20 -> add 5 kg, restart at 12.');
+    // The chest press at 50 kg, linear at 8 fixed reps (D-091; one 5 kg step), and the barbell RDL at 60 kg (one 2.5 kg step).
+    assert.equal(lineOf(noteOf(high, 'A', press), 'PROGRESS'), 'PROGRESS: all sets at 8 -> add 5 kg next time.');
     assert.equal(lineOf(noteOf(high, 'A', 'A0'), 'PROGRESS'), 'PROGRESS: all sets at 8 -> add 2.5 kg next time.');
-    // Medium confidence with the K3 calibrate instruction: the week-one calibration line.
-    const instruction = { kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 3, step: 5 };
+    // Medium confidence with the K3 calibrate instruction (its range 8-8 on the linear track): the week-one calibration line.
+    const instruction = { kind: 'calibrate', upIfRepsAbove: 8, downIfRepsBelow: 8, rir: 3, step: 5 };
     const medium = assemble(out, { chest_press_m: { value: 50, unit: 'kg', confidence: 'medium', instruction } });
-    assert.equal(lineOf(noteOf(medium, 'A', press), 'PROGRESS'), 'PROGRESS: week 1 = calibration: set 1 over 12 -> add 5 kg; under 8 -> drop 5 kg.');
+    assert.equal(lineOf(noteOf(medium, 'A', press), 'PROGRESS'), 'PROGRESS: week 1 = calibration: set 1 over 8 -> add 5 kg; under 8 -> drop 5 kg.');
     assert.deepEqual(medium.draft.loads.find((l) => l.slot === press).instruction, instruction, 'draft.loads carries the instruction');
   });
 
-  test('SWAP: two available swaps by 10.1\'s rule, a swap already in the session skipped, a harsher one left off, the alternatives filling in, one name or none', () => {
-    const seen = { skipped: 0, harsher: 0, filled: 0, one: 0, none: 0, checked: 0 };
+  test('SWAP: D-088\'s option 1 and joint-friendly option 2 by 10.1\'s rule, a swap already in the session skipped, a harsher one only ever option 1 with option 2 marked gentler or "none gentler", the alternatives filling in, one name or none', () => {
+    const seen = { skipped: 0, harsherFirst: 0, noneGentler: 0, filled: 0, one: 0, checked: 0 };
     for (const o of personas) {
       const out = generate(o);
       const draft = assemble(out);
       for (const s of out.plan.sessions) {
         for (const x of s.exercises) {
           const want = expectedSwap(out, s, x);
+          const where = `${o.planType} ${s.key} ${x.key} ${x.entryId}`;
           seen.checked += 1;
           if (want.skipped) seen.skipped += 1;
-          if (want.harsher > 0) seen.harsher += 1;
+          if (want.first !== null && !want.firstGentle) seen.harsherFirst += 1;
+          if (want.first !== null && want.second === null && !want.firstGentle) seen.noneGentler += 1;
           if (want.filled.length > 0) seen.filled += 1;
-          for (const id of want.names) assert.ok(noHarsher(entryOf(id, out.db), entryOf(x.entryId, out.db)), `${s.key} ${x.key}: ${id} is no harsher than ${x.entryId}`);
+          if (want.second !== null) assert.ok(noHarsher(entryOf(want.second, out.db), entryOf(x.entryId, out.db)), `${where}: option 2 ${want.second}, the pain route, is no harsher`);
           if (want.names.length === 1) seen.one += 1;
-          if (want.names.length === 0) {
-            seen.none += 1;
-            const info = draft.draft.findings.filter((f) => f.severity === 'info' && scopeOf(f).slot === x.key);
-            assert.ok(info.length > 0, `${s.key} ${x.key}: a SWAP line naming none is an info finding`);
-          }
-          assert.equal(lineOf(noteOf(draft, s.key, x.key), 'SWAP'), want.line, `${o.planType} ${s.key} ${x.key} ${x.entryId}`);
+          const info = draft.draft.findings.filter((f) => f.code === 'SWAP_NONE' && scopeOf(f).slot === x.key && scopeOf(f).session === s.key);
+          assert.equal(info.length, want.names.length === 0 ? 1 : 0, `${where}: SWAP_NONE, an info finding, only for a line naming no swap at all`);
+          assert.equal(lineOf(noteOf(draft, s.key, x.key), 'SWAP'), want.line, where);
         }
       }
     }
@@ -569,7 +592,7 @@ describe('8.16 step 4: the exercise notes (DESIGN.md 10.1, 10.2)', () => {
   test('SWAP: an available swap passes every G1 test, the beginner skill test included (10.1 "passing the pool", R-08-033; generator.md 2.2 test 8): a beginner\'s line leaves off a no-harsher high-skill swap, and a must-included high-skill entry, which the pool keeps, is named again', () => {
     // A copy of the fixture whose dumbbell RDL needs high skill. It is the barbell RDL's first swap (same stimulus on
     // other equipment, joint friendlier) and no harsher (hamstrings, the same joints), so only the beginner skill test
-    // can take it off the barbell RDL's line.
+    // can take it off the barbell RDL's line, where it is otherwise the joint-friendly option 2 (D-088).
     const db = makeDb(entriesWith((entries, byId) => {
       byId('rdl_db').skill = 'high';
     }));
@@ -593,16 +616,19 @@ describe('8.16 step 4: the exercise notes (DESIGN.md 10.1, 10.2)', () => {
 
     const kept = generate({ ...P1, mustInclude: ['rdl_db'] }, { db });
     assert.deepEqual(highSkillKept(kept), [['info', 'rdl_db']], 'the must-include keeps it in the pool, with an info finding');
-    for (const [key, line] of rdlLines(kept)) assert.ok(line.startsWith(`SWAP: ${DUMBBELL_RDL}`), `${key}: the kept entry is the first option again (${line})`);
+    // D-088: the dumbbell RDL, joint friendlier and no harsher, is the barbell RDL's joint-friendly option 2.
+    for (const [key, line] of rdlLines(kept)) assert.ok(line.endsWith(` ${DUMBBELL_RDL}`), `${key}: the kept entry is named again, as option 2 (${line})`);
 
     const intermediate = generate({ ...P1, level: 'intermediate' }, { db });
     assert.deepEqual(highSkillKept(intermediate), []);
-    for (const [key, line] of rdlLines(intermediate)) assert.ok(line.startsWith(`SWAP: ${DUMBBELL_RDL}`), `${key}: the skill test applies to beginners only (${line})`);
+    for (const [key, line] of rdlLines(intermediate)) assert.ok(line.endsWith(` ${DUMBBELL_RDL}`), `${key}: the skill test applies to beginners only (${line})`);
   });
 });
 
 describe('8.16 step 4: the routine notes (DESIGN.md 10.3)', () => {
   const tail = ['Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.', 'General guidance, not medical advice.'];
+  // D-093 (R-05-063): every routine note carries the range line, after the warm-up line and before the missed-day rule.
+  const RANGE = 'Range: full, but only as far as you control without pain.';
 
   // DESIGN.md 8.5 and 10.3 (D-074; Stage 6 P1L-01, P1F-04, P4L-01): without written ramp sets the warm-up line names
   // the lifts the session estimate times ramp sets before, in the session's order: the first compound of each region
@@ -616,7 +642,7 @@ describe('8.16 step 4: the routine notes (DESIGN.md 10.3)', () => {
     if (pattern?.kind !== 'compound') return null;
     return ['push', 'pull'].includes(pattern.side) ? 'upper' : ['knee', 'hip'].includes(pattern.side) ? 'lower' : null;
   };
-  function expectedWarmup(session, db, sets) {
+  function expectedWarmup(session, db, sets, minutes = 5) {
     const done = new Set();
     const names = [];
     for (const slot of session.slots) {
@@ -626,8 +652,8 @@ describe('8.16 step 4: the routine notes (DESIGN.md 10.3)', () => {
       done.add(region);
       names.push(entry.hevy.title);
     }
-    if (names.length === 0) return 'Warm-up: 5 min easy.';
-    return `Warm-up: 5 min easy, then ${sets} light ramp set${sets === 1 ? '' : 's'} before ${names.join(' and before ')}.`;
+    if (names.length === 0) return `Warm-up: ${minutes} min easy.`;
+    return `Warm-up: ${minutes} min easy, then ${sets} light ramp set${sets === 1 ? '' : 's'} before ${names.join(' and before ')}.`;
   }
 
   test('a full-body plan without warm-up sets: the plan name and version, the warm-up line naming the session\'s ramp lifts, "Just do the next session."', () => {
@@ -638,7 +664,7 @@ describe('8.16 step 4: the routine notes (DESIGN.md 10.3)', () => {
       const note = draft.draft.routineNotes[s.key];
       const warmup = expectedWarmup(s, out.db, 2);
       named += warmup.includes(' and before ') ? 2 : warmup.includes(' before ') ? 1 : 0;
-      assert.deepEqual(note.lines, ['Test Plan v1.', warmup, 'Missed a day? Just do the next session.', ...tail], s.key);
+      assert.deepEqual(note.lines, ['Test Plan v1.', warmup, RANGE, 'Missed a day? Just do the next session.', ...tail], s.key);
       assert.equal(note.text, note.lines.join('\n'));
       assert.ok(note.text.length <= RULES.get('notes.routineBudgetChars') && note.overBudget === false);
     }
@@ -685,7 +711,27 @@ describe('8.16 step 4: the routine notes (DESIGN.md 10.3)', () => {
     // A plan name sharing no word with the profile's own text (10.7), so the first line is the name.
     const draft = assemble(generate({ ...P2, planName: 'Bench Block' }));
     for (const key of ['A', 'B', 'C', 'D']) {
-      assert.deepEqual(draft.draft.routineNotes[key].lines, ['Bench Block v1.', 'Warm-up: 5 min easy; ramp sets are in the routine.', 'Missed a day? Do the next session in order.', ...tail], key);
+      assert.deepEqual(draft.draft.routineNotes[key].lines, ['Bench Block v1.', 'Warm-up: 5 min easy; ramp sets are in the routine.', RANGE, 'Missed a day? Do the next session in order.', ...tail], key);
+    }
+  });
+
+  // D-097 (R-06-001, R-06-003): the warm-up's easy minutes are time.generalWarmupSec, which every session estimate
+  // counts, so a rules change alone moves the note and the estimate together. Persona 1 at a 120-minute cap, where a
+  // longer warm-up changes nothing else in the plan (generator-properties' general warm-up case): each estimate moves
+  // by exactly the warm-up's difference from the fixture's 300 s, and each note states the new minutes.
+  test('D-097: a rules change to time.generalWarmupSec changes every routine note with the estimate; at 0 the line names the ramp sets alone', () => {
+    const o = { ...P1, cap: 120 };
+    const base = generate(o);
+    for (const sec of [0, 120, 300, 600]) {
+      const out = sec === 300 ? base : generate(o, { rules: rulesWith({ 'time.generalWarmupSec': sec }) });
+      assert.deepEqual(out.plan.sessions.map((s) => s.estimatedSec - sec), base.plan.sessions.map((s) => s.estimatedSec - 300), `${sec} s: the estimates move by the warm-up alone`);
+      const draft = assemble(out);
+      for (const s of draft.prescription.sessions) {
+        const expected = expectedWarmup(s, out.db, 2, sec / 60);
+        const line = sec === 0 ? expected.replace('0 min easy, then 2', '2') : expected;
+        assert.equal(draft.draft.routineNotes[s.key].lines[1], line, `${sec} s, ${s.key}`);
+        assert.equal(draft.draft.routineNotes[s.key].lines[2], RANGE, `${sec} s, ${s.key}`);
+      }
     }
   });
 });
@@ -763,14 +809,14 @@ describe('units (DESIGN.md 8.4): a pound plan and a mixed-unit plan', () => {
     for (const t of Object.values(draft.prescription.tracks)) assert.equal(t.unit, 'lb', t.trackId);
   });
 
-  test('a pound profile: the chest press at 110 lb (10 lb steps) shows 8-12 and progresses by 10 lb', () => {
-    // top(110) = max(12, ceil((120 x 40 - 110 x 32) / 110)) = max(12, ceil(11.6)) = 12.
+  test('a pound profile: the chest press at 110 lb (10 lb steps) shows 8-8 and progresses by 10 lb', () => {
+    // D-091: the chest press, a beginner's push anchor, is linear at 8 fixed reps whatever its load (8-12 double before).
     const out = generate({ ...P1, unit: 'lb' });
     const draft = assemble(out, { chest_press_m: { value: 110, unit: 'lb' } }, { grids: gridsIn('lb') });
     const press = sessionOf(out.plan, 'A').exercises.find((x) => x.entryId === 'chest_press_m').key;
     const track = trackFor(draft, 'chest_press_m');
-    assert.deepEqual([track.unit, track.rx.load, track.rx.repRange], ['lb', 11000, [8, 12]]);
-    assert.equal(lineOf(noteOf(draft, 'A', press), 'PROGRESS'), 'PROGRESS: all sets at 12 -> add 10 lb, restart at 8.');
+    assert.deepEqual([track.unit, track.rx.load, track.rx.repRange], ['lb', 11000, [8, 8]]);
+    assert.equal(lineOf(noteOf(draft, 'A', press), 'PROGRESS'), 'PROGRESS: all sets at 8 -> add 10 lb next time.');
     assert.equal(draft.draft.loads.find((l) => l.slot === press).unit, 'lb');
   });
 
@@ -786,7 +832,8 @@ describe('units (DESIGN.md 8.4): a pound plan and a mixed-unit plan', () => {
     assert.deepEqual([rdl.unit, rdl.rx.load], ['kg', 6000]);
     const a = sessionOf(out.plan, 'A');
     const pressKey = a.exercises.find((x) => x.entryId === 'chest_press_m').key;
-    assert.equal(lineOf(noteOf(draft, 'A', pressKey), 'PROGRESS'), 'PROGRESS: all sets at 12 -> add 10 lb, restart at 8.');
+    // Both linear (D-091 for the chest press): each steps by its own grid's unit.
+    assert.equal(lineOf(noteOf(draft, 'A', pressKey), 'PROGRESS'), 'PROGRESS: all sets at 8 -> add 10 lb next time.');
     assert.equal(lineOf(noteOf(draft, 'A', 'A0'), 'PROGRESS'), 'PROGRESS: all sets at 8 -> add 2.5 kg next time.');
   });
 });
@@ -816,7 +863,8 @@ describe('the exercise\'s unit (DESIGN.md 8.4, STR J2): the equipment answer\'s 
     assert.deepEqual([rdl.unit, rdl.rx.load, rdl.grid], ['lb', 13500, gridFor('barbell', 'lb', null, RULES)]);
     assert.equal(trackFor(draft, 'cs_row_db').unit, 'kg');
     const pressKey = sessionOf(out.plan, 'A').exercises.find((x) => x.entryId === 'chest_press_m').key;
-    assert.equal(lineOf(noteOf(draft, 'A', pressKey), 'PROGRESS'), 'PROGRESS: all sets at 12 -> add 10 lb, restart at 8.');
+    // The chest press is linear at 8 fixed reps (D-091) and steps by the lb machine grid's 10 lb.
+    assert.equal(lineOf(noteOf(draft, 'A', pressKey), 'PROGRESS'), 'PROGRESS: all sets at 8 -> add 10 lb next time.');
   });
 });
 
@@ -957,35 +1005,35 @@ describe('the DraftPlan (DESIGN.md 4.11 assembleDraft, 8.16)', () => {
   /** A load for every loaded exercise of persona 1, in kg on its default grid (barbell 20 + 2.5 k, machine 5 + 5 k, the dumbbell list). */
   const P1_LOADS_KG = { rdl_bb: 60, hack_squat: 80, cs_row_db: 20, chest_press_m: 50, face_pull: 25, cable_crunch: 30, rdl_db: 20, leg_press: 100, calf_machine: 50, ohp_db: 15, lat_pulldown: 45, calf_db: 20, lat_raise_cable: 5 };
 
-  test('the week-one instructions decide the verdict: at a 220-character budget the dumbbell shoulder press\'s calibration note does not fit, so the draft fails C14 unstamped, as validatePlan finds on {prescription, draft: {loads}} and not on the bare prescription (S4-10 review R05, RR03)', () => {
+  test('the week-one instructions decide the verdict: at a 240-character budget the dumbbell shoulder press\'s calibration note does not fit, so the draft fails C14 unstamped, as validatePlan finds on {prescription, draft: {loads}} and not on the bare prescription (S4-10 review R05, RR03)', () => {
     // Persona 1 with its three floors accepted, every loaded exercise at high confidence without an instruction, except
-    // the seated dumbbell shoulder press (B3 since Stage 6 P8-F01 timed B's dead bug at its shown 10-30 and B pairs it with
-    // the dumbbell RDL; its own track; 3 sets leading its pair with the calf raise, so rest 0 s):
-    // 15 kg at medium confidence with [STR K3]'s calibrate
-    // instruction (its base range 8-12, RIR target 3, the dumbbell list's 2.5 kg step at 15 kg); top(15) = 15. Its SWAP
-    // line names no option (10.1, 8.1 change 122: its one swap, the lateral raise, trains another muscle, and its
-    // alternatives are the harsher barbell press and two chest presses), so it reads the 60-character swap.none
-    // line. B3 at level 3 (10.2; no caution and two cues, so level 2's short forms): lines of 39, 39, 89 and 60
-    // characters and 3 line breaks, 230 > 220, NOTE_OVER_BUDGET. Without the instruction (a bare prescription, 4.12)
-    // PROGRESS is the double line "PROGRESS: all sets at 15 -> add 2.5 kg per dumbbell, restart at 8." (66): at level 3
-    // 39 + 39 + 66 + 60 + 3 = 207, within 220. Every other note fits 220.
-    const budget = 220;
+    // the seated dumbbell shoulder press (B2 since D-091 and D-092: B's push anchor, linear 4 x 8 (D-091), leading the
+    // escalation's out-of-order pair with the machine calf raise, so rest 0 s; its own track): 15 kg at medium confidence
+    // with [STR K3]'s calibrate instruction (its base range 8-8, RIR target 3, the dumbbell list's 2.5 kg step at 15 kg).
+    // Its SWAP line (10.1, D-088) names its one swap, the lateral raise, as option 1 for a busy station; it trains
+    // another muscle, so it is no pain route, and no option 2 is no harsher (the alternatives are the harsher barbell
+    // press and two chest presses), so the 80-character line says "none gentler". B2 at level 3 (10.2; no caution and
+    // two cues, so level 2's short forms): lines of 36, 39, 88 and 80 characters and 3 line breaks, 246 > 240,
+    // NOTE_OVER_BUDGET. Without the instruction (a bare prescription, 4.12) PROGRESS is the linear line "PROGRESS: all
+    // sets at 8 -> add 2.5 kg per dumbbell next time." (61): at level 3 36 + 39 + 61 + 80 + 3 = 219, within 240. Every
+    // other note fits 240.
+    const budget = 240;
     const out = generate(P1_OK, { rules: rulesWith({ 'notes.exerciseBudgetChars': budget }) });
     assert.equal(out.plan.status, 'ok');
-    const instruction = { kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 3, step: 2.5, unit: 'kg' };
+    const instruction = { kind: 'calibrate', upIfRepsAbove: 8, downIfRepsBelow: 8, rir: 3, step: 2.5, unit: 'kg' };
     const draft = assemble(out, { ...P1_LOADS_KG, ohp_db: { value: 15, unit: 'kg', confidence: 'medium', instruction } });
     const presses = slotsOf(draft).filter((x) => x.entryId === 'ohp_db');
-    assert.deepEqual(presses.map((x) => `${x.session} ${x.key}`), ['B B3']);
-    assert.deepEqual(draft.draft.loads.find((l) => l.slot === 'B3').instruction, instruction, 'draft.loads carries the instruction');
+    assert.deepEqual(presses.map((x) => `${x.session} ${x.key}`), ['B B2']);
+    assert.deepEqual(draft.draft.loads.find((l) => l.slot === 'B2').instruction, instruction, 'draft.loads carries the instruction');
 
-    const b2 = noteOf(draft, 'B', 'B3');
+    const b2 = noteOf(draft, 'B', 'B2');
     assert.equal(b2.text, [
-      'DO: 3 x 8-15, 2-3 reps short. Rest 0 s.',
+      'DO: 4 x 8, 2-3 reps short. Rest 0 s.',
       'HOW: Synthetic setup. Cue one. Cue two.',
-      'PROGRESS: week 1: set 1 over 12 -> +2.5 kg per dumbbell; under 8 -> -2.5 kg per dumbbell.',
-      SWAP_NONE,
+      'PROGRESS: week 1: set 1 over 8 -> +2.5 kg per dumbbell; under 8 -> -2.5 kg per dumbbell.',
+      `SWAP: Lateral Raise (Dumbbell) / ${NONE_GENTLER}`,
     ].join('\n'));
-    assert.deepEqual([b2.length, b2.level, b2.overBudget], [230, 3, true]);
+    assert.deepEqual([b2.length, b2.level, b2.overBudget], [246, 3, true]);
     for (const x of slotsOf(draft).filter((y) => y.entryId !== 'ohp_db')) {
       const note = noteOf(draft, x.session, x.key);
       assert.ok(note.overBudget === false && note.length <= budget, `${x.session} ${x.key} ${x.entryId}: ${note.length} characters`);
@@ -993,7 +1041,7 @@ describe('the DraftPlan (DESIGN.md 4.11 assembleDraft, 8.16)', () => {
 
     const key = (f) => `${f.code}|${canonical(scopeOf(f))}`;
     const blocks = draft.draft.findings.filter((f) => f.severity === 'block').map(key).sort();
-    assert.deepEqual(blocks, [key({ code: 'NOTE_OVER_BUDGET', scope: { session: 'B', slot: 'B3' } })]);
+    assert.deepEqual(blocks, [key({ code: 'NOTE_OVER_BUDGET', scope: { session: 'B', slot: 'B2' } })]);
     assert.equal(draft.draft.validation.passed, false);
     assert.equal(draft.draft.validation.blocking.length, 1);
     assert.equal(draft.validation, null, 'no stamp without a pass');
@@ -1144,16 +1192,17 @@ describe('GENERATOR_SELF_CHECK on a deliberately corrupted ok plan (generator.md
   });
 
   test('an ok baseline whose session A is pushed past its budget by a longer rest inside its range (the validator\'s C5)', () => {
-    // A is at its 2,880 s budget exactly (6.11 as recomputed, with its ramp sets: 2,520 + 4 x 90); the hack squat's rest
-    // 120 -> 150 (its default, inside the compound range 120-180) between its 3 sets adds 2 x 30 = 60 s: 2,940 s. The
-    // plan still claims ok and 2,880 s. The ramp sets are written (warmupSets true), which times them exactly as the
-    // routine note's described ones (D-062) and puts them in the plan's sets, where every C5 reads them.
+    // A is 14 s under its 2,880 s budget (6.11 as generator-golden recomputes it under D-091 and D-092, with its ramp
+    // sets: 2,506 + 4 x 90 = 2,866); the barbell RDL's rest 120 -> 150 (its default, inside the compound range 120-180)
+    // between its 2 sets adds 30 s: 2,896 s. The plan still claims ok and 2,866 s. The ramp sets are written (warmupSets
+    // true), which times them exactly as the routine note's described ones (D-062) and puts them in the plan's sets,
+    // where every C5 reads them.
     const out = generate({ ...P1_OK, warmupSets: true });
     const plan = structuredClone(out.plan);
     const a = sessionOf(plan, 'A');
-    assert.equal(a.estimatedSec, 2880);
-    assert.deepEqual([a.exercises[1].entryId, a.exercises[1].restSeconds, a.exercises[1].supersetGroup], ['hack_squat', 120, null]);
-    a.exercises[1].restSeconds = 150;
+    assert.equal(a.estimatedSec, 2866);
+    assert.deepEqual([a.exercises[0].entryId, a.exercises[0].restSeconds, a.exercises[0].supersetGroup, workingSetsOf(a.exercises[0])], ['rdl_bb', 120, null, 2]);
+    a.exercises[0].restSeconds = 150;
     expectSelfCheck(() => assemble({ ...out, plan }), 'session A over its cap');
   });
 

@@ -1,7 +1,7 @@
 /**
  * Options G9 of the plan generator (docs/design/generator.md 2.12): computed only when the status is not `ok`, each
  * by one re-run with a changed input. Allow supersets (when declined); the plan without the focus when a muscle outside
- * the focus is below its floor (never recommended; R-06-047); for `COUNT_TOO_SMALL` the smallest count, the
+ * the focus is below its floor and that plan settles a decision (never recommended; R-06-047); for `COUNT_TOO_SMALL` the smallest count, the
  * kept request (the four-pattern minimum for a full-body request below it) with the gaps accepted, offered only
  * together with excluding the muscles the kept count would zero, and the cap steps on the smallest count; otherwise
  * one more exercise per session alone and with the first two cap steps, and the cap steps alone. For `CAP_TOO_SHORT`
@@ -37,13 +37,18 @@ export function buildOptions(G, plan, rerun) {
     return option;
   };
   if (G.supersets === 'no') add('allow supersets', { supersets: 'if_needed' });
-  // A focus never takes floor time for its own surplus, but its practice exposures and its muscles' floors come first
-  // when the cap cannot hold every floor (allocate.mjs `fill`); the user may weigh that against the muscles it leaves
-  // short (BRIEF §6 Balance and Focus; R-06-047), so the plan without the focus is priced too. It is never recommended:
-  // it drops a stated preference (BRIEF §1 rank 3).
+  // A focus never takes a floor that the plan without it meets (allocate.mjs `allocate`, R-06-047), but a performance
+  // focus's practice exposures are part of the structure and may cost one when the cap cannot hold every floor; the
+  // user may weigh that against the muscles it leaves short (BRIEF §6 Balance and Focus), so the plan without the
+  // focus is priced when a muscle outside the focus is below its floor, and kept only when it settles a decision the
+  // plan leaves open (fewer blocking findings): a shortfall the profile has without the focus too is not the focus's
+  // to answer for. It is never recommended: it drops a stated preference (BRIEF §1 rank 3).
   if (G.profile.focus && plan.findings.some((f) => f.code === 'VOLUME_BELOW_FLOOR' && !f.accepted && f.params?.class !== 'focus' && f.params?.class !== 'assist')) {
     const option = add('without the focus', { focus: null });
-    if (option !== null) option.keepsFocus = false;
+    if (option !== null) {
+      option.keepsFocus = false;
+      if (option.decisions.length >= plan.validation.blocking.length) out.splice(out.indexOf(option), 1);
+    }
   }
   const tooSmall = plan.findings.find((f) => f.code === 'COUNT_TOO_SMALL');
   const smallest = plan.exerciseCount.smallestCount;

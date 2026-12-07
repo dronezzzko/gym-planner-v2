@@ -69,7 +69,8 @@ describe('evaluatePlan on the generator\'s own output (generator.md 4.3)', () =>
     for (const s of plan.sessions) s.estimatedSec = 1;
     const report = evaluate(out, plan);
     assert.equal(metricsSets(report, 'chest'), 6);
-    assert.deepEqual(report.sessions.map((s) => s.estimatedSec), [2520 + W, 2514 + W, 2506 + W], 'persona 1 as generator-golden recomputes 6.11');
+    // D-092 (R-06-031) changed persona 1's sessions (2,520, 2,514 and 2,506 before), recomputed by hand in generator-golden.
+    assert.deepEqual(report.sessions.map((s) => s.estimatedSec), [2506 + W, 2520 + W, 2513 + W], 'persona 1 as generator-golden recomputes 6.11');
   });
 });
 
@@ -196,27 +197,30 @@ describe('applyEdits: unpair and move split a pair by the split rule (DESIGN.md 
   const P1_OK = { ...P1, acceptedDecisions: ['biceps', 'side_delts', 'triceps'].map((muscle) => accepted('VOLUME_BELOW_FLOOR', { muscle })) };
   const rows = (s) => s.exercises.map((x) => [x.key, x.entryId, x.restSeconds, x.supersetGroup]);
 
-  test('unpairing persona 1\'s A pair 0 gives each member the plan\'s straight-set rest snapped into compound [120, 180]: 0 -> 120 and the round rest 60 -> 120', () => {
-    // 6.11 A as generator-golden recomputes it: SS0 = A2 chest press 3 x 8-12 (rest 0) + A3 chest-supported row 3 x
-    // 8-12 (round rest 60); SS1 = A4 face pull + A5 cable crunch. Unpaired, the press is 90 + 3 x 45 + 2 x 120 = 465 s
-    // and the row 60 + 3 x 45 + 2 x 120 = 435 s instead of the pair's 90 + 60 + 3 x 60 + 3 x 45 + 2 x 60 = 585: A =
-    // 2,520 - 585 + 465 + 435 = 2,835 s plus the 360 s of described ramp sets, over its 2,880 s budget, so the edited
-    // session is CAP_TOO_SHORT {session: A} and the edited plan infeasible until the edit is undone or the cap raised.
+  // D-091 changed the pair's members and times (8-12 double and a round rest of 60 before): the press and the row are
+  // linear at 8 fixed reps (39 s a set) at the low 120 s of time mode 4, so their round rest is 65 s.
+  test('unpairing persona 1\'s A pair 0 gives each member the plan\'s straight-set rest snapped into compound [120, 180]: 0 -> 120 and the round rest 65 -> 120', () => {
+    // 6.11 A as generator-golden recomputes it: SS0 = A2 chest press 3 x 8 (rest 0) + A3 chest-supported row 3 x 8
+    // (round rest snap(max(60, 120 - 54, 120 - 54)) = 65); SS1 = A4 face pull + A5 cable crunch. Unpaired, the press is
+    // 90 + 3 x 39 + 2 x 120 = 447 s and the row 60 + 3 x 39 + 2 x 120 = 417 s instead of the pair's 90 + 60 + 3 x 54 +
+    // 3 x 39 + 2 x 65 = 559: A = 2,506 - 559 + 447 + 417 = 2,811 s plus the 360 s of described ramp sets, over its 2,880 s
+    // budget, so the edited session is CAP_TOO_SHORT {session: A} and the edited plan infeasible until the edit is undone
+    // or the cap raised.
     const out = generate(P1_OK);
     const a = sessionOf(out.plan, 'A');
-    assert.deepEqual(rows(a).slice(2, 4), [['A2', 'chest_press_m', 0, 0], ['A3', 'cs_row_db', 60, 0]], '6.11 as the golden test recomputes it');
+    assert.deepEqual(rows(a).slice(2, 4), [['A2', 'chest_press_m', 0, 0], ['A3', 'cs_row_db', 65, 0]], '6.11 as the golden test recomputes it');
     const edited = apply(out, out.plan, [{ op: 'unpair', slot: 'A3' }]);
     const ea = sessionOf(edited, 'A');
     assert.deepEqual(rows(ea), [
-      ['A0', 'rdl_bb', 150, null],
-      ['A1', 'hack_squat', 120, null],
+      ['A0', 'rdl_bb', 120, null],
+      ['A1', 'hack_squat', 150, null],
       ['A2', 'chest_press_m', 120, null],
       ['A3', 'cs_row_db', 120, null],
       ['A4', 'face_pull', 0, 0],
       ['A5', 'cable_crunch', 60, 0],
     ], 'keys and order kept; the remaining pair renumbered from 0 (2.10 step 2)');
     for (const x of ea.exercises.slice(2, 4)) assert.equal(x.restSeconds, splitRuleRest({ ...x, restSeconds: rows(a).find((r) => r[0] === x.key)[2] }, entryOf(x.entryId)), x.key);
-    assert.equal(ea.estimatedSec, 2835 + W);
+    assert.equal(ea.estimatedSec, 2811 + W);
     assert.equal(ea.estimatedSec, timed(ea));
     assert.deepEqual(findingsOf(edited, 'CAP_TOO_SHORT').map((f) => [scopeOf(f), f.severity]), [[{ session: 'A' }, 'decision']]);
     assert.equal(edited.status, 'infeasible');
@@ -227,13 +231,14 @@ describe('applyEdits: unpair and move split a pair by the split rule (DESIGN.md 
 
   test('unpairing an isolation and a trunk member snaps into isolation [60, 120]: the face pull\'s 0 -> 60, the crunch keeps 60', () => {
     // Straight, the face pull is 60 + 4 x 63 + 3 x 60 = 492 s and the crunch 60 + 4 x 52.5 + 3 x 60 = 450 s against the
-    // pair's 822: A = 2,520 - 822 + 942 = 2,640 s, plus the 360 s of described ramp sets.
+    // pair's 822: A = 2,506 - 822 + 942 = 2,626 s (2,520 before D-091 made A's anchors linear), plus the 360 s of
+    // described ramp sets.
     const out = generate(P1_OK);
     const edited = apply(out, out.plan, [{ op: 'unpair', slot: 'A4' }]);
     const ea = sessionOf(edited, 'A');
     assert.deepEqual(rows(ea).slice(4), [['A4', 'face_pull', 60, null], ['A5', 'cable_crunch', 60, null]]);
-    assert.deepEqual(rows(ea).slice(2, 4), [['A2', 'chest_press_m', 0, 0], ['A3', 'cs_row_db', 60, 0]], 'the other pair is untouched');
-    assert.equal(ea.estimatedSec, 2640 + W);
+    assert.deepEqual(rows(ea).slice(2, 4), [['A2', 'chest_press_m', 0, 0], ['A3', 'cs_row_db', 65, 0]], 'the other pair is untouched');
+    assert.equal(ea.estimatedSec, 2626 + W);
     assert.equal(ea.estimatedSec, timed(ea));
   });
 
@@ -241,10 +246,12 @@ describe('applyEdits: unpair and move split a pair by the split rule (DESIGN.md 
     const out = generate(P1_OK);
     const edited = apply(out, out.plan, [{ op: 'move', slot: 'A3', toIndex: 0 }]);
     const ea = sessionOf(edited, 'A');
+    // A0 and A1 keep the plan's rests: the barbell RDL at its low 120 s, the hack squat at the 150 s the relax pass
+    // restored (D-091; 150 and 120 before).
     assert.deepEqual(rows(ea), [
       ['A3', 'cs_row_db', 120, null],
-      ['A0', 'rdl_bb', 150, null],
-      ['A1', 'hack_squat', 120, null],
+      ['A0', 'rdl_bb', 120, null],
+      ['A1', 'hack_squat', 150, null],
       ['A2', 'chest_press_m', 120, null],
       ['A4', 'face_pull', 0, 0],
       ['A5', 'cable_crunch', 60, 0],

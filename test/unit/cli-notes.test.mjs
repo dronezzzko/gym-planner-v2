@@ -202,3 +202,73 @@ describe('a big step in a local-only plan is the lifter\'s own (p7 FR-02)', () =
     for (const { slot, line } of lines) assert.match(line ?? '', /asks? first\.$/, `${slot}: ${line}`);
   });
 });
+
+// D-088 (R-07-133; DESIGN.md 10.1, 10.6): recalc-preview's note step keeps a stored SWAP line by the validator's test
+// (`carriedSwapSafe`): every name still in the pool, and only the line's pain route no harsher than the exercise. In
+// the toy plan the goblet squat's line names the barbell squat, which loads the knee and back more, for a busy station
+// and marks the leg press "gentler", the pain route; the lat pulldown's names the dumbbell row with "none gentler".
+describe('a carried SWAP line with a harsher option 1 stays while its pain route is no harsher (D-088)', () => {
+  const idOf = (title) => [...DB.entries.values()].find((e) => e.hevy.title === title).id;
+  const slotOf = (plan, entryId) => session(plan, 'B').slots.find((slot) => slot.entryId === entryId);
+
+  /** The head with stored SWAP lines and their recorded ids for some of B's exercises, and the next version. */
+  function withStored(lines) {
+    const w = writtenHead();
+    const pushed = w.head.runtime.pushed.B;
+    for (const [entryId, { swap, swapIds }] of Object.entries(lines)) {
+      const key = slotOf(w.head, entryId).key;
+      pushed.generatedLines[key].SWAP = swap;
+      pushed.generatedInputs[key] = { ...pushed.generatedInputs[key], swapIds };
+      const current = w.report.routines[0].current.exercises.find((e) => e.templateId === slotOf(w.head, entryId).templateId);
+      current.note = Object.values(pushed.generatedLines[key]).join('\n');
+      w.head.runtime.pushed.B.baseline.exercises.find((e) => e.trackKey === key).note = current.note;
+    }
+    const staged = structuredClone(w.head);
+    staged.header = { ...staged.header, version: 2, parentVersion: 1 };
+    return { w, staged };
+  }
+
+  test('the fixture: the build\'s lines name a harsher option 1, marked or with "none gentler"', () => {
+    const lines = buildSessions().B.generatedLines;
+    assert.equal(lines[slotOf(buildVersion(), 'goblet_squat').key].SWAP, 'SWAP: Squat (Barbell) / gentler: Leg Press (Machine)');
+    assert.equal(lines[slotOf(buildVersion(), 'lat_pulldown').key].SWAP, 'SWAP: Dumbbell Row / none gentler; if pain says stop, skip it today.');
+  });
+
+  // The stored goblet-squat line names the leg extension (no harsher: the knee at 2, no hip) as option 2, where a fresh
+  // render names the leg press, so a carried line is told from one rendered again by its text.
+  test('a stored line that marks option 2 stays while option 1 is harsher; the same names unmarked are rendered again', () => {
+    const ids = [idOf('Squat (Barbell)'), idOf('Leg Extension (Machine)')];
+    const marked = 'SWAP: Squat (Barbell) / gentler: Leg Extension (Machine)';
+    const kept = withStored({ goblet_squat: { swap: marked, swapIds: ids } });
+    const s = step(kept.staged, kept.w);
+    const squat = slotOf(kept.staged, 'goblet_squat').key;
+    assert.equal(s.lines.B[squat].SWAP, marked, 'carried over');
+    assert.deepEqual(s.sessions.B.generatedInputs[squat].swapIds, ids);
+
+    const unmarked = withStored({ goblet_squat: { swap: 'SWAP: Squat (Barbell) / Leg Extension (Machine)', swapIds: ids } });
+    const again = step(unmarked.staged, unmarked.w);
+    assert.equal(again.lines.B[squat].SWAP, 'SWAP: Squat (Barbell) / gentler: Leg Press (Machine)', 'rendered again: both names were offered for pain');
+    assert.deepEqual(again.sessions.B.generatedInputs[squat].swapIds, [idOf('Squat (Barbell)'), idOf('Leg Press (Machine)')], 'the names it now holds, in line order');
+  });
+
+  test('a stored "none gentler" line naming a harsher option 1 stays; with that option out of the pool it is rendered again', () => {
+    const line = 'SWAP: Squat (Barbell) / none gentler; if pain says stop, skip it today.';
+    const kept = withStored({ goblet_squat: { swap: line, swapIds: [idOf('Squat (Barbell)')] } });
+    const squat = slotOf(kept.staged, 'goblet_squat').key;
+    assert.equal(step(kept.staged, kept.w).lines.B[squat].SWAP, line);
+    const banned = withStored({ goblet_squat: { swap: line, swapIds: [idOf('Squat (Barbell)')] } });
+    banned.staged.profile.overrides.ban = [idOf('Squat (Barbell)')];
+    assert.notEqual(step(banned.staged, banned.w).lines.B[squat].SWAP, line);
+  });
+
+  test('a line rendered in this run records the ids it names in line order, option 1 first (generatedInputs.swapIds)', () => {
+    const w = writtenHead();
+    const staged = structuredClone(w.head);
+    staged.header = { ...staged.header, version: 2, parentVersion: 1 };
+    const s = notesAndMerge({ plan: staged, head: w.head, I, report: w.report, rebased: w.rebased, answers: {}, refreshNotes: true, mode: 'recalc', draftLoads: [] });
+    const inputsB = s.sessions.B.generatedInputs;
+    assert.deepEqual(inputsB[slotOf(staged, 'goblet_squat').key].swapIds, [idOf('Squat (Barbell)'), idOf('Leg Press (Machine)')]);
+    assert.deepEqual(inputsB[slotOf(staged, 'lat_pulldown').key].swapIds, [idOf('Dumbbell Row')]);
+    assert.deepEqual(inputsB[slotOf(staged, 'rdl_bb').key].swapIds, [], 'the none line names no swap');
+  });
+});

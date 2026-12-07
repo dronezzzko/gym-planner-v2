@@ -11,7 +11,7 @@ import { budgetSec, sessionSec, snapRest } from './time.mjs';
 import { checkedMuscles, countWeek, fullBodyCheck } from './volume.mjs';
 import {
   CUSTOM_TEMPLATE_PREFIX, LEVEL, analysePool, compareKeys, creditedPrimaries, deriveProfileFlags, injuryModification, isMedical,
-  isNoHarsher, noteSwapIds, selectionKey, stressAt,
+  isNoHarsher, noteSwapOptions, selectionKey, stressAt,
 } from './select.mjs';
 import { KIND_LABELS } from './structure.mjs';
 import { competing, describedRampSets, routineCooldown, sharedJointStress, timedRepRange } from './layout.mjs';
@@ -57,6 +57,11 @@ const UNITS = new Set(['kg', 'lb']);
 const NOTE_LABELS = ['DO', 'HOW', 'PROGRESS', 'SWAP'];
 const STOP_LABEL = 'STOP';
 const CARRIED = ['HOW', 'SWAP'];
+// The SWAP line's separator between its two names and the phrases it may hold besides them (DESIGN.md 10.1, D-088),
+// as the renderer writes them.
+const SWAP_SEPARATOR = ' / ';
+const SWAP_PHRASES = ['swap.none', 'swap.gentler', 'swap.noneGentler'];
+const HARDER = 'harder';
 // C14's NOTE_AT_CAP blocks only the write of the routine that holds the note (section 9), so `passed` and `blocking`
 // leave it out and the preview holds that routine back.
 const ROUTINE_WRITE_ONLY = new Set(['NOTE_AT_CAP']);
@@ -96,14 +101,15 @@ const AMOUNTS = Object.freeze({
  * `CAP_OVERRIDE` value; `block` findings are never relaxed. In recalc and rollback mode the notes are measured as the
  * note step writes them: a stored HOW or SWAP line (`pushed[session].generatedLines`) is carried while no trigger of
  * 10.6 renders it again (the exercise changed, the recorded caution ids differ from the slot's, a recorded swap no
- * longer passes the pool or is now harsher than the entry, or `ctx.refreshNotes`), and a line named in `userOwned` is
- * not counted (10.2). Every swap a SWAP line names is no harsher than a database slot's entry (10.1). With `written`
- * (recalc, rollback, and build on a replace) C26 places the STOP line as the merge does, and C14 takes a note whose refresh the hard cap
- * skips (`capped`) as it is sent, but reports `NOTE_AT_CAP` when that skipped refresh would hide a safety change: its
- * stored DO line is missing or differs from this run's other than in its rep target (the aim, 10.1: a progression
- * goal inside the range the set rows hold, so a target-only difference is a skipped refresh and nothing more), or its
- * stored HOW or SWAP line's recorded inputs are no longer safe. `NOTE_AT_CAP` blocks only the write of its routine:
- * `passed` and `blocking` leave it out.
+ * longer passes the pool or is one the entry lists only as harder, its pain route is now harsher than the entry, or
+ * `ctx.refreshNotes`), and a line named in `userOwned` is not counted (10.2). The SWAP line's pain route, D-088's
+ * option 2, is no harsher than a database slot's entry; its option 1 may be, and the line then says so (10.1).
+ * With `written` (recalc, rollback, and build on a replace) C26 places the STOP line as the merge does, and C14 takes a
+ * note whose refresh the hard cap skips (`capped`) as it is sent, but reports `NOTE_AT_CAP` when that skipped refresh
+ * would hide a safety change: its stored DO line is missing or differs from this run's other than in its rep target
+ * (the aim, 10.1: a progression goal inside the range the set rows hold, so a target-only difference is a skipped
+ * refresh and nothing more), or its stored HOW or SWAP line's recorded inputs are no longer safe. `NOTE_AT_CAP` blocks
+ * only the write of its routine: `passed` and `blocking` leave it out.
  * @param {object} plan a Prescription `{sessions, tracks, overlays, planState}`, or a DraftPlan or Plan holding one in
  *   `prescription` (`draft.loads[].instruction` gives the week-one note instructions by slot: a build's DraftPlan, or a
  *   Plan the recalculation preview and `apply` give its tracks' `weekOne` that way; a track's `weekOne` is not read
@@ -348,6 +354,126 @@ function amountOf(finding) {
   if (!spec.params.every((k) => isFiniteNumber(params[k]))) return null;
   const amount = spec.amount(params);
   return isFiniteNumber(amount) ? amount : null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The SWAP line's swaps (DESIGN.md 10.1, 10.6; D-088), shared by every note step and C14 so that they render, record
+// and check the same line
+
+/**
+ * The swaps a slot's SWAP line names, as every note step passes them to `renderExerciseNote` (`ctx.swaps`; DESIGN.md
+ * 10.1, BRIEF §8 "SWAP: <option 1> / <joint-friendly option 2>", D-088): select.mjs `noteSwapOptions`' option 1, for
+ * a busy or missing station, and the joint-friendly option 2, the only swap for pain, each `{entryId, title}` with the
+ * name the line gives it. Option 1 is marked `gentle` when it too is no harsher than the entry (`isNoHarsher`), so the
+ * line reads "A / B" (either serves for pain); otherwise the line marks option 2 ("A / gentler: B") or says "none
+ * gentler; if pain says stop, skip it today.". A transient slot (entry null, 8.11) has no joint profile to compare: its
+ * candidates are taken as they come, as before, and its option 1 is named unmarked. The build's `assembleDraft`,
+ * `plan-preview`, `recalc-preview` and C14 all take the line's swaps from here.
+ * @param {object | null} entry the slot's database entry, null for a transient slot
+ * @param {{selfId: string | null, alternatives: string[], sessionEntryIds: Iterable<string>, inPool: (id: string)
+ *   => boolean, db: {entries: Map<string, object>}}} x as `noteSwapOptions`
+ * @param {(id: string) => string} title the name the line gives an entry (the live Hevy title, else the resolved one)
+ * @returns {{first: {entryId: string, title: string, gentle: boolean} | null, second: {entryId: string, title: string}
+ *   | null}}
+ */
+export function noteSwapsFor(entry, x, title) {
+  const { first, second } = noteSwapOptions(entry, x);
+  const entries = x.db?.entries;
+  return {
+    first: first === null ? null : { entryId: first, title: title(first), gentle: !isObject(entry) || isNoHarsher(entries?.get(first), entry) },
+    second: second === null ? null : { entryId: second, title: title(second) },
+  };
+}
+
+/**
+ * The ids a rendered SWAP line names, in the order it names them (DESIGN.md 10.6 `generatedInputs.swapIds`): of the
+ * swaps the note step gave the renderer, a list (`noteSwapIds`) or D-088's options (`noteSwapsFor`), each whose name
+ * the line holds (the phrasebook's `name.<entryId>`, else its title); option 1 only when its name differs from
+ * option 2's, since the renderer names one exercise given as both options once, as option 2. A name the character
+ * rules kept off the line is not recorded, so C14 never holds the line to a swap it does not name.
+ * @param {string | null | undefined} line the SWAP line as rendered
+ * @param {(string | {entryId: string, title: string})[] | {first: object | null, second: object | null}} swaps
+ * @param {object | null} phrasebook the plan's phrasebook (null for English)
+ * @returns {string[]}
+ */
+export function namedSwapIds(line, swaps, phrasebook) {
+  if (typeof line !== 'string') return [];
+  const names = (swap) => {
+    if (!isObject(swap) || typeof swap.entryId !== 'string') return [];
+    const own = phrasebook?.phrases?.[phraseKey.name(swap.entryId)];
+    return [own, swap.title].filter((n) => typeof n === 'string').map(lineText).filter((n) => n !== '');
+  };
+  const onLine = (swap) => names(swap).some((n) => line.includes(n));
+  const out = [];
+  if (isObject(swaps) && !Array.isArray(swaps)) {
+    const { first, second } = swaps;
+    const same = isObject(first) && isObject(second) && (first.entryId === second.entryId || names(first).some((n) => names(second).includes(n)));
+    if (!same && onLine(first)) out.push(first.entryId);
+    if (onLine(second) && !out.includes(second.entryId)) out.push(second.entryId);
+    return out;
+  }
+  for (const swap of listOf(swaps)) {
+    if (out.length === 2) break;
+    if (onLine(swap) && !out.includes(swap.entryId)) out.push(swap.entryId);
+  }
+  return out;
+}
+
+/**
+ * The names a SWAP line offers a lifter in pain (DESIGN.md 10.1, 10.6; D-088), read from the line as it was written,
+ * since the line itself tells the lifter which option pain takes: none when it ends in `swap.noneGentler` ("A / none
+ * gentler; if pain says stop, skip it today.": option 1 only, and pain skips the exercise); only the last name when
+ * it marks that one with `swap.gentler` ("A / gentler: B": option 1 may load a joint more); otherwise every name it
+ * records (D-038's list, an option 1 no harsher than the entry "A / B", option 2 alone "B"). A phrase is recognised in
+ * the phrasebook's text or the English one; a line whose marker matches neither (the phrase translated again since)
+ * is read the strict way, every name a pain route, so the worst it costs is rendering the line again.
+ * @param {string | null | undefined} line the SWAP line
+ * @param {string[]} swapIds the ids it names, in line order (`namedSwapIds`, `generatedInputs.swapIds`)
+ * @param {object | null} phrasebook the plan's phrasebook (null for English)
+ * @returns {string[]}
+ */
+export function swapPainRoutes(line, swapIds, phrasebook) {
+  const ids = listOf(swapIds).filter((id) => typeof id === 'string');
+  if (typeof line !== 'string' || ids.length === 0) return ids;
+  const text = lineText(line);
+  const texts = (key) => [...new Set([EN.phrases[key], phrasebook?.phrases?.[key]].filter((t) => typeof t === 'string').map(lineText).filter((t) => t !== ''))];
+  if (texts('swap.noneGentler').some((t) => text.endsWith(`${SWAP_SEPARATOR}${t}`))) return [];
+  if (ids.length >= 2 && texts('swap.gentler').some((t) => marksLastName(text, t))) return [ids[ids.length - 1]];
+  return ids;
+}
+
+/**
+ * C14's test of a carried-over SWAP line (DESIGN.md 10.6, D-088), which `recalc-preview`'s note step applies too: every
+ * name it records still passes the pool and is not one the entry lists only as `harder` (D-071), and every name it
+ * offers for pain (`swapPainRoutes`: option 2, every name of a D-038 list) is still no harsher than a database slot's
+ * entry; option 1 of a line that marks option 2 or says "none gentler" may load a joint more, so a line that names a
+ * harsher option 1 for a busy station stays. A transient slot has no joint profile, so its names need the pool only.
+ * @param {string} line the stored SWAP line
+ * @param {string[]} swapIds its recorded ids (`generatedInputs.swapIds`)
+ * @param {{entry: object | null, inPool: (id: string) => boolean, db: {entries: Map<string, object>}, phrasebook:
+ *   object | null}} x
+ * @returns {boolean}
+ */
+export function carriedSwapSafe(line, swapIds, x) {
+  const ids = listOf(swapIds);
+  if (!ids.every((id) => typeof id === 'string' && x.inPool(id))) return false;
+  if (!isObject(x.entry)) return true;
+  const harderOnly = new Set(listOf(x.entry.swaps).filter((w) => isObject(w) && listOf(w.reasons).length > 0 && listOf(w.reasons).every((r) => r === HARDER)).map((w) => w.entryId));
+  if (ids.some((id) => harderOnly.has(id))) return false;
+  return swapPainRoutes(line, ids, x.phrasebook).every((id) => isNoHarsher(x.db.entries.get(id), x.entry));
+}
+
+// Whether a SWAP line ends in `swap.gentler` filled with a name after the separator: the template's text before and
+// after `{name}` around a non-empty name. A translation that is `{name}` alone marks nothing.
+function marksLastName(text, template) {
+  const at = template.indexOf('{name}');
+  if (at < 0) return false;
+  const prefix = template.slice(0, at);
+  const suffix = template.slice(at + '{name}'.length);
+  if (prefix.trim() === '' && suffix.trim() === '') return false;
+  const before = `${SWAP_SEPARATOR}${prefix}`;
+  const start = text.lastIndexOf(before);
+  return start > 0 && text.endsWith(suffix) && text.length - suffix.length > start + before.length;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1995,24 +2121,23 @@ function storedHowUnsafe(V, x, line, inputs) {
   return usesDroppedPhrase(V, line, howPhraseKeys(x.entry, [...new Set([...inputs.cautionIds, ...cautions])]));
 }
 
-// A stored SWAP is unsafe when a swap it names no longer passes the pool or is now harsher than the entry, its inputs
-// were not recorded, or it used a dropped phrase.
+// A stored SWAP is unsafe when its inputs were not recorded, `carriedSwapSafe` fails (a swap it names no longer passes
+// the pool or is one the entry lists only as harder, or a swap it offers for pain is now harsher than the entry), or it
+// used a dropped phrase.
 function storedSwapUnsafe(V, x, line, inputs) {
   if (typeof line !== 'string') return false;
   if (inputs === null || !Array.isArray(inputs.swapIds)) return true;
-  if (!inputs.swapIds.every((id) => swapSafe(V, x, id))) return true;
+  if (!swapLineSafe(V, x, line, inputs.swapIds)) return true;
   return usesDroppedPhrase(V, line, swapPhraseKeys(x.entry, x.slot, inputs.swapIds));
 }
 
-// 10.1 and 10.6: a swap a SWAP line may name passes the pool and, for a database slot, is no harsher than its entry; a
-// transient slot has no joint profile to compare, so its swaps need the pool only.
-function swapSafe(V, x, id) {
-  if (!V.pool.byId.has(id)) return false;
-  return x.entry === null || isNoHarsher(V.db.entries.get(id), x.entry);
+// 10.1 and 10.6 (D-088): `carriedSwapSafe` with this run's pool, database and phrasebook.
+function swapLineSafe(V, x, line, swapIds) {
+  return carriedSwapSafe(line, swapIds, { entry: x.entry, inPool: (id) => V.pool.byId.has(id), db: V.db, phrasebook: V.notePhrasebook });
 }
 
 // The phrase keys a HOW or SWAP line can have been rendered from (4.18): the label, the entry's setup, cues and
-// cautions (a transient slot's general HOW), the names of its swaps and alternatives and the "none fits" phrase.
+// cautions (a transient slot's general HOW), the names of its swaps and alternatives and the swap phrases.
 function howPhraseKeys(entry, cautionIds) {
   const keys = [phraseKey.label('HOW')];
   if (entry === null) return [...keys, 'how.general'];
@@ -2024,7 +2149,7 @@ function howPhraseKeys(entry, cautionIds) {
 
 function swapPhraseKeys(entry, slot, swapIds) {
   const ids = new Set([...listOf(entry?.swaps).map((w) => w?.entryId), ...listOf(slot.alternatives), ...swapIds]);
-  return [phraseKey.label('SWAP'), 'swap.none', ...[...ids].filter((id) => typeof id === 'string').map((id) => phraseKey.name(id))];
+  return [phraseKey.label('SWAP'), ...SWAP_PHRASES, ...[...ids].filter((id) => typeof id === 'string').map((id) => phraseKey.name(id))];
 }
 
 // 10.7: a phrase dropped after a later report taints every line that holds its text (a dropped key without its text,
@@ -2080,8 +2205,9 @@ function noteContextOf(V, s, x, t) {
 }
 
 // 10.6: a stored HOW or SWAP stays unless the exercise changed, the slot's caution set differs from the one HOW was
-// rendered from, or a swap SWAP names no longer passes the pool or is now harsher than the entry; the renderer
-// applies the remaining triggers.
+// rendered from, or SWAP fails `carriedSwapSafe` (a swap it names no longer passes the pool or is one the entry lists
+// only as harder, or its pain route, D-088's option 2 or every name of a D-038 list, is now harsher than the entry);
+// the renderer applies the remaining triggers.
 function carriedOf(V, s, x) {
   if (V.mode === 'build' || V.refreshNotes) return {};
   const pushed = V.pushed[s.key];
@@ -2095,25 +2221,23 @@ function carriedOf(V, s, x) {
   const current = listOf(x.slot.cautionIds);
   const sameCautions = recorded.length === current.length && recorded.every((id) => current.includes(id));
   if (typeof stored.HOW === 'string' && sameCautions) carried.HOW = stored.HOW;
-  if (typeof stored.SWAP === 'string' && Array.isArray(inputs.swapIds) && inputs.swapIds.every((id) => swapSafe(V, x, id))) carried.SWAP = stored.SWAP;
+  if (typeof stored.SWAP === 'string' && Array.isArray(inputs.swapIds) && swapLineSafe(V, x, stored.SWAP, inputs.swapIds)) carried.SWAP = stored.SWAP;
   return carried;
 }
 
-// 10.1 through the shared `noteSwapIds`: the entry's first available swap, preferring same stimulus on other
-// equipment, then its first available joint-friendlier one (any other available swap when it has none), the slot's
-// alternatives filling in, and for a transient slot after them the pool-safe entries of its override's pattern (8.11);
-// available means passing the pool, not already in the session and, for a database slot, no harsher than its entry
-// (read from `db`).
+// 10.1 through the shared `noteSwapsFor` (D-088): option 1, any available swap, same stimulus on other equipment
+// first, and the joint-friendly option 2, no harsher than the entry, the slot's alternatives filling in, and for a
+// transient slot after them the pool-safe entries of its override's pattern (8.11); available means passing the pool
+// and not already in the session (read from `db`).
 function swapsOf(V, s, x) {
   const alternatives = [...listOf(x.slot.alternatives), ...(x.entry === null ? transientCandidates(V, x) : [])];
-  const ids = noteSwapIds(x.entry, {
+  return noteSwapsFor(x.entry, {
     selfId: typeof x.slot.entryId === 'string' ? x.slot.entryId : null,
     alternatives,
     sessionEntryIds: s.items.map((item) => item.slot.entryId),
     inPool: (id) => V.pool.byId.has(id),
     db: V.db,
-  });
-  return ids.map((id) => ({ entryId: id, title: entryTitle(V, V.db.entries.get(id)) }));
+  }, (id) => entryTitle(V, V.db.entries.get(id)));
 }
 
 function transientCandidates(V, x) {
@@ -2164,20 +2288,16 @@ function checkNote(V, s, x, note, nctx, carriesStop, sink) {
     sink.add('NOTE_MARKUP', 'block', scope, { entryId: x.slot.entryId ?? null, found: [...found].sort(byCodeUnits) }, `the note of ${name} in routine ${s.key} would contain ${[...found].map((c) => JSON.stringify(c)).join(', ')}, which notes never contain.`);
   }
   if (nctx.carried.SWAP === undefined && namesNoSwap(nctx.swaps)) {
-    const why = Array.isArray(nctx.swaps) ? 'none that is available and no harsher on any joint (DESIGN.md 10.1)' : 'the exercise has no available swap at all (DESIGN.md 10.1, D-088)';
-    sink.add('SWAP_NONE', 'info', scope, { entryId: x.slot.entryId ?? null }, `the note of ${name} names no swap: ${why}.`);
+    sink.add('SWAP_NONE', 'info', scope, { entryId: x.slot.entryId ?? null }, `the note of ${name} names no swap: the exercise has no available swap at all (DESIGN.md 10.1, D-088).`);
   }
 }
 
-// SWAP_NONE's test of the swaps the note step renders (DESIGN.md 10.1, D-088): a list (`noteSwapIds`, D-038's no-harsher
-// swaps) names none when it is empty; D-088's options ({first, second}, `noteSwapOptions`) name option 1 whenever the
-// exercise has any available swap, so they name none only when both are missing: a note that names a swap for a busy
-// station but none gentler is no SWAP_NONE, as its line still names an exercise and says "none gentler".
+// SWAP_NONE's test of the swaps the note step renders (DESIGN.md 10.1, D-088): `noteSwapsFor` names option 1 whenever
+// the exercise has any available swap, so the line names none only when both options are missing; a note that names a
+// swap for a busy station but none gentler is no SWAP_NONE, as its line still names an exercise and says "none
+// gentler".
 function namesNoSwap(swaps) {
-  if (Array.isArray(swaps)) return swaps.length === 0;
-  if (!isObject(swaps)) return true;
-  const named = (option) => typeof option === 'string' || isObject(option);
-  return !named(swaps.first) && !named(swaps.second);
+  return !isObject(swaps?.first) && !isObject(swaps?.second);
 }
 
 function checkRoutineNote(V, s, sink) {

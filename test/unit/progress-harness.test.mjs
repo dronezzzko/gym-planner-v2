@@ -462,7 +462,7 @@ export function makeSlot(spec) {
     trackId: spec.trackId ?? `tr-${spec.templateId}-1`,
     managed: spec.managed ?? true,
     noteMode: spec.noteMode ?? 'generated',
-    origin: { slotType: spec.slotType ?? 'count' },
+    origin: { slotType: spec.slotType ?? 'count', ...(typeof spec.anchor === 'string' ? { anchor: spec.anchor } : {}) },
     scheme: spec.scheme ?? 'double',
     warmups: [],
     restSeconds: spec.restSeconds ?? 120,

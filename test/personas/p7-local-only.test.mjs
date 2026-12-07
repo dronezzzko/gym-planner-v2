@@ -44,7 +44,7 @@ describe('persona P7: local-only mode, no key', () => {
         if (!guide.includes(line)) problems.push(`the guide lacks the routine note line "${line}"`);
       }
     }
-    if (!guide.includes('STOP: sharp, rising or lingering pain -> stop and swap.')) problems.push('the guide lacks the STOP line');
+    if (!guide.includes('STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.')) problems.push('the guide lacks the STOP line');
     assertNoProblems('P7 hevy-entry.md (6c manual entry guide)', problems);
     const goblet = Object.values(plan.prescription.tracks).find((t) => t.entryId === 'goblet_squat');
     if (goblet) assert.notEqual(goblet.rx.load, null, 'the known lift gives the goblet squat a starting load (BRIEF §7)');

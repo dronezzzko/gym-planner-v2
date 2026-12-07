@@ -46,12 +46,15 @@ placeholders until the evidence registry, built in parallel, supplies cited valu
    lifts, focus and strength locks, must-includes, and the coverage, frequency and neglected-area slots placed by a small
    exact solver, which also yields the smallest exercise count that satisfies the rules) → exercise count → sets by
    water-filling under the real time estimate, opening exercises only where a muscle cannot grow → time modes (straight
-   sets, then supersets, then the low end of the rest range) → order and Hevy layout → findings derived from the final
+   sets, then supersets in exercise order, then the low end of the rest range; supersets out of exercise order only as
+   a reported escalation when those leave a floor short or a decision, D-092) → order and Hevy layout → findings derived from the final
    plan → options priced by single-change re-runs → validator self-check.
 3. **Volume first.** Each major muscle gets a floor, a target and a ceiling from the experience band, the goal
    (mass 0.5, lean 0.25, strength 0 of the way up the band) and the focus (focus muscles at the top, every other muscle
    at the floor). Sets are added floors first, then the focus muscles to their target, then everyone to their target,
-   never above a ceiling, a per-session cap per muscle, or the session's time budget. Warm-up sets never count. An
+   never above a ceiling, a per-session cap per muscle, or the session's time budget. A focus is judged against the
+   same profile without it (a reference allocation): it never takes a floor that plan meets and never leaves its own
+   muscle with less, and is limited and disclosed (`FOCUS_LIMITED`) instead (2.9, R-06-047, R-06-048). Warm-up sets never count. An
    exercise added after the structure (focus room, opened for volume, agreed-count top-up) must keep every muscle it
    trains within its ceiling; when the structure alone passes a ceiling (seven full-body sessions at two sets give a
    beginner 12 calf sets), the plan says so (`VOLUME_ABOVE_CEILING`, a decision).
@@ -75,7 +78,8 @@ placeholders until the evidence registry, built in parallel, supplies cited valu
    a major muscle at zero; when nothing else fits, the result is `CAP_TOO_SHORT`. Options (more exercises, a longer cap,
    allowing supersets) are priced by re-runs and the cheapest one that clears every decision is recommended.
 8. **Prescriptions follow the progression design's method table** (`progression-and-versions.md` 2.3): fixed reps for a
-   beginner's database-main lifts (linear), one top set plus back-off sets for an intermediate or advanced lifter's
+   beginner's main lifts, database-main or a loaded compound anchor lift whatever its role (linear, D-091), one top
+   set plus back-off sets for an intermediate or advanced lifter's
    database-main `weight_reps` lifts (barbell, Smith machine, machine or free weight) under a strength goal or a
    performance focus, double progression elsewhere. The
    generator never widens a range; the progression design's `top(L)` does that once the starting load is known.
@@ -418,11 +422,18 @@ first component in which it beat the runner-up; the skill uses both to explain c
 **Method first.** The rep scheme is the method of `progression-and-versions.md` 2.3, computed by one shared engine
 function so the two modules cannot disagree: `duration` for duration types; `carry` for loaded carries
 (`short_distance_weight`, `weight_duration`; progression design 2.23); `double` for unloaded types (`reps_only`);
-`linear` (fixed reps `R`) for a beginner's loaded database-main lift; `top_backoff` for an intermediate or advanced
-lifter's database-main `weight_reps` lift (barbell, Smith machine, machine or free weight: §6 ties top-set loading to
-strength goals, not to barbells) when the goals include strength or the slot is the performance focus's heavy
-exposure; `double` otherwise. One exception: the focus lift's second exposure (`perfVolume`) is always `double`,
-a second track for the same template (progression design 2.1: "a heavy and a light day are two tracks").
+`linear` (fixed reps `R`) for a beginner's loaded main lift: a database-main entry, or, whatever its database role, a
+compound anchor lift (D-091: an entry of a compound pattern in one of the session's knee, hip, push or pull anchors,
+`compoundAnchor`; `prescribeSlot` passes the anchor the slot fills, so the leg press, machine chest press or machine
+row the selection prefers for a beginner keeps the linear loading §6 gives beginners' main lifts); `top_backoff` for
+an intermediate or advanced lifter's database-main `weight_reps` lift (barbell, Smith machine, machine or free weight:
+§6 ties top-set loading to strength goals, not to barbells) when the goals include strength or the slot is the
+performance focus's heavy exposure; `double` otherwise (a beginner's accessories in rotation, focus, count and pinned
+slots, and an unloaded anchor such as a bodyweight back extension, among them). One exception: the focus lift's second
+exposure (`perfVolume`) is always `double`, a second track for the same template (progression design 2.1: "a heavy and
+a light day are two tracks"). Under a medical conservative reason a beginner's anchor lift is linear at the medical rep
+floor, as a database-main lift is (DESIGN.md 8.12, D-052). The progression design's swap-ins and re-fits share the rule
+(`slotMethod`, progression design 2.3).
 
 **Category** for ranges and rest: `strengthMain` (strength main lifts, `perfHeavy`, every `top_backoff` slot and every
 `linear` slot with `R` = 5), `compound`, `isolation`, `small` (an entry of the small-isolation rep class, `DESIGN.md`
@@ -534,6 +545,29 @@ and every rest at the low end of its range. Order: `supersets: no` → [0, 2]; `
 `preferred` → [1, 2]. In modes 1 and 2 the time estimate pairs compatible exercises greedily, largest saving first
 (ties by the sorted id pair), so every estimate already includes the pairs that the final layout will use.
 
+**Pairs in exercise order** (D-092, R-06-031; §6 "the priority and most demanding lifts go first", §1's priority
+order). A pair takes its earlier member's position (2.10 step 2), so its later member comes ahead of every exercise
+the order key ranks between the two. Modes 1 and 2 make a pair only when it keeps the order classes
+(`layout.mjs` `keepsClassOrder`): each exercise the order key ranks between the members is of the later member's own
+order class (2.10 step 1's classes after a focus exercise's promotion), so no pair brings an isolation or trunk
+exercise ahead of a compound, or a compound ahead of an anchor. A pair that does is an **out-of-order pair**, made only
+by the **escalation modes**: 3 and 4 (mode 1 and mode 2 with out-of-order pairs allowed, every in-order pair still
+taken first, so an out-of-order pair only joins exercises no in-order pair took: `pairsFor` `orderFirst`), then 5
+and 6 (the same with every pair taken by saving alone, whatever its order: `bySaving`). They run only when the best of
+the modes above leaves a floor short or a decision (step 5's `[infeasible, decisions, half-sets below floors]` not all
+zero; a focus below its target alone never escalates), in two tiers, the second only while the best plan so far still
+leaves a floor, a decision or the focus short; a tier's plan replaces the best only when it is better on `[infeasible,
+decisions, half-sets below floors, focus half-sets below targets]`, never for the other targets alone. The time cap
+outranks the order (§1), so an out-of-order pair comes into a plan only to settle a floor or a decision, and each one
+the plan keeps is reported (`SUPERSET_OUT_OF_ORDER`, 2.11). `budget.timeMode` names the mode chosen (0 to 6). On the
+shipped database (3 levels × goals mass, strength, mass + strength and lean × 9 splits × caps 40, 45, 60 and 75, no
+focus, `if_needed`; 432 plans, 1,536 sessions) a pair brought an exercise ahead of one of an earlier class in 509
+sessions, none reported; with the in-order modes and the escalation, 333 sessions (383 pairs) keep one, all in
+escalated plans and every one reported; the statuses (88 `ok`, 334 `needsDecision`, 10 `infeasible`) are unchanged,
+with 12 fewer decision findings (2,841, 8 fewer `VOLUME_BELOW_FLOOR`). Strict order with no escalation cut the `ok`
+plans from 96 to 80 in the layout owner's measurement over 336 profiles; pairing out of order by saving alone in the
+escalation (no `orderFirst` tier) kept the same statuses with 371 such sessions.
+
 **Compatible pair:** neither is `strengthMain` or a performance-focus exercise; neither is a database-main entry whose
 equipment class is in `superset.excludedMainClasses` (`barbell`: the heavy free-weight lifts, such as the squat and
 the bench press, which no superset takes in any slot, Iversen 2021); both have fatigue at most
@@ -551,13 +585,52 @@ For each mode, on a fresh copy of the structure:
 1. **Focus room.** For each focus muscle and each session that may train it and has a free slot: if the session has no
    exercise with that muscle as primary whose sets may grow (strength main lifts and `perfHeavy` are fixed), add one
    (reason `focus`) if it passes the admission test (step 3, Open). Without this, the focus muscle has no room left to
-   grow in L1 (the volume-first draft found a bench focus stuck at 12 chest sets). Each mode runs it here and, a
-   second time on a fresh copy, after L0 and LB instead, and keeps this order unless it costs a decision or a floor that
-   the other does not (`[infeasible, decisions, floor shortfall]`, ties to this order), so a focus never takes another
-   muscle's floor time or slots (§6 Balance; R-06-047). A performance focus's close variant (2.4 step 8) is kept the
-   same way: beside the lift's exposures, else in place of the lift on the `perfVolume` exposure (that slot holds the
-   variant, prescribed as the volume exposure), else left out; a later way wins only when the earlier costs a
-   decision or a floor (R-06-051).
+   grow in L1 (the volume-first draft found a bench focus stuck at 12 chest sets). Each mode runs it here (`first`),
+   on a fresh copy after L0 and LB instead (`after`), and in the kept way below, and picks among them as "Focus and the
+   plan without it" says. A performance focus's close variant (2.4 step 8) is placed the same way: beside the lift's
+   exposures, else in place of the lift on the `perfVolume` exposure (that slot holds the variant, prescribed as the
+   volume exposure), else left out; a later placement wins only when the earlier costs the reference, a decision or a
+   floor (R-06-051).
+
+   **Focus and the plan without it** (BRIEF §6 Focus and Balance, §1's order; R-06-047, R-06-048, R-06-010). A plan
+   with a focus first allocates a **reference**: the profile without the focus, as this section allocates it (every
+   major muscle in priority order to the target of its goal anchor, 2.1 step 3; no focus room; no focus first; the
+   order and pairs of 2.10 without a focus exercise's promotion), in the time mode a plan without a focus would take.
+   For a muscle focus the reference also has the structure built without the focus (the same split and alternation,
+   its rotation slots placed without the focus first, 2.4); a performance focus keeps its own structure, whose locks and
+   close variant are its practice. A way of serving the focus **breaches** the reference when it leaves a muscle outside
+   the focus below a floor the reference meets (`floors`), a focus or assistance muscle below its reference volume
+   (`focus`), or, for a muscle focus, a muscle outside it deeper below a floor the reference already misses (a
+   performance focus's assistance floors keep coming first there, Stage 6 P2-02). The ways are `first`, `after` and the
+   **kept way**: from the mode's reference with the plan's own targets, (a) the **maintenance trim** gives back what
+   the reference holds above the targets of the muscles outside the focus (their floors, for a muscle focus), never from
+   an exercise that trains a focus or assistance muscle, a pinned or fixed one, below `sets.min` or a muscle below its
+   target: whole fill-opened exercises first (their slots free), then single sets, the largest surplus first, each only
+   while the trained sessions and passing balance checks hold; (b) where the plan's order (the focus exercise first)
+   lengthens a session past the budget, it gives back time one set at a time, first where every muscle keeps its
+   reference bound, then only from a focus or assistance muscle (down to the smaller of its floor and its reference
+   volume), never from a muscle outside the focus below the smaller of the two, and what still does not fit goes to
+   fit-the-minimum; (c) the focus room, L1 and (d) the **focus shift**: while a focus or
+   assistance muscle is below its target, `reclaim`'s move (step 3) with other exercises' sets as donors, each donor's
+   muscles outside the focus kept at their targets and the other focus and assistance muscles at their floor and
+   reference volume, a move standing only when it raises the focus muscles' total; then L2. A mode's plan is the best
+   of the ways and placements on `[infeasible, half-sets below the reference's floors, focus half-sets below the
+   reference, half-sets deeper below floors the reference misses, decisions, half-sets below floors]`, then the
+   earlier variant placement, then the focus shortfall (ties keep the earlier way), and the modes are chosen on the same
+   rank (step 5). The kept way from the reference's own mode keeps the reference by construction unless the plan's
+   order lengthens a session the reference filled.
+   **`FOCUS_LIMITED` {muscle}** (trade-off; 2.11) reports, with the muscle's sets and target, each focus or assistance
+   muscle the plan holds below its target where a way that cut a floor would have given it more (`floors`: the
+   muscles whose floors it keeps: the focus is limited and disclosed rather than taking the floor), each one kept below
+   its reference volume (`without`), and every one when no way keeps the reference's floors (`takes`: the muscles the
+   plan holds below them; the focus exercise's place at the front of its sessions costs time no other muscle can
+   give). On the shipped database (3 levels × goals mass, lean, strength, mass + strength × caps 45, 60, 75, 90 × 9
+   splits × the 12 major muscles and the arms; 5,616 muscle-focus pairs) a muscle outside the focus loses a floor the
+   plan without the focus meets in 8 pairs (846 before this change; none where that plan is `ok`), every one at 45 to 75
+   minutes where the focus exercise's place costs the time; a focus muscle ends below its volume without the focus in
+   24 (177 before), each with `FOCUS_LIMITED` `without`; a shortfall the plan without the focus already has is deepened
+   in 52 (1,048 before). With a bench performance focus (432 pairs) 66 still lose such a floor (87 before) to the lift's practice
+   exposures, which the structure places (2.4 step 3) and the option without the focus prices.
 2. **Fit the minimum.** While a session at its initial sets does not fit: take one set off its costliest fixed main
    lift above 2 (`MAIN_SETS_REDUCED`, tradeoff: §6's "fewer sets"); else drop one rotation or flex exercise, choosing
    by (reason: volume and count 0, loved 0.5 (a loved rotation slot, 2.4 step 8, Stage 6 P4-05), focus 1, an extra
@@ -586,11 +659,27 @@ For each mode, on a fresh copy of the structure:
      its ceiling, none of its primary muscles exceeds `sessionDirectCap` in that session, and the session still fits.
      Open, focus room and top-up add the selection key's top candidate and apply the admission test to it; on refusal
      Open tries the next session in its preference order and the top-up the next muscle, never a lower candidate.
+   - **Open beyond the isolation cap** (R-06-009, R-06-048, R-06-010; the lead's rule of Stage 7 round 2: a shortfall
+     for want of sets while a session has time and a free slot is a gap of the generator, not a trade-off): a muscle on
+     its way to its floor (L0) whose candidates were refused for no `time`, or a focus or assistance muscle on its way
+     to its target (L1), that neither Grow nor Open could serve takes one more isolation exercise for it in a session
+     with a free slot (the same session order as Open): the selection key's top candidate among the entries only
+     `patternCaps.isolationPerPrimary` kept out, under the same admission test (`sessionDirectCap`, every ceiling, the
+     time and, in L1, the balance guard). The cap spreads isolation work over sessions; where only one session may
+     train the muscle (a beginner's push/pull/legs: calves on the legs day, side delts on the push day) or a focus has
+     a curl at its maximum in each pull day, the second exercise is the only way to the floor or the target. A floor
+     short for time is left to the floors-before-surpluses moves below, which take surplus sets instead.
    - Otherwise the muscle is **stuck**: each of its candidates records its first failing guard, checked in the order
      `sets`, `ceiling`, `session_cap`, `time`, `balance`, and the muscle's `cause` is the first of `time`, `balance`,
      `ceiling`, `session_cap`, `sets` among them (`no_exercise` when nothing trains it). `session_cap` is the cause of a
      muscle whose sessions are all at `sessionDirectCap` and that no other session can open for, such as a beginner's
      mass target of 8 sets on a muscle trained once a week (cap 6): more training days, not more time, would raise it.
+     A muscle still below its floor keeps the cause L0 recorded, and a focus or assistance muscle below its target the
+     one L1 recorded, when a later level (stricter guards, no opening beyond the cap) cannot add to it either: a floor
+     short for time is not re-labelled `sets` by L2. So `sets` is left only where every session that may train the
+     muscle holds its exercise count (or no entry can serve it there); on the shipped database sweep above, no floor and
+     no focus or assistance target is short for `sets` while such a session has a free slot (before this change 1,905
+     of the 6,048 focus plans had a floor or focus target short for `sets`, room or not; now 504, none with room).
    **L1 balance room** (R-06-048, R-06-010): a focus or assistance muscle that L1 can raise only past a steerable T9
    check (its candidates refused for `balance`) adds one set on the check's other side, on its exercise with the
    fewest sets (then session, position) that passes every guard but balance, or else opens an exercise of that side
@@ -623,9 +712,16 @@ For each mode, on a fresh copy of the structure:
    `FOCUS_UNAVAILABLE`, `MUSCLE_NOT_SCHEDULED`, `COUNT_TOO_SMALL` and a balance failure whose deficient side has no pool
    entry, so such a decision never stops a mode from winning at once. The first mode with no decision, no floor
    shortfall and no focus shortfall wins at once (supersets only "when time is short", §6, and a focus below its target
-   is time short as a floor is; R-06-048); otherwise the lowest score wins, ties to the earlier mode.
+   is time short as a floor is; R-06-048); otherwise the lowest score wins, ties to the earlier mode. The escalation
+   modes (3 to 6, "Pairs in exercise order" above) follow, in their tiers, only when that winner leaves a floor short
+   or a decision. A plan with a focus ranks its modes with the reference's breaches first (`[infeasible, below the
+   reference's floors, focus below the reference, deeper below floors the reference misses, decisions, ...]`, "Focus
+   and the plan without it"): a mode is clean only when it also keeps the reference, and it escalates while it does
+   not.
 
-**Relax** (on the chosen plan): unpair supersets, smallest saving first, while the session still fits; then restore
+**Relax** (on the chosen plan): unpair supersets, smallest saving first, while the session still fits, the
+out-of-order pairs of an escalation mode first and then the in-order ones (each group stops at its first pair the cap
+needs), so an out-of-order pair stays only where the cap needs it; then restore
 default rests in order of (default − current rest) × (sets − 1), largest first, ties by creation order, each kept
 only while the session still fits. No superset or short rest survives that the cap does not need, except in a
 restructure that holds the volume (input `restructure.holdVolume`, 4.1): it keeps every pair and runs no focus room,
@@ -643,7 +739,10 @@ step 6 and of this section reproduce 6.10, 6.11 and 6.16 (`DESIGN.md` 16.4 #24).
 2. **Supersets** (H-APP-8): a pair takes the position of its earlier member; inside it, the member with fewer sets goes
    first; `supersetGroup` is numbered 0, 1, … per session in order of appearance; the first member gets
    `restSeconds: 0` and the last the round rest `R`; members are adjacent; exercises outside pairs get `null` and their
-   own rest.
+   own rest. An engine pair keeps the order classes (2.9, D-092): its later member comes ahead only of exercises of its
+   own class, so the session reads big compounds before isolation and trunk work; an escalation mode's out-of-order
+   pair brings its later member ahead of exercises of an earlier class, and each such pair is `SUPERSET_OUT_OF_ORDER`
+   (`layout.mjs` `outOfOrderPairs`, read on this layout). A pair the user forces keeps its members as they are.
 3. **Warm-up sets** (only when wanted): before the first loaded compound of each region (upper: push or pull side;
    lower: knee or hip side) in order, a `weight_reps` or `bodyweight_weighted` entry, an unloaded compound before it
    taking none and leaving the region open (BRIEF §6 "before the first heavy lift for each body region"; Stage 6
@@ -679,12 +778,13 @@ warm-ups.
 | `PATTERN_WAIVED` | decision (full body, slot not injury-restricted) or tradeoff | 2.4 step 5 |
 | `MUST_INCLUDE_UNAVAILABLE` (scope `{entryId}`), `MUST_INCLUDE_NO_SLOT` (`{entryId}`), `MUST_INCLUDE_OVER_COUNT` (`{session}`), `FOCUS_UNAVAILABLE`, `SPLIT_DOES_NOT_FIT`, `MUSCLE_NOT_SCHEDULED` (`{muscle}`) | decision | 2.2 to 2.6 |
 | `MUSCLE_ZERO` | block | a checked major muscle at zero in a skill-edited plan (`plan-evaluate`), or beside `MUSCLE_NOT_SCHEDULED` for a checked major that a custom layout cannot schedule and nothing else trains (the self-check excuses only that pair, and no decision relaxes it, `DESIGN.md` C7); otherwise the generator's guards never produce it |
-| `SUPERSETS_USED`, `REST_SHORTENED`, `MAIN_SETS_REDUCED`, `MUSCLE_EXCUSED`, `FOCUS_LIMITED` | tradeoff | the plan uses them (`FOCUS_LIMITED`: 2.4 step 3, a decision when no anchor takes the lift) |
+| `SUPERSETS_USED`, `REST_SHORTENED`, `MAIN_SETS_REDUCED`, `MUSCLE_EXCUSED`, `FOCUS_LIMITED` | tradeoff | the plan uses them (`FOCUS_LIMITED` scope `{entryId}`: a performance focus's practice, 2.4 step 3, a decision when no anchor takes the lift; scope `{muscle}`: a focus or assistance muscle held back to keep the plan without the focus, 2.9 "Focus and the plan without it", params `{sets, target}` and any of `floors`, `without`, `takes`) |
 | `MAIN_LIFT_LIMITED` | tradeoff | a strength main lift's family is locked in fewer sessions than `strength.mainLiftsPerWeek` because too few sessions allow its lift: scope `{entryId}`, params `{sessions, wanted}` (2.4 step 3; R-06-071) |
 | `CARDIO_LIMITED` | tradeoff | high lower-body cardio capped a muscle's goal-anchor position, so its target is lower than the goal alone would set (2.1 step 3) |
 | `INJURY_MODIFIED`, `DISLIKED_USED`, `LOVED_NOT_USED`, `DAYS_CAPPED`, `AUTO_COUNT_RAISED`, `HIGH_SKILL_KEPT`, `FREQUENCY_SCHEDULE_ONCE` | info | shown, nothing to decide |
 | `START_HELD_AT_MAXIMUM` | tradeoff | an exercise whose start is held at the heaviest load of a bounded grid (input `reach`, D-075) keeps a prescription the reach does not meet (no reach range, a method other than `double`): scope `{session, slot}`, params `{entryId, repsCap, repRange}` (Stage 6 P4-01) |
 | `PACE_NOT_MET` | tradeoff | a restructure fitting the logged pace (input `restructure.pace`) cannot bring a session within `budgetSec(cap) / pace` and keeps the cap's budget with its drops: scope `{session}` (Stage 6 p3 N8) |
+| `SUPERSET_OUT_OF_ORDER` | tradeoff | an escalation mode's pair (2.9, D-092) brings an exercise ahead of one of an earlier order class: scope `{session, slots}` (the pair's two keys in the Hevy order), params `{slot, entryId, ahead}` (the moved member's key and entry, and the keys of the exercises of an earlier class it now precedes), one per such pair; a pair the user forces is never reported. A skill-edited plan (`plan-evaluate`) keeps each one while the two slots are still one superset next to each other and the moved member still precedes an exercise it was reported ahead of (R-06-031) |
 
 Every finding carries a scope with exactly the keys it names (`{muscle}` for volume and frequency codes and
 `CARDIO_LIMITED`, `{group}` for
@@ -698,8 +798,9 @@ accepting one muscle, session, anchor, balance check or must-include relaxes not
 ### 2.12 G9: options
 
 Computed only when the status is not `ok`, each by one re-run with a changed input: allow supersets (when declined);
-the plan without the focus (`{focus: null}`) when a muscle outside the focus is below its floor, never recommended,
-since it drops a stated preference (R-06-047);
+the plan without the focus (`{focus: null}`) when a muscle outside the focus is below its floor and that plan leaves
+fewer blocking findings (a shortfall the profile has without the focus too is not the focus's to answer for), never
+recommended, since it drops a stated preference (R-06-047);
 for `COUNT_TOO_SMALL` the smallest count, plus either the four-pattern minimum with the gaps accepted (full body, when
 the request is below four) or keeping the request with the gaps accepted; otherwise one more exercise per session
 alone and with the cap +5 and +10 minutes; and the cap +5, +10 and +15 minutes (on the smallest count when the count
@@ -723,7 +824,8 @@ export function generatePlan(input, db, rules) {           // pure: no clock, no
     if (!base || lexLess(b.key, base.key)) base = b;
   }
   const caps = countCaps(ctx, base);                        // G4: agreed or auto, COUNT_TOO_SMALL
-  let best = null;
+  const ref = ctx.focus ? reference(ctx, base, caps) : null; // the profile without the focus, chosen as below
+  let best = null;                                          // each mode: ways first, after, kept; rank by ref breaches
   for (const mode of modesFor(ctx.supersets)) {             // G6
     const p = clone(base.plan); setMode(p, mode);
     focusRoom(p); const ok = fitMinimum(p);                 // (and the room after the floors, kept if it saves one)
@@ -732,8 +834,15 @@ export function generatePlan(input, db, rules) {           // pure: no clock, no
     const score = [ok ? 0 : 1, decisions(p), floorShortfall(p), focusShortfall(p), targetShortfall(p)];
     if (!best || lexLess(score, best.score)) best = { p, stuck, mode, score };
     if (score[0] === 0 && score[1] === 0 && score[2] === 0 && score[3] === 0) break;
+  }                                                         // modes 1, 2 pair in exercise order only (D-092)
+  if (best.score[0] || best.score[1] || best.score[2]) {    // a floor short or a decision: escalate
+    for (const tier of [[3, 4], [5, 6]]) {                  // out-of-order pairs: in-order first, then by saving
+      if (clean(best)) break;
+      const e = bestOfModes(tier);                          // as the loop above
+      if (lexLess(e.score.slice(0, 4), best.score.slice(0, 4))) best = e;
+    }
   }
-  relax(best.p);                                            // unpair, restore rest, while it fits
+  relax(best.p);                                            // unpair (out-of-order first), restore rest, while it fits
   const sessions = layout(best.p);                          // G7: order, superset ids, rests, warm-ups, keys
   const findings = deriveFindings(best, ctx);               // G8: from the final plan only
   return assemble(sessions, metrics(best.p), findings, options(input, findings), removed);   // G9
@@ -836,7 +945,7 @@ block. "Evidence-dependent" means: evidence-dependent, sourced in the rules file
 | `superset.excludedMainClasses` | barbell | equipment classes | Evidence-dependent | Database-main barbell lifts never join a superset (heavy free-weight compounds) |
 | `superset.beginnerCompoundPairs` | `push_pull_stable_only` | rule | Evidence-dependent | A beginner's two-compound pair is a push and a pull on stable equipment (machine, Smith, cable or stability high) |
 | `generator.loadStepRank` | barbell, EZ bar, plate-loaded and added load 1; machine, assistance and none 2; dumbbell, kettlebell, held plate 3 | rank | Engineering | Finer relative load steps rank first (§5 "loaded in small steps") |
-| `patternCaps` | 1 isolation per primary muscle, 2 per compound pattern, per session | entries | Engineering | No stacked calf raises or triple presses |
+| `patternCaps` | 1 isolation per primary muscle, 2 per compound pattern, per session | entries | Engineering | No stacked calf raises or triple presses; lifted for one more isolation exercise only where a floor or a focus target cannot be served otherwise (2.9 step 3) |
 | `musclePreference` | chest [isolation, push_horizontal]; lats [pull_vertical, isolation, pull_horizontal]; upper back [pull_horizontal, isolation]; quads [isolation, {squat, single_leg}]; hamstrings [isolation]; glutes [bridge]; side delts, rear delts, biceps, triceps, calves [isolation]; abs [trunk_flexion, trunk_rotation, trunk_bracing]; a minor muscle that a focus promotes: [isolation], then the compound patterns that allow it as a primary | — | Engineering | Rotation and added exercises prefer lighter isolation work |
 | `familiarity.windowWeeks` | 12 | weeks | Engineering | Recent use signals adherence |
 | `count.auto.max` | beginner 6, intermediate 8, advanced 9 (raised to the smallest count) | exercises | Engineering | "Beginners get fewer exercises" (R-06-063) |
@@ -1000,7 +1109,7 @@ in silently.
 | Must-include of a custom exercise not in the database | A transient entry with the user's confirmed anatomy override (pattern and muscles), flagged low confidence, as an extra pinned slot; never an anchor; with a reported injury the user must also confirm each reported region (`clearedRegions`, `DESIGN.md` 8.11); otherwise `MUST_INCLUDE_UNAVAILABLE` |
 | Focus muscle is injured or excused | Focus dropped for that muscle with `FOCUS_UNAVAILABLE`; other muscles keep their positions |
 | Performance-focus lift excluded | `FOCUS_UNAVAILABLE` offering the closest variant of its lift family; the user picks |
-| Two focus muscles and a tight cap | Both get focus room; L1 grows them before others' targets but after every floor |
+| Two focus muscles and a tight cap | Both get focus room; L1 grows them before others' targets but after every floor, and never at a floor the plan without the focus meets (`FOCUS_LIMITED` when that holds them back, 2.9) |
 | Opted-out neglected area or excluded muscle | No band, no direct-work, frequency, coverage or zero check; still counted and reported |
 | Supersets declined | Modes 0 and 2 only; no `supersetGroup` anywhere; the option "allow supersets" is priced (6.13) |
 | Supersets preferred | Mode 1 first; relax still removes pairs the cap does not need |
@@ -1026,6 +1135,10 @@ fixture uses (`barbell, rack, bench, dumbbell, cable, leg_press, hack_squat, leg
 chest_press, calf_machine, pullup_bar, assisted_machine`); every fixture template in the catalog; no history; no
 injuries; goals mass; supersets `if_needed`; no warm-up sets.
 
+**D-092 (2026-12-07, R-06-031).** Supersets keep the order classes outside an escalation time mode (2.9); 6.11 and 6.14
+carry a "Recomputed under D-092" paragraph, and 6.12, whose plan is built at six as 6.11, moves with it; the golden test
+holds every figure.
+
 **Figures to recompute (rule changes of 2026-11-25, `DESIGN.md` 8.1 changes 78 and 79).** The reference runs behind
 6.11 to 6.16 predate four rule changes: a beginner's two-compound superset needs two stable members
 (`push_pull_stable_only`), database-main barbell lifts never join a superset, the intermediate `sessionDirectCap` is 10
@@ -1036,6 +1149,15 @@ option built from it, 6.10's beginner reference run, and 6.16's tallies are unve
 owner (S4-10T) recomputes them by hand; 6.10's intermediate reference runs and 6.14 (the intermediate cap) and 6.15
 (if its session A pairs Bench Press (Barbell)) are re-checked the same way. The rows of 6.6 to 6.8 already follow the
 new rules.
+
+**Recomputed under D-091 (2026-12-07).** A beginner's loaded compound anchor lift is now `linear` whatever its
+database role (2.7): in persona 1's plan the hack squat, leg press, chest press, rows, dumbbell presses and pulldown
+of the anchors are linear at 8 fixed reps, no longer double 8-12, so their sets are timed at 8 reps (39 s a set)
+instead of 10 and the fill places sets, pairs and restored rests differently. 6.11 to 6.13 and 6.16's persona 1 cases
+carry a "Recomputed under D-091" paragraph, each figure checked by hand with 2.8 and held by the golden tests
+(`generator-golden.test.mjs`; `generator-allocate.test.mjs` for 6.16's infeasible case and the fit-the-minimum
+scenarios; `generator-evaluate.test.mjs` for the edits of 6.11's plan); 6.16's matrix tallies predate D-091 and are
+not recomputed (no test pins them); 6.14 and 6.15 (intermediates) are unaffected. 6.8's rows follow D-091.
 
 ### 6.1 Targets (G0)
 
@@ -1172,7 +1294,8 @@ Budgets: 30 min → margin 3 → 1,620 s; 45 → 3 → 2,520; 60 → 3 → 3,420
 | --- | --- |
 | beginner, `rdl_bb` (database role main) as an anchor | linear, 8 (fixed), RIR 2-3, rest 150 / 120 |
 | beginner, `bench_bb` in an added (non-anchor) slot | linear 8, rest 150 (low 120); with a strength goal linear 5, rest 180 |
-| beginner, `leg_press` (accessory) as an anchor | double, 8-12, RIR 2-3 |
+| beginner, `leg_press` (accessory, `weight_reps`, compound pattern) as an anchor / in a rotation slot | linear, 8 (fixed), RIR 2-3, rest 150 / 120 (D-091: a compound anchor lift) / double, 8-12, RIR 2-3 |
+| beginner, `glute_bridge` (`reps_only`) as the hip anchor | double (an unloaded anchor stays double) |
 | beginner, strength goal, `squat_bb` locked | linear, 5, RIR 2-3, rest 180 |
 | intermediate, mass + strength, `squat_bb` locked | top set 3-5 RIR 1-2, back-off 5-6 RIR 2-3, rest 180 |
 | intermediate, mass + strength, `rdl_bb` as an unlocked anchor / mass only | top set and back-off, rest 180 / double 6-10, rest 150 |
@@ -1276,6 +1399,30 @@ Options (re-runs): 7 exercises → `COUNT_REDUCED` in A and C; 7 exercises and 5
 (the six-exercise structure leaves no slot for direct arm work, so no cap clears it). Accepting the two floors
 (`acceptedDecisions` for biceps and triceps) makes the same plan `ok`; accepting only triceps leaves `needsDecision`.
 
+**Recomputed under D-092** (R-06-031, 2026-12-07), on the working tree that also holds D-091 (a beginner's loaded
+compound anchor lift linear at 8 fixed reps); the golden test `generator-golden.test.mjs` 6.11 holds the table and its
+hand check, at 51 minutes (45 plus the described ramp sets, D-062). Pairs keep the order classes, and persona 1's
+in-order modes leave floors short, so the escalation's mode 4 wins: A pairs the machine press with the row (R 65) and
+the face pull with the cable crunch (R 60); B runs the dumbbell RDL, the leg press, the pulldown and the dead bug as
+straight sets and pairs the dumbbell shoulder press 4 with the machine calf raise 4 (R 60), which comes ahead of the
+pulldown, the plan's one out-of-order pair (`SUPERSET_OUT_OF_ORDER {session: B, slots: [B2, B3]}`, ahead `[B4]`); C pairs
+the press with the row and the dumbbell calf raise 3 with the cable lateral raise 4 (R 60), in order. Sessions 2,866,
+2,880 and 2,873 s (2,506, 2,520 and 2,513 before the 360 s of described ramp sets). Weekly: quads 7, hamstrings 6,
+glutes 6.5, chest 6, upper back 10, lats 7, rear delts 7, calves 7, abs 6, side delts 6 (at the floor), triceps 5
+(`VOLUME_BELOW_FLOOR`, time) and biceps 5 (`VOLUME_BELOW_FLOOR`, ceiling); sides push 10, pull 14, knee 7, hip 6. The
+pairs that ran the dead bug and the calf raises ahead of anchors (B and C above) are gone.
+
+**Recomputed under D-091** (2026-12-07; the golden test holds each figure, at 51 minutes). The four anchors of each
+session (the RDLs, the hack squat and the leg press, the presses, the row and the pulldown) are linear at 8 fixed reps;
+the face pull, the cable crunch, the calf raises, the dead bug and the cable lateral raise keep double progression.
+A's barbell RDL runs at its low rest of 120 s: the relax pass restores the largest restoration first, the hack squat's
+2 × 30 s (A at 2,866 s), and the RDL's 30 s more would pass the 2,880 s budget. Options: 7 exercises and 56 min (the
+cap step from 51) → `ok`, recommended, at 51.3 / 51.2 / 52.1 min (3,080, 3,074 and 3,128 s, time mode 5: A pairs the
+hack squat 2 with the hammer curl 2 (R 80), the press 4 with the row 4 (R 95) and the face pull with the crunch; B the
+leg press 3 with the dead bug 3, the shoulder press 4 with the machine calf raise 4 and the pulldown 3 with the
+dumbbell lateral raise 3 (R 70); C runs the RDL, the hack squat 3 and the curl 2 straight and pairs the press 4 with
+the dumbbell calf raise 4 and the row 2 with the cable lateral raise 2); a longer cap alone leaves biceps at 5.
+
 ### 6.12 Persona 1 with an agreed count of 3 (golden test)
 
 `COUNT_TOO_SMALL {requested: 3, smallestCount: 6, minimumForPatterns: 4}` (decision); the plan is built at six, the same
@@ -1286,11 +1433,22 @@ also drops their neglected groups); with that confirmation the same structure gi
 and without it the option is not offered; 6 exercises and 50, 55 or 60 min → biceps
 5.
 
+**Recomputed under D-091** (2026-12-07; the golden test holds each figure). "Keep 4" with calves and abs excluded:
+side delts 2, rear delts 4 and the same findings, at 2,511, 2,817 and 2,877 s with the described ramp sets (41.9 /
+47.0 / 48.0 min at 51; 35.9 / 41.0 / 42.0 min before them): A the barbell RDL 3, the hack squat 3 and the press 4
+paired with the row 4 (R 95); B the dumbbell RDL 3, the leg press 2, the shoulder press 4 and the pulldown 4; C the
+barbell RDL 2, the hack squat 3, the press 4 and the row 4, straight.
+
 ### 6.13 Persona 1 with supersets declined (golden test)
 
 Modes 0 and 2 only; time mode 2 (low-end rest); no superset anywhere; sessions 41.9, 42.0 and 42.0 min. Below floor:
 chest 5, lats 5.5, abs 5, side delts 4.5, triceps 4, biceps 4. Options: allow supersets → the 6.11 plan (arm floors
 only); cap 50 → side delts 5.5, triceps 5, biceps 4.5; cap 55 or 60 → biceps 5 only.
+
+**Recomputed under D-091** (2026-12-07; the golden test holds each figure, at 51 minutes). Time mode 2; sessions
+2,866.5, 2,862 and 2,880 s with the described ramp sets (47.8 / 47.7 / 48.0 min; 41.8 / 41.7 / 42.0 min before them).
+Below floor: abs 5, side delts 4, triceps 4, biceps 4.5, rear delts 5.5; chest at its floor of 6, lats 6.5, calves 6.
+Allowing supersets still gives the 6.11 plan.
 
 ### 6.14 Persona 2 shape (golden test)
 
@@ -1308,6 +1466,17 @@ delts 9 against a floor of 10 (the only decision), rear delts 10.5, calves 10, a
 hamstrings 15.5. Sides: push 14, pull 25, knee 14, hip 18; both T9 checks pass (6.10). The push side is in
 `restrictedSides` (the injury removed both overhead presses), so a pull-over-push failure would have been waived, not
 repaired with more pressing. Recommended option: cap 80 min → `ok` (75.2 / 72.1 / 75.4 / 75.4).
+
+**Recomputed under D-092** (R-06-031, 2026-12-07; the golden test `generator-golden.test.mjs` 6.14 holds the figures
+and their hand check, on the Stage 6 and 7 rules as well): pairs keep the order classes, and persona 2 meets every
+floor in exercise order, so time mode 2 holds and nothing escalates (no `SUPERSET_OUT_OF_ORDER`; the plan before the
+change paired A's cable crunch ahead of its rows and C's face pull ahead of its cable row). A: the heavy bench, the
+close-grip bench (`close_grip_bench`, `perfVariant`) 2 × 6-10, `cs_row_db` 5, then `db_row` 5 paired with
+`lat_raise_cable` 5 (round rest 60), `cable_crunch` 2. D: squat and RDL (top set and back-off, 4 sets), `hip_thrust_bb`
+3 paired with `calf_db` 5 (round rest 70), `leg_curl_seated` 4, `leg_ext` 3 and `plank` 3, each at 60 s. Sessions 69.7, 69.2, 70.0 and 70.9 min (4,184.5, 4,154, 4,202.5 and 4,255 s). Weekly: chest 15 of a
+focus target 17.5 (`VOLUME_BELOW_TARGET`, time: only a floor or a decision opens the escalation, so the focus takes no
+out-of-order pair), triceps 11.5 (assist target 15), side delts 10 at their floor, rear delts 10, calves 10, abs 10,
+glutes 15, hamstrings 15.5. Sides: push 15, pull 20, knee 13, hip 17; both pass. Status `ok`, no option priced.
 
 ### 6.15 Persona 3 shape (golden test, `ok`)
 
@@ -1342,7 +1511,10 @@ mode 1 (supersets in A and B), sessions 56.2, 52.8, 56.0, 54.1 and 54.7 min. Eve
 - Infeasible case: beginner, full body, 3 days, 30-minute cap (budget 1,620 s), supersets declined: session B's
   structure at two sets per exercise does not fit even after dropping every rotation exercise that would not zero a
   muscle, so `CAP_TOO_SHORT` (B) and status `infeasible`; the cap probe gives `minimumCapMin` 35 (31.9 / 32.0 / 31.9
-  min, `needsDecision`).
+  min, `needsDecision`). Recomputed under D-091 (2026-12-07; `generator-allocate.test.mjs`, with the described ramp
+  sets at 36 and 41 minutes): the same findings and probe, and at the probe's cap 32.0 / 31.9 / 32.0 min (2,277,
+  2,271 and 2,277 s at 41 minutes). Under `bandFloorMultiplier` `small` 1/2 persona 1 is `ok` at 40.6 / 40.9 / 40.0
+  min (2,796, 2,811 and 2,759 s with the described ramp sets).
 - Focus on an excused muscle: triceps focus with equipment `dumbbell` only (every fixture triceps entry needs a bench
   or a cable) gives `MUSCLE_EXCUSED` for triceps, lats and upper back and `FOCUS_UNAVAILABLE` for triceps.
 - Admission test: before the fix of section 1, 137 matrix runs ended above a ceiling (16 of them `ok`); after it, only
@@ -1375,7 +1547,7 @@ Unit (pure functions):
     the slot is injury-restricted and as a decision when equipment empties it; `BALANCE_OUT_OF_TOLERANCE` with cause
     `no_exercise` (R-06-039, R-06-040, R-11-058, R-11-059).
 13. Order key: performance lift first; focus first, or after strength main lifts when blended (R-06-031, R-06-032,
-    R-06-049); trunk last.
+    R-06-049); trunk last; supersets keep the order classes outside an escalation (item 49).
 14. Layout: superset numbering, adjacency, rest 0 then `R`, warm-ups before the first compound per region only
     (R-06-035, R-07-148, R-07-149).
 
@@ -1450,6 +1622,22 @@ Properties:
     PULL list equals the rules file's `split.kinds.PULL`.
 48. Strength main lifts off the barbell: 6.8's Smith machine row gets `top_backoff`, and the shared validator's C18
     passes on it (no `GENERATOR_SELF_CHECK`).
+49. Exercise order and supersets (D-092, R-06-031): `keepsClassOrder` on members next to each other and with an
+    exercise of an earlier class between them; `pairsFor` makes only in-order pairs in modes 1 and 2, every in-order
+    pair before an out-of-order one in `orderFirst` and pairs by saving alone in `bySaving`; a pair the user forces is
+    never reported; one day of `bench_db`, `lat_raise_db` and `cable_crunch` (both in-order pairs forbidden) at 21
+    minutes is infeasible in order and lays out the out-of-order pair in mode 3 with `SUPERSET_OUT_OF_ORDER`, and is
+    infeasible with supersets declined; on the shipped database every pair that brings an exercise ahead of one of an
+    earlier class is reported exactly and only in time modes 3 to 6; `plan-evaluate` keeps the finding through a set
+    change and drops it when the pair is unpaired or what it was ahead of moves before it.
+50. A focus and the plan without it (R-06-047, R-06-048, R-06-010, R-06-009; 2.9): over a fixed rotation through the
+    shipped database's levels, goal sets, splits, caps and muscle foci plus the re-audit's named profiles, a muscle
+    outside the focus keeps every floor the plan without the focus meets (or `FOCUS_LIMITED` `takes` names it), a focus
+    muscle never ends below its volume without the focus (or `FOCUS_LIMITED` `without` says so), no floor or focus
+    target is short for `sets` while a session that may train the muscle has a free slot, and `FOCUS_LIMITED`
+    `floors` names muscles held at their floors; a beginner's push/pull/legs on 3 days at 60 to 90 minutes reaches
+    every floor of 6; the plan without the focus is priced only when it settles a decision; 6.14 adds its
+    `FOCUS_LIMITED` {muscle} for chest and triceps.
 
 ## 8. Alternatives considered
 

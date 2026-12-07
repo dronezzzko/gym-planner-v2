@@ -2607,7 +2607,7 @@
             "value": {
               "description": "Value of startingLoad.limits; shape fixed by DESIGN.md 6b.",
               "type": "object",
-              "required": ["maxRepsForLoad", "maxRepsForCapacity", "maxPlausibleLoadKg"],
+              "required": ["maxRepsForLoad", "maxRepsForCapacity", "maxPlausibleLoadKg", "maxPlausibleLoadKgByClass"],
               "additionalProperties": false,
               "properties": {
                 "maxRepsForLoad": {
@@ -2624,6 +2624,21 @@
                   "description": "Gross-typo bound in kg.",
                   "type": "number",
                   "exclusiveMinimum": 0
+                },
+                "maxPlausibleLoadKgByClass": {
+                  "description": "Heaviest plausible logged load in kg per load class and implement (D-094); a set above it is set aside as a possible typo the user can keep. A weighted entry compares its typed added load (added_load). A class not named here (plate_loaded, assistance, none) has no such bound.",
+                  "type": "object",
+                  "required": ["barbell", "ez_bar", "dumbbell", "kettlebell", "machine", "added_load", "plate_held"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "barbell": { "description": "Bound of the barbell class, kg.", "type": "number", "exclusiveMinimum": 0 },
+                    "ez_bar": { "description": "Bound of the ez_bar class, kg.", "type": "number", "exclusiveMinimum": 0 },
+                    "dumbbell": { "description": "Bound per dumbbell, kg.", "type": "number", "exclusiveMinimum": 0 },
+                    "kettlebell": { "description": "Bound per kettlebell, kg.", "type": "number", "exclusiveMinimum": 0 },
+                    "machine": { "description": "Bound of the machine class, kg.", "type": "number", "exclusiveMinimum": 0 },
+                    "added_load": { "description": "Bound of the typed added load, kg.", "type": "number", "exclusiveMinimum": 0 },
+                    "plate_held": { "description": "Bound of the plate_held class, kg.", "type": "number", "exclusiveMinimum": 0 }
+                  }
                 }
               }
             }

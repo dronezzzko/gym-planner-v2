@@ -185,7 +185,11 @@ only underestimate strength. The floor in rule 2 reads each half step at the low
   estimated from the sessions since it (one session right after the break, with G's one-session drop), never from a
   pre-break median that the return session would only drag down (E21). The gap discount (F) counts from the latest
   session, so it never has to correct such a median.
-- **E2 Typo guard.** First compute every session's raw best (no guard), for `W` and for the reference `Ref`: the newest
+- **E2 Typo guard.** First, on load and carry paths, a set whose load per implement (on a `bodyweight_weighted` entry,
+  its typed added load) exceeds its load class's plausible load, `maxPlausibleLoadKgByClass` in the table of section
+  3 (a class the map does not name has no such bound), is set aside, so a lone mistyped set with nothing to compare
+  it with never seeds a start (D-094); a session left with no sets drops out. Then compute every remaining session's
+  raw best (no other guard), for `W` and for the reference `Ref`: the newest
   `startingLoad.typoReference.sessions` (6) sessions of the template within `typoReference.days` (365) of the newest
   (`W` is part of `Ref`). For each session `z` of `W`, `others` are the raw bests of the other `Ref` sessions, each
   one older than `z` first brought to `z`'s day by the plain gap curve `g` (2.7's piecewise curve through `gapKnots`
@@ -219,15 +223,20 @@ only underestimate strength. The floor in rule 2 reads each half step at the low
     one is wrong, so neither is set aside: the estimate uses the lower (E3), confidence drops to `low`, both best sets
     are listed under `possible_typo`, and the preview asks the user which one is real (`keepSets` or `excludeSets`).
   When `W` holds one session and `Ref` no other, the top set is set aside while at least two sets remain and its score
-  exceeds `typoRatio` (2) × the next-best set's score. Sets in `overrides.keepSets` (the user confirmed them) are never
+  exceeds `typoRatio` (2) × the next-best set's score; then each remaining set whose score exceeds `up` × the lower
+  median of the template's related lifts is set aside (R-07-097, R-07-098): the sessions, within `typoReference.days`
+  of this one, of each variant or related proxy (2.9) whose own estimate, made without this check, is `medium` or
+  `high`, each score × the proxy's ratio and an older one brought to this session's day by the plain gap curve. This
+  check is upward only, since a related ratio is uncertain and a light session set aside would give way to a heavier
+  estimate. Sets in `overrides.keepSets` (the user confirmed them) are never
   set aside. A session left with no sets drops out of `W`. Each set aside is listed under the flag `possible_typo`.
   The guard catches extra digits, decimal slips and pounds typed into a kilogram field (also on a return session
   after a break, E22, and in the added load of a weighted bodyweight exercise, E23), yet leaves a genuine lone top set
   after light, unlabelled warm-ups alone, because the
   comparison is with the lifter's other sessions. Kilograms typed into a pound field (0.4536 times the real load) fall
-  to the downward test or can only lower the estimate. A template with a single logged session has nothing to be
-  compared with: only the within-session test applies, its confidence drops for the one session, and week one
-  calibrates it (K3).
+  to the downward test or can only lower the estimate. A template with a single logged session and no such related
+  lift has nothing to be compared with but its class's plausible load: only that bound and the within-session test
+  apply, its confidence drops for the one session, and week one calibrates it (K3).
 - **E3 Estimate at the last session.** The lower median of the session scores in `W`: sort ascending and take index
   `floor((n − 1) / 2)` (the middle of 3, the lower of 2). When `W` holds at least one session that is not a high-rep
   session (D), the high-rep sessions are left out of the median, so a 20-rep session moves the estimate less than an
@@ -544,6 +553,7 @@ before release; until then they are working defaults.
 | `reliableRepsMax` | 12 | reps | Evidence-dependent: sourced in the rules file | §7 "about 12"; assumed: estimates from longer sets are less reliable |
 | `maxRepsForCapacity` | 100 | reps | Engineering | Sanity bound for `reps_only` |
 | `maxPlausibleLoadKg` | 1000 | kg | Engineering | Gross-typo bound only |
+| `maxPlausibleLoadKgByClass` | barbell 600, ez_bar 250, dumbbell 100, kettlebell 100, machine 400, added_load 250, plate_held 50; plate_loaded, assistance and none have no bound | kg per implement | Engineering (D-094) | E2's first test: a set above its class's value (on a weighted entry, its typed added load) is set aside as `possible_typo`, and `keepSets` keeps it; set well above the loads a user of this planner is expected to log in each class, so a lone mistyped set with nothing to compare it with (1,000 kg on a bench) never seeds a start |
 | RPE to RIR | `min(4, floor(10 − RPE))` for RPE 6 to 10 | RIR | Platform fact (H-RD-10) plus engineering | Hevy's eight values; the low end of each band is the cautious reading |
 | `rirCap` | 4 | RIR | Platform fact (H-RD-10) | RPE 6 means "4+" |
 | `rirFailureSet`, `rirBeforeDropset` | 0, 0 | RIR | Platform fact (PLATFORM-FACTS 4.4); engineering | Hevy reads failure as RPE 10; a drop set follows a set taken close to failure |
@@ -1041,7 +1051,10 @@ exact outputs.
    `bodyweight_weighted` template the same slip in the added load is set aside by the added-load test though the score
    test keeps it, the correct session and a small-step progression are kept, a template whose other sessions log no
    added load is left to the score test, and two sessions whose added loads differ by more than 1.6 × and whose scores
-   differ by more than 1.1 × are both flagged with confidence `low` (E23).
+   differ by more than 1.1 × are both flagged with confidence `low` (E23). A set above its load class's plausible load
+   (D-094; per implement, the typed added load on a weighted entry) is set aside and `keepSets` keeps it, so a lone
+   1,000 kg bench with no related lift gives no start; a lone session with no other of its own is also set aside when
+   far above a related lift that could seed a start, upward only (R-07-097, R-07-098).
 7. Gap discount: the 6.2 table, the pattern factor, the age factor (`ageYears` 70; `ageRange` `65_plus` with
    `ageYears` null gives the same 0.2024 at 100 days; none for `40_64` or no answer), the cap, `stale_history`.
 8. Confidence: each drop alone, combinations down to the floor, source caps (E4, E7, E9c, E10, E13, E20); the gap

@@ -1042,3 +1042,79 @@ describe('a kept app swap whose own sets sit at the heaviest dumbbell opens at t
     covered(head, candidate);
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// D-091 (BRIEF §6 Experience; Stage 7 audit R-06-057): a true beginner's loaded compound anchor lift is a main lift on a
+// linear track whatever its database role, and recalculation's swap-ins read it as the build does (structure.mjs
+// `slotMethod`): an exercise swapped into a slot whose origin is a knee, hip, push or pull anchor is linear at
+// rx.linear.repsOther (8) for a beginner, and double progression in any other slot. Before D-091 every swap-in to an
+// accessory-role compound was double. The head: a beginner with Bench Press (Barbell) in A0, B0, C0 and Leg Press in
+// A1, B1, C1, both on linear tracks; `anchors` marks the slots as the push and knee anchors (the control: rotation
+// slots of the same plan).
+describe('a beginner\'s exercise swapped into an anchor is a main lift on a linear track (D-091, R-06-057)', () => {
+  const PRESS = `tr-${T('leg_press')}-1`;
+  const BEGINNER = { experience: { stated: 'beginner', confirmed: 'beginner', returning: false } };
+  function beginnerPlan(anchors) {
+    const kind = (anchor) => (anchors ? { slotType: 'anchor', anchor } : { slotType: 'rotation' });
+    const tracks = [
+      makeTrack({ templateId: '79D0BB3A', entryId: 'bench_press_barbell', method: 'linear', grid: GRID.BAR, range: [8, 8], effort: [2, 3], load: 6000, target: 8, slots: ['A0', 'B0', 'C0'], lastExposureAt: LAST }),
+      makeTrack({ templateId: T('leg_press'), entryId: 'leg_press', method: 'linear', grid: GRID.BAR, range: [8, 8], effort: [2, 3], load: 10000, target: 8, slots: ['A1', 'B1', 'C1'], role: 'accessory', lastExposureAt: LAST }),
+    ];
+    const sessions = ['A', 'B', 'C'].map((k) => makeSession(k, [
+      slot(`${k}0`, 'bench_press_barbell', { scheme: 'linear', ...kind('push') }),
+      slot(`${k}1`, 'leg_press', { scheme: 'linear', ...kind('knee') }),
+    ]));
+    return makePlan({ tracks, sessions, profile: BEGINNER, ...SCHEDULE });
+  }
+
+  for (const anchors of [true, false]) {
+    const want = anchors ? 'linear' : 'double';
+    test(`a swap request for A1's leg press: Goblet Squat (an accessory squat) in ${anchors ? 'the knee anchor is linear 8' : 'a rotation slot is double'}`, () => {
+      const head = beginnerPlan(anchors);
+      const candidate = runRecalc({ plan: head, exposures: [], runAt: RUN_AT, requests: [{ kind: 'SWAP', slot: 'A1', reason: 'dislike', entryId: 'goblet_squat' }] });
+      const track = trackOfEntry(candidate, 'goblet_squat');
+      assert.equal(track.method, want);
+      if (anchors) assert.deepEqual(track.base.repRange, [R.get('rx.linear').repsOther, R.get('rx.linear').repsOther]);
+      assert.deepEqual(slotsOfEntry(candidate, 'goblet_squat').map((s) => s.scheme), [want]);
+      covered(head, candidate);
+    });
+
+    test(`sharp shoulder pain on bench: the PAIN SWAP names the method the exercise gets (${want}), and accepting it puts it on one ${want} track in A, B and C`, () => {
+      const head = beginnerPlan(anchors);
+      const checkin = pain({ quality: 'sharp', exercises: ['79D0BB3A'] });
+      const offer = runRecalc({ plan: head, exposures: [], runAt: RUN_AT, checkin });
+      const p = painOf(offer, BENCH);
+      assert.ok(p, 'a PAIN proposal on bench');
+      const swap = optionOf(p, 'SWAP');
+      assert.equal(swap.validatorOk, true, JSON.stringify(swap));
+      assert.equal(swap.effect.method, want);
+      const candidate = runRecalc({ plan: head, exposures: [], runAt: RUN_AT, checkin, decisions: { [p.proposalId]: { action: 'accept', option: 'SWAP' } } });
+      const slots = slotsOfEntry(candidate, swap.effect.entryId);
+      assert.equal(slots.length, 3);
+      assert.equal(new Set(slots.map((s) => s.trackId)).size, 1);
+      assert.equal(trackOfEntry(candidate, swap.effect.entryId).method, want);
+      assert.deepEqual(slots.map((s) => s.scheme), [want, want, want]);
+      covered(head, candidate);
+    });
+
+    test(`an exercise swapped in in the app for B1's leg press gets the engine's targets: Goblet Squat ${anchors ? 'filling the knee anchor is linear' : 'in a rotation slot is double'}`, () => {
+      const head = beginnerPlan(anchors);
+      const GOBLET = `tr-${T('goblet_squat')}-1`;
+      const rebasedPlan = clone(head);
+      rebasedPlan.prescription.sessions[1].slots[1] = makeSlot({ key: 'B2', entryId: 'goblet_squat', templateId: T('goblet_squat'), trackId: GOBLET, restSeconds: 120, restSource: 'user', slotType: 'adopted' });
+      rebasedPlan.prescription.tracks[PRESS].slots = ['A1', 'C1'];
+      rebasedPlan.prescription.tracks[GOBLET] = makeTrack({
+        templateId: T('goblet_squat'), entryId: 'goblet_squat', grid: GRID.DB, range: [8, 12], load: null, target: 8, sets: 3, slots: ['B2'], role: 'accessory', state: 'CALIBRATING',
+      });
+      const adopted = [{
+        kind: 'swap', scope: { session: 'B', slot: 'B2', trackId: GOBLET }, paths: ['/sessions', `/tracks/${GOBLET}`, `/tracks/${PRESS}`],
+        from: { slot: 'B1', templateId: T('leg_press'), entryId: 'leg_press' },
+        to: { slot: 'B2', templateId: T('goblet_squat'), entryId: 'goblet_squat', title: toyEntry('goblet_squat').hevy.title, templateType: 'weight_reps' },
+        reason: { code: 'USER_EDIT', params: {} }, needsTargets: true, swapped: true, replaces: 'B1', prefill: [],
+      }];
+      const candidate = runRecalc({ plan: head, rebased: { plan: rebasedPlan, adopted, adoptedSlots: ['B2'] }, exposures: [], runAt: RUN_AT });
+      assert.equal(candidate.plan.prescription.tracks[GOBLET].method, want);
+      assert.equal(slotsOfEntry(candidate, 'goblet_squat')[0].scheme, want);
+    });
+  }
+});

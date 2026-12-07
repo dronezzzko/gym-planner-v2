@@ -94,7 +94,8 @@ export function effortPhrase(effort, short = false) {
 
 /**
  * The routine-level note of DESIGN 10.3. `warmup` is the session's described warm-up line (`warmupLine`), which the
- * note gives when the ramp sets are not written into the routine (`warmupSets` false).
+ * note gives when the ramp sets are not written into the routine (`warmupSets` false). The range line follows the
+ * warm-up line on every note (D-093).
  */
 export function routineNoteText({ planName, noteVersion, fullBody, warmupSets, warmup }) {
   const n = EXPECTED.routineNote;
@@ -102,6 +103,7 @@ export function routineNoteText({ planName, noteVersion, fullBody, warmupSets, w
   return [
     fill(n.title, { planName, noteVersion }),
     warmupSets ? n.warmupSets : warmup,
+    n.range,
     fullBody ? n.missedFullBody : n.missedSplit,
     n.pain,
     n.disclaimer,
@@ -111,6 +113,7 @@ export function routineNoteText({ planName, noteVersion, fullBody, warmupSets, w
 const ROUTINE_PHRASES = readRepoJson('data/notes/en.json').phrases;
 const RULE_VALUES = readRepoJson('data/rules.json').parameters;
 const RAMP = RULE_VALUES['warmup.ramp'].value.default;
+const WARMUP_MINUTES = RULE_VALUES['time.generalWarmupSec'].value / 60;
 const LOAD_UP_STEPS = RULE_VALUES['progression.loadUpSteps'].value;
 const SHORT_CAP_MIN = 30;
 const UPPER_SIDES = new Set(['push', 'pull']);
@@ -123,7 +126,8 @@ const RAMP_TYPES = new Set(['weight_reps', 'bodyweight_weighted']);
  * push or pull side pattern; lower: a knee or hip side pattern; loaded: a `weight_reps` or `bodyweight_weighted`
  * entry, so an unloaded compound before it takes none), read over the session's slots in their Hevy order, each named
  * by its Hevy title, in that order; 2 ramp sets (`warmup.ramp.default`'s length), or 1 at a session cap of 30 minutes or
- * less; a session with no loaded compound gets the easy warm-up alone.
+ * less; a session with no loaded compound gets the easy warm-up alone. The easy minutes are `time.generalWarmupSec`
+ * in minutes (D-097), read from data/rules.json; this oracle covers the shipped value only (5 minutes, not 0).
  * @param {object} session the plan session
  * @param {object} plan the plan (its profile gives the cap)
  * @param {object} ctx `oracleContext`
@@ -141,13 +145,14 @@ export function warmupLine(session, plan, ctx) {
     done.add(region);
     names.push(resolvedTemplate(entry, ctx)?.title ?? entry.hevy.title);
   }
-  if (names.length === 0) return ROUTINE_PHRASES['routine.warmupEasy'];
+  if (!Number.isInteger(WARMUP_MINUTES) || WARMUP_MINUTES < 1) unsupported(`a general warm-up of ${WARMUP_MINUTES} minutes`);
+  if (names.length === 0) return fill(ROUTINE_PHRASES['routine.warmupEasy'], { minutes: WARMUP_MINUTES });
   const override = plan.profile.acceptedDecisions.find((d) => d.code === 'CAP_OVERRIDE' && Number.isFinite(d.value));
   const cap = override ? override.value : plan.profile.sessionCapMin;
   const sets = cap <= SHORT_CAP_MIN ? Math.min(1, RAMP.length) : RAMP.length;
   if (sets !== 1 && sets !== 2) unsupported(`a described warm-up of ${sets} ramp sets`);
   const lifts = names.length === 1 ? names[0] : fill(ROUTINE_PHRASES['routine.warmupLifts'], { first: names[0], second: names[1] });
-  return fill(ROUTINE_PHRASES[sets === 1 ? 'routine.warmupOne' : 'routine.warmup'], { lifts });
+  return fill(ROUTINE_PHRASES[sets === 1 ? 'routine.warmupOne' : 'routine.warmup'], { lifts, minutes: WARMUP_MINUTES });
 }
 
 function gridValues(grid) {
@@ -276,24 +281,37 @@ export function noHarsher(target, entry) {
   return [...regions].every((r) => (target.joints[r] ?? 0) <= (entry.joints[r] ?? 0));
 }
 
-/** The SWAP line of 10.1 for one slot of one session. */
+/**
+ * The SWAP line of 10.1 for one slot of one session, by D-088 (BRIEF §8 "SWAP: <option 1> / <joint-friendly option
+ * 2>"): available = in the pool, not already in the session and never a swap the entry lists only as harder (D-071).
+ * Option 2, the only swap for pain, is no harsher than the entry: the first such joint_friendlier swap, else the first
+ * such swap, else the slot's first such alternative. Option 1, for a busy or missing station, is any other available
+ * swap: the first same_stimulus_other_equipment one, else the first, else the slot's first other alternative. The line
+ * reads "A / B" when option 1 is no harsher too, "A / gentler: B" when it is not, "A / none gentler; ..." without an
+ * option 2, "B" without an option 1, and the none line only when nothing is available.
+ */
 export function swapLine(slot, session, ctx) {
   const entry = ctx.entries.get(slot.entryId);
   const inSession = new Set(session.slots.map((s) => s.entryId));
-  const ok = (id) => {
+  const harderOnly = new Set(entry.swaps.filter((s) => s.reasons.length > 0 && s.reasons.every((r) => r === 'harder')).map((s) => s.entryId));
+  const available = (id) => {
     const target = ctx.entries.get(id);
-    return target !== undefined && id !== entry.id && !inSession.has(id) && inPool(target, ctx) && noHarsher(target, entry);
+    return target !== undefined && id !== entry.id && !inSession.has(id) && !harderOnly.has(id) && inPool(target, ctx);
   };
-  const candidates = entry.swaps.filter((s) => ok(s.entryId));
-  const first = candidates.find((s) => s.reasons.includes('same_stimulus_other_equipment')) ?? candidates[0];
-  const second = candidates.find((s) => s !== first && s.reasons.includes('joint_friendlier')) ?? candidates.find((s) => s !== first);
-  const ids = [first, second].filter(Boolean).map((s) => s.entryId);
-  for (const alt of slot.alternatives ?? []) {
-    if (ids.length >= 2) break;
-    if (!ids.includes(alt) && ok(alt)) ids.push(alt);
-  }
-  if (ids.length === 0) return NOTE.swapNone;
-  return fill(NOTE.swap, { names: ids.map((id) => resolvedTemplate(ctx.entries.get(id), ctx).title).join(' / ') });
+  const gentle = (id) => available(id) && noHarsher(ctx.entries.get(id), entry);
+  const swaps = entry.swaps.filter((s) => available(s.entryId));
+  const gentleSwaps = swaps.filter((s) => gentle(s.entryId));
+  const alternatives = slot.alternatives ?? [];
+  const second = (gentleSwaps.find((s) => s.reasons.includes('joint_friendlier')) ?? gentleSwaps[0])?.entryId ?? alternatives.find(gentle) ?? null;
+  const others = swaps.filter((s) => s.entryId !== second);
+  const first = (others.find((s) => s.reasons.includes('same_stimulus_other_equipment')) ?? others[0])?.entryId
+    ?? alternatives.find((id) => available(id) && id !== second) ?? null;
+  const title = (id) => resolvedTemplate(ctx.entries.get(id), ctx).title;
+  if (first === null && second === null) return NOTE.swapNone;
+  if (first === null) return fill(NOTE.swap, { names: title(second) });
+  const firstGentle = noHarsher(ctx.entries.get(first), entry);
+  if (second === null) return fill(NOTE.swap, { names: firstGentle ? title(first) : `${title(first)} / ${NOTE.swapNoneGentler}` });
+  return fill(NOTE.swap, { names: `${title(first)} / ${firstGentle ? title(second) : fill(NOTE.swapGentler, { name: title(second) })}` });
 }
 
 function perDumbbell(entry) {
@@ -796,7 +814,7 @@ const isMain = process.argv[1] !== undefined && path.resolve(process.argv[1]) ==
 if (isMain) {
   const ex = EXPECTED.designExamples;
 
-  test('oracle: the 10.1 example note measures 254 characters, 310 with the STOP line', () => {
+  test(`oracle: the 10.1 example note measures 254 characters, ${ex.exerciseNoteLengthWithStop} with the STOP line`, () => {
     const text = ex.exerciseNoteLines.join('\n');
     assert.equal(noteLength(text), ex.exerciseNoteLength);
     assert.equal(noteLength(`${text}\n${NOTE.stop}`), ex.exerciseNoteLengthWithStop);

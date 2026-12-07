@@ -3169,11 +3169,39 @@ Template (English, at most `notes.routineBudgetChars` = 600 for the generated li
 
 ```text
 {planName} v{noteVersion}.
-Warm-up: 5 min easy, then 2 light ramp sets before {lifts}.
+Warm-up: {minutes} min easy, then 2 light ramp sets before {lifts}.
+Range: full, but only as far as you control without pain.
 Missed a day? {missedRule}
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
 ```
+
+`{minutes}` is `time.generalWarmupSec` in minutes (300 s, "5 min", as shipped), the easy warm-up every session estimate
+counts (8.3, `time.mjs` `sessionSec`); every warm-up sentence takes it (`routine.warmup`, `routine.warmupOne`,
+`routine.warmupMany`, `routine.warmupEasy`, `routine.warmupSets`), as the cool-down line takes `time.cooldownSec`
+(D-081), so a rules change alone changes the note and the note never contradicts its own estimate (D-097; R-06-001,
+R-06-003). At 0 the estimates count no easy warm-up, so the line names the ramp sets alone: "Warm-up: 2 light ramp sets
+before {lifts}." (`routine.ramp`; `routine.rampOne` for 1 set, `routine.rampMany` "Warm-up: {sets} light ramp sets
+before {lifts}." for more), "Warm-up: ramp sets are in the routine." (`routine.rampSets`) with ramp sets written into
+the routine, and no warm-up line at all for a session without a ramp set. A time that is not a whole number of minutes
+(90 s) cannot be stated as the estimate counts it and is refused, never rounded: `renderRoutineNote` fails with
+`RULES_INVALID` (key `time.generalWarmupSec`), which C14 reports as `ROUTINE_NOTE_RENDER_FAILED`. A stored translation
+of a warm-up phrase without `{minutes}` (written for the fixed "5 min") no longer has the English phrase's placeholders,
+so the line reads in English until the skill translates the phrase again (10.4).
+
+The range line (`routine.range`, D-093; R-05-063) is on every routine note, after the warm-up line (and the breathing
+line, when there is one) and before the missed-day rule: BRIEF §5's "a range of motion the user owns" reaches every
+session without changing §8's HOW layout or the two-cue proof of 10.2; each entry's `coaching.rom` stays the source for
+the skills' explanations.
+
+**Budget proof.** The longest English routine note the shipped rules render is 503 characters, within the 600: a
+60-character plan name (the profile's limit) at version 9999 (67), the warm-up line naming two lifts of 41 characters
+(the longest built-in Hevy title, 10.2) with 2 ramp sets (146), the breathing line (48), the range line (57), the
+split's missed-day rule (43), the pain rule (76), the cool-down (22) and the disclaimer (37), with 7 line breaks
+(`notes-render.test.mjs` renders every form and checks it). Without the range line the same note was 445. A
+translation may make each template up to 25 % or 6 characters longer than the English (10.4 `maxLength`): at every
+template's limit that extreme note would reach 608 (535 without the range line), so C14 blocks it
+(`ROUTINE_NOTE_OVER_BUDGET`) and the translation is shortened; no English note comes near the budget.
 
 The warm-up line names the lifts the ramp sets go before (§6 "before the first heavy lift for each body region"), by
 name, in the session's own order: for example "Warm-up: 5 min easy, then 2 light ramp sets before Single Leg Press
@@ -3187,20 +3215,21 @@ while the estimate timed the ramp before the loaded compound after it. `{lifts}`
 `routine.warmupLifts` ("{first} and before {second}"), each named as the SWAP line names an exercise (10.1: the
 phrasebook's `name.<entryId>` when it supplies one, else the live Hevy title, else the resolved title, else the custom
 title, else the entry's name). A session with no loaded compound asks for no ramp set: "Warm-up: 5 min easy."
-(`routine.warmupEasy`). `{missedRule}` is "Just do the next session." for full-body plans (8.8) and "Do the next
+(`routine.warmupEasy`, at the shipped 5 minutes). `{missedRule}` is "Just do the next session." for full-body plans (8.8) and "Do the next
 session in order." for splits. When the plan name contains a personal marker of the current profile (a name chosen before a later injury
 report, 10.7), or a character of `notes.forbiddenChars` or a marker of `notes.markupMarkers` under the current rules
 file (a name chosen before those rules were tuned), the first line reads `Plan v{noteVersion}.`; the folder title
 keeps the name (H-RT-8). With warm-up
 sets written into the routine, the warm-up line becomes "Warm-up: 5 min easy; ramp sets are in the routine."
+(`routine.warmupSets`).
 Without them `renderRoutineNote` reads the line from the session itself (each slot's entry from `ctx.db`, its pattern
 from `ctx.taxonomy` or `ctx.ix`, the plan's cap from `ctx.profile` through `planCapMin`, and a renamed lift's live title
 from `ctx.resolution`), so no caller passes a number or a name and none can pass a wrong one: `warmup.ramp.default`'s
 length (2 as shipped), or `warmup.shortCap.rampSets` (1) at a session cap of `warmup.shortCap.maxCapMin` (30) minutes
-or less (D-074), when the line reads "Warm-up: 5 min easy, then 1 light ramp set before {lifts}." (`routine.warmupOne`,
+or less (D-074), when the line reads "Warm-up: {minutes} min easy, then 1 light ramp set before {lifts}." (`routine.warmupOne`,
 its own phrase because languages inflect one and two sets differently; review findings P4F-02, P4L-01). Any larger
-number the rules give (the schema allows a ramp of any length) reads `routine.warmupMany`, "Warm-up: 5 min easy, then
-{sets} light ramp sets before {lifts}.", so a rules value changes the note without a code change (R-06-003; a ramp of
+number the rules give (the schema allows a ramp of any length) reads `routine.warmupMany`, "Warm-up: {minutes} min easy,
+then {sets} light ramp sets before {lifts}.", so a rules value changes the note without a code change (R-06-003; a ramp of
 3 used to stop the build with a `RangeError`); a call without the database or the taxonomy is refused (`TypeError`,
 fail closed).
 Every path that writes or checks a routine note calls it with the same inputs: the build's assembly (8.16), C14
@@ -3234,13 +3263,14 @@ keeping it reduced or dropping it ([PRO 2.12]; 8.1 change 122).
   line of one exercise note per routine (10.1), where reconciliation protects it (`note-safety` question, with no
   "Leave it out": the pain rule is safety text, §1).
 - **Health lines.** Under the breathing rule (`breathingRule`: the profile's health flag or a medical conservative
-  reason, 8.12 and D-052) the note adds "Breathe out as you lift; never hold your breath." after the warm-up line, and
+  reason, 8.12 and D-052) the note adds "Breathe out as you lift; never hold your breath." after the warm-up line
+  (before the range line), and
   under the health flag "Cool-down: 5 min easy." after the pain line (`time.cooldownSec` in minutes, the time every
   session estimate counts for it, 8.3 and D-081); both name no condition (D-012). The breathing
   rule is never only here: the STOP line repeats it and a braced lift's DO line states it (10.1; Stage 6 P6-03,
   P6F-01).
 - If the owner adopts the "Warm Up" carrier (PLATFORM-FACTS section 2, owner decision; section 16), the warm-up,
-  missed-day and pain sentences move into the note of a first `duration` exercise (built-in 79EF4E4F) that the
+  range, missed-day and pain sentences move into the note of a first `duration` exercise (built-in 79EF4E4F) that the
   generator already supports outside count, volume and balance [GEN 5]; the STOP line then moves there too.
 
 ### 10.4 Writing in the user's language

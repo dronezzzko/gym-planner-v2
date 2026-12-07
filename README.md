@@ -493,17 +493,23 @@ the project does not have: `node engine/cli.mjs db-validate --catalog .cache/hev
 
 ## Limitations
 
-- **Not checked against a live Hevy account yet.** Every write has been tested against a local fake of Hevy's API, not
-  against Hevy itself. These platform facts are still pending a live check (`docs/PLATFORM-FACTS.md` section 5), and
-  the planner takes the cautious reading of each:
-  - whether updating a routine replaces it completely (H-RT-7): the planner always sends the complete routine;
-  - whether Hevy returns a routine's own note when it is read back (H-RT-9): the local plan file keeps the trusted copy,
-    and the pain rule is also put in an exercise note;
-  - whether rep ranges written through the API stop Hevy's automatic weight and rep updates (H-APP-9), and how the app
-    shows them and empty weights (H-APP-7): the planner does not rely on it;
-  - how the app shows supersets written through the API (H-APP-8);
-  - Hevy's real note-length limit and how much of a note a phone shows (H-LM-5, H-APP-5): notes are kept to about 400
-    characters for reading mid-workout;
+- **Checked live against Hevy's API, not yet in the Hevy app.** Every write is tested against a local fake of Hevy's
+  API. On 2026-12-07, with the owner's consent, a live check also wrote one test folder and one test routine to a real
+  Hevy account through the API and read them back (`docs/PLATFORM-FACTS.md` section 5.1). It confirmed that:
+  - updating a routine replaces it completely (H-RT-7), which is why the planner always sends the complete routine;
+  - Hevy's API does not return a routine's own note when it is read back (H-RT-9), so the local plan file keeps the
+    only copy and the pain rule is also put in an exercise note;
+  - rep ranges, empty weights, superset numbers, rest timers and unrounded kilogram weights come back exactly as sent
+    (H-RT-5, H-APP-8, H-LM-2);
+  - exercise notes of up to 5,000 characters, with non-Latin text, emoji, line breaks and "@", are kept intact; Hevy
+    only trims blank space at a note's start and end, which the planner does not count as an edit (H-LM-5).
+
+  Still to check, and treated cautiously until then:
+  - in the Hevy app, which the live check has not looked at yet: how the app shows rep ranges, empty weights and
+    supersets written through the API (H-APP-7, H-APP-8), whether it shows a routine's own note during a workout, and
+    how much of a note a phone shows (H-APP-5): notes are kept to about 400 characters for reading mid-workout;
+  - whether rep ranges written through the API stop Hevy's automatic weight and rep updates after a workout (H-APP-9):
+    only a logged test workout can show it, and none has been logged, so the planner does not rely on it;
   - whether Hevy's official MCP server works from Claude Code (H-MCP-2).
 - **Nothing created in Hevy can be deleted through its API.** Folders, routines and custom exercises the planner
   creates can be removed only in the Hevy app. That is why every save needs your confirmation.

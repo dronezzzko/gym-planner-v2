@@ -865,8 +865,8 @@ const SCOPE_KEYS_BY_CODE = {
   COVERAGE_GAP: ['muscle', 'pair'], COUNT_REDUCED: ['session'], MUST_INCLUDE_OVER_COUNT: ['session'], MUST_INCLUDE_UNAVAILABLE: ['entryId'],
   MUST_INCLUDE_NO_SLOT: ['entryId'], COUNT_TOO_SMALL: [], CAP_TOO_SHORT: ['session'], FREQUENCY_SCHEDULE_ONCE: [],
   SUPERSET_COMPETING: ['session', 'slots'], SUPERSET_HEAVY: ['session', 'slots'], SUPERSET_DECLINED: ['session', 'slots'],
-  // generator.md 2.11 (D-075, Stage 6 P4-01; Stage 6 p3 N8).
-  START_HELD_AT_MAXIMUM: ['session', 'slot'], PACE_NOT_MET: ['session'],
+  // generator.md 2.11 (D-075, Stage 6 P4-01; Stage 6 p3 N8; D-092).
+  START_HELD_AT_MAXIMUM: ['session', 'slot'], PACE_NOT_MET: ['session'], SUPERSET_OUT_OF_ORDER: ['session', 'slots'],
 };
 
 /**

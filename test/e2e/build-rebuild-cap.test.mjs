@@ -77,7 +77,7 @@ describe('build-plan rebuild over a note at Hevy\'s limit', () => {
       }));
       const a = expected[0].body.routine;
       assert.equal(a.exercises[0].notes, held);
-      assert.ok(a.exercises[1].notes.endsWith('\nSTOP: sharp, rising or lingering pain -> stop and swap.'), 'the pain rule moved to A1');
+      assert.ok(a.exercises[1].notes.endsWith('\nSTOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.'), 'the pain rule moved to A1');
       const dry = expectOk(await h.cli(applyArgs('full-body-3x', p.data.runId, p.data.token)));
       assert.deepEqual(h.state.readJson(dry.writePlan).requests, expected);
       const mark = h.fake.requests.length;

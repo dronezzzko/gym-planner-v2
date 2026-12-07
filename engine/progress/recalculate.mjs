@@ -13,8 +13,8 @@ import { canonicalJson, contentHash } from '../util/canonical.mjs';
 import { fail } from '../util/errors.mjs';
 import { day as dayOf, isoDay, parseInstant } from '../util/time.mjs';
 import {
-  ENGINE_VERSION, clearCeiling, compareExposures, createTrack, decide, exposureKey, loadSetSince, newBlock,
-  onGridEasier, rangeCap, recordLoadSet, refreshBackoff, rpeStreakOf, scaleTrackLoad, setCeiling, shownRange,
+  ENGINE_VERSION, clearCeiling, compareExposures, createTrack, decide, exposureKey, loadSetSince, markPainBuildBack, newBlock,
+  onGridEasier, painBuildBack, rangeCap, recordLoadSet, refreshBackoff, rpeStreakOf, scaleTrackLoad, setCeiling, shownRange,
 } from './decide.mjs';
 import {
   RESERVE_OWED_MARK, TIMED_OVERLAY_KINDS, VOLUME_DOWN_SETS_LESS, coversTrack, easyWeekOverlay, nextOverlayId, overlayProgress, owedReserve, painOverlay, painReducedLoad, renderTrack, sparedTracks, volumeDownOverlay,
@@ -1025,7 +1025,10 @@ function applyNeedsTargets(run) {
     const standIn = run.plan.prescription.tracks[slot.trackId];
     if (!entry || !standIn || readSideType(entry.hevy?.type) !== readSideType(slot.templateType)) continue;
     const before = rxView(standIn);
-    const rx = prescribeSwapIn(run, entry, standIn);
+    // D-091: an exercise swapped in in the app fills the anchor of the slot it replaced (the rebase gives its slot the
+    // origin `adopted`), so a beginner's compound anchor lift gets the build's linear track.
+    const replaced = typeof a.replaces === 'string' ? headSlotOf(run, session.key, a.replaces) : null;
+    const rx = prescribeSwapIn(run, entry, standIn, anchorOf([slot, replaced]));
     const unit = unitFor(run, entry);
     const type = readSideType(entry.hevy?.type);
     const perImplement = entry.implements === 2 && run.plan.profile?.equipment?.dumbbellConvention === 'pair_total' ? 2 : 1;
@@ -1146,15 +1149,18 @@ function safetySwap(run, session, slot, redistributed) {
   const scope = { session: session.key, slot: slot.key };
   const trigger = { slot: slot.key, entryId: entry.id, cause };
   const id = proposalId('SAFETY_SWAP', scope, trigger);
+  // D-091: the slots of the track that leave the pool with this one share the exercise swapped in (`swapSlot`), so the
+  // anchor any of them fills decides its method for all of them, whichever is settled first.
+  const anchor = anchorOf(slotsOfTrack(run, slot.trackId).filter((s) => s === slot || needsSafetySwap(run, s)));
   const options = swapCandidates(run, entry, session, slot, cause)
-    .map((c, i) => option(i === 0 ? 'SWAP' : `SWAP_${i + 1}`, swapEffect(run, c)));
+    .map((c, i) => option(i === 0 ? 'SWAP' : `SWAP_${i + 1}`, swapEffect(run, c, anchor, slot.trackId)));
   const last = onlyManaged(session, slot);
   options.push(option('DROP', {}, last ? 'C6' : null));
   const apply = (r, o) => {
     const at = findSlot(r, slot.key);
     if (!at) return;
     if (o.id === 'DROP') dropSlot(r, at.session, at.slot, reason, 'progression.safetySwap.drop', true);
-    else swapSlot(r, at.session, at.slot, r.entries.get(o.effect.entryId), reason, 'progression.safetySwap', true);
+    else swapSlot(r, at.session, at.slot, r.entries.get(o.effect.entryId), reason, 'progression.safetySwap', true, anchor);
   };
   let dropBlock = null;
   if (validatorReady(run)) {
@@ -2521,6 +2527,7 @@ function discountTrack(run, c, reentryAt, auto) {
   const before = rxView(track);
   const L = track.rx.load;
   const to = c.load ?? L;
+  // A re-entry's ceiling builds back one step at a time, also over a pain build-back it interrupts (D-096 (2), [PRO 2.14]).
   setCeiling(track, L, reentryAt);
   track.rx.load = to;
   track.reentryAt = reentryAt;
@@ -2636,7 +2643,7 @@ function offerPain(run, track, reports) {
   const holds = painHoldsOf(run, track.trackId);
   const reduced = painReducedLoad(track, holds, run.R);
   const options = [
-    swap ? option('SWAP', swapEffect(run, swap)) : option('SWAP', entry ? {} : { cause: 'not_in_database' }, 'NO_ELIGIBLE_SWAP'),
+    swap ? option('SWAP', swapEffect(run, swap, anchorOf(slotsOfTrack(run, track.trackId)))) : option('SWAP', entry ? {} : { cause: 'not_in_database' }, 'NO_ELIGIBLE_SWAP'),
     option('KEEP_REDUCED', { load: reduced }, failsPool ? 'C2' : null),
     option('DROP', {}, lastManaged(run, track) ? 'C6' : null),
   ];
@@ -2680,7 +2687,8 @@ function endPain(run, report) {
       const reduced = painReducedLoad(track, [overlay], run.R);
       const ceiling = settleOwedCut(run, track, L);
       if (L !== null && reduced !== null) {
-        setCeiling(track, ceiling, run.writeAt);
+        // D-096 (2): a pain build-back's ceiling, below which each step up closes half the remaining gap [PRO 2.14].
+        setCeiling(track, ceiling, run.writeAt, { pain: true });
         track.rx.load = Math.min(reduced, ceiling);
       }
       setLoTarget(track);
@@ -3055,7 +3063,7 @@ function skipProposal(run, track, since) {
   else if (dropPasses(run, track)) drop = option('DROP', {});
   else drop = skipGeneratorOption(run, track, 'DROP_AND_REDISTRIBUTE');
   const options = [
-    swap ? option('SWAP', swapEffect(run, swap)) : option('SWAP', {}, 'NO_ELIGIBLE_SWAP'),
+    swap ? option('SWAP', swapEffect(run, swap, anchorOf(slotsOfTrack(run, track.trackId)))) : option('SWAP', {}, 'NO_ELIGIBLE_SWAP'),
     skipGeneratorOption(run, track, 'MOVE'),
     drop,
   ];
@@ -4036,8 +4044,9 @@ function swapTrack(run, track, effect, reason, p) {
     run.suggestions.push({ code: 'NO_ELIGIBLE_SWAP', params: { trackId: track.trackId, proposalId: p.proposalId } });
     return;
   }
+  const anchor = anchorOf(slotsOfTrack(run, track.trackId));
   for (const { session, slot } of slotsWithSessions(run, track.trackId)) {
-    swapSlot(run, session, slot, target, reason, `progression.${p.kind.toLowerCase()}.swap`, false);
+    swapSlot(run, session, slot, target, reason, `progression.${p.kind.toLowerCase()}.swap`, false, anchor);
   }
   withdrawOverlaysOf(run, track.trackId);
 }
@@ -4331,7 +4340,12 @@ function medicalRefit(run, track, entry) {
   if (method === track.method && range[0] === base[0] && range[1] === base[1]) return;
   const from = track.method === 'top_backoff' ? (track.rx.topSet?.target ?? track.rx.target) : track.rx.target;
   track.rx.load = movedLoad(run, track, track.rx.load, from, range[0]);
-  if (Number.isFinite(track.ceiling)) track.ceiling = movedLoad(run, track, track.ceiling, from, range[0]);
+  if (Number.isFinite(track.ceiling)) {
+    // A pain build-back's ceiling moves with the load and stays one (D-096 (2), [PRO 2.14]).
+    const pain = painBuildBack(track);
+    track.ceiling = movedLoad(run, track, track.ceiling, from, range[0]);
+    if (pain) markPainBuildBack(track);
+  }
   if (method !== track.method) {
     track.method = method;
     track.rx.topSet = null;
@@ -4977,13 +4991,13 @@ function renderedView(plan, run) {
 // ---------------------------------------------------------------------------------------------------------------
 // Swaps and drops of slots
 
-function swapSlot(run, session, slot, entry, reason, rule, auto) {
+function swapSlot(run, session, slot, entry, reason, rule, auto, anchor = anchorOf([slot])) {
   if (!entry) return;
   const R = run.R;
   const profile = run.plan.profile;
   const p = run.plan.prescription;
   const oldTrack = p.tracks[slot.trackId] ?? null;
-  const rx = prescribeSwapIn(run, entry, oldTrack);
+  const rx = prescribeSwapIn(run, entry, oldTrack, anchor);
   const newKey = nextSlotKey(session);
   const type = readSideType(entry.hevy?.type);
   const shareKey = oldTrack ? `${oldTrack.trackId}>${entry.id}` : null;
@@ -5013,7 +5027,8 @@ function swapSlot(run, session, slot, entry, reason, rule, auto) {
     trackId,
     managed: true,
     noteMode: 'generated',
-    scheme: rx.method,
+    // The track's method: a track this swap shares with an earlier slot keeps the method it was created with.
+    scheme: p.tracks[trackId].method,
     warmups: [],
     restSeconds: inPair ? slot.restSeconds : (rx.restSeconds ?? slot.restSeconds),
     restSource: 'plan',
@@ -5159,14 +5174,16 @@ function retireIfUnused(run, track, slotKey) {
 // top set is stored as the generator stores it: `rx.sets` every working set, `rx.backoff.sets` = `rx.sets` − 1.
 // Under a medical conservative reason (DESIGN.md 8.12 `medicalPrescription`, Stage 6 P6-01) the method, linear reps,
 // compound row and floor are the generator's own (`slotMethod`), so a swap-in is never a top set or strength-range
-// linear reps and its range starts at the floor (`swapInRange`), as a slot the build lays out.
-function prescribeSwapIn(run, entry, oldTrack) {
+// linear reps and its range starts at the floor (`swapInRange`), as a slot the build lays out. An exercise that fills a
+// knee, hip, push or pull anchor (`anchor`, `anchorOf` the slots it takes) is, for a beginner, a compound anchor lift on
+// a linear track whatever its database role (D-091), as the build's `prescribeSlot` gives it.
+function prescribeSwapIn(run, entry, oldTrack, anchor = null) {
   const R = run.R;
   const profile = run.plan.profile;
   const level = profile.experience?.confirmed ?? 'intermediate';
   const beginner = level === 'beginner';
   const type = readSideType(entry.hevy?.type);
-  const rule = swapInRule(run, entry);
+  const rule = swapInRule(run, entry, anchor);
   const method = rule.scheme;
   const setsMax = R.get('sets.max')[beginner ? 'beginner' : 'other'];
   const total = Math.min(setsMax, Math.max(R.get('sets.min'), oldTrack ? workingSets(oldTrack) : R.get('sets.min')));
@@ -5196,13 +5213,28 @@ function prescribeSwapIn(run, entry, oldTrack) {
 }
 
 // The method choice a swapped-in exercise gets under the run's profile: structure.mjs `slotMethod`, the generator's
-// own (a slot without a lock), with DESIGN.md 8.12 `medicalPrescription` under a medical conservative reason.
-function swapInRule(run, entry) {
+// own (a slot without a lock), with DESIGN.md 8.12 `medicalPrescription` under a medical conservative reason, and with
+// the anchor the exercise fills (`anchor`, null for any other slot), so a beginner's compound anchor lift is linear
+// whatever its database role (D-091, structure.mjs `compoundAnchor`), as in the build.
+function swapInRule(run, entry, anchor = null) {
   const profile = run.plan.profile;
   return slotMethod({
     level: profile.experience?.confirmed ?? 'intermediate', goals: strings(profile.goals), medical: isMedical(profile.conservative?.reasons),
-    entry, templateType: readSideType(entry?.hevy?.type),
+    entry, templateType: readSideType(entry?.hevy?.type), anchor, patternKind: taxonomyPattern(run, entry?.movementPattern)?.kind ?? null,
   }, run.R);
+}
+
+// The anchor that slots fill (D-091; plan.schema.json `origin`): the first of them whose origin is a knee, hip, push or
+// pull anchor of its session (`slotType` anchor), else null. An exercise swapped in for those slots takes that anchor's
+// rule (`swapInRule`): the slots of the replaced track for a swap of the whole track, the slot and the other slots of
+// its track that leave the pool with it for a safety swap, the slot for a swap request, and the slot an app swap
+// replaced for the exercise swapped in in the app.
+function anchorOf(slots) {
+  for (const slot of arrayOf(slots)) {
+    const origin = slot?.origin;
+    if (isObject(origin) && origin.slotType === 'anchor' && typeof origin.anchor === 'string') return origin.anchor;
+  }
+  return null;
 }
 
 // The base range of a linear or double track for an exercise swapped in or re-fitted under the run's profile [GEN
@@ -5332,7 +5364,8 @@ function swapOptions(run, track, entry) {
   if (!entry) return undefined;
   const held = heldWithTrack(run, track.trackId);
   if (held === null) return undefined;
-  const keeps = track.method === 'top_backoff' || track.method === 'linear' ? (e) => swapInMethod(run, e) === track.method : null;
+  const anchor = anchorOf(slotsOfTrack(run, track.trackId));
+  const keeps = track.method === 'top_backoff' || track.method === 'linear' ? (e) => swapInMethod(run, e, anchor) === track.method : null;
   const pick = (test, { finest = false, accept = null } = {}) => {
     const list = arrayOf(entry.swaps)
       .filter((s) => typeof s?.entryId === 'string' && test(strings(s.reasons)))
@@ -5343,7 +5376,7 @@ function swapOptions(run, track, entry) {
       list.sort((a, b) => rank(a) - rank(b) || sideStep(a, track.unit) - sideStep(b, track.unit));
     }
     const e = list[0];
-    return e ? swapEffect(run, e) : null;
+    return e ? swapEffect(run, e, anchor) : null;
   };
   const sameStimulus = (r) => r.includes('same_stimulus_other_equipment');
   const finer = pick((r) => sameStimulus(r) || r.includes('joint_friendlier'), { finest: true });
@@ -5379,19 +5412,23 @@ function swapHeldBlocked(run, p, o) {
 }
 
 // The progression method an exercise swapped in would get ([PRO 2.3] `methodFor` through the generator's method choice,
-// `swapInRule`, as `prescribeSwapIn` gives it): never a top set under a medical conservative reason (DESIGN.md 8.12).
-function swapInMethod(run, entry) {
-  return swapInRule(run, entry).scheme;
+// `swapInRule`, as `prescribeSwapIn` gives it): never a top set under a medical conservative reason (DESIGN.md 8.12),
+// and linear for a beginner's compound anchor lift (`anchor`, D-091).
+function swapInMethod(run, entry, anchor = null) {
+  return swapInRule(run, entry, anchor).scheme;
 }
 
 // A swap option's target (D-071; Stage 6 finding P1F-03): the entry, its Hevy template and the progression method it
 // gets when swapped in (`swapInMethod`, the method `swapSlot` gives it), so the preview's `swapTo` can say a method
 // change (double progression to linear, a top set to straight sets) before the user chooses. Every swap option carries
 // it: a stall's or another track proposal's SWAP_VARIATION (`swapOptions`), a PAIN's and a SKIP's SWAP and a safety
-// swap's candidates.
-function swapEffect(run, entry) {
+// swap's candidates. `anchor` is the anchor the swapped-in exercise would fill (`anchorOf`, D-091); a swap to an
+// exercise that an earlier slot of the same track has already taken in this run shares that track (`swapSlot`), so it
+// carries that track's method (`fromTrackId`, the replaced track).
+function swapEffect(run, entry, anchor = null, fromTrackId = null) {
   const effect = { entryId: entry.id, templateId: entry.hevy?.templateId ?? null };
-  const method = swapInMethod(run, entry);
+  const shared = typeof fromTrackId === 'string' ? run.plan.prescription.tracks[run.swapTracks?.get(`${fromTrackId}>${entry.id}`)] : undefined;
+  const method = isObject(shared) && shared.state !== 'RETIRED' ? shared.method : swapInMethod(run, entry, anchor);
   if (typeof method === 'string') effect.method = method;
   return effect;
 }

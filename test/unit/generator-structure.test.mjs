@@ -509,3 +509,86 @@ describe('strength main lifts are trained in their weekly sessions (R-06-071, sh
     }
   });
 });
+
+// D-091 (BRIEF §6 Experience "beginners get ... linear progression"; Stage 7 audit R-06-057): a true beginner's loaded
+// (weight_reps or bodyweight_weighted) anchor lift of a compound pattern is prescribed as a main lift on a linear track
+// whatever its database role; accessories keep double progression; DESIGN.md 8.12's medical prescription takes
+// precedence (linear at its rep floor). Before D-091 every accessory-role anchor (leg press, machine chest press, chest-
+// supported row, pulldown) was double, so a commercial-gym beginner had no linear track at all.
+describe('a beginner\'s loaded compound anchor lifts are main lifts on linear tracks (D-091, R-06-057; generator.md 2.7)', () => {
+  const LOADED_TYPES = new Set(['weight_reps', 'bodyweight_weighted']);
+  const COMPOUND_PATTERNS = new Set(['push_horizontal', 'push_vertical', 'pull_horizontal', 'pull_vertical', 'squat', 'single_leg', 'hinge', 'bridge']);
+  /** Every exercise of the plan with its entry, split into compound anchor lifts (loaded or not) and the rest. */
+  const exercisesOf = (plan, db) => plan.sessions.flatMap((s) => s.exercises.map((x) => ({ s: s.key, x, e: db.entries.get(x.entryId) })));
+  const isAnchorLift = ({ x, e }) => x.slot?.type === 'anchor' && typeof x.slot.anchor === 'string' && COMPOUND_PATTERNS.has(e.movementPattern);
+  const loaded = ({ e }) => LOADED_TYPES.has(e.hevy.type);
+  const label = ({ s, x }) => `${s} ${x.entryId} (${x.slot?.type}${x.slot?.anchor ? `:${x.slot.anchor}` : ''})`;
+
+  test('fixture database, beginner, mass, 3 full-body days: every loaded anchor is linear 8 (RIR 2-3, rest 150 / 120), accessory role or not; every other slot double', () => {
+    const { plan, db } = generate({ ...BEGINNER_FB(3) });
+    const all = exercisesOf(plan, db);
+    const anchors = all.filter((y) => isAnchorLift(y) && loaded(y));
+    assert.ok(anchors.some((y) => y.e.role !== 'main'), 'the selection gives the beginner accessory-role anchors (leg press, chest press, row, pulldown)');
+    for (const y of anchors) {
+      assert.deepEqual([y.x.scheme, rangeOf(y.x.repRange), rangeOf(y.x.rir), y.x.restDefault, y.x.restLow], ['linear', [8, 8], [2, 3], 150, 120], label(y));
+    }
+    for (const y of all.filter((z) => !isAnchorLift(z))) assert.notEqual(y.x.scheme, 'linear', label(y));
+  });
+
+  test('a strength goal makes them linear 5 at the strength rest (180), as a beginner\'s database-main lift', () => {
+    const { plan, db } = generate({ ...BEGINNER_FB(3), goals: ['mass', 'strength'] });
+    const anchors = exercisesOf(plan, db).filter((y) => isAnchorLift(y) && loaded(y));
+    assert.ok(anchors.length > 0);
+    for (const y of anchors) assert.deepEqual([y.x.scheme, rangeOf(y.x.repRange), y.x.restDefault], ['linear', [5, 5], 180], label(y));
+  });
+
+  test('the medical prescription takes precedence (D-052): an older beginner\'s anchors are linear at the floor 8 even with a strength goal', () => {
+    const { plan, db, profile } = generate({ ...BEGINNER_FB(3), goals: ['mass', 'strength'], ageYears: 70 });
+    assert.ok(profile.conservative.reasons.includes('older_beginner'), JSON.stringify(profile.conservative));
+    const anchors = exercisesOf(plan, db).filter((y) => isAnchorLift(y) && loaded(y));
+    assert.ok(anchors.length > 0);
+    for (const y of anchors) assert.deepEqual([y.x.scheme, rangeOf(y.x.repRange)], ['linear', [8, 8]], label(y));
+  });
+
+  test('an intermediate\'s accessory anchors keep double progression (D-091 is the beginners\' rule)', () => {
+    const { plan, db } = generate({ ...BEGINNER_FB(3), level: 'intermediate' });
+    for (const y of exercisesOf(plan, db).filter((z) => isAnchorLift(z) && z.e.role !== 'main')) assert.equal(y.x.scheme, 'double', label(y));
+  });
+
+  test('R-06-057, persona 1 on the shipped database (beginner, mass, 3 full-body days, 45 min, commercial gym): its main lifts use linear loading, its accessories double progression', () => {
+    const { plan, db } = generateShipped({ level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 45 });
+    const all = exercisesOf(plan, db);
+    const mains = all.filter((y) => loaded(y) && (isAnchorLift(y) || y.e.role === 'main'));
+    assert.ok(mains.length >= 3 * 3, `the loaded main lifts of three sessions: ${mains.map(label).join(', ')}`);
+    for (const s of plan.sessions) assert.ok(mains.some((y) => y.s === s.key), `${s.key} holds a main lift`);
+    for (const y of mains) assert.equal(y.x.scheme, 'linear', label(y));
+    const accessories = all.filter((y) => !mains.includes(y));
+    assert.ok(accessories.length > 0);
+    for (const y of accessories) assert.notEqual(y.x.scheme, 'linear', label(y));
+    for (const y of accessories.filter((z) => z.x.scheme !== 'duration' && z.x.scheme !== 'carry')) assert.equal(y.x.scheme, 'double', label(y));
+  });
+});
+
+// structure.mjs `compoundAnchor` and `slotMethod`, the rule recalculation's swap-ins share with the build (D-091).
+describe('compoundAnchor and slotMethod read D-091 as prescribeSlot does', () => {
+  const legPress = () => entryOf('leg_press');
+  test('compoundAnchor: one of the four anchors and a compound pattern', () => {
+    const compoundAnchor = fn('compoundAnchor');
+    assert.equal(compoundAnchor('knee', 'compound'), true);
+    for (const a of ['hip', 'push', 'pull']) assert.equal(compoundAnchor(a, 'compound'), true, a);
+    assert.equal(compoundAnchor('knee', 'isolation'), false);
+    assert.equal(compoundAnchor(null, 'compound'), false);
+    assert.equal(compoundAnchor(undefined, 'compound'), false);
+    assert.equal(compoundAnchor('calves', 'compound'), false);
+  });
+
+  test('slotMethod: the leg press filling a knee anchor is linear for a beginner, double elsewhere and for an intermediate', () => {
+    const slotMethod = fn('slotMethod');
+    const x = (o) => ({ level: 'beginner', goals: ['mass'], medical: false, entry: legPress(), patternKind: 'compound', ...o });
+    assert.equal(slotMethod(x({ anchor: 'knee' }), RULES).scheme, 'linear');
+    assert.equal(slotMethod(x({ anchor: null }), RULES).scheme, 'double');
+    assert.equal(slotMethod(x({}), RULES).scheme, 'double');
+    assert.equal(slotMethod(x({ anchor: 'knee', level: 'intermediate' }), RULES).scheme, 'double');
+    assert.deepEqual([slotMethod(x({ anchor: 'knee', medical: true, goals: ['strength'] }), RULES).scheme, slotMethod(x({ anchor: 'knee', medical: true, goals: ['strength'] }), RULES).linearReps], ['linear', 8]);
+  });
+});

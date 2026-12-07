@@ -18,6 +18,7 @@ import {
   rangeOf,
   scopeOf,
   sessionOf,
+  shippedContext,
   weeklyOf,
   workingSetsOf,
 } from './generator-harness.test.mjs';
@@ -97,16 +98,26 @@ describe('focus (generator.md 2.1, 2.9 step 1, 8.7; test list items 24 and 25)',
     }
   });
 
-  // Stage 7 R-06-047: the focus room is made before the floors only where it costs none; here a room for both arms in
-  // every session would take the side delts' slots and time (7.5 of a floor of 10 before), so it is made after the
-  // floors: both arms still get direct work and more volume than without the focus, and no other muscle is crowded out.
-  test('two focus muscles both get room without crowding out a floor: direct work for each, more volume than without the focus, every other floor kept', () => {
+  // Stage 7 R-06-047 and R-06-048 (the lead's rules of the Stage 7 round 2: a focus never takes a floor the plan without
+  // it meets and is limited and disclosed instead; a focus muscle never ends below its volume without the focus): a
+  // room for both arms in every session would take the side delts' slots and time (7.5 of a floor of 10), and every
+  // session holds its 8 exercises at this cap. Both arms still get direct work and the focus adds volume; each arm
+  // gains over the plan without the focus or keeps that volume with FOCUS_LIMITED naming the side delts' floor it
+  // keeps; no other muscle is crowded out.
+  test('two focus muscles both get room without crowding out a floor: direct work for each, the volume without the focus or more (FOCUS_LIMITED where a gain would take a floor), every other floor kept', () => {
     const plain = generate(base).plan;
     const plan = generate({ ...base, focus: { kind: 'muscle', muscles: ['biceps', 'triceps'], preferEmphasis: [] } }).plan;
     for (const m of ['biceps', 'triceps']) {
       assert.ok(plan.sessions.some((s) => s.exercises.some((x) => entryOf(x.entryId).muscles.primary.includes(m))), `${m}: direct work`);
-      assert.ok(weeklyOf(plan, m).sets > weeklyOf(plain, m).sets, `${m}: ${weeklyOf(plan, m).sets} > ${weeklyOf(plain, m).sets}`);
+      const [now, was] = [weeklyOf(plan, m).sets, weeklyOf(plain, m).sets];
+      assert.ok(now >= was, `${m}: ${now} >= ${was}`);
+      if (now > was) continue;
+      const limited = findingsWith(plan, 'FOCUS_LIMITED', { muscle: m });
+      assert.equal(limited.length, 1, `${m}: no gain, and FOCUS_LIMITED says why`);
+      assert.equal(limited[0].severity, 'tradeoff');
+      assert.ok(limited[0].params.floors.includes('side_delts'), JSON.stringify(limited[0].params));
     }
+    assert.ok(['biceps', 'triceps'].some((m) => weeklyOf(plan, m).sets > weeklyOf(plain, m).sets), 'the focus adds volume');
     for (const m of MAJORS.filter((x) => x !== 'biceps' && x !== 'triceps')) {
       const w = weeklyOf(plan, m);
       assert.ok(w.sets >= w.floor, `${m}: ${w.sets} of a floor of ${w.floor}`);
@@ -274,13 +285,17 @@ describe('a muscle focus adds volume to its muscles and crowds out no floor (R-0
     ['shipped, upper/lower 4 days at 90 min, arms', generateShipped, { level: 'intermediate', goals: ['mass'], days: 4, planType: 'upper_lower', cap: 90 }, ARMS, true],
     ['shipped, balanced 5 days at 90 min, chest (strength blend)', generateShipped, { level: 'intermediate', goals: ['mass', 'strength'], days: 5, planType: 'balanced', cap: 90 }, CHEST, true],
   ];
+  // A focus muscle gains over the plan without the focus or, where a gain would take a floor that plan meets (the lead's
+  // rule for R-06-047), keeps its volume and FOCUS_LIMITED says so; the focus as a whole adds volume.
   for (const [name, run, o, focus, top] of cases) {
-    test(`${name}: every focus muscle gains over the plan without the focus${top ? ' and sits in the band\'s top half' : ', its shortfall disclosed'}; no other floor is lost`, () => {
+    test(`${name}: every focus muscle gains over the plan without the focus or is FOCUS_LIMITED${top ? ', and sits in the band\'s top half' : ', its shortfall disclosed'}; no other floor is lost`, () => {
       const plain = run(o).plan;
       const plan = run({ ...o, focus }).plan;
+      assert.ok(focus.muscles.some((m) => weeklyOf(plan, m).sets > weeklyOf(plain, m).sets), 'the focus adds volume');
       for (const m of focus.muscles) {
         const w = weeklyOf(plan, m);
-        assert.ok(w.sets > weeklyOf(plain, m).sets, `${m}: ${w.sets} > ${weeklyOf(plain, m).sets}`);
+        assert.ok(w.sets >= weeklyOf(plain, m).sets, `${m}: ${w.sets} >= ${weeklyOf(plain, m).sets}`);
+        if (w.sets === weeklyOf(plain, m).sets) assert.equal(findingsWith(plan, 'FOCUS_LIMITED', { muscle: m }).length, 1, `${m}: no gain, and FOCUS_LIMITED says why`);
         if (top) assert.ok(w.sets >= (w.floor + w.ceiling) / 2, `${m}: ${w.sets} at least the band's middle ${(w.floor + w.ceiling) / 2}`);
         else if (w.target - w.sets >= 1) assert.equal(findingsWith(plan, 'VOLUME_BELOW_TARGET', { muscle: m }).length, 1, `${m}: the shortfall is a trade-off with its cause`);
       }
@@ -291,13 +306,28 @@ describe('a muscle focus adds volume to its muscles and crowds out no floor (R-0
     });
   }
 
-  test('a focus whose practice leaves a muscle outside it below its floor prices the plan without the focus, never recommended (R-06-047)', () => {
-    const { plan } = generateShipped({ level: 'beginner', goals: ['mass'], days: 2, planType: 'full_body', cap: 60, focus: { kind: 'performance', entryId: 'barbell_bench_press' } });
-    assert.ok(findingsOf(plan, 'VOLUME_BELOW_FLOOR').some((f) => f.params.class === undefined), 'a muscle outside the focus is short');
-    const without = (plan.options ?? []).filter((o) => o.change.focus === null);
-    assert.equal(without.length, 1);
-    assert.equal(without[0].recommended, false);
-    assert.deepEqual(Object.keys(without[0].change), ['focus']);
+  // The lead's rule for R-06-047 (Stage 7 round 2): a focus no longer takes a floor the plan without it meets, so a
+  // shortfall outside the focus is often the profile's own. The plan without the focus is priced only when it settles a
+  // decision the focus plan leaves open (options.mjs): here once where a bench focus's practice costs floors, once where
+  // the plan without the focus is short of the same floors.
+  test('a focus that leaves a muscle outside it below its floor prices the plan without the focus exactly when that plan settles a decision, never recommended (R-06-047)', () => {
+    const BENCH = { kind: 'performance', entryId: 'barbell_bench_press' };
+    const priced = [];
+    for (const o of [{ level: 'beginner', goals: ['mass'], days: 2, planType: 'full_body', cap: 60 }, { level: 'advanced', goals: ['lean'], days: 3, planType: 'full_body', cap: 75 }]) {
+      const { plan } = generateShipped({ ...o, focus: BENCH });
+      const plain = generateShipped(o).plan;
+      assert.ok(findingsOf(plan, 'VOLUME_BELOW_FLOOR').some((f) => f.params.class === undefined), `${JSON.stringify(o)}: a muscle outside the focus is short`);
+      const settles = plain.validation.blocking.length < plan.validation.blocking.length;
+      const without = (plan.options ?? []).filter((x) => x.change.focus === null);
+      assert.equal(without.length, settles ? 1 : 0, JSON.stringify(o));
+      if (settles) {
+        assert.equal(without[0].recommended, false);
+        assert.deepEqual(Object.keys(without[0].change), ['focus']);
+        assert.deepEqual(without[0].decisions, plain.validation.blocking);
+      }
+      priced.push(settles);
+    }
+    assert.deepEqual(priced, [false, true], 'one profile of each kind');
   });
 
   test('an ok plan or a plan without a focus prices no option that drops the focus', () => {
@@ -305,6 +335,112 @@ describe('a muscle focus adds volume to its muscles and crowds out no floor (R-0
     assert.ok((plan.options ?? []).length > 0);
     assert.ok(plan.options.every((o) => !Object.hasOwn(o.change, 'focus')));
   });
+});
+
+// The lead's rules for R-06-047, R-06-048, R-06-010 and R-06-009 (Stage 7 round 2; BRIEF §6 Volume, Focus and Balance,
+// §1's order), as properties over a bounded sample of the Stage 7 re-audit's sweep on the shipped database (3 levels x
+// 4 goal sets x 4 caps x 9 splits x the 12 major muscles and the arms): a fixed rotation through every level, goal
+// set, split, cap and focus, plus the profiles the re-audit names. (1) A muscle outside a muscle focus whose floor the
+// plan without the focus meets keeps it; where the focus's own slot at the front of its sessions costs the time, the
+// plan names it in FOCUS_LIMITED `takes`. (2) A focus muscle never ends below its volume without the focus unless
+// FOCUS_LIMITED `without` says so. (3) A floor, or a focus or assistance target, is never left short for want of sets
+// (cause `sets`) while a session that may train the muscle has room for another exercise (the auto count, raised to
+// the structure's smallest count). A FOCUS_LIMITED `floors` list names muscles the plan holds at or above their floor.
+describe('focus and floors over a sample of the shipped database (R-06-047, R-06-048, R-06-010, R-06-009)', () => {
+  const LEVELS = ['beginner', 'intermediate', 'advanced'];
+  const GOALS = [['mass'], ['lean'], ['strength'], ['mass', 'strength']];
+  const SPLITS = [['full_body', 2], ['full_body', 3], ['full_body', 4], ['upper_lower', 4], ['balanced', 4], ['balanced', 5], ['balanced', 6], ['push_pull_legs', 3], ['push_pull_legs', 6]];
+  const CAPS = [45, 60, 75, 90];
+  const FOCI = [...MAJORS.map((m) => [m]), ['biceps', 'triceps']];
+  const sample = Array.from({ length: 24 }, (_, i) => [
+    { level: LEVELS[i % 3], goals: GOALS[i % 4], planType: SPLITS[i % 9][0], days: SPLITS[i % 9][1], cap: CAPS[(i * 3) % 4] },
+    FOCI[(i * 5) % 13],
+  ]);
+  const named = [
+    [{ level: 'intermediate', goals: ['mass', 'strength'], planType: 'full_body', days: 3, cap: 90 }, ['glutes']],
+    [{ level: 'intermediate', goals: ['mass'], planType: 'upper_lower', days: 4, cap: 60 }, ['lats']],
+    [{ level: 'intermediate', goals: ['mass'], planType: 'balanced', days: 5, cap: 90 }, ['biceps', 'triceps']],
+    [{ level: 'beginner', goals: ['mass'], planType: 'full_body', days: 2, cap: 90 }, ['hamstrings']],
+    [{ level: 'beginner', goals: ['lean'], planType: 'upper_lower', days: 4, cap: 75 }, ['glutes']],
+    [{ level: 'intermediate', goals: ['mass'], planType: 'balanced', days: 6, cap: 90 }, ['triceps']],
+    [{ level: 'advanced', goals: ['mass', 'strength'], planType: 'balanced', days: 6, cap: 90 }, ['biceps']],
+    [{ level: 'intermediate', goals: ['mass'], planType: 'push_pull_legs', days: 3, cap: 75 }, ['biceps', 'triceps']],
+    [{ level: 'beginner', goals: ['mass'], planType: 'full_body', days: 3, cap: 75 }, ['biceps', 'triceps']],
+    [{ level: 'advanced', goals: ['lean'], planType: 'full_body', days: 3, cap: 90 }, ['glutes']],
+  ];
+  const pairs = [...sample, ...named].map(([o, muscles]) => ({ o, muscles, label: `${o.level} ${o.goals.join('+')} ${o.planType} ${o.days} days at ${o.cap} min, ${muscles.join('+')} focus` }));
+  const run = ({ o, muscles }) => ({ plain: generateShipped(o).plan, plan: generateShipped({ ...o, focus: { kind: 'muscle', muscles, preferEmphasis: [] } }).plan });
+  const limitedOf = (plan, m) => findingsWith(plan, 'FOCUS_LIMITED', { muscle: m })[0];
+
+  test('rule 1: a muscle outside the focus keeps every floor the plan without the focus meets, or FOCUS_LIMITED takes names it', () => {
+    for (const p of pairs) {
+      const { plain, plan } = run(p);
+      for (const m of MAJORS.filter((x) => !p.muscles.includes(x))) {
+        const [was, now] = [weeklyOf(plain, m), weeklyOf(plan, m)];
+        if (was.sets < was.floor || now.sets >= now.floor) continue;
+        for (const f of p.muscles) assert.ok(limitedOf(plan, f)?.params.takes?.includes(m), `${p.label}: ${m} ${was.sets} -> ${now.sets} of a floor of ${now.floor}, undisclosed`);
+      }
+    }
+  });
+
+  test('rule 2: a focus muscle never ends below its volume without the focus, or FOCUS_LIMITED without says so', () => {
+    for (const p of pairs) {
+      const { plain, plan } = run(p);
+      for (const m of p.muscles) {
+        const [was, now] = [weeklyOf(plain, m).sets, weeklyOf(plan, m).sets];
+        if (now >= was) continue;
+        assert.equal(limitedOf(plan, m)?.params.without, was, `${p.label}: ${m} ${was} -> ${now}, undisclosed`);
+      }
+    }
+  });
+
+  test('rule 3: no floor, focus or assistance target is short for want of sets while a session that may train the muscle has room for another exercise', () => {
+    const R = shippedContext().rules;
+    const kinds = R.get('split.kinds');
+    const checked = new Set();
+    for (const p of pairs) {
+      for (const [plan, o] of Object.entries(run(p)).map(([, x]) => [x, p.o])) {
+        const key = canonical(plan.sessions.map((s) => s.exercises.map((x) => x.entryId)));
+        if (checked.has(key)) continue;
+        checked.add(key);
+        const cap = Math.max(R.get('generator.countAutoMax')[o.level], plan.exerciseCount.smallestCount);
+        for (const f of plan.findings) {
+          const counted = f.code === 'VOLUME_BELOW_FLOOR' || (f.code === 'VOLUME_BELOW_TARGET' && ['focus', 'assist'].includes(f.params.class));
+          if (!counted || f.params.cause !== 'sets') continue;
+          const m = scopeOf(f).muscle;
+          const room = plan.sessions.filter((s) => (kinds[s.kind].muscles === 'all' || kinds[s.kind].muscles.includes(m)) && s.exercises.length < cap);
+          assert.deepEqual(room.map((s) => s.key), [], `${p.label}: ${f.code} ${m} for sets with room`);
+        }
+      }
+    }
+  });
+
+  test('FOCUS_LIMITED floors names muscles the plan holds at or above their floor, and the finding is a trade-off with the focus muscle\'s sets and target', () => {
+    let seen = 0;
+    for (const p of pairs) {
+      const { plan } = run(p);
+      for (const f of findingsOf(plan, 'FOCUS_LIMITED')) {
+        seen += 1;
+        assert.equal(f.severity, 'tradeoff');
+        const w = weeklyOf(plan, scopeOf(f).muscle);
+        assert.deepEqual([f.params.sets, f.params.target], [w.sets, w.target], p.label);
+        for (const m of f.params.floors ?? []) assert.ok(weeklyOf(plan, m).sets >= weeklyOf(plan, m).floor, `${p.label}: ${m}`);
+      }
+    }
+    assert.ok(seen > 0, 'the sample holds a limited focus');
+  });
+
+  // R-06-009 (the re-audit's beginner push/pull/legs 3 days, calves and side delts 4 for sets with time and a free slot
+  // left): the floor takes a second isolation exercise in the only session that may train the muscle.
+  for (const goals of [['mass'], ['lean']]) {
+    for (const cap of [60, 75, 90]) {
+      test(`beginner ${goals.join('+')} push/pull/legs 3 days at ${cap} min: every major within the beginner band's floor of 6`, () => {
+        const { plan } = generateShipped({ level: 'beginner', goals, days: 3, planType: 'push_pull_legs', cap });
+        for (const m of MAJORS) assert.ok(weeklyOf(plan, m).sets >= 6, `${m}: ${weeklyOf(plan, m).sets}`);
+        assert.deepEqual(findingsOf(plan, 'VOLUME_BELOW_FLOOR'), []);
+      });
+    }
+  }
 });
 
 // R-06-050 and R-06-051 (Stage 7 audit; BRIEF §6 Focus: "more frequent practice of that lift and its close variations
@@ -321,7 +457,9 @@ describe('a performance focus means more practice and close variations (R-06-050
         const o = { level: 'intermediate', goals, days, planType, cap: 90 };
         const plain = generateShipped(o);
         const out = generateShipped({ ...o, focus: BENCH });
-        const limited = findingsOf(out.plan, 'FOCUS_LIMITED');
+        // The practice form of FOCUS_LIMITED (scope {entryId}); its volume form (scope {muscle}, R-06-047) may stand
+        // beside it.
+        const limited = findingsOf(out.plan, 'FOCUS_LIMITED').filter((f) => scopeOf(f).entryId !== undefined);
         if (familySessions(out.plan, out.db) <= familySessions(plain.plan, plain.db)) {
           assert.equal(limited.length, 1, 'the focus adds no session, and says so');
           assert.equal(limited[0].severity, 'tradeoff');

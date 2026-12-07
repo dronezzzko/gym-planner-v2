@@ -16,8 +16,8 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  GRID, assertDecision, at, carried, decideContext, makeExposure, makeRules, makeTrack, proposalOf, questionOf, runChain,
-  runDecide, sameInstant, timed,
+  GRID, R, api, assertDecision, at, carried, clone, decideContext, makeExposure, makeRules, makeTrack, proposalOf, questionOf,
+  runChain, runDecide, sameInstant, timed,
 } from './progress-harness.test.mjs';
 
 const LAT_ID = 'tr-6A6C31A5-1';
@@ -269,7 +269,7 @@ describe('ceilings: build-back after a pain hold or a gap (E11, [PRO 2.14], [PRO
   });
   const top10 = (id, d, kg) => makeExposure({ id, trackId: OHP_ID, at: `2026-11-${d}T17:00:00Z`, sets: at(kg, 10, 10, 10) });
 
-  test('E11: from 40 kg under a 50 kg ceiling, each top-of-range exposure adds one step: 42.5, 45, 47.5, then 50 and the ceiling clears', () => {
+  test('a re-entry ceiling (no pain build-back mark): from 40 kg under 50 kg, each top-of-range exposure adds one step: 42.5, 45, 47.5, then 50 and the ceiling clears', () => {
     const results = runChain(press(4000), [
       [top10('w-1', '02', 40)], [top10('w-2', '05', 42.5)], [top10('w-3', '09', 45)], [top10('w-4', '12', 47.5)],
     ]);
@@ -307,6 +307,139 @@ describe('ceilings: build-back after a pain hold or a gap (E11, [PRO 2.14], [PRO
     const result = runDecide(held, [top10('w-5', '16', 40), top10('w-6', '19', 40)]);
     assertDecision(result, { kind: 'HOLD', load: 5000, target: 8, state: 'PAIN_HOLD', proposals: [] });
     sameInstant(result.stateAfter.lastExposureAt, '2026-11-19T17:00:00Z');
+  });
+});
+
+// D-096 (2), the owner's answer to D-065 ([PRO 2.14], E11): after a pain hold each pain-free step up closes half the
+// remaining gap to the pre-hold load, rounded to the grid in the easier direction, at least one grid step, never above
+// the pre-hold load. A pain build-back's ceiling carries the mark {kind: 'PAIN_BUILD_BACK', at, load} that the end of the
+// hold sets (recalculate's T15) for the ceiling it set; a ceiling without it (a re-entry's) keeps one step per LOAD_UP.
+// Before D-096 every build-back took one grid step, so each of these loads after the first step was one step lower.
+describe('the pain build-back closes half the remaining gap per step up (D-096 (2), [PRO 2.14], E11)', () => {
+  const OHP_ID = 'tr-7B8D84E8-1';
+  const painMark = (load) => ({ kind: 'PAIN_BUILD_BACK', at: '2026-11-01T09:00:00Z', load });
+  const press = (load, ceiling = 5000, spec = {}) => makeTrack({
+    templateId: '7B8D84E8', entryId: 'overhead_press_barbell', grid: GRID.BAR, range: [6, 10], effort: [1, 2], load, target: 6,
+    ceiling, counters: { loadDowns: [painMark(ceiling)] }, ...spec,
+  });
+  const top10 = (id, d, kg) => makeExposure({ id, trackId: OHP_ID, at: `2026-11-${d}T17:00:00Z`, sets: at(kg, 10, 10, 10) });
+  const loadsOf = (results) => results.map((r) => r.stateAfter.rx.load);
+  const marksOf = (track) => track.counters.loadDowns.filter((e) => e.kind === 'PAIN_BUILD_BACK');
+
+  test('E11: from 40 kg under a 50 kg pain ceiling: 45 (half of 10), 47.5 (half of 5), then 48.75 rounds back to 47.5, so the one-step minimum gives 50 and the ceiling clears with its mark', () => {
+    const results = runChain(press(4000), [[top10('w-1', '02', 40)], [top10('w-2', '05', 45)], [top10('w-3', '09', 47.5)]]);
+    assert.deepEqual(loadsOf(results), [4500, 4750, 5000]);
+    assert.deepEqual(results.map((r) => r.stateAfter.ceiling), [5000, 5000, null]);
+    for (const r of results) assertDecision(r, { kind: 'LOAD_UP', target: 6 });
+    assert.deepEqual(marksOf(results[2].stateAfter), [], 'clearing the ceiling drops the pain build-back mark');
+    assert.ok(results[2].events.some((e) => e.kind === 'CEILING_CLEARED' && e.reason === 'REACHED'));
+  });
+
+  test('bench from 62.5 kg under an 80 kg pain ceiling on a 2.5 kg grid: 70 (71.25 rounded down), 75, 77.5, 80, four steps where one grid step each took seven', () => {
+    const bench = makeTrack({
+      templateId: '79D0BB3A', grid: GRID.BAR, range: [8, 12], effort: [1, 2], load: 6250, target: 8, ceiling: 8000,
+      counters: { loadDowns: [painMark(8000)] },
+    });
+    const ex = (id, d, kg) => makeExposure({ id, trackId: 'tr-79D0BB3A-1', at: `2026-11-${d}T17:00:00Z`, sets: at(kg, 12, 12, 12) });
+    const results = runChain(bench, [[ex('w-1', '02', 62.5)], [ex('w-2', '05', 70)], [ex('w-3', '09', 75)], [ex('w-4', '12', 77.5)]]);
+    assert.deepEqual(loadsOf(results), [7000, 7500, 7750, 8000]);
+    assert.equal(results[3].stateAfter.ceiling, null);
+  });
+
+  test('a dumbbell list grid (2 kg steps): from 20 kg under 30 kg: 24 (25 rounded down), 26 (27), 28, then 30', () => {
+    const row = makeTrack({
+      templateId: 'F1E57334', grid: GRID.DB, range: [8, 12], effort: [1, 2], load: 2000, target: 8, ceiling: 3000,
+      counters: { loadDowns: [painMark(3000)] },
+    });
+    const ex = (id, d, kg) => makeExposure({ id, trackId: 'tr-F1E57334-1', at: `2026-11-${d}T17:00:00Z`, sets: at(kg, 12, 12, 12) });
+    const results = runChain(row, [[ex('w-1', '02', 20)], [ex('w-2', '05', 24)], [ex('w-3', '09', 26)], [ex('w-4', '12', 28)]]);
+    assert.deepEqual(loadsOf(results), [2400, 2600, 2800, 3000]);
+  });
+
+  test('assistance: from 40 kg under a 10 kg pain ceiling (less is harder): 25, 20 (17.5 rounded up, the easier way), 15, then 10', () => {
+    const pullUp = makeTrack({
+      templateId: '2C37EC5E', templateType: 'bodyweight_assisted', grid: GRID.ASSIST, range: [6, 10], effort: [1, 2], repsCap: 15,
+      load: 4000, target: 6, bodyweight: 8000, ceiling: 1000, counters: { loadDowns: [painMark(1000)] },
+    });
+    const ex = (id, d, kg) => makeExposure({ id, trackId: 'tr-2C37EC5E-1', at: `2026-11-${d}T17:00:00Z`, sets: at(kg, 15, 15, 15) });
+    const ctx = () => decideContext({ bodyweightC: 8000 });
+    const results = runChain(pullUp, [[ex('w-1', '02', 40)], [ex('w-2', '05', 25)], [ex('w-3', '09', 20)], [ex('w-4', '12', 15)]], ctx);
+    assert.deepEqual(loadsOf(results), [2500, 2000, 1500, 1000]);
+    assert.equal(results[3].stateAfter.ceiling, null);
+  });
+
+  test('a linear track: a successful session steps up half the gap, 60 -> 70 under an 80 kg pain ceiling', () => {
+    const squat = makeTrack({
+      templateId: 'D04AC939', method: 'linear', range: [5, 5], effort: [2, 3], load: 6000, target: 5, ceiling: 8000,
+      counters: { loadDowns: [painMark(8000)] },
+    });
+    const result = runDecide(squat, [makeExposure({ id: 'w-1', trackId: 'tr-D04AC939-1', at: '2026-11-02T17:00:00Z', sets: at(60, 5, 5, 5) })]);
+    assertDecision(result, { kind: 'LOAD_UP_LINEAR', load: 7000 });
+    assert.equal(result.stateAfter.ceiling, 8000);
+  });
+
+  test('a mark set for another ceiling (a ceiling something moved or carried since) is no pain build-back: one step, 42.5', () => {
+    const result = runDecide(press(4000, 5000, { counters: { loadDowns: [painMark(5500)] } }), [top10('w-1', '02', 40)]);
+    assertDecision(result, { kind: 'LOAD_UP', load: 4250 });
+  });
+
+  test('a pain ceiling off the grid (only a changed grid leaves one) with no grid load between: the one step is taken, then the ceiling is reached', () => {
+    const result = runDecide(press(4000, 4200), [top10('w-1', '02', 40)]);
+    assertDecision(result, { kind: 'LOAD_UP', load: 4250 });
+    assert.equal(result.stateAfter.ceiling, null);
+  });
+
+  test('nextStep, the note\'s and the preview\'s next load, reads the same rule: 45 kg from 40 under 50, 42.5 without the mark', () => {
+    const nextStep = api('nextStep');
+    assert.equal(nextStep(press(4000), R).load, 4500);
+    assert.equal(nextStep(press(4000, 5000, { counters: { loadDowns: [] } }), R).load, 4250);
+  });
+});
+
+// setCeiling and clearCeiling ([PRO 2.14], [PRO 2.15]; D-096 (2)): which ceilings are a pain build-back's.
+describe('setCeiling: a pain hold\'s end marks its ceiling as a pain build-back\'s; a re-entry never does (D-096 (2))', () => {
+  const AT = '2026-11-20T09:00:00Z';
+  const marks = (track) => track.counters.loadDowns.filter((e) => e.kind === 'PAIN_BUILD_BACK');
+  const bench = (ceiling, loadDowns = []) => makeTrack({ load: 6250, ceiling, counters: { loadDowns } });
+  const set = (track, load, opts) => api('setCeiling')(clone(track), load, AT, opts);
+
+  test('no ceiling before: the pain end sets 80 kg and marks it for 80 kg', () => {
+    const t = set(bench(null), 8000, { pain: true });
+    assert.equal(t.ceiling, 8000);
+    assert.deepEqual(marks(t), [{ kind: 'PAIN_BUILD_BACK', at: AT, load: 8000 }]);
+    assert.equal(api('painBuildBack')(t), true);
+  });
+
+  test('a lower re-entry ceiling before: the pre-hold load is the ceiling, marked', () => {
+    const t = set(bench(7500), 8000, { pain: true });
+    assert.equal(t.ceiling, 8000);
+    assert.equal(api('painBuildBack')(t), true);
+  });
+
+  test('a higher re-entry ceiling before: it stays the ceiling, with the re-entry rule (no mark)', () => {
+    const t = set(bench(9000), 8000, { pain: true });
+    assert.equal(t.ceiling, 9000);
+    assert.deepEqual(marks(t), []);
+    assert.equal(api('painBuildBack')(t), false);
+  });
+
+  test('a higher earlier pain ceiling before: it stays, and stays a pain build-back\'s', () => {
+    const t = set(bench(9000, [{ kind: 'PAIN_BUILD_BACK', at: '2026-11-01T09:00:00Z', load: 9000 }]), 8000, { pain: true });
+    assert.equal(t.ceiling, 9000);
+    assert.deepEqual(marks(t), [{ kind: 'PAIN_BUILD_BACK', at: AT, load: 9000 }]);
+  });
+
+  test('a re-entry over a pain build-back drops the mark: the build-back after a gap takes one step at a time', () => {
+    const t = set(bench(8000, [{ kind: 'PAIN_BUILD_BACK', at: '2026-11-01T09:00:00Z', load: 8000 }]), 7000);
+    assert.equal(t.ceiling, 8000);
+    assert.deepEqual(marks(t), []);
+  });
+
+  test('clearCeiling drops the mark with the ceiling', () => {
+    const t = api('clearCeiling')(set(bench(null), 8000, { pain: true }));
+    assert.equal(t.ceiling, null);
+    assert.deepEqual(marks(t), []);
+    assert.equal(api('painBuildBack')(t), false);
   });
 });
 

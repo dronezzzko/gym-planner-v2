@@ -383,7 +383,14 @@ const EXAMPLE_LINES = {
   PROGRESS: 'PROGRESS: all sets at 12 -> add 2.5 kg, restart at 8.',
   SWAP: 'SWAP: Bench Press (Dumbbell) / Chest Press (Machine)',
 };
-const STOP = 'STOP: sharp, rising or lingering pain -> stop and swap.';
+// D-088: the STOP line points pain to the SWAP line's gentler option 2, or to skipping the exercise when there is none
+// (86 characters, 31 more than the earlier "stop and swap." line).
+const STOP = 'STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.';
+// 10.2's worked cases of a note measured as written with the STOP line counted were derived with the earlier
+// 55-character line at the 400-character budget. The budget 31 characters wider gives every such note the same level
+// and the same lines rendered again, each 31 characters longer.
+const STOP_GROWTH = STOP.length - 'STOP: sharp, rising or lingering pain -> stop and swap.'.length;
+const STOP_BUDGET = 400 + STOP_GROWTH;
 const EXAMPLE_SWAPS = ['Bench Press (Dumbbell)', 'Chest Press (Machine)'];
 const EXAMPLE_KEYS = Object.freeze({
   setup: 'entry.bench_press_barbell.setup',
@@ -551,10 +558,10 @@ describe('renderExerciseNote: the templates of DESIGN.md 10.1', () => {
     assert.equal(result.length, 254);
   });
 
-  test('the 10.1 example with the STOP line last: 310 characters', () => {
+  test('the 10.1 example with the STOP line last: 341 characters', () => {
     const result = render(makeSlot({ entry: BENCH_EXAMPLE }), { entry: BENCH_EXAMPLE, rx: straightRx(), swaps: EXAMPLE_SWAPS, safetyLine: true });
     expectNote(result, { lines: { ...EXAMPLE_LINES, STOP }, level: 0 });
-    assert.equal(result.length, 310);
+    assert.equal(result.length, 341);
   });
 
   test('HOW starts with the caution of a reported region the entry loads, in general wording', () => {
@@ -2070,64 +2077,65 @@ describe('renderExerciseNote: notes measured as written (DESIGN.md 10.2; [PRO] e
     assert.equal(result.length, 331);
   });
 
-  test('the STOP line moved onto a level-0 note of 350: 406 as carried and 392 with the short form, HOW unchanged', () => {
-    const without = render(benchSlot(), benchCtx({ carried: { HOW: HOW_OLD, SWAP: SWAP_37 } }));
+  test(`the STOP line moved onto a level-0 note of 350 (budget ${STOP_BUDGET}): 437 as carried and 423 with the short form, HOW unchanged`, () => {
+    const rules = withBudget(STOP_BUDGET);
+    const without = render(benchSlot(), benchCtx({ carried: { HOW: HOW_OLD, SWAP: SWAP_37 }, R: rules }));
     expectNote(without, { lines: { DO: DO_A, HOW: HOW_OLD, PROGRESS: PROGRESS_A, SWAP: SWAP_37 }, level: 0 });
     assert.equal(without.length, 350);
 
-    const withStop = render(benchSlot(), benchCtx({ carried: { HOW: HOW_OLD, SWAP: SWAP_37 }, safetyLine: true }));
+    const withStop = render(benchSlot(), benchCtx({ carried: { HOW: HOW_OLD, SWAP: SWAP_37 }, safetyLine: true, R: rules }));
     expectNote(withStop, { lines: { DO: DO_A_SHORT, HOW: HOW_OLD, PROGRESS: PROGRESS_A, SWAP: SWAP_37, STOP }, level: 2 });
-    assert.equal(withStop.length, 392);
+    assert.equal(withStop.length, 423);
   });
 
-  test('with the lighter DO and the STOP line, a carried HOW that leaves no room is rendered again down to level 3, SWAP kept (395)', () => {
-    const result = render(benchSlot(), benchCtx({ rx: withOverlay(straightRx()), carried: { HOW: HOW_L0, SWAP: SWAP_83 }, safetyLine: true }));
+  test(`with the lighter DO and the STOP line, a carried HOW that leaves no room is rendered again down to level 3, SWAP kept (426, budget ${STOP_BUDGET})`, () => {
+    const result = render(benchSlot(), benchCtx({ rx: withOverlay(straightRx()), carried: { HOW: HOW_L0, SWAP: SWAP_83 }, safetyLine: true, R: withBudget(STOP_BUDGET) }));
     expectNote(result, { lines: { DO: DO_A_LIGHTER_SHORT, HOW: HOW_L3, PROGRESS: PROGRESS_PAUSED, SWAP: SWAP_83, STOP }, level: 3, renderedAgain: ['HOW'] });
+    assert.equal(result.length, 426);
+  });
+
+  test(`a counted carried-over SWAP is rendered again only when level 3 is still over budget with it (435 -> 395, budget ${STOP_BUDGET})`, () => {
+    const result = render(benchSlot(), benchCtx({ rx: withOverlay(straightRx()), carried: { HOW: HOW_L0, SWAP: SWAP_92 }, safetyLine: true, R: withBudget(STOP_BUDGET) }));
+    expectNote(result, { lines: { DO: DO_A_LIGHTER_SHORT, HOW: HOW_L3, PROGRESS: PROGRESS_PAUSED, SWAP: SWAP_52, STOP }, level: 3, renderedAgain: ['HOW', 'SWAP'] });
     assert.equal(result.length, 395);
   });
 
-  test('a counted carried-over SWAP is rendered again only when level 3 is still over budget with it (404 -> 364)', () => {
-    const result = render(benchSlot(), benchCtx({ rx: withOverlay(straightRx()), carried: { HOW: HOW_L0, SWAP: SWAP_92 }, safetyLine: true }));
-    expectNote(result, { lines: { DO: DO_A_LIGHTER_SHORT, HOW: HOW_L3, PROGRESS: PROGRESS_PAUSED, SWAP: SWAP_52, STOP }, level: 3, renderedAgain: ['HOW', 'SWAP'] });
-    assert.equal(result.length, 364);
-  });
-
-  test('a SWAP the user owns is never rendered again by the budget: the carried HOW then fits at level 0 (387)', () => {
-    const result = render(benchSlot(), benchCtx({ rx: withOverlay(straightRx()), carried: { HOW: HOW_L0, SWAP: SWAP_92 }, safetyLine: true, userOwned: ['SWAP'] }));
+  test(`a SWAP the user owns is never rendered again by the budget: the carried HOW then fits at level 0 (418, budget ${STOP_BUDGET})`, () => {
+    const result = render(benchSlot(), benchCtx({ rx: withOverlay(straightRx()), carried: { HOW: HOW_L0, SWAP: SWAP_92 }, safetyLine: true, userOwned: ['SWAP'], R: withBudget(STOP_BUDGET) }));
     expectNote(result, { lines: { DO: DO_A_LIGHTER, HOW: HOW_L0, PROGRESS: PROGRESS_PAUSED, SWAP: SWAP_92, STOP }, level: 0, userOwned: ['SWAP'] });
-    assert.equal(result.length, 387);
+    assert.equal(result.length, 418);
   });
 
-  test('a HOW the user owns is never rendered again by the budget, even when the counted SWAP must be (budget 230)', () => {
+  test(`a HOW the user owns is never rendered again by the budget, even when the counted SWAP must be (budget ${230 + STOP_GROWTH})`, () => {
     const result = render(benchSlot(), benchCtx({
       rx: withOverlay(straightRx()),
       carried: { HOW: HOW_L0, SWAP: SWAP_92 },
       safetyLine: true,
       userOwned: ['HOW'],
-      R: withBudget(230),
+      R: withBudget(230 + STOP_GROWTH),
     }));
     assert.equal(result.lines.HOW, HOW_L0, 'the user\'s HOW stays in lines, unrendered');
     assert.equal(result.lines.SWAP, SWAP_52);
     assert.deepEqual([...result.renderedAgain].sort(), ['SWAP']);
     assert.equal(result.text, [DO_A_LIGHTER_SHORT, PROGRESS_PAUSED, SWAP_52, STOP].join('\n'));
-    assert.equal(result.length, 223);
+    assert.equal(result.length, 254);
     assert.equal(result.overBudget, false);
   });
 });
 
 describe('renderExerciseNote: the STOP line outside the budget (stopOutsideBudget, placeStopLine mode overBudget; DESIGN.md 4.18, 10.1 second step, 10.6)', () => {
-  test('a fresh note that cannot carry STOP within 300 (345 at best): at level 3 with STOP written but neither in text nor in length (289), not overBudget', () => {
+  test('a fresh note that cannot carry STOP within 300 (376 at best): at level 3 with STOP written but neither in text nor in length (289), not overBudget', () => {
     const rules = withBudget(300);
     const counted = render(benchSlot(), benchCtx({ safetyLine: true, R: rules }));
     expectNote(counted, { lines: { DO: DO_A_SHORT, HOW: HOW_L3, PROGRESS: PROGRESS_A, SWAP: SWAP_52, STOP }, level: 3, overBudget: true });
-    assert.equal(counted.length, 345);
+    assert.equal(counted.length, 376);
 
     const outside = render(benchSlot(), benchCtx({ safetyLine: true, stopOutsideBudget: true, R: rules }));
     expectNote(outside, { lines: { DO: DO_A_SHORT, HOW: HOW_L3, PROGRESS: PROGRESS_A, SWAP: SWAP_52, STOP }, level: 3, stopOutside: true });
     assert.equal(outside.length, 289);
   });
 
-  test('a counted carried-over HOW stays while the note without STOP fits: budget 330, 320 at level 3 with HOW and SWAP as carried (with STOP counted it is over even with both rendered again, 345)', () => {
+  test('a counted carried-over HOW stays while the note without STOP fits: budget 330, 320 at level 3 with HOW and SWAP as carried (with STOP counted it is over even with both rendered again, 376)', () => {
     const rules = withBudget(330);
     const carried = { HOW: HOW_L3, SWAP: SWAP_83 };
     assert.equal(render(benchSlot(), benchCtx({ carried, safetyLine: true, R: rules })).overBudget, true);
@@ -2140,7 +2148,7 @@ describe('renderExerciseNote: the STOP line outside the budget (stopOutsideBudge
   test('a counted carried-over HOW is rendered again when the note without STOP does not fit: budget 360, 401 with the lighter DO and the carried HOW, 339 with HOW at level 3, SWAP kept', () => {
     const rules = withBudget(360);
     const ctx = { rx: withOverlay(straightRx()), carried: { HOW: HOW_L0, SWAP: SWAP_83 }, safetyLine: true, R: rules };
-    assert.equal(render(benchSlot(), benchCtx(ctx)).overBudget, true, 'with STOP counted: 395, then 364 with SWAP rendered again');
+    assert.equal(render(benchSlot(), benchCtx(ctx)).overBudget, true, 'with STOP counted: 426, then 395 with SWAP rendered again');
 
     const result = render(benchSlot(), benchCtx({ ...ctx, stopOutsideBudget: true }));
     expectNote(result, { lines: { DO: DO_A_LIGHTER_SHORT, HOW: HOW_L3, PROGRESS: PROGRESS_PAUSED, SWAP: SWAP_83, STOP }, level: 3, renderedAgain: ['HOW'], stopOutside: true });
@@ -2376,7 +2384,7 @@ describe('renderExerciseNote: a stored translation that the current character ru
     assert.ok(!result.text.includes('%'), 'no forbidden character in the note');
   });
 
-  test('a stop.line with "**", a do.sets template with "#" and a DO label with "@" each read in English: the 10.1 example with STOP (310 characters)', () => {
+  test('a stop.line with "**", a do.sets template with "#" and a DO label with "@" each read in English: the 10.1 example with STOP (341 characters)', () => {
     const cases = [
       ['stop.line', '**Schmerz** -> stoppen und tauschen.'],
       ['do.sets', '{sets} x {reps}{perSide} (#Wdh.), {effort}. Pause {rest}.'],
@@ -2385,14 +2393,14 @@ describe('renderExerciseNote: a stored translation that the current character ru
     for (const [key, translation] of cases) {
       const result = exampleWith(key, translation);
       expectNote(result, { lines: { ...EXAMPLE_LINES, STOP }, level: 0 });
-      assert.equal(result.length, 310, key);
+      assert.equal(result.length, 341, key);
       for (const banned of ['@', '**', '__', '#', '`']) assert.ok(!result.text.includes(banned), `${key}: the note contains ${banned}`);
     }
   });
 
   test('the same keys with translations the rules accept are used: the German STOP text, "Pause 2 min." and the label "TUN:"', () => {
     const cases = [
-      ['stop.line', 'stechender, zunehmender oder anhaltender Schmerz -> stoppen und tauschen.', 'STOP', 'STOP: stechender, zunehmender oder anhaltender Schmerz -> stoppen und tauschen.'],
+      ['stop.line', 'stechender, zunehmender oder anhaltender Schmerz -> stoppen; nimm die sanftere Alternative oder lass sie heute aus.', 'STOP', 'STOP: stechender, zunehmender oder anhaltender Schmerz -> stoppen; nimm die sanftere Alternative oder lass sie heute aus.'],
       ['do.sets', '{sets} x {reps}{perSide}, {effort}. Pause {rest}.', 'DO', 'DO: 3 x 8-12, stop 1-2 reps before failure. Pause 2 min.'],
       ['label.DO', 'TUN:', 'DO', 'TUN: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min.'],
     ];
@@ -2419,12 +2427,16 @@ describe('renderExerciseNote: a stored translation that the current character ru
 // ---------------------------------------------------------------------------------------------------------------
 // placeStopLine: rendered notes stand in as {without, with} of a given counted length.
 
-function rendered(length, budget = 400) {
+// `withLength` stands for a render with the line compacted deeper than the one without it (10.2).
+function rendered(length, budget = 400, withLength = length + 1 + STOP.length) {
   const without = { lines: {}, text: 'x'.repeat(length), length, level: 0, overBudget: length > budget, renderedAgain: [] };
-  const withLength = length + 1 + STOP.length;
   const withStop = { lines: { STOP }, text: 'x'.repeat(withLength), length: withLength, level: 0, overBudget: withLength > budget, renderedAgain: [] };
   return { without, with: withStop };
 }
+
+// The 10.1 example with its PROGRESS line grown by 60 characters (314 at level 0) and the 86-character STOP line: 401
+// at level 0, 387 at level 2 with DO's short form, which fits the 400-character budget.
+const EXAMPLE_GROWN_WITH_STOP = 314 - 14 + 1 + STOP.length;
 
 function stopSession(slots) {
   return { key: 'A', title: 'A - Upper', kind: 'U', status: 'active', agreedCount: slots.filter((s) => s.managed).length, userRoutineLines: [], slots };
@@ -2447,10 +2459,10 @@ describe('placeStopLine (DESIGN.md 10.1 STOP order; C26)', () => {
     assert.deepEqual(placeStopLine(s, map), { slot: 'A3', mode: 'fits' });
   });
 
-  test('a note of exactly the budget with STOP fits (344 + 56 = 400)', () => {
+  test('a note of exactly the budget with STOP fits (313 + 87 = 400)', () => {
     const s = stopSession([gen('A0'), gen('A1')]);
-    assert.deepEqual(placeStopLine(s, new Map([['A0', rendered(344)], ['A1', rendered(10)]])), { slot: 'A0', mode: 'fits' });
-    assert.deepEqual(placeStopLine(s, new Map([['A0', rendered(345)], ['A1', rendered(10)]])), { slot: 'A1', mode: 'fits' });
+    assert.deepEqual(placeStopLine(s, new Map([['A0', rendered(313)], ['A1', rendered(10)]])), { slot: 'A0', mode: 'fits' });
+    assert.deepEqual(placeStopLine(s, new Map([['A0', rendered(314)], ['A1', rendered(10)]])), { slot: 'A1', mode: 'fits' });
   });
 
   test('every generated note too long: the first generated note carries STOP outside its budget', () => {
@@ -2482,7 +2494,7 @@ describe('placeStopLine (DESIGN.md 10.1 STOP order; C26)', () => {
     assert.deepEqual(placeStopLine(s, map), { slot: 'A2', mode: 'fits' });
   });
 
-  test('the budget comes from the rules: at 300 a note of 250 no longer fits with STOP (306)', () => {
+  test('the budget comes from the rules: at 300 a note of 250 no longer fits with STOP (337)', () => {
     const s = stopSession([gen('A0'), gen('A1')]);
     const map = new Map([
       ['A0', rendered(250, 300)],
@@ -2491,17 +2503,18 @@ describe('placeStopLine (DESIGN.md 10.1 STOP order; C26)', () => {
     assert.deepEqual(placeStopLine(s, map, withBudget(300)), { slot: 'A1', mode: 'fits' });
   });
 
-  test('the 350-character note measured as written (carried HOW) takes the STOP line after a too-long first note', () => {
+  test(`the 350-character note measured as written (carried HOW) takes the STOP line after a too-long first note (budget ${STOP_BUDGET})`, () => {
+    const rules = withBudget(STOP_BUDGET);
     const first = gen('A0');
     const second = benchSlot({ key: 'A1' });
-    const ctx = benchCtx({ carried: { HOW: HOW_OLD, SWAP: SWAP_37 } });
+    const ctx = benchCtx({ carried: { HOW: HOW_OLD, SWAP: SWAP_37 }, R: rules });
     const map = new Map([
-      ['A0', rendered(390)],
+      ['A0', rendered(390, STOP_BUDGET)],
       ['A1', { without: render(second, ctx), with: render(second, { ...ctx, safetyLine: true }) }],
     ]);
-    assert.deepEqual(placeStopLine(stopSession([first, second]), map), { slot: 'A1', mode: 'fits' });
+    assert.deepEqual(placeStopLine(stopSession([first, second]), map, rules), { slot: 'A1', mode: 'fits' });
     assert.equal(map.get('A1').with.lines.HOW, HOW_OLD, 'HOW unchanged');
-    assert.equal(map.get('A1').with.length, 392);
+    assert.equal(map.get('A1').with.length, 423);
   });
 });
 
@@ -2548,7 +2561,7 @@ describe('placeStopLine with the merge\'s measure of every managed note (written
   test('a capped note that carries our intact copy keeps the line at no cost, first in 10.1\'s order, while no other note could take it', () => {
     const s = stopSession([gen('A0'), gen('A1'), user('A2')]);
     const map = new Map([
-      ['A0', rendered(314)],
+      ['A0', rendered(314, 400, EXAMPLE_GROWN_WITH_STOP)],
       ['A1', rendered(200)],
     ]);
     const written = new Map([
@@ -2635,7 +2648,7 @@ describe('placeStopLine with the merge\'s measure of every managed note (written
     const progressGrown = `${EXAMPLE_LINES.PROGRESS} Keep the load until every set reaches 12 reps in good form.`;
     assert.equal(progressGrown.length - EXAMPLE_LINES.PROGRESS.length, 60);
     const example = [EXAMPLE_LINES.DO, EXAMPLE_LINES.HOW, EXAMPLE_LINES.PROGRESS, EXAMPLE_LINES.SWAP].join('\n');
-    const withCopy = [example, STOP, userText(9639)].join('\n');
+    const withCopy = [example, STOP, userText(9608)].join('\n');
     const withoutCopy = [example, userText(9695)].join('\n');
     assert.equal(withCopy.length, 9950);
     assert.equal(withoutCopy.length, 9950);
@@ -2648,13 +2661,13 @@ describe('placeStopLine with the merge\'s measure of every managed note (written
       ['A2', noteWritten({ ...base, last: {}, current: userText(9990), next: null })],
     ]);
     assert.deepEqual(written.get('A0'), { capped: true, hasStop: true, withStop: 9950 });
-    assert.deepEqual(written.get('A1'), { capped: true, hasStop: false, withStop: 10066 });
-    assert.deepEqual(written.get('A2'), { capped: false, hasStop: false, withStop: 10046 });
+    assert.deepEqual(written.get('A1'), { capped: true, hasStop: false, withStop: 10097 });
+    assert.deepEqual(written.get('A2'), { capped: false, hasStop: false, withStop: 10077 });
 
     const s = stopSession([gen('A0'), gen('A1'), user('A2')]);
     const map = new Map([
-      ['A0', rendered(314)],
-      ['A1', rendered(314)],
+      ['A0', rendered(314, 400, EXAMPLE_GROWN_WITH_STOP)],
+      ['A1', rendered(314, 400, EXAMPLE_GROWN_WITH_STOP)],
     ]);
     assert.deepEqual(placeStopLine(s, map, R, written), { slot: 'A0', mode: 'fits' });
 
@@ -2662,24 +2675,24 @@ describe('placeStopLine with the merge\'s measure of every managed note (written
     assert.equal(placeStopLine(s, map, R, written), null);
   });
 
-  test('a capped note without our copy is passed over although its render with the line, compacted deeper, brings withStop within the cap: renders at levels 0 (396) and 2 (393), a 9,970-character note merges to 10,001 without the line and 9,998 with it (S4-12-RR-01)', () => {
+  test('a capped note without our copy is passed over although its render with the line, compacted deeper, brings withStop within the cap: renders at levels 0 (396) and 3 (386), a 9,970-character note merges to 10,001 without the line and 9,991 with it (S4-12-RR-01)', () => {
     const instruction = { kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 2, step: 2.5, unit: 'kg' };
     const slot = benchSlot();
     const without = render(slot, benchCtx({ instruction }));
     const withLine = render(slot, benchCtx({ instruction, safetyLine: true }));
     assert.equal(without.level, 0);
     assert.equal(without.length, 396);
-    assert.equal(withLine.level, 2, 'with STOP: 452 at level 0 and 428 at level 1 pass the budget, 337 + 56 fits');
-    assert.equal(withLine.length, 393);
+    assert.equal(withLine.level, 3, 'with STOP: 483 at level 0, 459 at level 1 and 337 + 87 = 424 at level 2 pass the budget; HOW 178 -> 140 at level 3 fits');
+    assert.equal(withLine.length, 386);
     const last = { DO: DO_A, HOW: HOW_L0, PROGRESS: PROGRESS_A, SWAP: SWAP_52 };
     const ours = [DO_A, HOW_L0, PROGRESS_A, SWAP_52].join('\n');
     assert.equal(ours.length, 365);
     const current = [ours, userText(9604)].join('\n');
     assert.equal(current.length, 9970);
     const measured = noteWritten({ last, current, next: { without: without.lines, with: withLine.lines }, stop: STOP, refreshable: ['DO', 'HOW', 'PROGRESS', 'SWAP'], safetyLabels: ['STOP'], answers: {} });
-    // Without the line: PROGRESS 53 -> 84 gives 9,970 + 31. With it: DO 55 -> 41, HOW 202 -> 178, PROGRESS 53 -> 63 and
-    // the 56 of "\n" + STOP give 9,970 - 14 - 24 + 10 + 56.
-    assert.deepEqual(measured, { capped: true, hasStop: false, withStop: 9998 });
+    // Without the line: PROGRESS 53 -> 84 gives 9,970 + 31. With it: DO 55 -> 41, HOW 202 -> 140, PROGRESS 53 -> 63 and
+    // the 87 of "\n" + STOP give 9,970 - 14 - 62 + 10 + 87.
+    assert.deepEqual(measured, { capped: true, hasStop: false, withStop: 9991 });
     assert.equal(placeStopLine(stopSession([slot]), new Map([['A0', { without, with: withLine }]]), R, new Map([['A0', measured]])), null, 'the only managed note: C26 blocks');
     const s = stopSession([slot, gen('A1')]);
     const map = new Map([
@@ -2708,10 +2721,15 @@ describe('placeStopLine with the merge\'s measure of every managed note (written
 // asked for twice the ramp sets the estimate counted. Expected lines are data/notes/en.json's phrases filled by hand.
 const FULL_BODY_CTX = { planName: 'Full Body 3x', noteVersion: 2, fullBodyPlan: true, warmupSets: false };
 
+// D-093 (R-05-063; BRIEF §5 "a range of motion the user owns"): every routine note carries this line, after the warm-up
+// line (and the breathing line, when there is one); 57 characters, 58 with its line break.
+const RANGE_LINE = 'Range: full, but only as far as you control without pain.';
+
 describe('renderRoutineNote (DESIGN.md 10.3)', () => {
   const FULL_BODY_LINES = [
     'Full Body 3x v2.',
     'Warm-up: 5 min easy, then 2 light ramp sets before Bench Press (Barbell).',
+    RANGE_LINE,
     'Missed a day? Just do the next session.',
     'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.',
     'General guidance, not medical advice.',
@@ -2723,26 +2741,28 @@ describe('renderRoutineNote (DESIGN.md 10.3)', () => {
 
   // Review findings P5R-07 and Stage 6 P1L-01: the warm-up line names where the ramp sets go, the lifts the session
   // estimate times them before (here the bench press, the session's only lift, so no lower-body lift is named).
-  test('"Full Body 3x" at version 2: five lines, 245 characters (10.1)', () => {
+  // D-093 changed the note: the range line makes it six lines, 58 characters longer (245 before).
+  test('"Full Body 3x" at version 2: six lines, 303 characters (10.1, 10.3; D-093)', () => {
     const result = renderRoutineNote(routineSession(), { planName: 'Full Body 3x', noteVersion: 2, fullBodyPlan: true, warmupSets: false });
     assert.deepEqual(result.lines, FULL_BODY_LINES);
     assert.equal(result.text, FULL_BODY_LINES.join('\n'));
-    assert.equal(result.length, 245);
+    assert.equal(result.length, 303);
     assert.equal(result.overBudget, false);
   });
 
-  test('a split with warm-up sets in the routine: the split\'s missed-day rule and the short warm-up line (228)', () => {
+  test('a split with warm-up sets in the routine: the split\'s missed-day rule and the short warm-up line (286; 228 before D-093)', () => {
     const result = renderRoutineNote(routineSession(), { planName: 'Upper Lower 4x', noteVersion: 7, fullBodyPlan: false, warmupSets: true });
     const lines = [
       'Upper Lower 4x v7.',
       'Warm-up: 5 min easy; ramp sets are in the routine.',
+      RANGE_LINE,
       'Missed a day? Do the next session in order.',
       'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.',
       'General guidance, not medical advice.',
     ];
     assert.deepEqual(result.lines, lines);
     assert.equal(result.text, lines.join('\n'));
-    assert.equal(result.length, 228);
+    assert.equal(result.length, 286);
   });
 
   test('the version label is noteVersion and changes only the first line', () => {
@@ -2750,7 +2770,7 @@ describe('renderRoutineNote (DESIGN.md 10.3)', () => {
     const v13 = renderRoutineNote(routineSession(), { planName: 'Full Body 3x', noteVersion: 13, fullBodyPlan: true, warmupSets: false });
     assert.equal(v13.lines[0], 'Full Body 3x v13.');
     assert.deepEqual(v13.lines.slice(1), v2.lines.slice(1));
-    assert.equal(v13.length, 246);
+    assert.equal(v13.length, 304);
   });
 
   test('the session\'s userRoutineLines follow the generated lines and are not counted', () => {
@@ -2758,14 +2778,14 @@ describe('renderRoutineNote (DESIGN.md 10.3)', () => {
     const result = renderRoutineNote(routineSession(own), { planName: 'Full Body 3x', noteVersion: 2, fullBodyPlan: true, warmupSets: false });
     assert.deepEqual(result.lines, FULL_BODY_LINES);
     assert.equal(result.text, [...FULL_BODY_LINES, ...own].join('\n'));
-    assert.equal(result.length, 245);
+    assert.equal(result.length, 303);
   });
 
   test('the budget is notes.routineBudgetChars for the generated lines only', () => {
     const session = routineSession(['x'.repeat(2000)]);
     const ctx = { planName: 'Full Body 3x', noteVersion: 2, fullBodyPlan: true, warmupSets: false };
-    assert.equal(renderRoutineNote(session, { ...ctx, R: makeRules({ 'notes.routineBudgetChars': 245 }) }).overBudget, false);
-    assert.equal(renderRoutineNote(session, { ...ctx, R: makeRules({ 'notes.routineBudgetChars': 244 }) }).overBudget, true);
+    assert.equal(renderRoutineNote(session, { ...ctx, R: makeRules({ 'notes.routineBudgetChars': 303 }) }).overBudget, false);
+    assert.equal(renderRoutineNote(session, { ...ctx, R: makeRules({ 'notes.routineBudgetChars': 302 }) }).overBudget, true);
   });
 
   test('is deterministic and leaves the session unchanged', () => {
@@ -2776,13 +2796,13 @@ describe('renderRoutineNote (DESIGN.md 10.3)', () => {
     assert.deepEqual(session, before);
   });
 
-  test('a name with a character the current rules file forbids reads "Plan v3." (a name chosen before the rules were tuned), 237 characters; under the 6b defaults it keeps its name', () => {
+  test('a name with a character the current rules file forbids reads "Plan v3." (a name chosen before the rules were tuned), 295 characters; under the 6b defaults it keeps its name', () => {
     const ctx = { noteVersion: 3, fullBodyPlan: true, warmupSets: false };
     assert.equal(renderRoutineNote(routineSession(), { ...ctx, planName: 'Strength 100%' }).lines[0], 'Strength 100% v3.');
     const result = renderRoutineNote(routineSession(), { ...ctx, planName: 'Strength 100%', R: makeRules({ 'notes.forbiddenChars': ['@', '%'] }) });
     const lines = ['Plan v3.', ...FULL_BODY_LINES.slice(1)];
     assert.deepEqual(result.lines, lines);
-    assert.equal(result.length, 237);
+    assert.equal(result.length, 295);
   });
 
   test('a name with a marker the current rules file forbids reads "Plan v3."; so does one with two underscores under the 6b defaults (a name chosen before the profile pattern refused them)', () => {
@@ -2805,7 +2825,7 @@ describe('renderRoutineNote (DESIGN.md 10.3)', () => {
       'routine.disclaimer': 'Allgemeine Hinweise, kein ärztlicher Rat.',
     }, { dropped: ['routine.pain'] });
     const result = renderRoutineNote(routineSession(), { planName: 'Full Body 3x', noteVersion: 2, fullBodyPlan: true, warmupSets: false, phrasebook });
-    assert.deepEqual(result.lines, [...FULL_BODY_LINES.slice(0, 4), 'Allgemeine Hinweise, kein ärztlicher Rat.']);
+    assert.deepEqual(result.lines, [...FULL_BODY_LINES.slice(0, 5), 'Allgemeine Hinweise, kein ärztlicher Rat.']);
   });
 
   test('with ramp sets written into the routine the line says so, and the database is not needed', () => {
@@ -2836,7 +2856,7 @@ describe('the warm-up line names the lifts the estimate times ramp sets before (
   test('P1L-01: an upper-body isolation lift before the first upper compound takes no ramp: the line names the leg press and the chest press', () => {
     assert.equal(warmupLine(SESSION_C), TWO_PLACES);
     const result = renderRoutineNote(sessionOf(SESSION_C), { ...FULL_BODY_CTX, profile: NEUTRAL_PROFILE });
-    assert.equal(result.length, 283, 'within notes.routineBudgetChars (600)');
+    assert.equal(result.length, 341, 'within notes.routineBudgetChars (600); 283 before the range line of D-093');
     assert.equal(result.overBudget, false);
   });
 
@@ -2858,7 +2878,8 @@ describe('the warm-up line names the lifts the estimate times ramp sets before (
     assert.equal(warmupLine(SESSION_C, capped(30, [{ code: 'CAP_OVERRIDE', scope: {}, value: 40 }])), TWO_PLACES);
     assert.equal(warmupLine(SESSION_C, capped(60, [{ code: 'CAP_OVERRIDE', scope: {}, value: 30 }])), ONE);
     assert.equal(warmupLine(SESSION_C, capped(30, [{ code: 'CAP_OVERRIDE', scope: { session: 'C' }, value: 40 }])), ONE, 'only a plan-wide override is the plan\'s cap');
-    assert.equal(ONE.replace('Single Leg Press (Machine) and before Chest Press (Machine)', '{lifts}'), EN().phrases['routine.warmupOne']);
+    // D-097: the phrase states time.generalWarmupSec (300 s, 5 min, in the test fixture) through {minutes}.
+    assert.equal(ONE.replace('Single Leg Press (Machine) and before Chest Press (Machine)', '{lifts}').replace('5 min', '{minutes} min'), EN().phrases['routine.warmupOne']);
   });
 
   test('the line names exactly the lifts describedRampSets counts and states the number it counts, in every order of a session', () => {
@@ -2882,7 +2903,7 @@ describe('the warm-up line names the lifts the estimate times ramp sets before (
   test('a session without a loaded compound asks for no ramp set: "Warm-up: 5 min easy."', () => {
     assert.equal(warmupLine([LATERAL_RAISE, PULL_UP, BACK_EXTENSION, REVERSE_CRUNCH, CALF_RAISE]), 'Warm-up: 5 min easy.');
     assert.equal(warmupLine([LATERAL_RAISE, PULL_UP], capped(30)), 'Warm-up: 5 min easy.');
-    assert.equal(EN().phrases['routine.warmupEasy'], 'Warm-up: 5 min easy.');
+    assert.equal(EN().phrases['routine.warmupEasy'], 'Warm-up: {minutes} min easy.', 'D-097: the 5 minutes are time.generalWarmupSec');
   });
 
   test('a session with loaded compounds of one region names that lift only', () => {
@@ -2902,8 +2923,9 @@ describe('the warm-up line names the lifts the estimate times ramp sets before (
   test('a lift is named as the SWAP line names it: the live Hevy title after a rename, the phrasebook\'s name.<entryId> when it supplies one', () => {
     const resolution = { entries: { [CHEST_PRESS.id]: { titleDrift: { live: 'Chest Press Machine' } } } };
     assert.equal(warmupLine(SESSION_C, { resolution }), TWO_PLACES.replace('Chest Press (Machine).', 'Chest Press Machine.'));
+    // D-097: the translation keeps {minutes}, as the English phrase does.
     const phrasebook = localized(EN(), 'de', {
-      'routine.warmup': 'Aufwärmen: 5 Min locker, dann 2 leichte Steigerungssätze vor {lifts}.',
+      'routine.warmup': 'Aufwärmen: {minutes} Min locker, dann 2 leichte Steigerungssätze vor {lifts}.',
       'routine.warmupLifts': '{first} und vor {second}',
       [`name.${CHEST_PRESS.id}`]: 'Brustpresse (Maschine)',
     });
@@ -2943,20 +2965,198 @@ describe('the warm-up line names the lifts the estimate times ramp sets before (
     }
     assert.equal(warmupLine(SESSION_C, { R: rulesWith(3, 2), ...capped(30) }), TWO_PLACES, 'a short cap of 2 sets reads routine.warmup');
     assert.equal(warmupLine(SESSION_C, { R: rulesWith(5, 3), ...capped(25) }), many(3), 'a short cap of 3 sets states 3');
-    assert.equal(many(3).replace('3', '{sets}').replace('Single Leg Press (Machine) and before Chest Press (Machine)', '{lifts}'), EN().phrases['routine.warmupMany']);
+    assert.equal(many(3).replace('3', '{sets}').replace('Single Leg Press (Machine) and before Chest Press (Machine)', '{lifts}').replace('5 min', '{minutes} min'), EN().phrases['routine.warmupMany'], 'D-097: {minutes} is time.generalWarmupSec');
     const one = makeRules({ 'warmup.ramp': { default: ramp(1), strengthMain: ramp(2) }, 'warmup.shortCap': { maxCapMin: 30, rampSets: 1 } });
     assert.equal(warmupLine(SESSION_C, { R: one }), TWO_PLACES.replace('2 light ramp sets', '1 light ramp set'), 'a one-set ramp reads routine.warmupOne');
   });
 
   test('R-06-003: a stored translation of routine.warmupMany states the number in the plan\'s language; one that drops {sets} reads in English', () => {
     const R4 = makeRules({ 'warmup.ramp': { default: [[8, 40], [6, 55], [4, 70], [3, 80]], strengthMain: [[8, 40], [6, 55], [4, 70], [3, 80], [2, 90]] } });
+    // D-097: the translation keeps {minutes}, as the English phrase does.
     const german = localized(EN(), 'de', {
-      'routine.warmupMany': 'Aufwärmen: 5 Min locker, dann {sets} leichte Steigerungssätze vor {lifts}.',
+      'routine.warmupMany': 'Aufwärmen: {minutes} Min locker, dann {sets} leichte Steigerungssätze vor {lifts}.',
       'routine.warmupLifts': '{first} und vor {second}',
     });
     assert.equal(warmupLine(SESSION_C, { R: R4, phrasebook: german }), 'Aufwärmen: 5 Min locker, dann 4 leichte Steigerungssätze vor Single Leg Press (Machine) und vor Chest Press (Machine).');
-    const noNumber = localized(EN(), 'de', { 'routine.warmupMany': 'Aufwärmen: 5 Min locker, dann leichte Steigerungssätze vor {lifts}.' });
+    const noNumber = localized(EN(), 'de', { 'routine.warmupMany': 'Aufwärmen: {minutes} Min locker, dann leichte Steigerungssätze vor {lifts}.' });
     assert.equal(warmupLine(SESSION_C, { R: R4, phrasebook: noNumber }), 'Warm-up: 5 min easy, then 4 light ramp sets before Single Leg Press (Machine) and before Chest Press (Machine).');
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// D-097 (R-06-001, R-06-003): the warm-up line states time.generalWarmupSec, the easy minutes every session estimate
+// counts (time.mjs sessionSec), in whole minutes, as the cool-down line states time.cooldownSec (D-081); a rules change
+// alone changes the note, so the note cannot contradict its own estimate. At 0 the estimate counts no easy warm-up and
+// the line names the ramp sets alone (routine.ramp, rampOne, rampMany, rampSets), or is left out when the session has
+// no ramp set either. Expected lines are data/notes/en.json's templates filled by hand.
+
+describe('D-097: the warm-up line states time.generalWarmupSec in minutes (R-06-001, R-06-003; DESIGN.md 10.3)', () => {
+  const sessionOf = (entries) => ({
+    key: 'C', title: 'C - Full Body', kind: 'FB', status: 'active', agreedCount: entries.length, userRoutineLines: [],
+    slots: entries.map((entry, i) => makeSlot({ key: `C${i}`, entry })),
+  });
+  const SESSION_C = [LEG_PRESS, BACK_EXTENSION, LATERAL_RAISE, CHEST_PRESS, SEATED_ROW, CALF_RAISE];
+  const NO_COMPOUND = [LATERAL_RAISE, PULL_UP, BACK_EXTENSION];
+  const LIFTS = 'Single Leg Press (Machine) and before Chest Press (Machine)';
+  const SHORT_CAP = { profile: { ...NEUTRAL_PROFILE, sessionCapMin: 30, acceptedDecisions: [] } };
+  const ramp = (n) => Array.from({ length: n }, (_, i) => [8 - i, 40 + 10 * i]);
+  const rulesOf = (sec, extra = {}) => makeRules({ 'time.generalWarmupSec': sec, ...extra });
+  const note = (entries, sec, ctx = {}, extra = {}) => renderRoutineNote(sessionOf(entries), { ...FULL_BODY_CTX, profile: NEUTRAL_PROFILE, R: rulesOf(sec, extra), ...ctx });
+  const THREE = { 'warmup.ramp': { default: ramp(3), strengthMain: ramp(4) } };
+  const TAIL = [RANGE_LINE, 'Missed a day? Just do the next session.', 'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.', 'General guidance, not medical advice.'];
+
+  test('every routine.warmup* sentence takes {minutes}, and no routine phrase states a number of minutes itself', () => {
+    const phrases = EN().phrases;
+    for (const key of ['routine.warmup', 'routine.warmupOne', 'routine.warmupMany', 'routine.warmupEasy', 'routine.warmupSets']) {
+      assert.match(phrases[key], /^Warm-up: \{minutes\} min easy[,;.]/, key);
+    }
+    for (const [key, text] of Object.entries(phrases)) {
+      if (key.startsWith('routine.')) assert.doesNotMatch(text, /\b[0-9]+ min\b/, `${key} states its own minutes`);
+    }
+  });
+
+  test('a rules change to time.generalWarmupSec changes the note: 60, 120, 300 and 600 s read 1, 2, 5 and 10 min in every form', () => {
+    for (const [sec, min] of [[60, 1], [120, 2], [300, 5], [600, 10]]) {
+      assert.equal(note(SESSION_C, sec).lines[1], `Warm-up: ${min} min easy, then 2 light ramp sets before ${LIFTS}.`, `${sec} s`);
+      assert.equal(note(SESSION_C, sec, SHORT_CAP).lines[1], `Warm-up: ${min} min easy, then 1 light ramp set before ${LIFTS}.`, `${sec} s, short cap`);
+      assert.equal(note(SESSION_C, sec, {}, THREE).lines[1], `Warm-up: ${min} min easy, then 3 light ramp sets before ${LIFTS}.`, `${sec} s, a ramp of 3`);
+      assert.equal(note(NO_COMPOUND, sec).lines[1], `Warm-up: ${min} min easy.`, `${sec} s, no ramp set`);
+      assert.equal(note(SESSION_C, sec, { warmupSets: true }).lines[1], `Warm-up: ${min} min easy; ramp sets are in the routine.`, `${sec} s, written ramp sets`);
+    }
+    // The note's length follows the digits: 600 s is one character longer than the shipped 300 s.
+    assert.equal(note(SESSION_C, 600).length, note(SESSION_C, 300).length + 1);
+  });
+
+  test('at 0 s the line names the ramp sets alone, and a session without a ramp set has no warm-up line', () => {
+    assert.equal(note(SESSION_C, 0).lines[1], `Warm-up: 2 light ramp sets before ${LIFTS}.`);
+    assert.equal(note(SESSION_C, 0, SHORT_CAP).lines[1], `Warm-up: 1 light ramp set before ${LIFTS}.`);
+    assert.equal(note(SESSION_C, 0, {}, THREE).lines[1], `Warm-up: 3 light ramp sets before ${LIFTS}.`);
+    assert.equal(note(SESSION_C, 0, { warmupSets: true }).lines[1], 'Warm-up: ramp sets are in the routine.');
+    const none = note(NO_COMPOUND, 0);
+    assert.deepEqual(none.lines, ['Full Body 3x v2.', ...TAIL]);
+    assert.equal(none.length, none.lines.join('\n').length);
+    const phrases = EN().phrases;
+    assert.equal(phrases['routine.ramp'], 'Warm-up: 2 light ramp sets before {lifts}.');
+    assert.equal(phrases['routine.rampOne'], 'Warm-up: 1 light ramp set before {lifts}.');
+    assert.equal(phrases['routine.rampMany'], 'Warm-up: {sets} light ramp sets before {lifts}.');
+    assert.equal(phrases['routine.rampSets'], 'Warm-up: ramp sets are in the routine.');
+  });
+
+  test('a time that is not a whole number of minutes, or below 0, cannot be stated as the estimate counts it: RULES_INVALID, never a rounded line', () => {
+    const invalid = (error) => error?.name === 'EngineError' && error.code === 'RULES_INVALID' && error.details?.key === 'time.generalWarmupSec';
+    for (const sec of [90, 30, 150, 300.5, -60]) {
+      for (const [entries, ctx] of [[SESSION_C, {}], [NO_COMPOUND, {}], [SESSION_C, { warmupSets: true }]]) {
+        assert.throws(() => note(entries, sec, ctx), invalid, `${sec} s`);
+      }
+    }
+  });
+
+  test('a translation states the rule\'s minutes; one that keeps a fixed "5 Min" (no {minutes}) reads in English until translated again (10.4)', () => {
+    const german = localized(EN(), 'de', {
+      'routine.warmup': 'Aufwärmen: {minutes} Min locker, dann 2 leichte Steigerungssätze vor {lifts}.',
+      'routine.warmupEasy': 'Aufwärmen: {minutes} Min locker.',
+      'routine.warmupLifts': '{first} und vor {second}',
+    });
+    assert.equal(note(SESSION_C, 600, { phrasebook: german }).lines[1], 'Aufwärmen: 10 Min locker, dann 2 leichte Steigerungssätze vor Single Leg Press (Machine) und vor Chest Press (Machine).');
+    assert.equal(note(NO_COMPOUND, 600, { phrasebook: german }).lines[1], 'Aufwärmen: 10 Min locker.');
+    const fixed = localized(EN(), 'de', {
+      'routine.warmup': 'Aufwärmen: 5 Min locker, dann 2 leichte Steigerungssätze vor {lifts}.',
+      'routine.warmupEasy': 'Aufwärmen: 5 Min locker.',
+    });
+    assert.equal(note(SESSION_C, 600, { phrasebook: fixed }).lines[1], `Warm-up: 10 min easy, then 2 light ramp sets before ${LIFTS}.`);
+    assert.equal(note(NO_COMPOUND, 600, { phrasebook: fixed }).lines[1], 'Warm-up: 10 min easy.');
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// D-093 (R-05-063; BRIEF §5 "a range of motion the user owns", §8's HOW layout unchanged): every routine note carries
+// "Range: full, but only as far as you control without pain." (data/notes/en.json routine.range) within
+// notes.routineBudgetChars. Lengths with node used as a calculator.
+
+describe('D-093: every routine note carries the range line (R-05-063; DESIGN.md 10.3)', () => {
+  const session = (entries) => ({
+    key: 'A', title: 'A - Full Body', kind: 'FB', status: 'active', agreedCount: entries.length, userRoutineLines: [],
+    slots: entries.map((entry, i) => makeSlot({ key: `A${i}`, entry })),
+  });
+  const health = (flag) => ({ screen: { heartCondition: flag, chestPainOrDizziness: false, advisedToLimit: false, pregnancy: false, recentSurgery: false }, flag, clearance: flag ? 'recommended' : 'not_needed' });
+  const BREATHING = 'Breathe out as you lift; never hold your breath.';
+  const MISSED = new Set(['Missed a day? Just do the next session.', 'Missed a day? Do the next session in order.']);
+
+  test('the phrase is routine.range, D-093\'s wording', () => {
+    assert.equal(EN().phrases['routine.range'], RANGE_LINE);
+  });
+
+  test('in every form it is one line after the warm-up (and breathing) line and before the missed-day rule', () => {
+    let checked = 0;
+    for (const fullBodyPlan of [true, false]) {
+      for (const warmupSets of [false, true]) {
+        for (const flag of [false, true]) {
+          for (const sec of [0, 300]) {
+            for (const entries of [[LEG_PRESS, CHEST_PRESS], [LATERAL_RAISE]]) {
+              const profile = { ...NEUTRAL_PROFILE, health: health(flag) };
+              const result = renderRoutineNote(session(entries), { planName: 'Upper Lower 4x', noteVersion: 3, fullBodyPlan, warmupSets, profile, R: makeRules({ 'time.generalWarmupSec': sec }) });
+              const label = JSON.stringify({ fullBodyPlan, warmupSets, flag, sec, lifts: entries.length });
+              assert.equal(result.lines.filter((line) => line === RANGE_LINE).length, 1, label);
+              const at = result.lines.indexOf(RANGE_LINE);
+              assert.ok(MISSED.has(result.lines[at + 1]), `${label}: the missed-day rule follows`);
+              const before = result.lines.slice(1, at);
+              assert.deepEqual(before.filter((line) => line !== BREATHING).every((line) => line.startsWith('Warm-up:')), true, `${label}: only the warm-up and breathing lines come before it`);
+              assert.equal(before.includes(BREATHING), flag, `${label}: the breathing line before it under the flag`);
+              assert.ok(result.length <= 600 && result.overBudget === false, label);
+              checked += 1;
+            }
+          }
+        }
+      }
+    }
+    assert.equal(checked, 32);
+  });
+
+  test('it reads in the plan\'s language where the phrasebook translates it, in English when the translation is dropped, and a translation of this plan is asked for', () => {
+    const range = 'Bewegungsumfang: voll, aber nur so weit, wie du ihn ohne Schmerz kontrollierst.';
+    const phrasebook = localized(EN(), 'de', { 'routine.range': range });
+    const ctx = { ...FULL_BODY_CTX, profile: NEUTRAL_PROFILE, phrasebook };
+    assert.equal(renderRoutineNote(session([BENCH_EXAMPLE]), ctx).lines[2], range);
+    const dropped = localized(EN(), 'de', { 'routine.range': range }, { dropped: ['routine.range'] });
+    assert.equal(renderRoutineNote(session([BENCH_EXAMPLE]), { ...ctx, phrasebook: dropped }).lines[2], RANGE_LINE);
+    const request = exported('phrasesNeeded')(germanDraft(), germanDb(), EN()).find((r) => r.key === 'routine.range');
+    assert.deepEqual(request && { en: request.en, placeholders: request.placeholders }, { en: RANGE_LINE, placeholders: [] });
+  });
+
+  // The budget proof of 10.3: the longest English routine note the shipped rules render. A 60-character plan name (the
+  // profile's maxLength) at version 9999; the warm-up line naming two lifts of 41 characters (the longest built-in Hevy
+  // title, 10.2); the breathing and cool-down lines of the health flag; the split's missed-day rule. Lines 67 + 146 +
+  // 48 + 57 + 43 + 76 + 22 + 37 = 496, with 7 line breaks 503, within 600. Every other form is shorter.
+  test('the longest English routine note fits notes.routineBudgetChars with the range line: 503 of 600 characters', () => {
+    const UPPER = toyLift('toy_longest_upper', 'U'.repeat(41), 'push_horizontal');
+    const LOWER = toyLift('toy_longest_lower', 'L'.repeat(41), 'single_leg');
+    const db = { entries: new Map([...routineDb().entries, [UPPER.id, UPPER], [LOWER.id, LOWER]]) };
+    const name = 'P'.repeat(60);
+    let longest = null;
+    for (const fullBodyPlan of [true, false]) {
+      for (const warmupSets of [false, true]) {
+        for (const flag of [false, true]) {
+          for (const sessionCapMin of [30, 60]) {
+            const profile = { ...NEUTRAL_PROFILE, sessionCapMin, acceptedDecisions: [], health: health(flag) };
+            const result = renderRoutineNote(session([LOWER, UPPER]), { planName: name, noteVersion: 9999, fullBodyPlan, warmupSets, profile, db });
+            assert.equal(result.overBudget, false);
+            if (longest === null || result.length > longest.length) longest = result;
+          }
+        }
+      }
+    }
+    assert.deepEqual(longest.lines, [
+      `${name} v9999.`,
+      `Warm-up: 5 min easy, then 2 light ramp sets before ${'L'.repeat(41)} and before ${'U'.repeat(41)}.`,
+      BREATHING,
+      RANGE_LINE,
+      'Missed a day? Do the next session in order.',
+      'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.',
+      'Cool-down: 5 min easy.',
+      'General guidance, not medical advice.',
+    ]);
+    assert.equal(longest.length, 503);
+    assert.ok(longest.length <= R.get('notes.routineBudgetChars'));
   });
 });
 
@@ -3526,12 +3726,13 @@ describe('renderRoutineNote under a health flag (DESIGN.md 10.3, 8.12; SRC-izqui
     planName: 'Full Body 3x', noteVersion: 2, fullBodyPlan: true, warmupSets: false,
   };
 
-  test('the flag adds the breathing line after the warm-up and the cool-down after the pain rule: seven lines, 317 characters', () => {
+  test('the flag adds the breathing line after the warm-up and the cool-down after the pain rule: eight lines with the range line (D-093), 375 characters', () => {
     const result = renderRoutineNote(session(), { ...FULL_BODY, profile: { ...NEUTRAL_PROFILE, health: health(true) } });
     const lines = [
       'Full Body 3x v2.',
       'Warm-up: 5 min easy, then 2 light ramp sets before Bench Press (Barbell).',
       BREATHING,
+      RANGE_LINE,
       'Missed a day? Just do the next session.',
       'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.',
       COOLDOWN,
@@ -3539,32 +3740,33 @@ describe('renderRoutineNote under a health flag (DESIGN.md 10.3, 8.12; SRC-izqui
     ];
     assert.deepEqual(result.lines, lines);
     assert.equal(result.text, lines.join('\n'));
-    assert.equal(result.length, 317);
+    assert.equal(result.length, 375);
     assert.equal(result.overBudget, false, 'within notes.routineBudgetChars (600)');
   });
 
-  test('a split with warm-up sets under the flag: 300 characters, the user\'s own lines still after the generated ones and not counted', () => {
+  test('a split with warm-up sets under the flag: 358 characters, the user\'s own lines still after the generated ones and not counted', () => {
     const own = { ...session(), userRoutineLines: ['Bring the water bottle.'] };
     const result = renderRoutineNote(own, { planName: 'Upper Lower 4x', noteVersion: 7, fullBodyPlan: false, warmupSets: true, profile: { ...NEUTRAL_PROFILE, health: health(true) } });
     assert.deepEqual(result.lines, [
       'Upper Lower 4x v7.',
       'Warm-up: 5 min easy; ramp sets are in the routine.',
       BREATHING,
+      RANGE_LINE,
       'Missed a day? Do the next session in order.',
       'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.',
       COOLDOWN,
       'General guidance, not medical advice.',
     ]);
-    assert.equal(result.length, 300);
+    assert.equal(result.length, 358);
     assert.equal(result.text.split('\n').at(-1), 'Bring the water bottle.');
   });
 
-  test('without the flag (false, or no health record) the note is 10.3\'s five lines (245)', () => {
+  test('without the flag (false, or no health record) the note is 10.3\'s six lines (303)', () => {
     for (const profile of [{ ...NEUTRAL_PROFILE, health: health(false) }, NEUTRAL_PROFILE]) {
       const result = renderRoutineNote(session(), { ...FULL_BODY, profile });
-      assert.equal(result.lines.length, 5);
+      assert.equal(result.lines.length, 6);
       assert.ok(!result.lines.includes(BREATHING) && !result.lines.includes(COOLDOWN));
-      assert.equal(result.length, 245);
+      assert.equal(result.length, 303);
     }
   });
 
@@ -3573,7 +3775,7 @@ describe('renderRoutineNote under a health flag (DESIGN.md 10.3, 8.12; SRC-izqui
     const phrasebook = localized(EN(), 'de', { 'routine.breathing': 'Beim Heben ausatmen; nie die Luft anhalten.', 'routine.cooldown': 'Ausklang: {minutes} min locker.' });
     const result = renderRoutineNote(session(), { ...FULL_BODY, phrasebook, profile: { ...NEUTRAL_PROFILE, health: health(true) } });
     assert.equal(result.lines[2], 'Beim Heben ausatmen; nie die Luft anhalten.');
-    assert.equal(result.lines[5], 'Ausklang: 5 min locker.');
+    assert.equal(result.lines[6], 'Ausklang: 5 min locker.');
   });
 
   // D-081 (Stage 6 P6L-01): the cool-down line states time.cooldownSec in minutes, the time every session estimate
@@ -3581,18 +3783,18 @@ describe('renderRoutineNote under a health flag (DESIGN.md 10.3, 8.12; SRC-izqui
   test('the cool-down line states the rule\'s minutes: time.cooldownSec 600 -> "Cool-down: 10 min easy.", 60 -> "1 min"', () => {
     const flagged = { ...FULL_BODY, profile: { ...NEUTRAL_PROFILE, health: health(true) } };
     assert.equal(EN().phrases['routine.cooldown'], 'Cool-down: {minutes} min easy.');
-    assert.equal(renderRoutineNote(session(), { ...flagged, R: makeRules({ 'time.cooldownSec': 600 }) }).lines[5], 'Cool-down: 10 min easy.');
-    assert.equal(renderRoutineNote(session(), { ...flagged, R: makeRules({ 'time.cooldownSec': 60 }) }).lines[5], 'Cool-down: 1 min easy.');
+    assert.equal(renderRoutineNote(session(), { ...flagged, R: makeRules({ 'time.cooldownSec': 600 }) }).lines[6], 'Cool-down: 10 min easy.');
+    assert.equal(renderRoutineNote(session(), { ...flagged, R: makeRules({ 'time.cooldownSec': 60 }) }).lines[6], 'Cool-down: 1 min easy.');
     const ten = renderRoutineNote(session(), { ...flagged, R: makeRules({ 'time.cooldownSec': 600 }) });
-    assert.equal(ten.length, 318, 'one character more than the 5-minute note (317)');
+    assert.equal(ten.length, 376, 'one character more than the 5-minute note (375)');
   });
 
   test('a translation keeps the rule\'s minutes; one that drops the placeholder falls back to the English line', () => {
     const flagged = { ...FULL_BODY, profile: { ...NEUTRAL_PROFILE, health: health(true) }, R: makeRules({ 'time.cooldownSec': 600 }) };
     const kept = localized(EN(), 'de', { 'routine.cooldown': 'Ausklang: {minutes} min locker.' });
-    assert.equal(renderRoutineNote(session(), { ...flagged, phrasebook: kept }).lines[5], 'Ausklang: 10 min locker.');
+    assert.equal(renderRoutineNote(session(), { ...flagged, phrasebook: kept }).lines[6], 'Ausklang: 10 min locker.');
     const fixed = localized(EN(), 'de', { 'routine.cooldown': 'Ausklang: 5 min locker.' });
-    assert.equal(renderRoutineNote(session(), { ...flagged, phrasebook: fixed }).lines[5], 'Cool-down: 10 min easy.');
+    assert.equal(renderRoutineNote(session(), { ...flagged, phrasebook: fixed }).lines[6], 'Cool-down: 10 min easy.');
   });
 
   test('a cool-down time that is not a whole number of minutes, 1 or more, is refused under the flag and unread without it', () => {
@@ -3601,7 +3803,7 @@ describe('renderRoutineNote under a health flag (DESIGN.md 10.3, 8.12; SRC-izqui
       assert.throws(() => renderRoutineNote(session(), { ...flagged, R: makeRules({ 'time.cooldownSec': sec }) }), TypeError, String(sec));
     }
     const plain = renderRoutineNote(session(), { ...FULL_BODY, profile: NEUTRAL_PROFILE, R: makeRules({ 'time.cooldownSec': 90 }) });
-    assert.equal(plain.lines.length, 5);
+    assert.equal(plain.lines.length, 6);
   });
 });
 
@@ -3610,7 +3812,7 @@ describe('renderRoutineNote under a health flag (DESIGN.md 10.3, 8.12; SRC-izqui
 // and a note that coaches bracing (setup, cue or a caution of the slot) states it on DO. Expected lines by hand from
 // data/notes/en.json; lengths with node used as a calculator.
 describe('the breathing rule in exercise notes (DESIGN.md 10.1, 10.3, 8.12; Stage 6 P6F-01)', () => {
-  const STOP_BREATHING = 'STOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.';
+  const STOP_BREATHING = 'STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today. Never hold your breath.';
   const BREATHE = 'Breathe out as you lift; never hold your breath.';
   const BREATHE_SHORT = 'Breathe out as you lift.';
   const SQUAT = makeEntry({
@@ -3634,7 +3836,7 @@ describe('the breathing rule in exercise notes (DESIGN.md 10.1, 10.3, 8.12; Stag
   test('the STOP line says never to hold the breath under the rule, and reads as before without it', () => {
     const on = render(makeSlot({ entry: BENCH_EXAMPLE }), { entry: BENCH_EXAMPLE, rx: straightRx(), swaps: EXAMPLE_SWAPS, safetyLine: true, breathing: true });
     expectNote(on, { lines: { ...EXAMPLE_LINES, STOP: STOP_BREATHING }, level: 0 });
-    assert.equal(on.length, 334, '254 + 1 + 79');
+    assert.equal(on.length, 365, '254 + 1 + 110');
     const off = render(makeSlot({ entry: BENCH_EXAMPLE }), { entry: BENCH_EXAMPLE, rx: straightRx(), swaps: EXAMPLE_SWAPS, safetyLine: true });
     assert.equal(off.lines.STOP, STOP);
   });
@@ -3701,10 +3903,10 @@ describe('the breathing rule in exercise notes (DESIGN.md 10.1, 10.3, 8.12; Stag
       const result = renderRoutineNote(session, { ...ctx, profile: breathingProfile([reason]) });
       assert.equal(result.lines[2], BREATHE, reason);
       assert.ok(!result.lines.includes('Cool-down: 5 min easy.'), `${reason}: no cool-down without the flag`);
-      assert.equal(result.lines.length, 6);
+      assert.equal(result.lines.length, 7);
     }
     const plain = renderRoutineNote(session, { ...ctx, profile: breathingProfile(['returning']) });
-    assert.equal(plain.lines.length, 5);
+    assert.equal(plain.lines.length, 6);
     assert.ok(!plain.lines.includes(BREATHE));
   });
 });

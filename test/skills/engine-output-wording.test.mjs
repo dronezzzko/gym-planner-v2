@@ -252,11 +252,13 @@ describe(`${BUILDING}: the warm-up is described as the routine note writes it (P
     assert.ok(!line(EXAMPLE, capMin + 1).includes(stated), `above ${capMin} minutes the note does not say "${stated}"`);
   });
 
+  // D-097: the phrases state the shipped rules' time.generalWarmupSec through {minutes}; the item quotes them filled.
   test('the no-compound and written-ramp forms are quoted as the phrases give them', () => {
+    const minutes = (text) => text.replace('{minutes}', String(R.get('time.generalWarmupSec') / 60));
     const easy = line(['dumbbell_lateral_raise', 'back_extension', 'bodyweight_calf_raise'], 60);
-    assert.equal(easy, EN['routine.warmupEasy']);
-    assert.ok(warmup.includes(`"${EN['routine.warmupEasy']}"`), warmup);
-    assert.ok(warmup.includes(`"${EN['routine.warmupSets']}"`), warmup);
+    assert.equal(easy, minutes(EN['routine.warmupEasy']));
+    assert.ok(warmup.includes(`"${minutes(EN['routine.warmupEasy'])}"`), warmup);
+    assert.ok(warmup.includes(`"${minutes(EN['routine.warmupSets'])}"`), warmup);
   });
 
   test('a bodyweight exercise or an isolation lift earlier in the session takes none, as the note renders it', () => {

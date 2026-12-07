@@ -27,7 +27,7 @@ plan, not a list per item:
 | class `stale` | Hevy shows an older layout than the plan's last write. | Asked as a `stale` question. |
 | class `unmanaged` | An exercise the planner does not manage. | "I leave that one exactly as you have it." |
 | state `deleted` | The routine no longer exists in Hevy. | Asked as a `deleted` question (section 4). |
-| state `unexplained-update` | Hevy shows the routine as changed, but nothing visible through the API differs (most likely its routine-level note, which the API has not returned so far). | One line; the `session-note` question follows only if this run writes that routine. |
+| state `unexplained-update` | Hevy shows the routine as changed, but nothing visible through the API differs (most likely its routine-level note, which the API does not return). | One line; the `session-note` question follows only if this run writes that routine. |
 | `repairs` | A workout the plan already used was edited or deleted in Hevy; the engine corrects its decisions. | "You edited your workout from <date>; I've corrected the plan to match." The preview lists the correction. |
 
 Leave out `observations` (internal evidence) and the `info` lines that change nothing for the user. Never list item

@@ -9,6 +9,10 @@
 // The plan is built the way build-plan builds it (11.3: doctor, connect, catalog-sync, history-sync, history-summary,
 // plan-new, plan-generate, plan-preview, apply --confirm) from the synthetic profile
 // test/fixtures/engine/e2e-recalc-profile.json, taking the recommended option while the generator asks for a decision.
+// The profile excludes the database's duration entries (`preferences.mustExclude`: plank, side plank, wall sit,
+// Copenhagen side plank, dead hang), because the model below covers repetition tracks only: since D-092's in-order
+// pairing, the fill would otherwise open a plank in session C. Without them the in-order modes leave biceps half a set
+// below its floor, so the build takes D-092's out-of-order escalation and carries SUPERSET_OUT_OF_ORDER trade-offs.
 // The build is set-up input: what these files test is recalculation. Its POST bodies are the routines as Hevy holds
 // them after the build (baseline `a` of [SYN] E1), and plan.json version 1 gives the tracks the model starts from
 // (DESIGN.md 6c: slots, tracks, grids, effort, repsCap).

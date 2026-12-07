@@ -7,7 +7,8 @@
 // weight_reps lift, whatever its equipment class (barbell, Smith machine, machine or free weight: §6 ties top sets to
 // strength goals, not to barbells; DESIGN.md 8.1 change 80), when the goals include strength or the slot is the
 // performance focus's heavy exposure -> top_backoff; everything else, a main lift of another loaded type included ->
-// double. Entries below are toy entries with the fields of DESIGN.md 6a that the rule reads; their
+// double. D-091: a beginner's loaded compound anchor lift (`anchor: true`, the caller's slot fills a knee, hip, push or
+// pull anchor with an entry of a compound pattern) is a main lift whatever its database role -> linear. Entries below are toy entries with the fields of DESIGN.md 6a that the rule reads; their
 // coaching.progression default is "double" on purpose, so a method that merely echoes it fails the beginner rows.
 //
 // createTrack: T1 (a load from the strength module, any confidence) -> PROGRESSING with the load; T2 (no load) ->
@@ -78,6 +79,7 @@ function method(level, goals, e, opts = {}) {
     level, goals, entry: e, perf: opts.perf ?? null, strengthMain: opts.strengthMain ?? false,
     templateType: e.hevy.type,
   };
+  if (opts.anchor !== undefined) x.anchor = opts.anchor;
   return api('methodFor')(deepFreeze(clone(x)), R);
 }
 
@@ -95,8 +97,24 @@ describe('methodFor: the [GEN 6.8] prescriptions ([PRO 2.3], [GEN 2.7])', () => 
     assert.equal(method('beginner', ['strength'], SQUAT_BB, { strengthMain: true }), 'linear');
   });
 
-  test('beginner, an accessory as an anchor (leg press): double', () => {
+  // D-091 changed this row: before it, a beginner's accessory anchor was double.
+  test('beginner, an accessory as an anchor (leg press): linear, a compound anchor lift (D-091); in any other slot double', () => {
+    assert.equal(method('beginner', ['mass'], LEG_PRESS, { anchor: true }), 'linear');
+    assert.equal(method('beginner', ['strength'], LEG_PRESS, { anchor: true }), 'linear');
     assert.equal(method('beginner', ['mass'], LEG_PRESS), 'double');
+    assert.equal(method('beginner', ['mass'], LEG_PRESS, { anchor: false }), 'double');
+  });
+
+  test('D-091 is a beginner\'s rule for loaded anchors: an unloaded or assisted anchor, the volume exposure and a trained lifter\'s accessory anchor stay double', () => {
+    assert.equal(method('beginner', ['mass'], PULL_UP, { anchor: true }), 'double', 'reps_only');
+    assert.equal(method('beginner', ['mass'], ASSISTED_PULL_UP, { anchor: true }), 'double', 'bodyweight_assisted');
+    assert.equal(method('beginner', ['mass'], WEIGHTED_PULL_UP, { anchor: true }), 'linear', 'bodyweight_weighted is loaded');
+    assert.equal(method('beginner', ['mass'], LEG_PRESS, { anchor: true, perf: 'volume' }), 'double', 'perfVolume');
+    for (const level of ['intermediate', 'advanced']) {
+      assert.equal(method(level, ['mass'], LEG_PRESS, { anchor: true }), 'double', level);
+      assert.equal(method(level, ['strength'], LEG_PRESS, { anchor: true }), 'double', `${level}, strength`);
+      assert.equal(method(level, ['strength'], CHEST_PRESS_MACHINE, { anchor: true }), 'top_backoff', `${level}, a database-main lift keeps its own rule`);
+    }
   });
 
   test('intermediate, mass and strength, squat locked: top_backoff', () => {

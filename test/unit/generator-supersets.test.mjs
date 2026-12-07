@@ -47,15 +47,20 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { indexTaxonomy } from '../../engine/db/load.mjs';
+
 import {
   FIXTURE_ENTRIES,
   RULES,
+  TAXONOMY,
   entryOf,
   findingsOf,
   fn,
   generate,
+  generateShipped,
   makeDb,
   rulesWith,
+  shippedContext,
   workingSetsOf,
 } from './generator-harness.test.mjs';
 
@@ -303,5 +308,229 @@ describe('keepsRest: an engine pair keeps every set\'s rest and the session\'s p
       }
     }
     assert.ok(unequal > 0, 'the profiles lay out pairs of unequal sets (a leg curl leading a calf raise, for example)');
+  });
+});
+
+// D-092 (R-06-031; BRIEF §6 "the priority and most demanding lifts go first", §1's priority order): a pair is laid out at
+// its earlier member's position (2.10 step 2), so its later member comes ahead of every exercise the order key ranks
+// between the two. Pairs are made in exercise order (`keepsClassOrder`: each exercise between is of the later member's
+// own order class); a pair that moves its later member ahead of an exercise of an earlier class (big compounds before
+// isolation, isolation before trunk) is made only by the escalation time modes (3 and 4: in-order pairs first, then
+// out-of-order ones for the exercises left; 5 and 6: by saving alone), which run only when the in-order modes leave a
+// floor short or a decision, and each one the plan keeps is the trade-off SUPERSET_OUT_OF_ORDER {session, slots} the user
+// sees (params: the moved member's slot and entry, and the slots it now comes ahead of).
+//
+// The three exercises below are the fixture's bench_db (push_horizontal: compound, order class 3), lat_raise_db
+// (shoulder_abduction: isolation, 4) and cable_crunch (trunk_flexion: trunk, 5), every one low setup (transition 60 s),
+// two working sets each, an intermediate's ranges and default rests: bench 6-10 at 150 s (work 15 + 3 x 8 = 39 s), the
+// raise a small isolation 12-20 at 75 s (63 s), the crunch 10-15 at 60 s (52.5 s). Straight sets: bench 60 + 2 x 39 +
+// 150 = 288, raise 60 + 2 x 63 + 75 = 261, crunch 60 + 2 x 52.5 + 60 = 225. Pairs (2.8, both members two sets, the
+// earlier one first): bench + crunch R = snap(max(60, 150 - (52.5 + 15), 60 - (39 + 15))) = snap(82.5) = 80 (a tie
+// goes to the lower grid value), 60 + 60 + 2 x (39 + 15) + 2 x 52.5 + 80 = 413, saving 288 + 225 - 413 = 100; raise +
+// crunch R = snap(max(60, 75 - 67.5, 60 - 78)) = 60, 60 + 60 + 2 x (63 + 15) + 2 x 52.5 + 60 = 441, saving 45; bench +
+// raise R = snap(max(60, 150 - 78, 75 - 54)) = 70, 424, saving 125. Only bench + crunch moves a member (the crunch)
+// ahead of an exercise of an earlier class (the raise).
+describe('exercise order and supersets: in-order pairs first, an out-of-order pair only as a reported escalation (D-092, R-06-031)', () => {
+  const ix = indexTaxonomy(TAXONOMY);
+  const P = fn('timeParams')(RULES);
+  const keepsClassOrder = fn('keepsClassOrder');
+  const pairsFor = fn('pairsFor');
+  const outOfOrderPairs = fn('outOfOrderPairs');
+  const contextOf = ({ forbid = [], forced = [] } = {}) => ({
+    R: RULES,
+    ix,
+    forcedPairs: forced,
+    forbidden: (a, b) => forbid.some(([x, y]) => (x === a && y === b) || (x === b && y === a)),
+    excludedMainClasses: RULES.get('superset.excludedMainClasses'),
+    beginner: false,
+    perf: null,
+    focusMuscles: [],
+    strengthGoal: false,
+  });
+  const slot = (id, uid, rx) => ({ entry: entryOf(id), uid, type: 'pinned', lock: null, sets: 2, warmups: [], ...rx });
+  const sessionOf3 = () => ({
+    key: 'A',
+    slots: [
+      slot('bench_db', 0, { rx: { category: 'compound', repRange: [6, 10], backoff: null }, rest: 150 }),
+      slot('lat_raise_db', 1, { rx: { category: 'small', repRange: [12, 20], backoff: null }, rest: 75 }),
+      slot('cable_crunch', 2, { rx: { category: 'trunk', repRange: [10, 15], backoff: null }, rest: 60 }),
+    ],
+  });
+  const ids = (pairs) => pairs.map((p) => p.map((x) => x.entry.id));
+
+  test('keepsClassOrder: members next to each other in the order keep it; one with an exercise of an earlier class between them does not', () => {
+    const s = sessionOf3();
+    const classes = fn('orderClasses')(contextOf(), s);
+    assert.deepEqual([...classes.values()], [3, 4, 5], 'the order classes of a compound, an isolation and a trunk exercise');
+    const [bench, raise, crunch] = s.slots;
+    assert.equal(keepsClassOrder(classes, bench, raise), true);
+    assert.equal(keepsClassOrder(classes, raise, crunch), true);
+    assert.equal(keepsClassOrder(classes, bench, crunch), false, 'the crunch would come ahead of the raise');
+    assert.equal(keepsClassOrder(classes, crunch, bench), false, 'whichever way round the members are given');
+  });
+
+  test('keepsClassOrder: exercises of the later member\'s own class between the two keep it', () => {
+    const s = sessionOf3();
+    s.slots.splice(2, 0, slot('face_pull', 3, { rx: { category: 'small', repRange: [12, 20], backoff: null }, rest: 75 }));
+    const classes = fn('orderClasses')(contextOf(), s);
+    const [bench, first, second, crunch] = [...classes.keys()];
+    assert.deepEqual([bench.entry.id, crunch.entry.id], ['bench_db', 'cable_crunch']);
+    assert.deepEqual([...classes.values()], [3, 4, 4, 5], 'the raise and the face pull are both isolation (4), between the bench and the crunch');
+    assert.equal(keepsClassOrder(classes, bench, second), true, 'only the other isolation is between the bench and the second isolation');
+    assert.equal(keepsClassOrder(classes, first, crunch), false, 'an isolation is between the first isolation and the trunk exercise');
+  });
+
+  test('pairsFor in exercise order (modes 1 and 2) takes the in-order raise + crunch (saving 45) over the larger out-of-order bench + crunch (saving 100)', () => {
+    const G = contextOf({ forbid: [['bench_db', 'lat_raise_db']] });
+    assert.deepEqual(ids(pairsFor(G, sessionOf3(), true, P)), [['lat_raise_db', 'cable_crunch']]);
+    assert.deepEqual(ids(pairsFor(G, sessionOf3(), true, P, 'inOrder')), [['lat_raise_db', 'cable_crunch']]);
+  });
+
+  test('the escalation modes: orderFirst still takes every in-order pair first; bySaving takes the largest saving, whatever the order', () => {
+    const G = contextOf({ forbid: [['bench_db', 'lat_raise_db']] });
+    assert.deepEqual(ids(pairsFor(G, sessionOf3(), true, P, 'orderFirst')), [['lat_raise_db', 'cable_crunch']]);
+    assert.deepEqual(ids(pairsFor(G, sessionOf3(), true, P, 'bySaving')), [['bench_db', 'cable_crunch']]);
+  });
+
+  test('with no in-order pair left, the in-order modes pair nothing and the escalation modes make the out-of-order pair', () => {
+    const G = contextOf({ forbid: [['bench_db', 'lat_raise_db'], ['lat_raise_db', 'cable_crunch']] });
+    assert.deepEqual(ids(pairsFor(G, sessionOf3(), true, P)), []);
+    assert.deepEqual(ids(pairsFor(G, sessionOf3(), true, P, 'orderFirst')), [['bench_db', 'cable_crunch']]);
+    assert.deepEqual(ids(pairsFor(G, sessionOf3(), true, P, 'bySaving')), [['bench_db', 'cable_crunch']]);
+  });
+
+  test('outOfOrderPairs: the bench + crunch pair (laid out bench, crunch, raise) moves the crunch ahead of the raise; an in-order pair moves nothing', () => {
+    const G = contextOf();
+    const s = sessionOf3();
+    const [bench, raise, crunch] = s.slots;
+    assert.deepEqual(outOfOrderPairs(G, s, [[bench, crunch]]), [{ slots: ['A0', 'A1'], slot: 'A1', entryId: 'cable_crunch', ahead: ['A2'] }]);
+    assert.deepEqual(outOfOrderPairs(G, s, [[raise, crunch]]), []);
+    assert.deepEqual(outOfOrderPairs(G, s, [[bench, raise]]), []);
+  });
+
+  test('a pair the user forces keeps its members wherever the order key ranks them and is never reported as the engine\'s trade-off', () => {
+    const G = contextOf({ forced: [['cable_crunch', 'bench_db']] });
+    const s = sessionOf3();
+    const pairs = pairsFor(G, s, false, P);
+    assert.deepEqual(ids(pairs), [['cable_crunch', 'bench_db']]);
+    assert.deepEqual(outOfOrderPairs(G, s, pairs), []);
+  });
+
+  // One day (custom session of the three entries' primary muscles), all three must-included (pinned: fit-the-minimum
+  // drops none), the two in-order pairs forbidden (overrides.forbidPair), so the only pair is the out-of-order bench +
+  // crunch. With the described warm-up (D-062 as amended by D-074: one ramp set of 90 s before the bench, the first
+  // loaded compound, at a cap of 30 minutes or less) straight sets take 300 + 90 + 288 + 261 + 225 = 1,164 s at default
+  // rests and 1,164 - 30 - 15 = 1,119 s at the low ends (bench 120, raise 60); with the pair 300 + 90 + 413 + 261 =
+  // 1,064 s. At 21 minutes (budget (21 - 3) x 60 = 1,080 s) the in-order modes cannot fit even the structure
+  // (CAP_TOO_SHORT), so the escalation pairs them in mode 3 at default rests, and the plan says so.
+  const three = ['bench_db', 'lat_raise_db', 'cable_crunch'];
+  const forbid = [['bench_db', 'lat_raise_db'], ['lat_raise_db', 'cable_crunch']];
+  const threePlan = (cap, supersets = 'if_needed') => generate(
+    { level: 'intermediate', goals: ['mass'], days: 1, planType: 'custom', customSessions: [{ muscles: primaries(three) }], cap, mustInclude: three, supersets, overrides: { forbidPair: forbid } },
+    { db: dbOf(three) },
+  );
+
+  test('21 min: only the out-of-order pair fits the cap; mode 3 lays out bench + crunch (round rest 80) ahead of the raise, 1,064 s, and reports SUPERSET_OUT_OF_ORDER', () => {
+    const { plan } = threePlan(21);
+    assert.notEqual(plan.status, 'infeasible');
+    assert.equal(plan.budget.timeMode, 3);
+    const s = plan.sessions[0];
+    assert.deepEqual(s.exercises.map((x) => [x.key, x.entryId, workingSetsOf(x), x.restSeconds, x.supersetGroup]), [
+      ['A0', 'bench_db', 2, 0, 0],
+      ['A1', 'cable_crunch', 2, 80, 0],
+      ['A2', 'lat_raise_db', 2, 75, null],
+    ]);
+    assert.equal(s.estimatedSec, 1064);
+    const reported = findingsOf(plan, 'SUPERSET_OUT_OF_ORDER');
+    assert.deepEqual(reported.map((f) => [f.severity, f.scope, f.params]), [['tradeoff', { session: 'A', slots: ['A0', 'A1'] }, { slot: 'A1', entryId: 'cable_crunch', ahead: ['A2'] }]]);
+    assert.equal(reported[0].accepted, false);
+  });
+
+  test('21 min with supersets declined: no pair at all, so the structure cannot fit (CAP_TOO_SHORT) and nothing is reported', () => {
+    const { plan } = threePlan(21, 'no');
+    assert.equal(plan.status, 'infeasible');
+    assert.ok(plan.sessions[0].exercises.every((x) => x.supersetGroup === null));
+    assert.deepEqual(findingsOf(plan, 'SUPERSET_OUT_OF_ORDER'), []);
+  });
+
+  // The Stage 7 audit's measurement (R-06-031): on the shipped database, with supersets if_needed, an isolation or trunk
+  // exercise came ahead of a compound in 366 of 1,632 sessions, none of them disclosed. Now each pair that moves an
+  // exercise ahead of one of an earlier order class is the escalation's, in time mode 3 to 6, and reported.
+  const SHIPPED_CLASSES = { perfHeavy: 0, perfExposure: 0.25, strengthMain: 1, anchor: 2, compound: 3, isolation: 4, trunk: 5 };
+  const classOf = (db, x) => {
+    if (x.slot.lock === 'perfHeavy') return SHIPPED_CLASSES.perfHeavy;
+    if (typeof x.slot.lock === 'string' && x.slot.lock.startsWith('perf')) return SHIPPED_CLASSES.perfExposure;
+    if (x.slot.lock === 'strengthMain') return SHIPPED_CLASSES.strengthMain;
+    if (x.slot.type === 'anchor') return SHIPPED_CLASSES.anchor;
+    const kind = TAXONOMY.pattern(db.entries.get(x.entryId).movementPattern).kind;
+    return kind === 'isolation' ? SHIPPED_CLASSES.isolation : kind === 'trunk' ? SHIPPED_CLASSES.trunk : SHIPPED_CLASSES.compound;
+  };
+  /** Each superset of the session whose later-class member comes ahead of an exercise of an earlier order class. */
+  const outOfOrderIn = (db, s) => {
+    const cls = s.exercises.map((x) => classOf(db, x));
+    const out = [];
+    for (let i = 0; i + 1 < s.exercises.length; i += 1) {
+      const [a, b] = [s.exercises[i], s.exercises[i + 1]];
+      if (a.supersetGroup === null || a.supersetGroup !== b.supersetGroup) continue;
+      const moved = cls[i + 1] >= cls[i] ? i + 1 : i;
+      const ahead = s.exercises.slice(i + 2).filter((_, k) => cls[i + 2 + k] < cls[moved]).map((x) => x.key);
+      if (ahead.length > 0) out.push({ slots: [a.key, b.key], slot: s.exercises[moved].key, entryId: s.exercises[moved].entryId, ahead });
+    }
+    return out;
+  };
+
+  test('shipped database: every pair that brings an exercise ahead of an earlier order class is an escalation\'s and is reported exactly; the in-order modes make none', () => {
+    const db = shippedContext().db;
+    let escalated = 0;
+    let reported = 0;
+    for (const level of ['beginner', 'intermediate', 'advanced']) {
+      for (const goals of [['mass'], ['mass', 'strength']]) {
+        for (const [planType, days] of [['full_body', 2], ['full_body', 3], ['upper_lower', 4], ['balanced', 3]]) {
+          for (const cap of [45, 75]) {
+            const { plan } = generateShipped({ level, goals, days, planType, cap });
+            const label = `${level} ${goals.join('+')} ${planType} ${days} x ${cap}`;
+            for (const s of plan.sessions) {
+              const want = outOfOrderIn(db, s);
+              const got = findingsOf(plan, 'SUPERSET_OUT_OF_ORDER').filter((f) => f.scope.session === s.key);
+              assert.deepEqual(got.map((f) => ({ ...f.params, slots: f.scope.slots })), want.map((p) => ({ slot: p.slot, entryId: p.entryId, ahead: p.ahead, slots: p.slots })), `${label} ${s.key}`);
+              assert.ok(got.every((f) => f.severity === 'tradeoff'), `${label} ${s.key}: a trade-off`);
+              if (want.length > 0) assert.ok(plan.budget.timeMode >= 3, `${label} ${s.key}: only an escalation time mode makes it (mode ${plan.budget.timeMode})`);
+              reported += got.length;
+            }
+            if (plan.budget.timeMode >= 3) escalated += 1;
+          }
+        }
+      }
+    }
+    assert.ok(reported > 0 && escalated > 0, `the matrix holds escalated plans (${escalated}) with reported pairs (${reported})`);
+  });
+
+  // Before D-092 this ok plan (time mode 2) paired a face pull with the split squat, a lateral raise with the dumbbell
+  // RDL, a calf raise with the single-leg press and a lateral raise with the back extension, each ahead of the anchors
+  // after them. Its in-order modes meet every floor, so it pairs in exercise order alone and stays ok.
+  test('shipped intermediate mass full body 3 x 75: still ok without an escalation, every session in its order classes', () => {
+    const db = shippedContext().db;
+    const { plan } = generateShipped({ level: 'intermediate', goals: ['mass'], days: 3, planType: 'full_body', cap: 75 });
+    assert.equal(plan.status, 'ok');
+    assert.ok(plan.budget.timeMode <= 2, `time mode ${plan.budget.timeMode}`);
+    assert.ok(plan.sessions.some((s) => s.exercises.some((x) => x.supersetGroup !== null)), 'it still uses supersets');
+    for (const s of plan.sessions) {
+      const cls = s.exercises.map((x) => classOf(db, x));
+      assert.deepEqual(cls, [...cls].sort((a, b) => a - b), `${s.key}: ${s.exercises.map((x, i) => `${x.entryId}(${cls[i]}${x.supersetGroup === null ? '' : ` ss${x.supersetGroup}`})`).join(', ')}`);
+    }
+    assert.deepEqual(findingsOf(plan, 'SUPERSET_OUT_OF_ORDER'), []);
+  });
+
+  // Route 2 (plan-evaluate) keeps the generator's report while the pair stands: the two slots one superset, next to each
+  // other, with the moved member still ahead of an exercise it was reported ahead of; keys never change (DESIGN.md 6c).
+  test('plan-evaluate keeps SUPERSET_OUT_OF_ORDER through a set change, and drops it when the pair is unpaired or the raise is moved ahead of it', () => {
+    const out = threePlan(21);
+    const editsDoc = (edits) => ({ schema: 'edits/1', planId: 'test-plan', draftHash: `sha256:${'0'.repeat(64)}`, edits });
+    const ctx = { input: out.input, profile: out.profile, db: out.db, rules: out.rules, taxonomy: out.taxonomy, resolution: out.resolution };
+    const apply = (edits) => fn('applyEdits')(structuredClone(out.plan), editsDoc(edits), ctx);
+    const kept = apply([{ op: 'sets', slot: 'A2', sets: 3 }]);
+    assert.deepEqual(findingsOf(kept, 'SUPERSET_OUT_OF_ORDER').map((f) => [f.scope, f.params]), [[{ session: 'A', slots: ['A0', 'A1'] }, { slot: 'A1', entryId: 'cable_crunch', ahead: ['A2'] }]]);
+    assert.deepEqual(findingsOf(apply([{ op: 'unpair', slot: 'A0' }]), 'SUPERSET_OUT_OF_ORDER'), []);
+    assert.deepEqual(findingsOf(apply([{ op: 'move', slot: 'A2', toIndex: 0 }]), 'SUPERSET_OUT_OF_ORDER'), []);
   });
 });

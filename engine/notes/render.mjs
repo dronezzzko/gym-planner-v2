@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { aboveG, belowG, ceilG } from '../load/grid.mjs';
 import { describedWarmup, routineCooldown } from '../plan/layout.mjs';
+import { fail } from '../util/errors.mjs';
 import { contextMarkers, findPersonal, phraseKey } from './phrasebook.mjs';
 
 /**
@@ -264,10 +265,13 @@ export function breathingRule(profile) {
 }
 
 /**
- * The routine-level note (DESIGN.md 10.3), rendered at payload time: the plan name and version, the warm-up, the
- * missed-day rule, the pain rule and the disclaimer, one sentence per line, then the session's `userRoutineLines`,
- * which are not counted. Under the breathing rule (`breathingRule` of `ctx.profile`) the note also says to breathe
- * out on each lift and never hold the breath (after the warm-up), and under the profile's health flag
+ * The routine-level note (DESIGN.md 10.3), rendered at payload time: the plan name and version, the warm-up (its easy
+ * minutes `time.generalWarmupSec` in whole minutes, the time every session estimate counts for it, D-097; at 0 the
+ * ramp sets alone, and no line when the session has none either), the range of motion (D-093: "Range: full, but only
+ * as far as you control without pain.", on every note), the missed-day rule, the pain rule and the disclaimer, one
+ * sentence per line, then the session's `userRoutineLines`, which are not counted. Under the breathing rule
+ * (`breathingRule` of `ctx.profile`) the note also says to breathe out on each lift and never hold the breath (after
+ * the warm-up, before the range line), and under the profile's health flag
  * (`ctx.profile.health.flag`, 8.12; `layout.mjs` `routineCooldown`) to cool down for `time.cooldownSec` in whole
  * minutes (after the pain rule), the time every session estimate counts for it (D-081, Stage 6 P6L-01): a heart
  * condition, chest pain or dizziness with exertion, or medical advice to limit exercise are among the flag's causes,
@@ -284,9 +288,11 @@ export function breathingRule(profile) {
  * @param {number} ctx.noteVersion `header.noteVersion`
  * @param {boolean} ctx.fullBodyPlan
  * @param {boolean} ctx.warmupSets whether ramp sets are written into the routine; when not, the warm-up line is
- *   `describedWarmupLine`'s: the ramp sets every session estimate counts, before the lifts it counts them before
+ *   `describedWarmupLine`'s: the easy minutes and the ramp sets every session estimate counts, before the lifts it
+ *   counts them before
  * @param {Phrasebook} ctx.phrasebook its `region.<id>` labels join the markers
- * @param {Rules} ctx.R
+ * @param {Rules} ctx.R `time.generalWarmupSec` gives the warm-up's minutes, `time.cooldownSec` the cool-down's (under
+ *   the health flag), `notes.routineBudgetChars` the budget
  * @param {Markers} [ctx.markers] the current profile's markers (`personalMarkers`, built with the database); the name
  *   check cannot run without them, so the call is refused without them or `ctx.profile` and `ctx.taxonomy` (4.18)
  * @param {object} [ctx.profile] the current profile: `breathingRule` adds the breathing line and its `health.flag`
@@ -306,8 +312,9 @@ export function breathingRule(profile) {
  * @throws {TypeError} without a session, rules, plan name, a whole note version of 1 or more, or the current
  *   profile's markers (or its profile and taxonomy); without written ramp sets, also without the database or the
  *   taxonomy; under the health flag, when `time.cooldownSec` is not a whole number of minutes, 1 or more
- * @throws {import('../util/errors.mjs').EngineError} as `layout.mjs` `describedWarmup` (RULES_INVALID without
- *   `warmup.ramp.default`)
+ * @throws {import('../util/errors.mjs').EngineError} RULES_INVALID when `time.generalWarmupSec` is not a whole number
+ *   of minutes, 0 or more (the line cannot state what the estimate counts; D-097), and as `layout.mjs`
+ *   `describedWarmup` (RULES_INVALID without `warmup.ramp.default`)
  */
 export function renderRoutineNote(session, ctx) {
   if (!isObject(session)) throw new TypeError('renderRoutineNote needs the session.');
@@ -321,7 +328,9 @@ export function renderRoutineNote(session, ctx) {
   }
   const rules = textRules(ctx.R);
   const P = phraseSource(ctx.phrasebook, rules);
-  const warmup = ctx.warmupSets === true ? P.template('routine.warmupSets') : describedWarmupLine(session, ctx, P);
+  const minutes = easyWarmupMinutes(ctx.R);
+  const forms = minutes > 0 ? WARMUP_FORMS.easy : WARMUP_FORMS.rampOnly;
+  const warmup = ctx.warmupSets === true ? fill(P.template(forms.written), { minutes }) : describedWarmupLine(session, ctx, P, forms, minutes);
   const writable = !LINE_BREAK.test(planName) && breaks(planName, rules).length === 0;
   const personal = findPersonal(planName, markers, { name: true }).length > 0;
   // D-081: the cool-down line states time.cooldownSec, the time every session estimate counts for it, in minutes.
@@ -329,8 +338,11 @@ export function renderRoutineNote(session, ctx) {
   const cooldown = routineCooldown(ctx.profile) ? [fill(P.template('routine.cooldown'), { minutes: cooldownMinutes() })] : [];
   const lines = [
     fill(P.template('routine.title'), { name: writable && !personal ? planName : P.template('routine.plan'), version: ctx.noteVersion }),
-    warmup,
+    ...(warmup !== null ? [warmup] : []),
     ...(breathingRule(ctx.profile) ? [P.template('routine.breathing')] : []),
+    // D-093 (R-05-063; BRIEF §5 "a range of motion the user owns"): on every note, so it reaches every session without
+    // touching §8's HOW layout; the entries' coaching.rom stays the source for the skills' explanations.
+    P.template('routine.range'),
     P.template(ctx.fullBodyPlan === true ? 'routine.missedFullBody' : 'routine.missedSplit'),
     P.template('routine.pain'),
     ...cooldown,
@@ -360,20 +372,44 @@ export function renderRoutineNote(session, ctx) {
 // Languages inflect "1 light ramp set" and "2 light ramp sets" differently, so 1 and 2 have their own phrases; any
 // larger number the rules give (`warmup.ramp.default` may hold any number of sets, R-06-003) reads through
 // `routine.warmupMany`, which states it ("3 light ramp sets"). A count below 1 describes no ramp set.
-const WARMUP_PHRASES = new Map([[1, 'routine.warmupOne'], [2, 'routine.warmup']]);
-const WARMUP_MANY = 'routine.warmupMany';
+// D-097 (R-06-001, R-06-003): every form states `time.generalWarmupSec`, the easy minutes every session estimate counts
+// (`time.mjs` `sessionSec`), as `{minutes}`, so a rules change alone changes the note and the note never contradicts its
+// own estimate (the cool-down line does the same with `time.cooldownSec`, D-081). At 0 the estimate counts no easy
+// warm-up, so the line names the ramp sets alone (`routine.ramp*`: "Warm-up: 2 light ramp sets before {lifts}.",
+// "Warm-up: ramp sets are in the routine.") and a session without a ramp set has no warm-up line at all.
+const WARMUP_FORMS = Object.freeze({
+  easy: Object.freeze({ sets: new Map([[1, 'routine.warmupOne'], [2, 'routine.warmup']]), many: 'routine.warmupMany', none: 'routine.warmupEasy', written: 'routine.warmupSets' }),
+  rampOnly: Object.freeze({ sets: new Map([[1, 'routine.rampOne'], [2, 'routine.ramp']]), many: 'routine.rampMany', none: null, written: 'routine.rampSets' }),
+});
+const GENERAL_WARMUP_KEY = 'time.generalWarmupSec';
 
-function describedWarmupLine(session, ctx, P) {
+// The easy minutes of the warm-up line: `time.generalWarmupSec` in whole minutes, 0 or more. A time the line cannot
+// state as the estimate counts it (90 s, a negative or missing value) is refused, never rounded (D-097).
+function easyWarmupMinutes(R) {
+  const sec = R.get(GENERAL_WARMUP_KEY);
+  const minutes = typeof sec === 'number' ? sec / SECONDS_PER_MINUTE : NaN;
+  if (!Number.isInteger(minutes) || minutes < 0) {
+    fail(
+      'RULES_INVALID',
+      `The rules file's ${GENERAL_WARMUP_KEY} must be a whole number of minutes in seconds, 0 or more, not ${JSON.stringify(sec ?? null)}: `
+        + 'the routine note states the easy warm-up every session estimate counts in minutes (DESIGN.md 10.3, D-097).',
+      { key: GENERAL_WARMUP_KEY },
+    );
+  }
+  return minutes;
+}
+
+function describedWarmupLine(session, ctx, P, forms, minutes) {
   const lookup = entryLookup(ctx.db);
   if (lookup === null) throw new TypeError('renderRoutineNote needs ctx.db, the Database, to name the lifts the warm-up\'s ramp sets go before.');
   const ix = isObject(ctx.ix) && ctx.ix.patterns instanceof Map ? ctx.ix : null;
   if (ix === null && !isObject(ctx.taxonomy)) throw new TypeError('renderRoutineNote needs ctx.taxonomy (or ctx.ix) to find the lifts the warm-up\'s ramp sets go before.');
   const entries = listOf(session.slots).map((slot) => (isObject(slot) && typeof slot.entryId === 'string' ? lookup(slot.entryId) : null));
   const { sets, places } = describedWarmup({ warmupSets: false, R: ctx.R, ...(ix !== null ? { ix } : { taxonomy: ctx.taxonomy }), profile: ctx.profile }, entries);
-  if (places.length === 0 || !Number.isInteger(sets) || sets < 1) return P.template('routine.warmupEasy');
+  if (places.length === 0 || !Number.isInteger(sets) || sets < 1) return forms.none === null ? null : fill(P.template(forms.none), { minutes });
   const names = places.map((i) => liftName(entries[i], ctx.resolution, P));
   const lifts = names.length === 1 ? names[0] : fill(P.template('routine.warmupLifts'), { first: names[0], second: names[1] });
-  return fill(P.template(WARMUP_PHRASES.get(sets) ?? WARMUP_MANY), { lifts, sets });
+  return fill(P.template(forms.sets.get(sets) ?? forms.many), { lifts, sets, minutes });
 }
 
 // The name the user sees for a lift (10.1's SWAP rule): the phrasebook's display name when it supplies one (10.4),

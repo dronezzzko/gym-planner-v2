@@ -426,10 +426,11 @@ describe('fit the minimum and CAP_TOO_SHORT (generator.md 2.9 step 2, 6.16)', ()
 
   test('6.16: CAP_TOO_SHORT {session: B} alone; B is restored to its structure, A and C keep their drops and fit (DESIGN.md 16.4 #24 (d))', () => {
     // B's structure (6.5 row 1: anchors leg press, dumbbell RDL, seated dumbbell press, pulldown; rotation calves and
-    // abs) at 2 sets is 300 + 270 + 300 + 270 + 300 + 276 + 225 = 1,941 s even at the low rests, plus 360 s of described
-    // ramp sets, over 1,980, and every rotation drop that keeps its muscles above zero still leaves it over. A and C fit
-    // once their rotation slots go (A at the low rests: 1,959 - 225 - 246 + 360 = 1,848 s), so only B reports, and B's
-    // drops are undone.
+    // abs) at 2 sets is 300 + 258 + 288 + 258 + 288 + 276 + 270 = 1,938 s even at the low rests (the anchors linear at 8
+    // fixed reps, D-091; the dead bug at its shown 10-30), plus 360 s of described ramp sets, over 1,980, and every
+    // rotation drop that keeps its muscles above zero still leaves it over. A and C fit once their rotation slots go (A
+    // on its anchors at default rests: 660 + 348 + 318 + 318 + 288 = 1,932 s), so only B reports, and B's drops are
+    // undone.
     const { plan } = generate(tight);
     assert.deepEqual(findingsOf(plan, 'CAP_TOO_SHORT').map((x) => scopeOf(x)), [{ session: 'B' }]);
     const b = sessionOf(plan, 'B');
@@ -455,11 +456,19 @@ describe('fit the minimum and CAP_TOO_SHORT (generator.md 2.9 step 2, 6.16)', ()
   });
 
   // Stage 6 P8-F01: B's dead bug (reps_only, shown 10-30) is timed at the middle of 10-30, so B lays out differently
-  // from 6.16 (37.8 where 6.16 plus the ramp sets gave 38.0).
-  test('at 41 min the plan is feasible: needsDecision at 37.9 / 37.8 / 37.9 min (6.16\'s 31.9 / 32.0 / 31.9 at 35, plus 6; B as P8-F01 times its dead bug)', () => {
+  // from 6.16 (37.8 where 6.16 plus the ramp sets gave 38.0). D-091 (the anchors linear at 8 fixed reps, 39 s a set)
+  // moved them to 38.0 / 37.9 / 38.0 (37.9 / 37.8 / 37.9 before). By hand (2.8, time mode 2: the low rests, the relax
+  // pass restoring what fits; 660 s of general warm-up and described ramp sets a session): A = 660 + rdl_bb 2 at 120
+  // (120 + 78 + 120 = 318) + hack_squat 2 at 120 (90 + 78 + 120 = 288) + chest_press_m 3 at 150 (90 + 117 + 300 = 507) +
+  // cs_row_db 2 at 120 (60 + 78 + 120 = 258) + face_pull 2 at 60 (60 + 126 + 60 = 246) = 2,277 s; B = 660 + rdl_db 2
+  // (60 + 78 + 120 = 258) + leg_press 2 at 150 (90 + 78 + 150 = 318) + ohp_db 2 (258) + lat_pulldown 3 at 150 (90 + 117 +
+  // 300 = 507) + dead_bug 2 (60 + 150 + 60 = 270) = 2,271 s; C = 660 + rdl_bb 318 + hack_squat 288 + chest_press_m 2 at
+  // 120 (288) + cs_row_db 3 at 150 (60 + 117 + 300 = 477) + calf_db 2 at 60 (246) = 2,277 s.
+  test('at 41 min the plan is feasible: needsDecision at 38.0 / 37.9 / 38.0 min (6.16\'s 31.9 / 32.0 / 31.9 at 35, plus 6, recomputed under D-091; B as P8-F01 times its dead bug)', () => {
     const { plan } = generate({ ...tight, cap: 41 });
     assert.equal(plan.status, 'needsDecision');
-    assert.deepEqual(plan.sessions.map((s) => minutes(s.estimatedSec)), [37.9, 37.8, 37.9]);
+    assert.deepEqual(plan.sessions.map((s) => s.estimatedSec), [2277, 2271, 2277], 'by hand above');
+    assert.deepEqual(plan.sessions.map((s) => minutes(s.estimatedSec)), [38.0, 37.9, 38.0]);
   });
 
   test('a drop never leaves a major muscle at zero (COUNT_REDUCED instead of a zeroed muscle)', () => {
@@ -531,18 +540,27 @@ describe('fit the minimum drops a pinned exercise outside the anchors before CAP
     assert.ok(weeklyOf(plan, 'calves').sets > 0);
   });
 
-  test('a must-include is never dropped: with the cable lateral raise a must-include (placed in A), A drops its two pins and keeps it, and C drops its own pinned copy as without it', () => {
+  // D-091 changed A's drops (its two pins before): with the anchors linear at 8 fixed reps, A at the low rests holds
+  // 660 + rdl_bb 2 (318) + hack_squat 2 (288) + chest_press_m 2 (288) + cs_row_db 2 (258) + lat_raise_cable 2 at 60 (60 +
+  // 242 + 60 = 362) + cable_crunch 2 at 60 (60 + 105 + 60 = 225) = 2,399 s within the 2,400 s budget once its pinned face
+  // pull (2 at 60: 246 s, the larger saving of its two pins) goes.
+  test('a must-include is never dropped: with the cable lateral raise a must-include (placed in A), A drops its pinned face pull and keeps it, and C drops its own pinned copy as without it', () => {
     const { plan } = generate({ ...base, cap: 43, overrides: { pin }, mustInclude: ['lat_raise_cable'] });
-    assert.deepEqual(reduced(plan), [['A', 'decision', ['cable_crunch', 'face_pull']], ['C', 'decision', ['lat_raise_cable']]]);
-    assert.deepEqual(ids(plan, 'A'), [...without(pinned('A'), 'cable_crunch', 'face_pull'), 'lat_raise_cable'].sort());
+    assert.deepEqual(reduced(plan), [['A', 'decision', ['face_pull']], ['C', 'decision', ['lat_raise_cable']]]);
+    assert.deepEqual(ids(plan, 'A'), [...without(pinned('A'), 'face_pull'), 'lat_raise_cable'].sort());
+    assert.ok(sessionOf(plan, 'A').estimatedSec <= plan.budget.budgetSec);
     assert.deepEqual(ids(plan, 'C'), without(pinned('C'), 'lat_raise_cable'));
     assert.equal(findingsOf(plan, 'MUST_INCLUDE_NO_SLOT').length, 0);
   });
 
-  // At 39 minutes (38 before Stage 6 P8-F01 timed the dead bug at its shown range; at 38 C, which then holds the dead
-  // bug, is short too).
-  test('a session that holds its anchors and a must-include past the cap stays CAP_TOO_SHORT with it, restored to its structure (39 minutes, no pins)', () => {
-    const { plan } = generate({ ...base, cap: 39, mustInclude: ['lat_raise_cable'] });
+  // At 40 minutes (38 before Stage 6 P8-F01 timed the dead bug at its shown range, 39 before D-091). Under D-091 the
+  // plan at 39 minutes is laid out in time mode 0 (default rests), where C, which holds the only abs exercise and, with
+  // A restored, may drop its calf raise, still needs 660 + rdl_bb 348 + hack_squat 318 +
+  // chest_press_m 318 + cs_row_db 288 + dead_bug 270 = 2,202 s at default rests, over 39 minutes' 2,160, so C is short
+  // too; at 40 minutes (2,220 s) C fits on that and A alone is short: its anchors and the must-include are 2,309 s even
+  // without its calf raise.
+  test('a session that holds its anchors and a must-include past the cap stays CAP_TOO_SHORT with it, restored to its structure (40 minutes, no pins)', () => {
+    const { plan } = generate({ ...base, cap: 40, mustInclude: ['lat_raise_cable'] });
     assert.deepEqual(findingsOf(plan, 'CAP_TOO_SHORT').map((f) => scopeOf(f).session), ['A']);
     assert.ok(ids(plan, 'A').includes('lat_raise_cable'));
     assert.equal(findingsWith(plan, 'COUNT_REDUCED', { session: 'A' }).length, 0);
@@ -582,14 +600,20 @@ describe('time modes and the relax pass (generator.md 2.9; test list item 32)', 
     assert.equal(generate({ ...P1, cap: 120, supersets: 'if_needed' }).plan.budget.timeMode, 0);
   });
 
-  test('persona 1 needs mode 2 at 45 min: the shortened rests sit at the low end of each range (6.11)', () => {
+  // D-092 (R-06-031) changed this test (it read "needs mode 2"): persona 1's in-order modes, straight sets, supersets in
+  // exercise order and then their low rests, leave floors short, so the escalation runs, and its low-rest mode 4 (an
+  // out-of-order pair only where no in-order pair takes the exercises) is the plan.
+  // D-091 changed which rest the relax pass restores in A (the RDL's before): the hack squat's, 2 x 30 s, the larger
+  // restoration, fits A's 2,880 s budget at 2,866 s, and the barbell RDL's 30 s more would not.
+  test('persona 1 needs the low rests at 45 min, in the escalation\'s mode 4: the shortened rests sit at the low end of each range (6.11)', () => {
     const { plan } = generate({ ...P1, supersets: 'if_needed' });
-    assert.equal(plan.budget.timeMode, 2);
+    assert.equal(plan.budget.timeMode, 4);
     const shortened = plan.sessions.flatMap((s) => s.exercises).filter((x) => x.supersetGroup === null && x.restSeconds < x.restDefault);
     assert.ok(shortened.length > 0, 'some straight-set rest is shortened');
     for (const x of shortened) assert.equal(x.restSeconds, x.restLow, `${x.key} ${x.entryId}`);
-    const hack = sessionOf(plan, 'A').exercises[1];
-    assert.deepEqual([hack.entryId, hack.restSeconds, hack.restDefault], ['hack_squat', 120, 150]);
+    const [rdl, hack] = sessionOf(plan, 'A').exercises;
+    assert.deepEqual([rdl.entryId, rdl.restSeconds, rdl.restDefault], ['rdl_bb', 120, 150]);
+    assert.deepEqual([hack.entryId, hack.restSeconds, hack.restDefault], ['hack_squat', 150, 150]);
   });
 
   test('the cap wins: no session over its budget unless the plan is infeasible', () => {

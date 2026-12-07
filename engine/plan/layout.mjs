@@ -305,17 +305,24 @@ function isPerf(G, slot) {
 
 /**
  * The pairs of a session for its time estimate (generator.md 2.9): the pairs the user forces, then, when supersets are
- * allowed, compatible pairs that keep every set's rest (`keepsRest`), taken greedily, largest saving first (ties by the
- * sorted id pair), while a pair saves time. Pairs are recomputed at every estimate, so a set the fill adds to one
- * member can split the pair in that estimate, and the time guard prices it. A pair the user forces
- * (`overrides.forcePair`) keeps its members as they are.
+ * allowed, compatible pairs that keep every set's rest (`keepsRest`) and the order classes (`keepsClassOrder`, D-092),
+ * taken greedily, largest saving first (ties by the sorted id pair), while a pair saves time. The escalation time
+ * modes of 2.9, run only when the in-order modes leave a floor short or a decision, also make pairs that move a later
+ * member ahead of an exercise of an earlier order class: `orderFirst` (modes 3 and 4) takes every in-order pair first,
+ * so an out-of-order pair only joins exercises that no in-order pair took; `bySaving` (modes 5 and 6) takes all of
+ * them by saving alone. `outOfOrderPairs` reports each out-of-order pair the layout keeps (`SUPERSET_OUT_OF_ORDER`).
+ * Pairs are recomputed at every estimate, so a set the fill adds to one member can split the pair in that estimate,
+ * and the time guard prices it. A pair the user forces (`overrides.forcePair`) keeps its members as they are, wherever
+ * the order key ranks them.
  * @param {object} G
  * @param {object} session
  * @param {boolean} allowed supersets allowed in the current mode
  * @param {object} P
+ * @param {'inOrder' | 'orderFirst' | 'bySaving'} [pairing] which engine pairs the mode makes (above); default
+ *   `inOrder`, exercise order only
  * @returns {[object, object][]}
  */
-export function pairsFor(G, session, allowed, P) {
+export function pairsFor(G, session, allowed, P, pairing = 'inOrder') {
   const pairs = [];
   const used = new Set();
   for (const [x, y] of G.forcedPairs) {
@@ -328,7 +335,8 @@ export function pairsFor(G, session, allowed, P) {
     }
   }
   if (!allowed) return pairs;
-  const order = orderedSlots(G, session);
+  const classes = orderClasses(G, session);
+  const order = [...classes.keys()];
   const free = session.slots.filter((s) => !used.has(s));
   const options = [];
   for (let i = 0; i < free.length; i += 1) {
@@ -336,13 +344,15 @@ export function pairsFor(G, session, allowed, P) {
       const a = free[i];
       const b = free[j];
       if (!compatible(G, a, b) || !keepsRest(order, a, b, P)) continue;
+      const inOrder = keepsClassOrder(classes, a, b);
+      if (!inOrder && pairing === 'inOrder') continue;
       const saving = singleTime(a, P) + singleTime(b, P) - pairTime(a, b, P).sec;
       if (saving <= 0) continue;
       const ids = [a.entry.id, b.entry.id].sort(byCodeUnits);
-      options.push({ a, b, saving, ids });
+      options.push({ a, b, saving, ids, rank: inOrder || pairing === 'bySaving' ? 0 : 1 });
     }
   }
-  options.sort((p, q) => q.saving - p.saving || byCodeUnits(p.ids[0], q.ids[0]) || byCodeUnits(p.ids[1], q.ids[1]));
+  options.sort((p, q) => p.rank - q.rank || q.saving - p.saving || byCodeUnits(p.ids[0], q.ids[0]) || byCodeUnits(p.ids[1], q.ids[1]));
   for (const o of options) {
     if (used.has(o.a) || used.has(o.b)) continue;
     pairs.push(order.indexOf(o.a) <= order.indexOf(o.b) ? [o.a, o.b] : [o.b, o.a]);
@@ -350,6 +360,72 @@ export function pairsFor(G, session, allowed, P) {
     used.add(o.b);
   }
   return pairs;
+}
+
+/**
+ * Whether an engine-made pair keeps the session's order classes (D-092, R-06-031; generator.md 2.9, 2.10): a pair is
+ * laid out at its earlier member's position (2.10 step 2), so its later member comes ahead of every exercise the order
+ * key ranks between the two; the pair keeps the order when each of those exercises is of the later member's own order
+ * class (`order.classes`: big compounds before isolation, BRIEF §6 "the priority and most demanding lifts go first"),
+ * so it never brings an isolation or trunk exercise ahead of a compound, or a compound ahead of an anchor. Members next
+ * to each other in the order, or with only exercises of the later member's class between them, keep it.
+ * @param {Map<object, number>} classes the session's slots in the order key's order, each with its order class
+ *   (`orderClasses`)
+ * @param {object} a
+ * @param {object} b
+ * @returns {boolean}
+ */
+export function keepsClassOrder(classes, a, b) {
+  const order = [...classes.keys()];
+  const i = order.indexOf(a);
+  const j = order.indexOf(b);
+  const [lo, hi] = i <= j ? [i, j] : [j, i];
+  const cls = classes.get(order[hi]);
+  for (let k = lo + 1; k < hi; k += 1) if (classes.get(order[k]) !== cls) return false;
+  return true;
+}
+
+/**
+ * Whether two slots are a pair the user forces (`overrides.forcePair`, either way round).
+ * @param {object} G
+ * @param {object} a
+ * @param {object} b
+ * @returns {boolean}
+ */
+export function forcedPair(G, a, b) {
+  return G.forcedPairs.some(([x, y]) => (a.entry.id === x && b.entry.id === y) || (a.entry.id === y && b.entry.id === x));
+}
+
+/**
+ * The engine-made pairs of a laid-out session that bring an exercise ahead of one of an earlier order class (D-092,
+ * R-06-031): for each pair of `layoutSequence` the user did not force, its later member by the order key (the one the
+ * pair moves forward) and the exercises after the pair in the Hevy order whose order class is earlier than that
+ * member's. Only the escalation time modes make such pairs (`pairsFor` with `orderFirst` or `bySaving`), and each one
+ * is the trade-off `SUPERSET_OUT_OF_ORDER` the user sees (generator.md 2.11). Keys are the layout's (`<session
+ * key><position>`, as `layoutSession` gives them).
+ * @param {object} G
+ * @param {object} session
+ * @param {[object, object][]} pairs
+ * @returns {{slots: [string, string], slot: string, entryId: string, ahead: string[]}[]} each such pair: its keys in
+ *   the Hevy order, the moved member's key and entry, and the keys of the exercises it now precedes
+ */
+export function outOfOrderPairs(G, session, pairs) {
+  const classes = orderClasses(G, session);
+  const sequence = layoutSequence(G, session, pairs);
+  const key = (i) => `${session.key}${i}`;
+  const out = [];
+  sequence.forEach((item, i) => {
+    if (!item.opens) return;
+    const [earlier, later] = item.pair;
+    if (forcedPair(G, earlier, later)) return;
+    const cls = classes.get(later);
+    const ahead = [];
+    for (let k = i + 2; k < sequence.length; k += 1) if (classes.get(sequence[k].slot) < cls) ahead.push(key(k));
+    if (ahead.length === 0) return;
+    const at = sequence[i].slot === later ? i : i + 1;
+    out.push({ slots: [key(i), key(i + 1)], slot: key(at), entryId: later.entry.id, ahead });
+  });
+  return out;
 }
 
 /**
@@ -391,6 +467,21 @@ export function keepsRest(order, a, b, P) {
  * @returns {object[]} the session's slots in order
  */
 export function orderedSlots(G, session) {
+  return orderRows(G, session).map((r) => r.slot);
+}
+
+/**
+ * The session's slots in the order key's order (`orderedSlots`), each with its order class: the first element of its
+ * key, after a focus exercise's promotion (`order.classes`' values). `keepsClassOrder` and `outOfOrderPairs` read it.
+ * @param {object} G
+ * @param {object} session
+ * @returns {Map<object, number>} insertion order is the order key's
+ */
+export function orderClasses(G, session) {
+  return new Map(orderRows(G, session).map((r) => [r.slot, r.key[0]]));
+}
+
+function orderRows(G, session) {
   const C = G.R.get('order.classes');
   const absFocus = G.focusMuscles.includes('abs');
   const base = (slot) => {
@@ -419,7 +510,7 @@ export function orderedSlots(G, session) {
       rows.sort(cmp);
     }
   }
-  return rows.map((r) => r.slot);
+  return rows;
 }
 
 /**
@@ -684,7 +775,8 @@ function layoutSequence(G, session, pairs) {
 /**
  * The final layout of one session in the baseline-plan shape (generator.md 4.2, 2.10 steps 2 and 4): exercises in the
  * order key's order, a pair at the position of its earlier member with the member with fewer sets first (in an engine
- * pair that is the earlier member, `keepsRest`; only a pair the user forces can lead with a later-ranked one), superset
+ * pair that is the earlier member, `keepsRest`; only a pair the user forces can lead with a later-ranked one; an engine
+ * pair keeps the order classes, `keepsClassOrder`, except one an escalation time mode made, `outOfOrderPairs`), superset
  * groups 0, 1, ... in order of appearance, the first member at rest 0 and the last at the round rest, keys `<session
  * key><position>`, ramp sets before working sets, written before the first loaded compound of each region in this
  * order (`hevyRamps`, R-06-035). The estimate is `time.mjs`'s `sessionSec` of the laid-out session,

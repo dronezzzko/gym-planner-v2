@@ -29,6 +29,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { loadRules } from '../../engine/rules/load.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..', '..');
@@ -634,8 +635,18 @@ describe('step A: sessions and working sets [STR 2.2; test list item 3]', () => 
       assert.equal(r.start?.weightKg ?? null, null);
       assert.deepEqual(pick(r.strength, ['kind', 'source', 'lastTrained', 'gapDays']), { kind: 'load', source: null, lastTrained: '2026-11-19', gapDays: 2 }, `${specs.join(',')}: A5 counts an unusable set as trained`);
     }
-    const kept = only(input({ workouts: [workout('n-2', '2026-11-19', [['bench', sets('1000x1', '-x8')]])], rows: ['bench'], prescriptions: BENCH_8_12() }));
-    assert.equal(kept.status, 'ok', '1,000 kg is the last plausible load');
+    // D-094 changed this case: 1,000 kg is still a usable weight, but on a barbell it is above the class's plausible
+    // load (600 kg), so with no related lift it is set aside as a possible typo, not dropped as unusable; the user can
+    // keep it.
+    const lone = (extra = {}) => only(input({ workouts: [workout('n-2', '2026-11-19', [['bench', sets('1000x1', '-x8')]])], rows: ['bench'], prescriptions: BENCH_8_12(), ...extra }));
+    const typo = lone();
+    assert.equal(typo.status, 'no_history', 'a lone 1,000 kg bench is set aside');
+    assertRefs(typo.strength.setAside, [ref('n-2', 0, '2026-11-19', 1000, 1)], 'setAside');
+    assert.ok(flagsOf(typo).has('possible_typo'));
+    assert.ok(!flagsOf(typo).has('no_usable_weights'), 'set aside as a possible typo, not as an unusable weight');
+    assert.equal(typo.start?.weightKg ?? null, null);
+    const kept = lone({ overrides: { keepSets: [{ workoutId: 'n-2', exerciseIndex: 0, setIndex: 0 }] } });
+    assert.equal(kept.status, 'ok', '1,000 kg is the last usable weight: the user can keep it');
   });
 
   test('a session after asOf is ignored and flagged future_session', () => {
@@ -1430,7 +1441,9 @@ describe('experience for loading inside startingLoads [STR 2.10, 2.14; E4, E17]'
 // R-07-097, R-07-098 (BRIEF §7 "guard against outliers and typos"): a typo (1000 kg, a tenfold jump) never makes the
 // estimate. Beside the lifter's other sessions the cross-session guard sets it aside; a session with no other session
 // of its own to compare with is checked against the exercise's closely related lifts (its proxies, ratio applied,
-// upward only) and against the plausible load of its load class (startingLoad.limits.maxPlausibleLoadKgByClass).
+// upward only) and against the plausible load of its load class (startingLoad.limits.maxPlausibleLoadKgByClass; D-094
+// gives the defaults: barbell 600, ez_bar 250, dumbbell 100, kettlebell 100, machine 400, added_load 250, plate_held
+// 50 kg per implement).
 describe('typos with nothing of their own to compare with [R-07-097, R-07-098; STR 2.6 E2]', () => {
   const DB_BENCH = () => [
     workout('db-1', '2026-11-19', [['dbBench', sets('30x10', '30x9', '30x8')]]),
@@ -1489,6 +1502,20 @@ describe('typos with nothing of their own to compare with [R-07-097, R-07-098; S
     assert.equal(r.start.weightKg, 47.5);
   });
 
+  test('below its class\'s plausible load the related lift alone sets a lone session aside: a lone 500 x 1 or 3 x 400 bench beside dumbbell bench history', () => {
+    // The default barbell bound (600 kg, D-094) sets aside 1000 x 1 and 3 x 800 before the related check; these stay
+    // below it. 500 x (1 + 1 / 30) = 516.67 and each 400 kg set scores above 1.6 x 80 = 128; the start comes from the
+    // related lift as above.
+    const single = only(benchWithFlat([workout('t-12', '2026-11-19', [['bench', sets('500x1')]])]));
+    assertRefs(single.strength.setAside, [ref('t-12', 0, '2026-11-19', 500, 1)], 'setAside');
+    assert.equal(single.strength.source, 'related');
+    assert.equal(single.start.weightKg, 47.5);
+    const session = only(benchWithFlat([workout('t-13', '2026-11-19', [['bench', sets('400x8', '400x8', '400x7')]])]));
+    assertRefs(session.strength.setAside, [ref('t-13', 0, '2026-11-19', 400, 8), ref('t-13', 1, '2026-11-19', 400, 8), ref('t-13', 2, '2026-11-19', 400, 7)], 'setAside');
+    assert.equal(session.strength.source, 'related');
+    assert.equal(session.start.weightKg, 47.5);
+  });
+
   test('the related check is upward only: a lone light session far below the related level is the estimate', () => {
     // 30 x 8 then 30 x 8: the first has 1 RIR, 30 x (1 + 9 / 30) = 39, below 80 / 2; it stays (a downward test would
     // replace it with the heavier related estimate).
@@ -1509,8 +1536,9 @@ describe('typos with nothing of their own to compare with [R-07-097, R-07-098; S
   });
 
   test('a related lift checks only when it could seed a start itself (medium or high): a lone unconfirmed dumbbell session does not', () => {
-    // One dumbbell session of one set: no effort evidence and one session, so low; it is no reference.
-    const inp = input({ workouts: [workout('t-4', '2026-11-19', [['bench', sets('1000x1')]]), workout('db-9', '2026-11-18', [['dbBench', sets('30x10')]])], rows: ['bench', 'dbBench'], prescriptions: BENCH_8_12() });
+    // One dumbbell session of one set: no effort evidence and one session, so low; it is no reference. The bench set
+    // is 500 kg, below the barbell's plausible load (600 kg, D-094), so only the related check could set it aside.
+    const inp = input({ workouts: [workout('t-4', '2026-11-19', [['bench', sets('500x1')]]), workout('db-9', '2026-11-18', [['dbBench', sets('30x10')]])], rows: ['bench', 'dbBench'], prescriptions: BENCH_8_12() });
     inp.database[ROWS.bench.templateId].proxies = [{ templateId: ROWS.dbBench.templateId, ratio: 2, kind: 'related' }];
     const r = only(inp);
     assertRefs(r.strength.setAside, [], 'setAside');
@@ -1558,4 +1586,37 @@ describe('typos with nothing of their own to compare with [R-07-097, R-07-098; S
     const light = only(input({ workouts: [workout('t-11', '2026-11-19', [['pullUpWeighted', sets('20x5', '20x5')]])], rows: ['pullUpWeighted'], profile: { bodyweightNowKg: 80 }, prescriptions: [rx('W1', 'pullUpWeighted', 4, 6)] }), rules);
     assertRefs(light.strength.setAside, [], 'body weight plus 20 kg is far above 200 kg of system load, but only the typed 20 kg is compared');
   });
+
+  // D-094: the plausible load per load class and implement that the 6b fixture and data/rules.json carry.
+  const D094 = { barbell: 600, ez_bar: 250, dumbbell: 100, kettlebell: 100, machine: 400, added_load: 250, plate_held: 50 };
+  const SHIPPED = loadRules({ root: REPO });
+
+  test('the default plausible loads are D-094\'s, in the 6b fixture and in data/rules.json', () => {
+    assert.deepEqual(R.get('startingLoad.limits').maxPlausibleLoadKgByClass, D094, 'the 6b fixture');
+    assert.deepEqual(SHIPPED.get('startingLoad.limits').maxPlausibleLoadKgByClass, D094, 'data/rules.json');
+  });
+
+  for (const [where, rules] of [['the 6b fixture', R], ['data/rules.json', SHIPPED]]) {
+    test(`with ${where}, a lone set above its class's default plausible load is set aside; a set at it is kept`, () => {
+      // One implement each (the goblet squat holds one dumbbell); the weighted pull-up compares its typed added load.
+      const cases = [
+        ['bench', 'barbell', rx('C1', 'bench', 8, 12), {}],
+        ['goblet', 'dumbbell', rx('C2', 'goblet', 8, 12), {}],
+        ['kbSwing', 'kettlebell', rx('C3', 'kbSwing', 10, 15), {}],
+        ['latPulldown', 'machine', rx('C4', 'latPulldown', 10, 15), {}],
+        ['pullUpWeighted', 'added_load', rx('C5', 'pullUpWeighted', 4, 6), { bodyweightNowKg: 80 }],
+      ];
+      for (const [name, loadClass, prescription, profile] of cases) {
+        const lone = (kg) => only(input({ workouts: [workout('c-1', '2026-11-19', [[name, sets(`${kg}x5`)]])], rows: [name], profile, prescriptions: [prescription] }), rules);
+        const bound = D094[loadClass];
+        const at = lone(bound);
+        assert.equal(at.status, 'ok', `${name} at ${bound} kg`);
+        assertRefs(at.strength.setAside, [], `${name} at ${bound} kg`);
+        const above = lone(bound + 1);
+        assert.equal(above.status, 'no_history', `${name} at ${bound + 1} kg`);
+        assertRefs(above.strength.setAside, [ref('c-1', 0, '2026-11-19', bound + 1, 5)], `${name} at ${bound + 1} kg`);
+        assert.ok(flagsOf(above).has('possible_typo'), `${name} at ${bound + 1} kg`);
+      }
+    });
+  }
 });

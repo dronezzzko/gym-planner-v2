@@ -556,7 +556,7 @@ function fillAnchor(G, pool, spec, usage, split, findings) {
     // A runner-up ranked above the choice comes from a later group: the choice won by the slot's group order alone.
     because = ranked[0].entry.id !== chosen.id ? 'pattern' : becauseOf(inGroup[0].key, runner ? runner.key : null, slotSpec);
     if (spec.lock === null) {
-      const harder = harderFor(G, chosen, all);
+      const harder = harderFor(G, chosen, all, spec.anchor);
       if (harder !== null) {
         chosen = harder;
         because = 'reach';
@@ -564,7 +564,7 @@ function fillAnchor(G, pool, spec, usage, split, findings) {
     }
   }
   const alternatives = ranked.filter((r) => r.entry.id !== chosen.id).slice(0, 3).map((r) => r.entry.id);
-  const rx = prescribeSlot(G, chosen, { lock: spec.lock });
+  const rx = prescribeSlot(G, chosen, { lock: spec.lock, anchor: spec.anchor });
   const slot = makeSlot(G, session, chosen, rx, { type: 'anchor', anchor: spec.anchor, muscle: null, reason: 'anchor', pinned: spec.pinned !== null, lock: spec.lock }, alternatives, because, spec.uid);
   session.slots.push(slot);
   noteUsage(usage, family, chosen.id, session.index);
@@ -681,13 +681,16 @@ export function chooseMuscle(G, pool, session, m, usage, accept = null) {
  * trade-off disclosed (`START_HELD_AT_MAXIMUM`).
  * @param {object} G
  * @param {object} entry
- * @param {object[]} candidates the slot's candidates (an unlocked slot: the method is the entry's own, `prescribeSlot`)
+ * @param {object[]} candidates the slot's candidates (an unlocked slot: the method is the entry's own in the slot,
+ *   `prescribeSlot`)
+ * @param {string | null} [anchor] the anchor the slot fills (knee, hip, push or pull), else null: a beginner's compound
+ *   anchor lift is linear (D-091), so it cannot take the reach range
  * @returns {object | null}
  */
-export function harderFor(G, entry, candidates) {
+export function harderFor(G, entry, candidates, anchor = null) {
   const hint = G.reach?.get(entry.id);
   if (hint === undefined) return null;
-  if (hint.repRange !== null && prescribeSlot(G, entry, { lock: null }).scheme === 'double') return null;
+  if (hint.repRange !== null && prescribeSlot(G, entry, { lock: null, anchor }).scheme === 'double') return null;
   const own = new Set(creditedPrimaries(entry));
   for (const w of listOf(entry.swaps)) {
     if (!isObject(w) || !listOf(w.reasons).includes('harder')) continue;
@@ -788,9 +791,16 @@ export function noteUsage(usage, family, entryId, sessionIndex) {
  * compound), the compound row of `rx.doubleCompound.beginner` whatever the level, every rep range starting at that
  * row's low end or higher (`medicalRange`), the failure-low-risk isolation row never, and every effort target at
  * `effort.healthMinRir` or more.
+ *
+ * A slot that fills one of its session's knee, hip, push or pull anchors (`spec.anchor`) with an entry of a compound
+ * pattern is a compound anchor lift (D-091): a beginner's loaded one is a main lift on a linear track whatever its
+ * database role (`methodFor`), so the simpler, more stable exercise the selection prefers keeps the linear loading §6
+ * gives beginners' main lifts; under a medical reason that track is linear at the medical rep floor, as every
+ * beginner's main lift is.
  * @param {object} G
  * @param {object} entry
- * @param {{lock: object | null}} spec
+ * @param {{lock: object | null, anchor?: string | null}} spec `anchor`: the anchor the slot fills (knee, hip, push or
+ *   pull), null or absent for any other slot
  * @returns {object}
  */
 export function prescribeSlot(G, entry, spec) {
@@ -804,8 +814,10 @@ export function prescribeSlot(G, entry, spec) {
   const heavyLock = !medical && (strengthLock || lockKind === 'perfHeavy');
   const methodGoals = medical ? G.goals.filter((g) => g !== 'strength') : G.goals;
   const type = entry.hevy?.type;
-  const scheme = methodFor({ level: G.level, goals: methodGoals, entry, perf, strengthMain: heavyLock, templateType: type }, R);
-  const kind = G.ix.patterns.get(entry.movementPattern)?.kind ?? 'compound';
+  const patternKind = G.ix.patterns.get(entry.movementPattern)?.kind;
+  const kind = patternKind ?? 'compound';
+  const anchor = compoundAnchor(spec.anchor, patternKind);
+  const scheme = methodFor({ level: G.level, goals: methodGoals, entry, perf, strengthMain: heavyLock, templateType: type, anchor }, R);
   const repClass = repClassOf(entry, G.ix) ?? 'compound';
   const linear = R.get('rx.linear');
   const linearReps = !medical && (G.strengthGoal || heavyLock) ? linear.repsStrength : linear.repsOther;
@@ -960,14 +972,29 @@ export function medicalRange(range, floor, cap, fixedReps) {
 }
 
 /**
+ * Whether a slot is a compound anchor lift (D-091): it fills one of its session's knee, hip, push or pull anchors and
+ * its entry's movement pattern is of the taxonomy's `compound` kind. A beginner's loaded compound anchor lift is a main
+ * lift on a linear track whatever its database role (`methodFor`); the build (`prescribeSlot`), recalculation's
+ * swap-ins (`slotMethod`) and its re-fits read it the same way.
+ * @param {string | null | undefined} anchor the anchor the slot fills, else null or absent
+ * @param {string | null | undefined} patternKind the taxonomy kind of the entry's movement pattern
+ * @returns {boolean}
+ */
+export function compoundAnchor(anchor, patternKind) {
+  return typeof anchor === 'string' && ANCHOR_ORDER.includes(anchor) && patternKind === 'compound';
+}
+
+/**
  * The method choice of a slot without a strength or heavy-focus lock (generator.md 2.7, as `prescribeSlot` makes it),
  * shared with recalculation's swap-in prescription and re-fit (S4-14) so both apply DESIGN.md 8.12
  * `medicalPrescription` as the generator does (Stage 6 P6-01). Under a medical conservative reason: the method of a
  * profile without the strength goal (`methodFor`: no top set, a beginner's main lift `linear`), linear reps at
  * `rx.linear.repsOther`, the beginner row of `rx.doubleCompound` at every level, and `floor`, that row's low end, where
  * every rep range starts (`medicalRange`). Otherwise the profile's goals, `rx.linear.repsStrength` with the strength
- * goal, the compound row of the level, and no floor.
- * @param {{level: string, goals: string[], medical: boolean, entry: object | null, templateType?: string | null}} x
+ * goal, the compound row of the level, and no floor. A slot that fills a knee, hip, push or pull anchor (`anchor`) with
+ * an entry of a compound pattern (`patternKind`) is a compound anchor lift (D-091, `compoundAnchor`), as in the build.
+ * @param {{level: string, goals: string[], medical: boolean, entry: object | null, templateType?: string | null,
+ *   anchor?: string | null, patternKind?: string | null}} x
  * @param {Rules} R
  * @returns {{scheme: string, linearReps: number, compound: [number, number], floor: number | null}}
  */
@@ -975,7 +1002,8 @@ export function slotMethod(x, R) {
   const medical = x.medical === true;
   const goals = listOf(x.goals);
   const methodGoals = medical ? goals.filter((g) => g !== 'strength') : goals;
-  const scheme = methodFor({ level: x.level, goals: methodGoals, entry: x.entry, perf: null, strengthMain: false, templateType: x.templateType ?? x.entry?.hevy?.type }, R);
+  const anchor = compoundAnchor(x.anchor, x.patternKind);
+  const scheme = methodFor({ level: x.level, goals: methodGoals, entry: x.entry, perf: null, strengthMain: false, templateType: x.templateType ?? x.entry?.hevy?.type, anchor }, R);
   const linear = R.get('rx.linear');
   const comp = R.get('rx.doubleCompound');
   return {

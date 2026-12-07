@@ -36,7 +36,7 @@
   },
   "units": { "weight": "kg", "perEntry": {} },
   "bodyweight": { "kg": 80, "source": "interview", "date": "2026-11-26" },
-  "preferences": { "loved": [], "disliked": [], "mustInclude": [], "mustExclude": [], "notes": "" },
+  "preferences": { "loved": [], "disliked": [], "mustInclude": [], "mustExclude": ["copenhagen_side_plank", "dead_hang", "plank", "side_plank", "wall_sit"], "notes": "" },
   "warmupSets": false,
   "supersets": "if_needed",
   "optOuts": [],

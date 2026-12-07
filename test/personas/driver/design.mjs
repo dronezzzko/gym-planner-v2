@@ -212,9 +212,12 @@ export function expectedSets(plan, slot) {
 // ---------------------------------------------------------------------------------------------------------------
 // Notes (DESIGN.md 10.1 to 10.3)
 
-// DESIGN.md 10.3's fixed lines. The warm-up line without written ramp sets depends on the session (`warmupLine`).
+// DESIGN.md 10.3's fixed lines. The warm-up line without written ramp sets depends on the session (`warmupLine`); its
+// "5 min" is the shipped time.generalWarmupSec (300 s, D-097), which `warmupLine` checks. The range line is on every
+// note, after the warm-up line and the breathing line (D-093).
 const ROUTINE_NOTE_LINES = Object.freeze({
   warmupSets: 'Warm-up: 5 min easy; ramp sets are in the routine.',
+  range: 'Range: full, but only as far as you control without pain.',
   missedFullBody: 'Missed a day? Just do the next session.',
   missedSplit: 'Missed a day? Do the next session in order.',
   pain: 'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.',
@@ -222,9 +225,10 @@ const ROUTINE_NOTE_LINES = Object.freeze({
   cooldown: 'Cool-down: 5 min easy.',
   disclaimer: 'General guidance, not medical advice.',
 });
-export const STOP_LINE = 'STOP: sharp, rising or lingering pain -> stop and swap.';
+// 10.1 and D-088: the STOP line points pain to the SWAP line's gentler option 2, or to skipping the exercise.
+export const STOP_LINE = 'STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.';
 /** 10.1 under the breathing rule (Stage 6 P6F-01): the STOP line also says never to hold the breath. */
-export const STOP_LINE_BREATHING = 'STOP: sharp, rising or lingering pain -> stop and swap. Never hold your breath.';
+export const STOP_LINE_BREATHING = 'STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today. Never hold your breath.';
 const BREATHE_ON_DO = /Breathe out as you lift\./;
 const BRACING = /\bbrac(?:e|ed|es|ing)\b/i;
 // DESIGN.md 8.12 (D-052): the medical conservative reasons.
@@ -329,22 +333,26 @@ export function liftName(entry) {
  * compound gets `routine.warmupEasy`.
  */
 export function warmupLine(plan, session) {
+  const { phrases, value } = designData();
+  // D-097: the easy minutes are time.generalWarmupSec; the fixed lines above hold the shipped 5 minutes.
+  const minutes = value('time.generalWarmupSec') / 60;
+  if (minutes !== 5) throw new RangeError(`design: the fixed warm-up lines state 5 minutes, the rules give ${minutes} (10.3, D-097)`);
   if (plan.profile.warmupSets === true) return ROUTINE_NOTE_LINES.warmupSets;
-  const { phrases } = designData();
   const lifts = rampLifts(session).map(liftName);
-  if (lifts.length === 0) return phrases['routine.warmupEasy'];
+  if (lifts.length === 0) return fill(phrases['routine.warmupEasy'], { minutes });
   const sets = describedRampCount(plan.profile);
   const key = WARMUP_PHRASES.get(sets);
   if (key === undefined) throw new RangeError(`design: no phrase states ${sets} described ramp sets per region (10.3)`);
   const named = lifts.length === 1 ? lifts[0] : fill(phrases['routine.warmupLifts'], { first: lifts[0], second: lifts[1] });
-  return fill(phrases[key], { lifts: named });
+  return fill(phrases[key], { lifts: named, minutes });
 }
 
 /**
  * DESIGN.md 10.3: the routine-level note for a plan at a note version (the name line as the plan name), with the
  * session's warm-up line (`warmupLine`). Under the breathing rule (the health flag or a medical reason, 8.12) the note
  * also says to breathe out on the lift, after the warm-up line, and under a health flag to cool down, after the pain
- * line (review findings P6-03, P6F-01; SRC-izquierdo-2025#3).
+ * line (review findings P6-03, P6F-01; SRC-izquierdo-2025#3). The range line comes next after the warm-up and breathing
+ * lines on every note (D-093).
  */
 export function routineNote(plan, session, noteVersion) {
   const healthFlag = plan.profile.health?.flag === true;
@@ -352,6 +360,7 @@ export function routineNote(plan, session, noteVersion) {
     `${plan.name} v${noteVersion}.`,
     warmupLine(plan, session),
     ...(breathingRule(plan.profile) ? [ROUTINE_NOTE_LINES.breathing] : []),
+    ROUTINE_NOTE_LINES.range,
     isFullBodyPlan(plan) ? ROUTINE_NOTE_LINES.missedFullBody : ROUTINE_NOTE_LINES.missedSplit,
     ROUTINE_NOTE_LINES.pain,
     ...(healthFlag ? [ROUTINE_NOTE_LINES.cooldown] : []),
@@ -498,13 +507,32 @@ export function checkExerciseNote(plan, slot, note, { userLines = [], sets = nul
 }
 
 const NO_SWAP = 'SWAP: none as gentle here; if pain says stop, skip it today.';
+const NONE_GENTLER = ' / none gentler; if pain says stop, skip it today.';
+const GENTLER = ' / gentler: ';
 
-/** 10.1 SWAP: exact Hevy titles of database entries that share a primary muscle and are no harsher than the entry. */
+/**
+ * 10.1 SWAP by D-088 ("SWAP: <option 1> / <joint-friendly option 2>"): every name an exact Hevy title of a database
+ * entry; every name the line offers for pain shares a primary muscle with the entry and is no harsher (R-08-014): the
+ * name after "gentler: " when the line marks option 2, none when it ends "none gentler; ..." (option 1 alone, which
+ * pain skips), and otherwise every name (an option 1 no harsher than the entry, "A / B", or option 2 alone).
+ */
 export function checkSwapLine(plan, slot, line) {
   if (line === NO_SWAP) return [];
   const { entries, byTitle } = designData();
   const entry = entries.get(slot.entryId);
-  const names = line.replace(/^SWAP: /, '').split(' / ');
+  const body = line.replace(/^SWAP: /, '');
+  let names;
+  let painRoutes;
+  if (body.endsWith(NONE_GENTLER)) {
+    names = [body.slice(0, -NONE_GENTLER.length)];
+    painRoutes = [];
+  } else if (body.includes(GENTLER)) {
+    names = body.split(GENTLER);
+    painRoutes = names.slice(1);
+  } else {
+    names = body.split(' / ');
+    painRoutes = names;
+  }
   const problems = [];
   if (names.length > 2) problems.push(`${slot.key}: SWAP names more than two options`);
   for (const name of names) {
@@ -513,11 +541,11 @@ export function checkSwapLine(plan, slot, line) {
       problems.push(`${slot.key}: SWAP option ${JSON.stringify(name)} is not a database entry's exact Hevy title`);
       continue;
     }
-    if (!entry) continue;
+    if (!entry || !painRoutes.includes(name)) continue;
     const harsher = Object.entries(other.joints ?? {}).filter(([region, s]) => s > (entry.joints?.[region] ?? 0));
-    if (harsher.length > 0) problems.push(`${slot.key}: SWAP option ${name} is harsher than ${entry.id} at ${harsher.map(([r]) => r).join(', ')} (R-08-014)`);
+    if (harsher.length > 0) problems.push(`${slot.key}: SWAP option ${name}, a pain route, is harsher than ${entry.id} at ${harsher.map(([r]) => r).join(', ')} (R-08-014, D-088)`);
     const shared = other.muscles.primary.some((m) => entry.muscles.primary.includes(m));
-    if (!shared) problems.push(`${slot.key}: SWAP option ${name} shares no primary muscle with ${entry.id}`);
+    if (!shared) problems.push(`${slot.key}: SWAP option ${name}, a pain route, shares no primary muscle with ${entry.id}`);
   }
   return problems;
 }

@@ -913,7 +913,9 @@ describe("withholdDecisions when the run's re-fit acts: the track at 100 kg of D
 // withholdDecisions and the run's proposals, questions and plan set changes (DESIGN.md 4.14; [SYN] 2.7; [PRO] 2.12,
 // 2.13, 2.16 steps 3 to 9; S415-RR-07).
 //
-// Version 2 of the toy plan gives the lat pulldown (only in B, double, 5 kg steps from 5 kg) 40 kg at 8-13 ([PRO] 2.2:
+// Version 2 of the toy plan has switched the lat pulldown to double progression on 8-12 ([PRO] 2.12 SWITCH_TO_DOUBLE,
+// METHOD_SWITCH; the build gives the beginner's pull anchor a linear track since D-091, and a plan built before D-091
+// keeps it double, a re-fit changing no method) and gives it (only in B, double, 5 kg steps from 5 kg) 40 kg at 8-13 ([PRO] 2.2:
 // need = ceil((4500 x 40 - 4000 x 32) / 4000) = 13), the overhead press (only in B, linear) 50 kg and the RDL (in A, B
 // and C, linear) 60 kg, the goblet squat (only in B) still calibrating, and a 60-minute cap, so VOLUME_UP's extra sets fit
 // the time cap that is its own guard ([PRO] 2.13). Run 3 decides the tracks one B workout (w-0001) trained. The profile
@@ -985,7 +987,11 @@ describe("withholdDecisions: the run's proposals, questions and plan set changes
     return nextVersion(buildVersion(), (n) => {
       n.profile.sessionCapMin = 60;
       const T = n.prescription.tracks;
-      Object.assign(T[PULL], { state: 'PROGRESSING', stateSince: 2, lastAnchor: 4000 });
+      // SWITCH_TO_DOUBLE's change (recalculate.mjs `switchToDouble`): the method, the base range and the slot's scheme.
+      Object.assign(T[PULL], { method: 'double', state: 'PROGRESSING', stateSince: 2, lastAnchor: 4000 });
+      delete T[PULL].linearSteps;
+      T[PULL].base.repRange = [8, 12];
+      for (const s of n.prescription.sessions) for (const slot of s.slots) if (slot.trackId === PULL) slot.scheme = 'double';
       Object.assign(T[PULL].rx, { load: 4000, repRange: [8, 13], target: 9 });
       Object.assign(T[OHP], { state: 'PROGRESSING', stateSince: 2, lastAnchor: 5000 });
       T[OHP].rx.load = 5000;
@@ -995,7 +1001,14 @@ describe("withholdDecisions: the run's proposals, questions and plan set changes
       T[GOBLET].counters.calibrationRuns = 1;
       n.runtime.questions[HEAD_QUESTION] = { questionId: HEAD_QUESTION, kind: 'TICKED_DEFAULTS', scope: { trackId: PULL }, options: ['REAL_REPS', 'TICKED'], default: 'REAL_REPS' };
       edit(n);
-    }, [changelogItem('CALIBRATED', [`/tracks/${PULL}/rx`, `/tracks/${OHP}/rx`, `/tracks/${RDL}/rx`])]);
+    }, [
+      changelogItem('CALIBRATED', [`/tracks/${PULL}/rx`, `/tracks/${OHP}/rx`, `/tracks/${RDL}/rx`]),
+      changelogItem('METHOD_SWITCH', [`/tracks/${PULL}/rx`, `/tracks/${PULL}/base`, ...schemePaths(buildVersion(), PULL)], { trackId: PULL, slots: [PULL_B] }, 2),
+    ]);
+  }
+  /** The JSON pointers of the scheme of every slot that carries `trackId`, as `switchToDouble` lists them. */
+  function schemePaths(plan, trackId) {
+    return plan.prescription.sessions.flatMap((s, i) => s.slots.map((slot, j) => (slot.trackId === trackId ? `/sessions/${i}/slots/${j}/scheme` : null))).filter((x) => x !== null);
   }
 
   /** The pulldown stalled on a STALL ([PRO] 4.4's options), the press on LINEAR_EXHAUSTED, and VOLUME_UP open. */

@@ -13,6 +13,11 @@
 // squat starts with a weight and its week-one calibration; a mild knee ache at the check-in re-fits it to a lighter
 // dumbbell, which ends the calibration, so its PROGRESS line now names the next weight, a big step at that load. Then a
 // rebuild previewed with --local-only (plan-preview) keeps the goblet squat's progress and renders the same line.
+// Since D-091 the lifter is an intermediate: a beginner's goblet squat, which fills the knee anchor, is a main lift on a
+// linear track, and a linear step is never a big step (progression design A16), while an intermediate's stays on
+// double progression. The lifter declines supersets, so the goblet squat is laid out in straight sets as the
+// beginner's was (a beginner pairs compounds only as a push and a pull) and its note has the room for the full line at
+// both renders.
 
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
@@ -25,6 +30,9 @@ const PROGRESSION_QUESTIONS = new Set(['TICKED_DEFAULTS', 'PROBABLE_TYPO', 'FIND
 const KNEE = { region: 'knee', severity: 'mild', aggravatingTags: [], restrictionTags: [], adviceUnmapped: false, description: 'Aches after deep bends', professionalAdvice: null };
 const GOBLET = 'goblet_squat';
 const HOME_GYM = {
+  // D-091: an intermediate's goblet squat keeps double progression, where a big step can arise (see above).
+  experience: { stated: 'intermediate', confirmed: 'intermediate', returning: false },
+  supersets: 'no',
   equipment: {
     location: 'home_gym', items: ['dumbbells', 'adjustable_bench', 'pull_up_bar'], confirmed: [], exclude: [],
     grids: { dumbbell: { unit: 'kg', min: 2.5, step: 2.5, max: 30 } }, dumbbellConvention: 'per_dumbbell', gymChanged: false,

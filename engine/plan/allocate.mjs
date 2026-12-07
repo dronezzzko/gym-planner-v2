@@ -1,16 +1,19 @@
-import { addSlot, chooseMuscle, finding, makeSlot, muscleCandidates, prescribeSlot, sessionHalf, weightOf } from './structure.mjs';
-import { assignWarmups, orderedSlots, pairTime, pairsFor, sessionTime, singleTime } from './layout.mjs';
+import { addSlot, buildStructure, chooseMuscle, chooseSplit, finding, makeSlot, muscleCandidates, prescribeSlot, sessionHalf, weightOf } from './structure.mjs';
+import { assignWarmups, forcedPair, keepsClassOrder, orderClasses, orderedSlots, pairTime, pairsFor, sessionTime, singleTime } from './layout.mjs';
 import { compareKeys, creditedPrimaries, creditedSecondaries, hardSetsOf, listOf } from './select.mjs';
 
 /**
  * Exercise count G4 and allocation G6 of the plan generator (docs/design/generator.md 2.6, 2.9): the agreed or
- * engine-chosen count per session, then for each time mode (straight sets; supersets; supersets and the low end of
- * every rest range) on a fresh copy of the structure: focus room (before fit-the-minimum, or after the floors when it
- * would cost one), the fit-the-minimum ladder (fewer main sets, fewer exercises, never a zeroed major muscle),
+ * engine-chosen count per session, then for each time mode (straight sets; supersets in exercise order; supersets in
+ * exercise order and the low end of every rest range; and, only while those leave a floor short or a decision,
+ * superset modes with out-of-order pairs allowed, D-092) on a fresh copy of the structure: focus room (before
+ * fit-the-minimum, after the floors, or from the reference of the plan without the focus), the fit-the-minimum ladder
+ * (fewer main sets, fewer exercises, never a zeroed major muscle),
  * water-filling L0 (floors), LB (balance repair), L1 (the targets of the focus muscles and of a performance focus's
  * assistance muscles) and L2 (every target) with the sets, ceiling, per-session,
- * time and balance guards and the admission test for every exercise added after the structure, the agreed-count
- * top-up, the score, and the relax pass on the chosen plan. Pure.
+ * time and balance guards, one more isolation exercise beyond the per-session cap where a floor or a focus target has
+ * no other way, and the admission test for every exercise added after the structure, the agreed-count top-up, the
+ * score (for a focus, against the plan without it: R-06-047, R-06-048), and the relax pass on the chosen plan. Pure.
  */
 
 const DROPPABLE = new Set(['rotation', 'focus', 'volume', 'count']);
@@ -23,6 +26,20 @@ const DROP_RANK = { volume: 0, count: 0, loved: 0.5, focus: 1, strength: 1.5, fr
 const CAUSE_ORDER = ['time', 'balance', 'ceiling', 'session_cap', 'sets'];
 const SIDES = ['push', 'pull', 'knee', 'hip'];
 const CHECKS = { pushPull: ['push', 'pull', 'pushOverPull', 'pullOverPush'], kneeHip: ['knee', 'hip', 'kneeOverHip', 'hipOverKnee'] };
+// D-092 (R-06-031): the escalation time modes, in two tiers run in turn only while the modes before them leave a floor
+// short or a decision, each with supersets that may move a later member ahead of an exercise of an earlier order class,
+// at default rests and at the low end of every rest range: out-of-order pairs only for exercises no in-order pair takes
+// (3, 4), then pairs by saving alone, whatever the order (5, 6). `PAIRING` is each superset mode's `pairsFor` rule.
+const ESCALATIONS = [[3, 4], [5, 6]];
+const PAIRING = { 1: 'inOrder', 2: 'inOrder', 3: 'orderFirst', 4: 'orderFirst', 5: 'bySaving', 6: 'bySaving' };
+const LOW_REST_MODES = new Set([2, 4, 6]);
+// generator.md 2.1 step 3 (generate.mjs `bandsOf`): the lower-body muscles whose goal-anchor position high lower-body
+// cardio caps. The reference allocation of a focus plan (`plainGoal`) rebuilds the targets the same profile has
+// without the focus, so it applies the same cap.
+const CARDIO_LOWER = new Set(['quads', 'hamstrings', 'glutes', 'calves']);
+// The fill-opened slot types (Open, the agreed-count top-up), the only exercises the kept way's maintenance trim may
+// take out whole: never a structure slot (anchors, rotation, locks, must-includes, pins) or the focus room.
+const FILL_TYPES = new Set(['volume', 'count']);
 
 /**
  * The exercise count of generator.md 2.6. "You decide": every session may hold up to `max(generator.countAutoMax
@@ -87,10 +104,38 @@ function zeroedBy(G, sessions, slot) {
  * below their targets, half-sets below targets]`; the first mode with no decision, no floor shortfall and no focus
  * shortfall wins at once, else the lowest score (ties to the earlier mode). A focus below its target therefore tries
  * the next modes too (§6: supersets "when time is short"; R-06-048, R-06-010): the user's stated focus is worth the
- * time-saving levers that every floor already is. The chosen plan is relaxed: pairs the cap does not need are unpaired
- * (smallest saving first), then default rests restored (largest restoration first) while each session still fits. The
- * "Fewer sets" restructure (`trimsSets`) pairs only the forced pairs and runs the plan's own rest mode first
- * (`trimModes`), and the first mode that fits wins.
+ * time-saving levers that every floor already is. The superset modes pair in exercise order (`pairsFor`,
+ * `keepsClassOrder`: no pair brings an exercise ahead of one of an earlier order class; D-092, R-06-031). Only when
+ * the best of them leaves a floor short or a decision (infeasible, decisions or floor shortfall) do the escalation
+ * modes run (`ESCALATIONS`), in two tiers, the next only while the best plan so far still leaves a floor, a decision or
+ * the focus short as the modes above read it: out-of-order pairs only for exercises no in-order pair takes, then pairs
+ * by saving alone, each tier at default and at low rests and picked within itself as above. A tier's plan replaces
+ * the best only when it is better on `[infeasible, decisions, half-sets below floors, focus half-sets below targets]`,
+ * never for the other targets alone: §1 ranks the time cap above the order, so out-of-order pairs come into a plan only
+ * where the in-order ones leave it short of a floor or a decision, and then only where they buy the plan a floor, a
+ * decision or the user's focus; each one it keeps is the trade-off `SUPERSET_OUT_OF_ORDER`. The chosen plan is
+ * relaxed: pairs the cap does not need are unpaired (out-of-order pairs before in-order ones, each smallest saving
+ * first), then default rests restored (largest restoration first) while each session still fits. The "Fewer sets"
+ * restructure (`trimsSets`) pairs only the forced pairs and runs the plan's own rest mode first (`trimModes`), and the
+ * first mode that fits wins.
+ *
+ * A plan with a focus (R-06-047, R-06-048; BRIEF §6 Focus and Balance, §1's order) has a reference first: the
+ * profile without the focus, allocated and laid out as generate.mjs would (`withoutFocus`, `plainGoal`: the structure
+ * built without the focus, with the same split and alternation, every major muscle in priority order to the target of
+ * its goal anchor, no focus room, no focus first, no focus exercise promoted in the order), in the mode a plan without
+ * a focus would take. A way of serving the focus keeps the reference when it leaves every muscle outside the focus at
+ * least at the smaller of its floor and its reference volume, and every focus and assistance muscle at least at its
+ * reference volume (`breachOf`): a focus never takes another muscle's floor, never deepens a shortfall the profile has
+ * anyway and never leaves its own muscle with less than it gets without the focus. The ways, in order: the focus room
+ * before fit-the-minimum (`first`), the room after the floors (`after`), and the kept way (`keptWay`), which starts
+ * from the mode's reference, gives back what it holds above the maintenance targets of the muscles outside the focus,
+ * then grows the focus. A mode's plan, and the plan, is the best on `[infeasible, half-sets below the reference's
+ * floors, focus half-sets below the reference's volumes, decisions, half-sets below floors]` (`rank`), so a way that
+ * keeps the reference always beats one that does not, and among those the earlier variant placement and the smaller
+ * focus shortfall win; ties keep the earlier way. Each focus or assistance muscle the plan holds below its target is
+ * the trade-off `FOCUS_LIMITED` {muscle} (`focusLimited`) when a way that cut a floor would have given it more (the
+ * focus is limited and disclosed rather than taking the floor), or when the plan keeps it below its reference volume
+ * (the focus's own slot at the front of its sessions costs time no floor gives).
  * @param {object} G
  * @param {object} structure
  * @param {object} count `countCaps` result
@@ -101,33 +146,96 @@ function zeroedBy(G, sessions, slot) {
 export function allocate(G, structure, count, judge) {
   const trim = trimsSets(G);
   const modes = trim ? trimModes(G, structure, count) : G.supersets === 'no' ? [0, 2] : G.supersets === 'preferred' ? [1, 2] : [0, 1, 2];
-  // The focus room is made before fit-the-minimum (2.9 step 1), unless that costs a decision or a floor that making it
-  // after the floors does not: then it is made after them, so a focus never takes another muscle's floor time (BRIEF §6
-  // Balance; R-06-047) while keeping its room wherever the time holds both (R-06-048). A performance focus's close
-  // variant (structure.mjs `placePerfVariant`, R-06-051) is kept on the same terms: added beside the lift's exposures
-  // first, else taking the place of the lift on its volume exposure (`swapVolume`: the same family in the same sessions,
-  // no time added), else left out when even that cannot be placed; a later way wins only when the earlier costs a
-  // decision or a floor. Ties keep the earlier way.
-  const focusOrders = G.focusMuscles.length > 0 && !G.holdVolume && !trim ? [true, false] : [true];
+  // The focus room is made before fit-the-minimum (2.9 step 1) or after the floors, or the focus is grown from the
+  // reference (the kept way), each judged against the reference (above). A performance focus's close variant
+  // (structure.mjs `placePerfVariant`, R-06-051) is placed on the same terms: added beside the lift's exposures first,
+  // else taking the place of the lift on its volume exposure (`swapVolume`: the same family in the same sessions, no
+  // time added), else left out when even that cannot be placed; a later placement wins only when the earlier costs the
+  // reference, a decision or a floor.
+  const focusing = G.focusMuscles.length > 0 && !G.holdVolume && !trim;
+  const orders = focusing ? ['first', 'after', 'kept'] : ['first'];
   const hasVariant = structure.sessions.some((s) => s.slots.some(isVariant)) && !G.holdVolume && !trim;
   const variantWays = !hasVariant ? ['add'] : swapVolume(G, cloneState(structure)) ? ['add', 'swap'] : ['add', 'none'];
-  const ways = variantWays.flatMap((variant) => focusOrders.map((focusFirst) => ({ focusFirst, variant })));
-  let best = null;
-  for (const mode of modes) {
-    let st = null;
-    for (const { focusFirst, variant } of ways) {
-      const candidate = runMode(G, structure, count, mode, focusFirst, variant);
-      candidate.pairs = candidate.sessions.map((s) => pairsFor(G, s, candidate.supersets, G.P));
-      const j = judge(candidate);
-      candidate.score = [candidate.ok ? 0 : 1, j.decisions, j.floor, j.focus ?? 0, j.target];
-      if (st === null || compareKeys(candidate.score.slice(0, 3), st.score.slice(0, 3)) < 0) st = candidate;
+  // A state's score (step 5) and rank: `[infeasible, half-sets the plan holds below the reference's floors, focus
+  // half-sets below the reference volumes, decisions, ...]` (`breachOf`; both breaches 0 without a reference). The
+  // reference (`plain`) is laid out and scored as the plan without the focus: no focus shortfall, its own targets'.
+  let reference = null;
+  const scored = (st, plain = false) => {
+    const layout = plain ? withoutFocus(G) : G;
+    st.pairs = st.sessions.map((s) => pairsFor(layout, s, st.supersets, G.P, st.pairing));
+    const j = judge(st);
+    st.score = [st.ok ? 0 : 1, j.decisions, j.floor, plain ? 0 : (j.focus ?? 0), plain ? targetShortfall(st) : j.target];
+    st.breach = reference === null || plain ? null : breachOf(G, reference, st);
+    st.rank = [st.score[0], st.breach?.floorHalf ?? 0, st.breach?.focusHalf ?? 0, st.breach?.deeperHalf ?? 0, ...st.score.slice(1)];
+    return st;
+  };
+  const clean = (st) => st.rank[0] === 0 && st.rank[1] === 0 && st.rank[2] === 0 && st.rank[3] === 0 && (trim || (st.score[1] === 0 && st.score[2] === 0 && st.score[3] === 0));
+  // The modes in turn (`run(mode)`: the mode's plan): the first clean one wins, else the lowest rank; the escalation
+  // tiers follow while the best leaves a floor short, a decision or the reference unkept, and replace it only when
+  // better on the rank up to the focus shortfall.
+  const choose = (run) => {
+    const bestOf = (list) => {
+      let best = null;
+      for (const mode of list) {
+        const st = run(mode);
+        if (best === null || compareKeys(st.rank, best.rank) < 0) best = st;
+        if (clean(st)) return st;
+      }
+      return best;
+    };
+    let best = bestOf(modes);
+    const escalates = !trim && G.supersets !== 'no' && compareKeys(best.rank.slice(0, 6), [0, 0, 0, 0, 0, 0]) > 0;
+    for (const tier of escalates ? ESCALATIONS : []) {
+      if (clean(best)) break;
+      const escalated = bestOf(tier);
+      if (compareKeys(escalated.rank.slice(0, 7), best.rank.slice(0, 7)) < 0) best = escalated;
     }
-    if (best === null || compareKeys(st.score, best.score) < 0) best = st;
-    if (st.score[0] === 0 && (trim || (st.score[1] === 0 && st.score[2] === 0 && st.score[3] === 0))) {
-      best = st;
-      break;
-    }
+    return best;
+  };
+  // A muscle focus's reference has the structure of the profile without the focus (the same split and alternation,
+  // its rotation slots placed without the focus first). A performance focus's keeps the plan's own structure, whose
+  // locks and close variant are the focus's practice (structure.mjs `lockPerformance`, `placePerfVariant`): its
+  // muscles' volume is judged against the same practice, which `FOCUS_LIMITED` {entryId} already reports when the
+  // split limits it. Each mode's reference, of each variant placement, is kept for that mode's kept way.
+  const plainStructure = focusing && G.perf === null ? buildStructure(withoutFocus(G), G.pool, chooseSplit(G), structure.alternation) : structure;
+  const references = new Map();
+  const referenceOf = (mode, variant = 'add') => {
+    const key = `${mode} ${variant}`;
+    if (!references.has(key)) references.set(key, scored(runMode(withoutFocus(G), plainStructure, count, mode, 'reference', variant), true));
+    return references.get(key);
+  };
+  if (focusing) {
+    reference = choose((mode) => {
+      let best = null;
+      for (const variant of variantWays) {
+        const st = referenceOf(mode, variant);
+        if (best === null || compareKeys(st.score.slice(0, 3), best.score.slice(0, 3)) < 0) best = st;
+      }
+      return best;
+    });
   }
+  // A mode's plan: of every way and variant placement, the best on the rank up to the half-sets below floors, then the
+  // earlier variant placement, then the focus shortfall; ties keep the earlier way. `wider`: the way that cut a floor
+  // and left the focus least short, for `FOCUS_LIMITED`.
+  const runWays = (mode) => {
+    let st = null;
+    let key = null;
+    let wider = null;
+    variantWays.forEach((variant, v) => {
+      for (const order of orders) {
+        const candidate = scored(order === 'kept' ? keptWay(G, referenceOf(mode, variant), reference) : runMode(G, structure, count, mode, order, variant));
+        if (candidate.breach !== null && candidate.breach.floors.length > 0 && (wider === null || candidate.score[3] < wider.st.score[3])) wider = { st: candidate, floors: candidate.breach.floors };
+        const k = [...candidate.rank.slice(0, 6), v, candidate.score[3]];
+        if (st === null || compareKeys(k, key) < 0) {
+          st = candidate;
+          key = k;
+        }
+      }
+    });
+    if (reference !== null) focusLimited(G, st, reference, wider);
+    return st;
+  };
+  const best = choose(runWays);
   relax(G, best);
   return best;
 }
@@ -160,9 +268,12 @@ function trimModes(G, structure, count) {
 // A restructure that holds the volume (`G.holdVolume`, generator input `restructure.holdVolume`; Stage 6 p3 N8) adds no
 // set and no exercise beyond the structure: no focus room, no water-filling, no top-up. The time a superset or a
 // dropped exercise frees stays as margin, so a layout offered because sessions run long shortens them instead of
-// refilling the time; only fit-the-minimum still drops what the cap needs.
-function runMode(G, structure, count, mode, focusFirst = true, variant = 'add') {
+// refilling the time; only fit-the-minimum still drops what the cap needs. `order`: `first` makes the focus room
+// before fit-the-minimum, `after` once the floors are placed (`fill`), `reference` allocates the structure as the
+// profile without the focus would be (`plainGoal`; `allocate`).
+function runMode(G, structure, count, mode, order = 'first', variant = 'add') {
   const st = startMode(G, structure, count, mode);
+  if (order === 'reference') st.goal = plainGoal(G);
   if (variant === 'swap') swapVolume(G, st);
   if (variant === 'none') {
     for (const s of st.sessions) {
@@ -172,10 +283,10 @@ function runMode(G, structure, count, mode, focusFirst = true, variant = 'add') 
   }
   // "Fewer sets" never adds a set either, so it holds the volume whether or not the caller says so.
   const hold = G.holdVolume || trimsSets(G);
-  if (!hold && focusFirst) focusRoom(G, st);
+  if (!hold && order === 'first') focusRoom(G, st);
   st.ok = fitMinimum(G, st);
   if (st.ok && !hold) {
-    fill(G, st, true, !focusFirst);
+    fill(G, st, true, order === 'after');
     if (st.exact) {
       topUp(G, st);
       fill(G, st, false);
@@ -215,17 +326,20 @@ function swapVolume(G, st) {
   return false;
 }
 
-// A time mode's fresh copy of the structure: its rests (the low end of every range in mode 2) and warm-ups; engine-made
-// pairs in modes 1 and 2 when the profile allows them, never under "Fewer sets".
+// A time mode's fresh copy of the structure: its rests (the low end of every range in modes 2, 4 and 6) and warm-ups;
+// engine-made pairs in modes 1 to 6 when the profile allows them, never under "Fewer sets": in exercise order in modes
+// 1 and 2, out-of-order ones too in the escalation modes (`PAIRING`, D-092).
 function startMode(G, structure, count, mode) {
   const st = cloneState(structure);
   st.mode = mode;
   st.supersets = mode >= 1 && G.supersets !== 'no' && !trimsSets(G);
-  st.lowRest = mode === 2;
+  st.pairing = PAIRING[mode] ?? 'inOrder';
+  st.lowRest = LOW_REST_MODES.has(mode);
   st.caps = count.caps;
   st.exact = count.exact;
   st.findings = [];
   st.causes = new Map();
+  st.goal = focusGoal(G);
   for (const s of st.sessions) {
     for (const slot of s.slots) slot.rest = st.lowRest ? slot.rx.restLow : slot.rx.restDefault;
     assignWarmups(G, s);
@@ -255,8 +369,266 @@ function cloneState(structure) {
   return { sessions, usage, uid: { uid: structure.uid } };
 }
 
+// What the water-filling fills (`st.goal`): `order` the muscles in fill order, `focused` the focus and assistance
+// muscles (L0 first, L1, the room of the balance check and the beyond-the-cap opening for a target), `ranked` the
+// muscles the agreed-count top-up ranks, `target` a muscle's target in half-sets. The plan's own goal reads the bands
+// of the profile (generate.mjs `bandsOf`).
+function focusGoal(G) {
+  return {
+    order: G.fillOrder,
+    focused: G.fillOrder.filter((m) => G.focusMuscles.includes(m) || G.assistMuscles.includes(m)),
+    ranked: G.checked,
+    target: (m) => G.bands.get(m).target,
+  };
+}
+
+// The goal of the reference allocation of a focus plan (`allocate`): the profile without the focus, as generate.mjs
+// `bandsOf` sets its targets (generator.md 2.1 step 3): every major muscle the plan bands, in priority order, to the
+// target of the goal anchor (lean, else mass, else strength; the conservative anchor for a conservative profile;
+// high lower-body cardio caps the lower-body muscles' position), with the same floors and ceilings. A minor muscle that
+// only the focus bands has no goal here, as it has no band without the focus.
+function plainGoal(G) {
+  const R = G.R;
+  const anchors = R.get('volume.goalAnchor');
+  const cons = R.get('volume.conservative');
+  const goals = new Set(G.goals);
+  const anchor = G.conservative ? cons.anchor : goals.has('lean') ? anchors.lean : goals.has('mass') ? anchors.mass : anchors.strength;
+  const cardio = G.profile.lifestyle?.cardio === 'high_lower_body';
+  const cardioPosition = R.get('volume.cardioLowerBodyPosition');
+  const [lo, hi] = R.get('volume.bands')[G.bandLevel];
+  const multiplier = R.get('volume.bandFloorMultiplier');
+  const floorFactor = G.medical ? cons.medicalFloorFactor : 1;
+  const order = G.checked.filter((m) => G.ix.muscles.get(m)?.role === 'major');
+  const targets = new Map();
+  for (const m of order) {
+    const position = cardio && CARDIO_LOWER.has(m) && cardioPosition < anchor ? cardioPosition : anchor;
+    const floor = lo * (multiplier[G.ix.muscles.get(m)?.volumeTier ?? 'large'] ?? 1) * floorFactor;
+    targets.set(m, Math.round(2 * (floor + position * (hi - floor))));
+  }
+  return { order, focused: [], ranked: order, target: (m) => targets.get(m) ?? 0 };
+}
+
+const PLAIN = new WeakMap();
+
+// The generator context of the profile without the focus (the reference allocation, `allocate`): no focus or
+// assistance muscle, so no exercise is promoted to the focus's slot in the order key (layout.mjs `orderClasses`), the
+// pairs and session times are those of the plan without the focus, and the structure built in it places no rotation
+// slot focus first. A performance focus stays: its locks are the structure's (`allocate`).
+function withoutFocus(G) {
+  if (!PLAIN.has(G)) {
+    const plain = Object.create(G);
+    plain.focusMuscles = [];
+    plain.assistMuscles = [];
+    PLAIN.set(G, plain);
+  }
+  return PLAIN.get(G);
+}
+
+// A copy of an allocation state that the kept way can change without touching the reference.
+function cloneRun(st) {
+  const copy = cloneState({ sessions: st.sessions, usage: st.usage, uid: st.uid.uid });
+  return {
+    ...copy,
+    mode: st.mode,
+    supersets: st.supersets,
+    pairing: st.pairing,
+    lowRest: st.lowRest,
+    caps: st.caps,
+    exact: st.exact,
+    findings: st.findings.map((f) => ({ ...f, scope: { ...f.scope }, params: { ...f.params } })),
+    causes: new Map(st.causes),
+    ok: st.ok,
+    goal: st.goal,
+  };
+}
+
+// The kept way of a focus plan (`allocate`; R-06-047, R-06-048, R-06-011): a mode's reference allocation (`base`, the
+// profile without the focus) with the plan's own goal. Every muscle outside the focus keeps its maintenance target, so
+// what the reference gave it above that goes back (`trimSurplus`); the focus room and L1 grow the focus and
+// assistance muscles into the time and the free slots that leaves; the focus shift (`shiftToFocus`) moves to a focus
+// muscle still below its target the sets other exercises can spare; and L2 fills any target still open. No step brings
+// a muscle outside the focus below its target or a focus or assistance muscle below its floor or its volume in the
+// reference the plan keeps (`reference`), so the way from that reference's own mode keeps it by construction.
+function keptWay(G, base, reference) {
+  const st = cloneRun(base);
+  st.goal = focusGoal(G);
+  if (!st.ok) return st;
+  for (const session of st.sessions) assignWarmups(G, session);
+  trimSurplus(G, st);
+  for (const session of st.sessions) if (!fits(G, st, session)) shedForLayout(G, st, session, reference);
+  if (!st.sessions.every((s) => fits(G, st, s))) st.ok = fitMinimum(G, st);
+  if (!st.ok) return st;
+  focusRoom(G, st);
+  water(G, st, 'L1', !st.exact, st.goal.focused);
+  shiftToFocus(G, st, reference);
+  water(G, st, 'L2', !st.exact);
+  return st;
+}
+
+// The reference is laid out as the plan without the focus; the plan's own layout puts a focus exercise first (2.10 step
+// 1), which can change the pairs and warm-ups and so lengthen a session the reference filled to its budget. Such a
+// session gives back time one set at a time, from an exercise that is no fixed main lift and keeps `sets.min`: first
+// where every muscle it trains stays at or above its reference bound (a muscle outside the focus the smaller of its
+// floor and its reference volume, a focus or assistance muscle the larger of its floor and its reference volume), then
+// where only a focus or assistance muscle goes below its reference volume, never below the smaller of its floor and
+// that volume; the larger time
+// saving first, then the later created; each only while every checked muscle stays trained where it was and every
+// passing balance check passes. So the focus's own slot is paid for from the focus before any floor (R-06-047), and
+// the plan says so (`FOCUS_LIMITED` with `without`). What still does not fit goes to fit-the-minimum.
+function shedForLayout(G, st, session, reference) {
+  const focused = st.goal.focused;
+  const before = guardState(G, st);
+  const bound = (p, tier) => {
+    const floor = G.bands.get(p).floor;
+    const was = weeklyHalf(reference, p);
+    return focused.includes(p) && tier === 0 ? Math.max(floor, was) : Math.min(floor, was);
+  };
+  while (!fits(G, st, session)) {
+    const now = estimate(G, st, session);
+    const options = [];
+    for (const x of session.slots) {
+      if (x.fixed || x.sets <= G.setsMin) continue;
+      const banded = bandedOf(G, x.entry);
+      const tier = [0, 1].find((t) => banded.every((p) => weeklyHalf(st, p) - weightOf(x.entry, p) >= bound(p, t)));
+      if (tier === undefined) continue;
+      x.sets -= 1;
+      const kept = trainedKept(G, st, before) && balanceKept(G, st, before);
+      const saving = now - estimate(G, st, session);
+      x.sets += 1;
+      if (kept && saving > 0) options.push({ x, key: [tier, -saving, -x.uid] });
+    }
+    if (options.length === 0) return;
+    options.sort((a, b) => compareKeys(a.key, b.key));
+    options[0].x.sets -= 1;
+  }
+}
+
+// The focus shift of the kept way: while a focus or assistance muscle is below its target, it takes, as the floors
+// do after L2 (`reclaim`, `moveFor`), the sets of other exercises in a session where one of its own exercises could
+// take a set, one at a time, from exercises that do not train it, each only while every muscle outside the focus stays
+// at or above its target (a muscle focus: its floor) and every other focus or assistance muscle at or above its floor
+// and its reference volume, until its own exercise there takes a set; a move that ends in no set is undone. So the
+// focus takes the maintenance muscles' surplus and the indirect work it does not need (a press set that gives the
+// triceps half a set gives the biceps a whole one), never a floor or another focus muscle's reference volume.
+function shiftToFocus(G, st, reference) {
+  const focused = st.goal.focused;
+  const keep = (p) => (focused.includes(p) ? Math.max(G.bands.get(p).floor, weeklyHalf(reference, p)) : st.goal.target(p));
+  const worth = () => focused.reduce((n, p) => n + weeklyHalf(st, p), 0);
+  for (;;) {
+    let progress = false;
+    for (const m of focused) {
+      if (weeklyHalf(st, m) < st.goal.target(m) && moveFor(G, st, m, keep, worth)) progress = true;
+    }
+    if (!progress) return;
+  }
+}
+
+// The half-sets below their targets of the muscles a state's goal fills (the reference's score, `allocate`).
+function targetShortfall(st) {
+  let n = 0;
+  for (const m of st.goal.order) n += Math.max(0, st.goal.target(m) - weeklyHalf(st, m));
+  return n;
+}
+
+// The maintenance trim of the kept way: while an exercise that trains no focus or assistance muscle, is no fixed main
+// lift and is not pinned holds volume that every banded muscle it trains can spare without falling below its target
+// (a muscle outside a muscle focus: its floor), it gives it back: the whole exercise when the fill opened it (`volume`
+// or `count`) and the agreed count is not exact, which frees its slot, else one set above `sets.min`. Whole exercises
+// first, then the exercise whose banded muscles stand furthest above their targets, then the most sets, then the latest
+// created; each only while every checked muscle stays trained in the sessions it was (`volume.trainedMin`), every
+// balance check that passed still passes and the session still fits.
+function trimSurplus(G, st) {
+  const focused = st.goal.focused;
+  const before = guardState(G, st);
+  const blocked = new Set();
+  for (;;) {
+    const options = [];
+    for (const session of st.sessions) {
+      for (const x of session.slots) {
+        if (x.fixed || x.pinned || blocked.has(x) || focused.some((m) => weightOf(x.entry, m) > 0)) continue;
+        const banded = bandedOf(G, x.entry);
+        if (banded.length === 0) continue;
+        const spare = (n) => banded.every((p) => weeklyHalf(st, p) - n * weightOf(x.entry, p) >= st.goal.target(p));
+        const whole = !st.exact && FILL_TYPES.has(x.type) && spare(x.sets);
+        if (!whole && !(x.sets > G.setsMin && spare(1))) continue;
+        const surplus = Math.min(...banded.map((p) => weeklyHalf(st, p) - st.goal.target(p)));
+        options.push({ x, session, whole, key: [whole ? 0 : 1, -surplus, -x.sets, -x.uid] });
+      }
+    }
+    if (options.length === 0) return;
+    options.sort((a, b) => compareKeys(a.key, b.key));
+    const { x, session, whole } = options[0];
+    const at = session.slots.indexOf(x);
+    const was = estimate(G, st, session);
+    if (whole) {
+      session.slots.splice(at, 1);
+      assignWarmups(G, session);
+    } else {
+      x.sets -= 1;
+    }
+    if (trainedKept(G, st, before) && balanceKept(G, st, before) && (fits(G, st, session) || estimate(G, st, session) < was)) {
+      if (whole && x.muscle) st.usage.get(x.muscle)?.get(x.entry.id)?.delete(session.index);
+      continue;
+    }
+    if (whole) {
+      session.slots.splice(at, 0, x);
+      assignWarmups(G, session);
+    } else {
+      x.sets += 1;
+    }
+    blocked.add(x);
+  }
+}
+
+// How a way of serving the focus falls short of the reference (`allocate`): the muscles outside the focus whose floor
+// the reference meets and the way does not (`floors`, with the half-sets short, `floorHalf`); the half-sets by which
+// the focus and assistance muscles end below their reference volumes (`focusHalf`); and, for a muscle focus, the
+// half-sets by which it deepens a shortfall the reference has below a floor (`deeperHalf`); null when it keeps all
+// three. A performance focus's assistance floors come first where the cap cannot hold every floor the reference misses
+// (`fill`, Stage 6 P2-02: the shortfall lands outside the focus lift's helpers), so that deepening is not counted.
+function breachOf(G, reference, st) {
+  const focused = focusGoal(G).focused;
+  const floors = [];
+  let floorHalf = 0;
+  let focusHalf = 0;
+  let deeperHalf = 0;
+  for (const m of G.checked) {
+    const was = weeklyHalf(reference, m);
+    const now = weeklyHalf(st, m);
+    const floor = G.bands.get(m).floor;
+    if (focused.includes(m)) {
+      focusHalf += Math.max(0, was - now);
+    } else if (was >= floor && now < floor) {
+      floors.push(m);
+      floorHalf += floor - now;
+    } else if (G.perf === null && now < Math.min(floor, was)) {
+      deeperHalf += Math.min(floor, was) - now;
+    }
+  }
+  return floors.length > 0 || focusHalf > 0 || deeperHalf > 0 ? { floors, floorHalf, focusHalf, deeperHalf } : null;
+}
+
+// `FOCUS_LIMITED` {muscle} (trade-off; R-06-047, R-06-048), with the muscle's sets and target, for each focus or
+// assistance muscle: held below its target where a way that cut a floor would have given it more (`floors`: the
+// muscles whose floors the plan keeps); kept below its volume without the focus (`without`: that volume); or, when no
+// way could keep the floors the plan without the focus meets, every one (`takes`: the muscles the plan holds below them).
+// The last two come from the focus's own slot at the front of its sessions (the layout puts it first, 2.10 step 1),
+// whose time no muscle outside the focus could give.
+function focusLimited(G, st, reference, wider) {
+  const takes = st.breach?.floors ?? [];
+  for (const m of focusGoal(G).focused) {
+    const half = weeklyHalf(st, m);
+    const band = G.bands.get(m);
+    const params = { sets: half / 2, target: band.target / 2 };
+    if (half < band.target && wider !== null && wider.st !== st && weeklyHalf(wider.st, m) > half) params.floors = [...wider.floors];
+    if (half < weeklyHalf(reference, m)) params.without = weeklyHalf(reference, m) / 2;
+    if (takes.length > 0) params.takes = [...takes];
+    if (params.floors || params.without !== undefined || params.takes) st.findings.push(finding('FOCUS_LIMITED', 'tradeoff', { muscle: m }, params));
+  }
+}
+
 function estimate(G, st, session) {
-  return sessionTime(G, session, pairsFor(G, session, st.supersets, G.P));
+  return sessionTime(G, session, pairsFor(G, session, st.supersets, G.P, st.pairing));
 }
 
 // A session fits when its estimate is within the fit budget: the budget of the cap (generator.md 2.1 step 5), divided
@@ -407,12 +779,12 @@ function hasFreeSlot(st, session) {
   return session.slots.length < st.caps[session.index];
 }
 
-// Focus room (generator.md 2.9 step 1), made before fit-the-minimum or, when that costs a decision or a floor, once every
-// floor is placed (L0 and LB) and before L1, so the room it makes for a focus is time that no floor needed (BRIEF §6
-// Balance: "do not let a focus area crowd out everything else"; R-06-047; `allocate` runs both orders): for each focus
-// muscle and each session with a free slot that may train it but holds no exercise with it as a primary whose sets may
-// grow, one exercise for it (reason `focus`) if it passes the admission test. A performance focus's close variant is
-// placed with the structure (structure.mjs `placePerfVariant`, R-06-051).
+// Focus room (generator.md 2.9 step 1), made before fit-the-minimum, once every floor is placed (L0 and LB) and before
+// L1, or in the kept way once the maintenance trim has given back the reference's surplus, so the way that keeps the
+// reference's floors wins (BRIEF §6 Balance: "do not let a focus area crowd out everything else"; R-06-047; `allocate`
+// runs all three): for each focus muscle and each session with a free slot that may train it but holds no exercise with
+// it as a primary whose sets may grow, one exercise for it (reason `focus`) if it passes the admission test. A
+// performance focus's close variant is placed with the structure (structure.mjs `placePerfVariant`, R-06-051).
 function focusRoom(G, st) {
   for (const m of G.focusMuscles) {
     for (const session of st.sessions) {
@@ -545,13 +917,13 @@ function trimToFit(G, st, session, before) {
   return true;
 }
 
-// Water-filling (generator.md 2.9 step 3). L0 first brings the focus muscles and a performance focus's assistance
-// muscles to their floors, then every muscle to its floor: when the cap cannot hold every floor, the shortfall falls
-// on muscles outside the user's focus, never on the focus lift's helpers (§6 Focus: "targeted assistance"; Stage 6
-// P2-02). It is floors only, so a focus still never takes another muscle's floor time for its own target (§6
-// Balance): L1 grows focus and assistance targets only after every floor.
+// Water-filling (generator.md 2.9 step 3) of the state's goal (`st.goal`). L0 first brings the focus muscles and a
+// performance focus's assistance muscles to their floors, then every muscle to its floor (Stage 6 P2-02: the focus
+// lift's helpers before other floors); L1 grows focus and assistance targets only after every floor. A way whose
+// focus-first floors take a floor that the plan without the focus meets loses to one that keeps it (`allocate`, the
+// reference; R-06-047).
 function fill(G, st, open, focusAfter = false) {
-  const focused = G.fillOrder.filter((m) => G.focusMuscles.includes(m) || G.assistMuscles.includes(m));
+  const focused = st.goal.focused;
   if (focused.length > 0) water(G, st, 'L0', open, focused);
   water(G, st, 'L0', open);
   balanceRepair(G, st);
@@ -575,7 +947,7 @@ function fill(G, st, open, focusAfter = false) {
 // elsewhere make surplus (abs at 15 sets, three exercises at 5, while the arms of upper day A stayed below theirs "for
 // time").
 function reclaim(G, st) {
-  for (const m of G.fillOrder) {
+  for (const m of st.goal.order) {
     const floor = G.bands.get(m).floor;
     if (!(weeklyHalf(st, m) < floor && st.causes.get(m) === 'time')) continue;
     const sets = new Map(st.sessions.flatMap((s) => s.slots.map((x) => [x, x.sets])));
@@ -590,28 +962,32 @@ function reclaim(G, st) {
   }
 }
 
-function moveFor(G, st, m) {
+// `keep(p)`: the half-sets a muscle p may not fall below by giving a set (its floor; the focus shift's own bounds).
+// `worth()`: when given, a move stands only when it raises this sum (the focus shift's total of the focus muscles), so
+// two focus muscles never trade the same time back and forth.
+function moveFor(G, st, m, keep = (p) => G.bands.get(p).floor, worth = null) {
   const sessions = st.sessions
     .filter((s) => s.slots.some((x) => weightOf(x.entry, m) > 0))
     .sort((a, b) => sessionHalf(a, m) - sessionHalf(b, m) || a.index - b.index);
   for (const session of sessions) {
     const before = guardState(G, st);
+    const start = worth === null ? 0 : worth();
     const taken = [];
     for (;;) {
       const gained = growIn(G, st, session, m);
       if (gained !== null) {
-        if (!balanceKept(G, st, before)) {
+        if (!balanceKept(G, st, before) || (worth !== null && worth() <= start)) {
           gained.sets -= 1;
           break;
         }
         // A muscle that gave a set and ends below its target is short of it for time: the session's time went to a
         // floor.
         for (const x of taken) {
-          for (const p of bandedOf(G, x.entry)) if (weeklyHalf(st, p) < G.bands.get(p).target && !st.causes.has(p)) st.causes.set(p, 'time');
+          for (const p of bandedOf(G, x.entry)) if (weeklyHalf(st, p) < st.goal.target(p) && !st.causes.has(p)) st.causes.set(p, 'time');
         }
         return true;
       }
-      const donor = nextDonor(G, st, session, m, before);
+      const donor = nextDonor(G, st, session, m, before, keep);
       if (donor === null) break;
       donor.sets -= 1;
       taken.push(donor);
@@ -637,24 +1013,24 @@ function growIn(G, st, session, m) {
   return null;
 }
 
-// The next set to take for m's floor in the session: from an exercise that does not train m, is no fixed main lift and
-// is above `sets.min`, whose banded muscles all stay at or above their floors without the set and whose loss leaves every
-// muscle trained in the sessions it was and no passing balance check failing; the exercise whose banded muscles stand
-// furthest above their targets first (the smallest such surplus among its muscles), then the larger time saving, then
-// the later created. Null when none may give a set.
-function nextDonor(G, st, session, m, before) {
+// The next set to take for m in the session: from an exercise that does not train m, is no fixed main lift and is
+// above `sets.min`, whose banded muscles all stay at or above their bounds without the set (`keep`: their floors, or
+// the focus shift's bounds) and whose loss leaves every muscle trained in the sessions it was and no passing balance
+// check failing; the exercise whose banded muscles stand furthest above their targets first (the smallest such surplus
+// among its muscles), then the larger time saving, then the later created. Null when none may give a set.
+function nextDonor(G, st, session, m, before, keep) {
   const options = [];
   const now = estimate(G, st, session);
   for (const x of session.slots) {
     if (x.fixed || x.sets <= G.setsMin || weightOf(x.entry, m) > 0) continue;
     const banded = bandedOf(G, x.entry);
-    if (banded.some((p) => weeklyHalf(st, p) - weightOf(x.entry, p) < G.bands.get(p).floor)) continue;
+    if (banded.some((p) => weeklyHalf(st, p) - weightOf(x.entry, p) < keep(p))) continue;
     x.sets -= 1;
     const kept = trainedKept(G, st, before) && balanceKept(G, st, before);
     const saving = now - estimate(G, st, session);
     x.sets += 1;
     if (!kept) continue;
-    const surplus = banded.length === 0 ? Infinity : Math.min(...banded.map((p) => weeklyHalf(st, p) - G.bands.get(p).target));
+    const surplus = banded.length === 0 ? Infinity : Math.min(...banded.map((p) => weeklyHalf(st, p) - st.goal.target(p)));
     options.push({ x, key: [-surplus, -saving, -x.uid] });
   }
   options.sort((a, b) => compareKeys(a.key, b.key));
@@ -683,15 +1059,23 @@ function balanceKept(G, st, before) {
   return before.passing.every((check) => !balanceState(G, sideSets, check).fails);
 }
 
+// A muscle's cause is the one of the level that owns its shortfall: a muscle still below its floor keeps the cause L0
+// recorded, and a focus or assistance muscle below its target the one L1 recorded, when a later level, whose guards are
+// stricter and which opens nothing beyond the isolation cap, cannot add to it either (2.9 step 3, "stuck").
 function water(G, st, level, open, only = null) {
-  const muscles = only ?? G.fillOrder;
-  const goalOf = (m) => (level === 'L0' ? G.bands.get(m).floor : G.bands.get(m).target);
+  const muscles = only ?? st.goal.order;
+  const goalOf = (m) => (level === 'L0' ? G.bands.get(m).floor : st.goal.target(m));
   const guard = level !== 'L0';
   for (;;) {
     let progress = false;
     for (const m of muscles) {
       if (weeklyHalf(st, m) >= goalOf(m)) continue;
-      if (act(G, st, m, guard, open, level === 'L0', level === 'L1')) progress = true;
+      const was = st.causes.get(m);
+      if (act(G, st, m, guard, open, level === 'L0', level === 'L1')) {
+        progress = true;
+      } else if (was !== undefined && level !== 'L0' && (weeklyHalf(st, m) < G.bands.get(m).floor || (level === 'L2' && st.goal.focused.includes(m)))) {
+        st.causes.set(m, was);
+      }
     }
     if (!progress) break;
   }
@@ -734,7 +1118,7 @@ function act(G, st, m, guard, open, floor = false, focusLevel = false) {
     }
     return false;
   };
-  const ownWants = (x) => bandedPrimaries(G, x.entry).some((p) => weeklyHalf(st, p) < G.bands.get(p).target);
+  const ownWants = (x) => bandedPrimaries(G, x.entry).some((p) => weeklyHalf(st, p) < st.goal.target(p));
   if (grow(candidates.filter((c) => c.direct || ownWants(c.x)))) return true;
   if (open) {
     const order = st.sessions
@@ -756,12 +1140,57 @@ function act(G, st, m, guard, open, floor = false, focusLevel = false) {
       return true;
     }
   }
+  // A floor that nothing above could serve for want of sets or a slot (no candidate refused for time: a floor short
+  // for time takes surplus sets after L2, `reclaim`), or the target of a focus or assistance muscle, takes one more
+  // isolation exercise for the muscle in a session with a free slot (`openBeyondCap`) before its cause is recorded.
+  const focused = focusLevel && st.goal.focused.includes(m);
+  if (open && ((floor && !reasons.has('time')) || focused) && openBeyondCap(G, st, m, reasons, guard)) {
+    st.causes.delete(m);
+    return true;
+  }
   // L1: a focus or assistance muscle held back only by a balance check makes room by balancing it (`balanceFor`).
-  if (focusLevel && reasons.has('balance') && (G.focusMuscles.includes(m) || G.assistMuscles.includes(m)) && balanceFor(G, st, m)) return true;
+  if (focused && reasons.has('balance') && balanceFor(G, st, m)) return true;
   if (capHeld(G, st, m)) reasons.add('session_cap');
   const cause = candidates.length === 0 && reasons.size === 0 ? 'no_exercise' : (CAUSE_ORDER.find((c) => reasons.has(c)) ?? 'no_exercise');
   st.causes.set(m, cause);
   return false;
+}
+
+// Open beyond the isolation cap (generator.md 2.9 step 3; BRIEF §6 Volume and Focus with §1's order; R-06-009,
+// R-06-048, R-06-010). `generator.patternCaps.isolationPerPrimary` spreads a muscle's isolation work over sessions,
+// one isolation exercise per primary muscle in a session. When a muscle is below its floor, or a focus or assistance
+// muscle below its target, its exercises are at their maximum sets (or held by another guard) and no session can open
+// an exercise for it within that cap (a calf raise or a lateral raise already in the only session that may train it,
+// as in a beginner's push/pull/legs, or a curl in each pull day of a biceps focus), a session that still has time and
+// a free slot takes a second isolation exercise for it, chosen by the selection key among the entries the cap alone
+// kept out and admitted by the admission test as Open's (the session's direct-set cap, every ceiling, the time and, in
+// L1, the balance guard). Spreading is the cap's purpose, so an exercise beyond it comes only where nothing else can
+// serve the muscle: a shortfall with time and a free slot left is a gap of the generator, not a trade-off for the user.
+// Sessions are tried as Open tries them (the least of the muscle, the fewest exercises, the index).
+function openBeyondCap(G, st, m, reasons, balanceGuard) {
+  const wide = beyondIsolationCap(G);
+  const order = st.sessions
+    .filter((s) => hasFreeSlot(st, s) && muscleCandidates(wide, G.pool, s, m).length > 0)
+    .sort((a, b) => sessionHalf(a, m) - sessionHalf(b, m) || a.slots.length - b.slots.length || a.index - b.index);
+  for (const session of order) {
+    if (addAdmitted(wide, st, session, m, 'volume', reasons, balanceGuard)) return true;
+  }
+  return false;
+}
+
+const WIDE = new WeakMap();
+
+// The generator context with no per-session isolation cap (`openBeyondCap`): the same context, whose rules answer
+// `generator.patternCaps` with `isolationPerPrimary` lifted and every other key as the rules file does, so
+// `muscleCandidates` and the selection key run unchanged on the entries the cap alone kept out.
+function beyondIsolationCap(G) {
+  if (!WIDE.has(G)) {
+    const caps = G.R.get('generator.patternCaps');
+    const wide = Object.create(G);
+    wide.R = Object.freeze({ ...G.R, get: (key) => (key === 'generator.patternCaps' ? { ...caps, isolationPerPrimary: Infinity } : G.R.get(key)) });
+    WIDE.set(G, wide);
+  }
+  return WIDE.get(G);
 }
 
 // Room for a focus held back by balance (L1; BRIEF §6 Balance with §6 Focus; R-06-048, R-06-010). A muscle focus puts
@@ -809,8 +1238,8 @@ function balanceFor(G, st, m) {
 // muscle's best candidate whose pattern is on the side, admitted by the admission test.
 function openSide(G, st, side) {
   const onSide = (e) => hardSetsOf(e) && G.ix.patterns.get(e.movementPattern)?.side === side;
-  for (const m of G.fillOrder) {
-    if (G.focusMuscles.includes(m) || G.assistMuscles.includes(m)) continue;
+  for (const m of st.goal.order) {
+    if (st.goal.focused.includes(m)) continue;
     const order = st.sessions.filter((s) => hasFreeSlot(st, s)).sort((a, b) => a.slots.length - b.slots.length || a.index - b.index);
     for (const session of order) {
       if (!muscleCandidates(G, G.pool, session, m).some(onSide)) continue;
@@ -874,13 +1303,13 @@ function balanceRepair(G, st) {
 function topUp(G, st) {
   for (const session of st.sessions) {
     while (session.slots.length < st.caps[session.index]) {
-      const ranked = G.checked
+      const ranked = st.goal.ranked
         .filter((m) => muscleCandidates(G, G.pool, session, m).length > 0)
         .map((m) => {
-          const band = G.bands.get(m);
+          const target = st.goal.target(m);
           const half = weeklyHalf(st, m);
-          const deficit = band.target - half;
-          const rel = band.target > 0 ? deficit / band.target : 0;
+          const deficit = target - half;
+          const rel = target > 0 ? deficit / target : 0;
           const direct = session.slots.some((x) => creditedPrimaries(x.entry).includes(m));
           const loved = G.loved.size > 0 && G.loved.has(chooseMuscle(G, G.pool, session, m, st.usage)?.entry.id);
           return { m, key: [deficit > 0 ? 0 : 1, loved ? 0 : 1, direct ? 1 : 0, -rel, G.priorityIndex(m)] };
@@ -902,22 +1331,27 @@ function topUp(G, st) {
 }
 
 // The relax pass (generator.md 2.9): unpair what the cap does not need, then restore default rests, each kept only while
-// the session still fits. A restructure that holds the volume (`G.holdVolume`) keeps its pairs: the time they free is
+// the session still fits. Out-of-order pairs (an escalation mode's, D-092) are unpaired first, smallest saving first,
+// then the in-order ones the same way, so a pair that moves an exercise ahead of an earlier order class stays only
+// where the cap needs it. A restructure that holds the volume (`G.holdVolume`) keeps its pairs: the time they free is
 // the margin it was asked for (Stage 6 p3 N8).
 function relax(G, st) {
   st.sessions.forEach((session, i) => {
     const pairs = st.pairs[i];
     const time = () => sessionTime(G, session, pairs);
     if (time() > G.fitSec) return;
-    const forced = (p) => G.forcedPairs.some(([a, b]) => (p[0].entry.id === a && p[1].entry.id === b) || (p[0].entry.id === b && p[1].entry.id === a));
     const saving = (p) => singleTime(p[0], G.P) + singleTime(p[1], G.P) - pairTime(p[0], p[1], G.P).sec;
-    const order = G.holdVolume ? [] : pairs.filter((p) => !forced(p)).map((p) => ({ p, s: saving(p) })).sort((a, b) => a.s - b.s);
-    for (const { p } of order) {
-      const at = pairs.indexOf(p);
-      pairs.splice(at, 1);
-      if (time() > G.fitSec) {
-        pairs.splice(at, 0, p);
-        break;
+    const classes = orderClasses(G, session);
+    const engineMade = G.holdVolume ? [] : pairs.filter((p) => !forcedPair(G, p[0], p[1]));
+    const bySaving = (list) => list.map((p) => ({ p, s: saving(p) })).sort((a, b) => a.s - b.s);
+    for (const group of [engineMade.filter((p) => !keepsClassOrder(classes, p[0], p[1])), engineMade.filter((p) => keepsClassOrder(classes, p[0], p[1]))]) {
+      for (const { p } of bySaving(group)) {
+        const at = pairs.indexOf(p);
+        pairs.splice(at, 1);
+        if (time() > G.fitSec) {
+          pairs.splice(at, 0, p);
+          break;
+        }
       }
     }
     const shortened = session.slots

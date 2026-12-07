@@ -21,8 +21,8 @@
 // - R-09-071: the reactive set cut (`VOLUME_DOWN`, option `REMOVE_SETS`) is a timed overlay that the run after it
 //   expires reverses (`VOLUME_DOWN_EXPIRED`); preview-apply.md words it so, and quotes the note's mark as the renderer
 //   writes it.
-// - Scan finding: reconcile.md no longer states that the API cannot read the routine-level note (H-RT-9 is
-//   pending-live-check).
+// - Live status, reconcile.md: the routine-level note's line states H-RT-9 as the gate-5 live check settled it
+//   (2026-12-07, API part, consented in D-096): the API does not return the routine-level note.
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -351,10 +351,10 @@ describe('R-09-071: the set cut (VOLUME_DOWN) is worded as the temporary overlay
 // ---------------------------------------------------------------------------------------------------------------
 // Live-status scan: reconcile.md:30
 
-describe(`${RECONCILE}: the routine-level note's readability is not stated as settled (H-RT-9 pending-live-check)`, () => {
-  test('no line says the API cannot read or show the routine-level note', () => {
+describe(`${RECONCILE}: the routine-level note's readability is stated as the live check settled it (H-RT-9, gate-5 live check 2026-12-07)`, () => {
+  test('the unexplained-update line says the API does not return the routine-level note, and no line says it may', () => {
     const text = collapse(read(RECONCILE));
-    assert.doesNotMatch(text, /API cannot (read|show)/);
-    assert.match(text, /which the API has not returned so far/);
+    assert.match(text, /most likely its routine-level note, which the API does not return\)/);
+    assert.doesNotMatch(text, /has not returned so far/);
   });
 });

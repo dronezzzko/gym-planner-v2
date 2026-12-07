@@ -431,7 +431,7 @@ describe("desiredRoutine: an unmanaged exercise is Hevy's, but for our intact ST
   const project = (current) => ({ templateId: current.templateId, supersetId: current.supersetId, restSeconds: current.restSeconds, note: current.note, sets: clone(current.sets) });
 
   test('test setup: the stored STOP line is the build\'s, on A0', () => {
-    assert.equal(STOP, 'STOP: sharp, rising or lingering pain -> stop and swap.');
+    assert.equal(STOP, 'STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.');
   });
 
   test('our intact STOP line, the last line, is removed; template, rest, superset, sets and the user\'s lines are copied unchanged', () => {
@@ -482,20 +482,24 @@ describe("desiredRoutine: an unmanaged exercise is Hevy's, but for our intact ST
 describe("desiredRoutine and retiredRoutine render with the note step's phrasebook, its dropped set included (DESIGN.md 4.18, 10.3, 10.4, 10.7)", () => {
   // 10.3's English note; its warm-up line names the two lifts the ramp sets go before (review findings P5R-07 and
   // Stage 6 P1L-01): session A's first loaded compound of each region, the Romanian deadlift and the chest press.
+  // D-093: the range line follows the warm-up line on every routine note.
   const EN_LINES = Object.freeze([
     'Full Body 3x v1.',
     'Warm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Barbell) and before Chest Press (Machine).',
+    'Range: full, but only as far as you control without pain.',
     'Missed a day? Just do the next session.',
     'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.',
     'General guidance, not medical advice.',
   ]);
   const RETIRED_EN = 'Retired by recalculate-plan. Delete this routine in the Hevy app.';
+  // D-097: the warm-up phrases state time.generalWarmupSec through {minutes}, as the English ones do.
   const GERMAN = Object.freeze({
     'routine.title': '{name} Version {version}.',
     'routine.plan': 'Plan',
-    'routine.warmup': 'Aufwärmen: 5 Min locker, dann 2 leichte Steigerungssätze vor {lifts}.',
+    'routine.warmup': 'Aufwärmen: {minutes} Min locker, dann 2 leichte Steigerungssätze vor {lifts}.',
     'routine.warmupLifts': '{first} und vor {second}',
-    'routine.warmupSets': 'Aufwärmen: 5 Min locker; die Steigerungssätze stehen in der Routine.',
+    'routine.warmupSets': 'Aufwärmen: {minutes} Min locker; die Steigerungssätze stehen in der Routine.',
+    'routine.range': 'Bewegungsumfang: voll, aber nur so weit, wie du ihn ohne Schmerz kontrollierst.',
     'routine.missedFullBody': 'Einen Tag verpasst? Mach einfach die nächste Einheit.',
     'routine.missedSplit': 'Einen Tag verpasst? Mach die nächste Einheit der Reihe nach.',
     'routine.pain': 'Schmerz: leicht und gleichbleibend ist in Ordnung; stechend, zunehmend oder anhaltend heißt aufhören und tauschen.',
@@ -505,6 +509,7 @@ describe("desiredRoutine and retiredRoutine render with the note step's phrasebo
   const DE_LINES = Object.freeze([
     'Full Body 3x Version 1.',
     'Aufwärmen: 5 Min locker, dann 2 leichte Steigerungssätze vor Romanian Deadlift (Barbell) und vor Chest Press (Machine).',
+    GERMAN['routine.range'],
     GERMAN['routine.missedFullBody'],
     GERMAN['routine.pain'],
     GERMAN['routine.disclaimer'],
@@ -533,7 +538,7 @@ describe("desiredRoutine and retiredRoutine render with the note step's phrasebo
     return withDroppedPhrases(stored, requests, { profile: plan.profile, taxonomy: TAXONOMY, db: DB });
   }
 
-  test("test setup: the toy plan is a full-body plan without ramp sets, so 10.3's English note has these five lines, and the German phrasebook translates each", () => {
+  test("test setup: the toy plan is a full-body plan without ramp sets, so 10.3's English note has these six lines, and the German phrasebook translates each", () => {
     const plan = buildVersion();
     assert.ok(plan.prescription.sessions.every((s) => s.kind === 'FB'));
     assert.equal(plan.profile.warmupSets, false);
@@ -543,13 +548,13 @@ describe("desiredRoutine and retiredRoutine render with the note step's phrasebo
 
   test('a phrase in the dropped set (key to text) renders in English and every other line keeps its translation; the stored lines are the rendered ones', () => {
     const phrasebook = { ...german(), dropped: { 'routine.pain': GERMAN['routine.pain'] } };
-    const expected = [DE_LINES[0], DE_LINES[1], DE_LINES[2], EN_LINES[3], DE_LINES[4]];
+    const expected = [DE_LINES[0], DE_LINES[1], DE_LINES[2], DE_LINES[3], EN_LINES[4], DE_LINES[5]];
     assert.deepEqual(routineNoteOf(buildVersion(), phrasebook), { text: expected.join('\n'), lines: expected });
   });
 
   test('a dropped set of keys only (4.18: "the keys (or key to text)") renders those phrases in English too', () => {
     const phrasebook = { ...german(), dropped: ['routine.title', 'routine.disclaimer'] };
-    const expected = [EN_LINES[0], DE_LINES[1], DE_LINES[2], DE_LINES[3], EN_LINES[4]];
+    const expected = [EN_LINES[0], DE_LINES[1], DE_LINES[2], DE_LINES[3], DE_LINES[4], EN_LINES[5]];
     assert.deepEqual(routineNoteOf(buildVersion(), phrasebook), { text: expected.join('\n'), lines: expected });
   });
 

@@ -77,18 +77,25 @@ describe('RESTRUCTURE_SHORTER through the real generator adapter (p3 N8, N16)', 
     }
   });
 
+  // The user's extra set is on B's barbell overhead press (the pulldown's before D-091, which changed the toy plan's
+  // layout). Under D-091 the pulldown, B's pull anchor, is linear and pairs with the plank, B's only abs exercise; held
+  // at 3 sets it can no longer pair with the plank's 2 (the member with fewer sets would come second, `keepsRest`) nor
+  // with B's other compounds (a beginner pairs compounds only as a push and a pull, and the barbell press is a
+  // database-main barbell lift), so even without the machine calf raise B's continuing exercises take 660 + 318 + 417 +
+  // 477 + 447 + 225 = 2,544 s at the low rests (2,748 s with the calf raise paired with the pulldown), over the 2,520 s
+  // budget of the cap itself, and that superset layout is CAP_TOO_SHORT.
   test('holding the volume keeps each continuing exercise at its current working sets, a count the user set included', () => {
     const plan = buildVersion();
-    const slot = activeSessions(plan).find((s) => s.key === 'B').slots.find((x) => x.entryId === 'lat_pulldown');
-    assert.ok(slot, 'the toy plan pulls down in session B');
+    const slot = activeSessions(plan).find((s) => s.key === 'B').slots.find((x) => x.entryId === 'ohp_bb');
+    assert.ok(slot, 'the toy plan presses overhead in session B');
     const track = plan.prescription.tracks[slot.trackId];
     track.rx.sets += 1;
     track.base.sets += 1;
     const supersets = shorter(plan, PACE).options.find((o) => o.id === 'SUPERSETS');
     assert.ok(supersets?.validatorOk, JSON.stringify(supersets));
     const kept = exercises(supersets.prescription).B;
-    assert.ok(kept.has('lat_pulldown'), 'the layout keeps the pulldown');
-    assert.equal(kept.get('lat_pulldown'), track.rx.sets, 'with the plan\'s current count, not the count a fresh layout would give it');
+    assert.ok(kept.has('ohp_bb'), 'the layout keeps the overhead press');
+    assert.equal(kept.get('ohp_bb'), track.rx.sets, 'with the plan\'s current count, not the count a fresh layout would give it');
   });
 
   test('"Fewer exercises" keeps the continuing exercises in their sessions and names the ones it removes', () => {

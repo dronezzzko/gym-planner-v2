@@ -6,9 +6,9 @@ import { createTrack } from '../progress/decide.mjs';
 import { renderTrack } from '../progress/overlays.mjs';
 import { breathingRule, placeStopLine, renderExerciseNote, renderRoutineNote } from '../notes/render.mjs';
 import { personalMarkers } from '../notes/phrasebook.mjs';
-import { analysePool, isMedical, noteSwapIds } from './select.mjs';
+import { analysePool, isMedical } from './select.mjs';
 import { carryTrackEffort } from './structure.mjs';
-import { stampFor, validatePlan } from './validate.mjs';
+import { noteSwapsFor, stampFor, validatePlan } from './validate.mjs';
 
 /**
  * From baseline to draft (DESIGN.md 8.16, 6c; progression-and-versions.md 2.1 to 2.3): slots from the baseline's
@@ -275,13 +275,13 @@ function gridOf(grids, loadClass, unit, profile, R) {
 function noteContext(slot, session, track, c) {
   const { db, pool, R } = c;
   const entry = db.entries.get(slot.entryId);
-  const swaps = noteSwapIds(entry, {
+  const swaps = noteSwapsFor(entry, {
     selfId: slot.entryId,
     alternatives: slot.alternatives,
     sessionEntryIds: session.slots.map((x) => x.entryId),
     inPool: (id) => pool.byId.has(id),
     db,
-  }).map((id) => ({ entryId: id, title: swapTitle(db.entries.get(id), c.resolution) }));
+  }, (id) => swapTitle(db.entries.get(id), c.resolution));
   const bodyweightC = c.bodyweightKg === null ? null : kgToC(c.bodyweightKg, track.unit, R);
   return {
     entry,

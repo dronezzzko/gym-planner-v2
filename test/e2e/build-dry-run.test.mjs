@@ -12,9 +12,11 @@ import {
   expectError,
   expectOk,
   expectedBuildRequests,
+  inPool,
   leaksOf,
   makeProfile,
   missingAnchors,
+  noHarsher,
   noteLength,
   openBuild,
   oracleContext,
@@ -23,6 +25,7 @@ import {
   readAndGenerate,
   readRepoJson,
   requestsSince,
+  resolvedTemplate,
   routineNoteText,
   warmupLine,
   summaryMismatches,
@@ -177,6 +180,43 @@ describe('build-plan dry run: beginner, no history, full body 3x, commercial gym
       const session = staged.prescription.sessions.find((x) => x.title === routine.title);
       assert.ok(session, `${routine.title}: a session of the staged plan`);
       assert.equal(routine.notes, routineNoteText({ planName: PLAN_NAME, noteVersion: 1, fullBody: true, warmupSets: false, warmup: warmupLine(session, staged, ctx) }));
+    }
+  });
+
+  // D-088 (R-07-133; BRIEF §8 "SWAP: <option 1> / <joint-friendly option 2>"): an exercise with an available swap but
+  // none no harsher than it, whose D-038 line said "none as gentle here", now names that swap as option 1 for a busy
+  // station and says "none gentler", so pain still skips the exercise rather than take option 1; the none line is left
+  // for an exercise with no available swap at all.
+  test('a note names option 1 where the D-038 line said "none as gentle here", and never offers it for pain (D-088)', () => {
+    const NONE_AS_GENTLE = 'SWAP: none as gentle here; if pain says stop, skip it today.';
+    const NONE_GENTLER = ' / none gentler; if pain says stop, skip it today.';
+    const rows = [];
+    for (const request of writePlan.requests.slice(1)) {
+      const routine = request.body.routine;
+      const session = staged.prescription.sessions.find((x) => x.title === routine.title);
+      session.slots.forEach((slot, i) => rows.push({ slot, session, line: routine.exercises[i].notes.split('\n').find((l) => l.startsWith('SWAP: ')) }));
+    }
+    const candidates = (slot, session) => {
+      const entry = ctx.entries.get(slot.entryId);
+      const inSession = new Set(session.slots.map((s) => s.entryId));
+      const harderOnly = new Set(entry.swaps.filter((w) => w.reasons.length > 0 && w.reasons.every((r) => r === 'harder')).map((w) => w.entryId));
+      return [...entry.swaps.map((w) => w.entryId), ...(slot.alternatives ?? [])]
+        .filter((id) => id !== entry.id && !inSession.has(id) && !harderOnly.has(id) && ctx.entries.has(id) && inPool(ctx.entries.get(id), ctx))
+        .map((id) => ctx.entries.get(id));
+    };
+    const optionOneOnly = rows.filter(({ line }) => line.endsWith(NONE_GENTLER));
+    assert.ok(optionOneOnly.length > 0, 'the build holds an exercise whose every available swap is harsher than it');
+    for (const { slot, session, line } of optionOneOnly) {
+      const entry = ctx.entries.get(slot.entryId);
+      const available = candidates(slot, session);
+      assert.deepEqual(available.filter((e) => noHarsher(e, entry)).map((e) => e.id), [], `${slot.key} ${entry.id}: no available swap is no harsher, so D-038's line said "none as gentle here"`);
+      const name = line.slice('SWAP: '.length, -NONE_GENTLER.length);
+      const option1 = available.find((e) => resolvedTemplate(e, ctx).title === name);
+      assert.ok(option1, `${slot.key} ${entry.id}: option 1 "${name}" is one of its available swaps`);
+      assert.equal(noHarsher(option1, entry), false, `${slot.key}: option 1 is harsher, so the line offers it for a busy station only`);
+    }
+    for (const { slot, session, line } of rows.filter((r) => r.line === NONE_AS_GENTLE)) {
+      assert.deepEqual(candidates(slot, session).map((e) => e.id), [], `${slot.key} ${slot.entryId}: "none as gentle here" only for an exercise with no available swap`);
     }
   });
 

@@ -846,7 +846,7 @@ describe('validatePhrasebook: the personal-text check of DESIGN.md 10.7 on the G
     benchCue2: keyOf(reqs, 'Press up and slightly back'),
     pushUpName: keyOf(reqs, PUSH_UP.hevy.title),
     legExtensionName: keyOf(reqs, UNUSED.hevy.title),
-    stopLine: keyOf(reqs, 'sharp, rising or lingering pain -> stop and swap.'),
+    stopLine: keyOf(reqs, 'sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.'),
   });
   function passingPhrases(k) {
     return {
@@ -1008,8 +1008,10 @@ describe('the routine note after a later report (DESIGN.md 10.3, 10.7, 16.4 #16)
   }
   // The warm-up line names the lift the ramp sets go before (review findings P5R-07 and Stage 6 P1L-01): the session's
   // only lift, the bench press, at the profile's 60-minute cap.
+  // D-093: the range line follows the warm-up line on every routine note.
   const tail = [
     'Warm-up: 5 min easy, then 2 light ramp sets before Bench Press (Barbell).',
+    'Range: full, but only as far as you control without pain.',
     'Missed a day? Do the next session in order.',
     'Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.',
     'General guidance, not medical advice.',

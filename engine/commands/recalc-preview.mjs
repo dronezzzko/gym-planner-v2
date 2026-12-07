@@ -14,9 +14,9 @@ import { breathingRule, placeStopLine, renderExerciseNote, renderRoutineNote } f
 import { assembleDraft } from '../plan/assemble.mjs';
 import { buildGeneratorInput, generatePlan } from '../plan/generate.mjs';
 import {
-  analysePool, buildPool, compareKeys, injuryModification, isNoHarsher, noteSwapIds, rankCandidates, selectionKey,
+  analysePool, buildPool, compareKeys, injuryModification, rankCandidates, selectionKey,
 } from '../plan/select.mjs';
-import { decisionCovers, decisionFor, validatePlan } from '../plan/validate.mjs';
+import { carriedSwapSafe, decisionCovers, decisionFor, namedSwapIds, noteSwapsFor, validatePlan } from '../plan/validate.mjs';
 import { coversTrack, renderTrack } from '../progress/overlays.mjs';
 import { asPrescriptionVersion, recalculate } from '../progress/recalculate.mjs';
 import { withholdDecisions } from '../store/apply.mjs';
@@ -894,7 +894,9 @@ function noteContext(env, session, it, track, rx, owned, pushed, head) {
 }
 
 // 10.6, as C14 reads it: a stored HOW or SWAP stays unless the exercise changed, the slot's caution set differs from
-// the one HOW was rendered from, or a swap SWAP names no longer passes the pool or is now harsher than the entry.
+// the one HOW was rendered from, or SWAP fails the validator's `carriedSwapSafe` (a swap it names no longer passes the
+// pool or is one the entry lists only as harder, or its pain route, D-088's option 2 or every name of a D-038 list, is
+// now harsher than the entry).
 function carriedOf(env, it, pushed) {
   if (env.refreshNotes) return {};
   const stored = pushed?.generatedLines?.[it.slot.key];
@@ -906,26 +908,22 @@ function carriedOf(env, it, pushed) {
   const recorded = listOf(inputs.cautionIds);
   const current = listOf(it.slot.cautionIds);
   if (typeof stored.HOW === 'string' && recorded.length === current.length && recorded.every((id) => current.includes(id))) carried.HOW = stored.HOW;
-  if (typeof stored.SWAP === 'string' && Array.isArray(inputs.swapIds) && inputs.swapIds.every((id) => swapSafe(env, it, id))) carried.SWAP = stored.SWAP;
+  const now = { entry: it.entry, inPool: (id) => env.pool.byId.has(id), db: env.I.db, phrasebook: env.pb };
+  if (typeof stored.SWAP === 'string' && Array.isArray(inputs.swapIds) && carriedSwapSafe(stored.SWAP, inputs.swapIds, now)) carried.SWAP = stored.SWAP;
   return carried;
 }
 
-function swapSafe(env, it, id) {
-  if (!env.pool.byId.has(id)) return false;
-  return it.entry === null || isNoHarsher(env.I.db.entries.get(id), it.entry);
-}
-
-// 10.1 through the shared `noteSwapIds`, with a transient slot's pool-safe entries of its override's pattern.
+// 10.1 through the shared `noteSwapsFor` (D-088's two options), with a transient slot's pool-safe entries of its
+// override's pattern.
 function swapsOf(env, session, it) {
   const alternatives = [...listOf(it.slot.alternatives), ...(it.entry === null ? transientCandidates(env, it) : [])];
-  const ids = noteSwapIds(it.entry, {
+  return noteSwapsFor(it.entry, {
     selfId: typeof it.slot.entryId === 'string' ? it.slot.entryId : null,
     alternatives,
     sessionEntryIds: listOf(session.slots).map((s) => s?.entryId),
     inPool: (id) => env.pool.byId.has(id),
     db: env.I.db,
-  });
-  return ids.map((id) => ({ entryId: id, title: entryTitle(env.I, env.I.db.entries.get(id)) }));
+  }, (id) => entryTitle(env.I, env.I.db.entries.get(id)) ?? id);
 }
 
 function transientCandidates(env, it) {
@@ -956,8 +954,9 @@ function selectionContext(env, profile) {
   };
 }
 
-// 10.6 `generatedInputs`: the caution ids and named swaps of the lines this run's note step gives, with this run's
-// database version and phrasebook hash when both were rendered here, else the ones already recorded.
+// 10.6 `generatedInputs`: the caution ids and named swaps (in line order, `namedSwapIds`) of the lines this run's note
+// step gives, with this run's database version and phrasebook hash when both were rendered here, else the ones already
+// recorded.
 function generatedInputsOf(it, note, recorded, I, pbHash, pb) {
   const again = new Set(listOf(note.renderedAgain));
   const howCarried = it.nctx.carried.HOW !== undefined && !again.has('HOW');
@@ -966,21 +965,10 @@ function generatedInputsOf(it, note, recorded, I, pbHash, pb) {
   const keepOld = (howCarried || swapCarried) && old !== null;
   return {
     cautionIds: howCarried && old ? [...listOf(old.cautionIds)] : [...listOf(it.slot.cautionIds)],
-    swapIds: swapCarried && old ? [...listOf(old.swapIds)] : namedSwaps(note.lines.SWAP, it.nctx.swaps, pb),
+    swapIds: swapCarried && old ? [...listOf(old.swapIds)] : namedSwapIds(note.lines.SWAP, it.nctx.swaps, pb),
     databaseVersion: keepOld && typeof old.databaseVersion === 'string' ? old.databaseVersion : String(I.db.version),
     phrasebookHash: keepOld && Object.hasOwn(old, 'phrasebookHash') ? old.phrasebookHash : pbHash,
   };
-}
-
-function namedSwaps(line, swaps, pb) {
-  if (typeof line !== 'string') return [];
-  const out = [];
-  for (const s of listOf(swaps)) {
-    const shown = pb?.phrases?.[`name.${s.entryId}`] ?? s.title;
-    if (typeof shown === 'string' && shown !== '' && line.includes(shown)) out.push(s.entryId);
-    if (out.length === 2) break;
-  }
-  return out;
 }
 
 // `notesOutdated` (10.6): a carried HOW or SWAP that would read differently rendered from the current inputs.

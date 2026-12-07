@@ -3,7 +3,10 @@
 // the local fake of Hevy (seed `user-kg`: a kilogram lifter with history, so the build gives estimated starting loads
 // with week-one calibration lines; nothing reaches Hevy, BUILD-RULES 1).
 //
-// The build is upper/lower 4x (sessions A to D). The scenario:
+// The build is upper/lower 4x (sessions A to D). The profile pins the dumbbell lateral raise to sessions A and C at
+// five sets each (`overrides.pin`, `overrides.setsDelta`), so both slots prescribe it the same way and share one
+// calibrating track (DESIGN.md 6c): the shared track of step 2 is part of the set-up rather than whatever the fill and
+// the pairing (D-092) happen to give each session. The scenario:
 // 1. Build and apply. The track under test is a calibrating one (`calibrate` instruction, a load, one implement) whose
 //    slots all lie in session B; its build note carries the calibration line, worked out here by hand from the phrase
 //    file (`data/notes/en.json` `progress.calibrate`, `change.add`, `change.drop`) and the instruction's values.
@@ -105,6 +108,14 @@ async function recalculate(h, planId) {
 const putFor = (requests, plan, key) => requests.find((r) => r.method === 'PUT' && r.path === `/v1/routines/${plan.hevy.bindings[key].routineId}`) ?? null;
 const loadsOf = (folder) => new Map(folder.draftLoads.map((l) => [l.slot, l]));
 
+// The lateral raise in sessions A and C, five sets each: one track that session C trains and session A shares.
+const SHARED_LATERAL_RAISE = {
+  overrides: {
+    pin: [{ session: 'A', entryId: 'dumbbell_lateral_raise' }, { session: 'C', entryId: 'dumbbell_lateral_raise' }],
+    setsDelta: [{ session: 'A', entryId: 'dumbbell_lateral_raise', sets: 5 }, { session: 'C', entryId: 'dumbbell_lateral_raise', sets: 5 }],
+  },
+};
+
 describe('recalculate-plan keeps a week-one calibration line until the track is trained (CLI-08)', { concurrency: false }, () => {
   let h;
   let build;
@@ -116,7 +127,7 @@ describe('recalculate-plan keeps a week-one calibration line until the track is 
 
   before(async () => {
     h = await openBuild({ seed: 'user-kg', label: 'e2e-recalc-weekone' });
-    build = await stageBuild(h, makeProfile('intermediateUpperLowerKg'), { catalog: loadSeed('user-kg').templates });
+    build = await stageBuild(h, makeProfile('intermediateUpperLowerKg', SHARED_LATERAL_RAISE), { catalog: loadSeed('user-kg').templates });
     const mark = h.fake.requests.length;
     expectOk(await h.cli(applyArgs(build.planId, build.runId, build.token, '--confirm')));
     built = { plan: h.state.readJson(`plans/${build.planId}/plan.json`), posts: writesOf(requestsSince(h.fake, mark)).filter((w) => w.path === '/v1/routines') };

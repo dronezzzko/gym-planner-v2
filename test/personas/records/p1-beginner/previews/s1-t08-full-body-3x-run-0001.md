@@ -1,47 +1,27 @@
-The preview is ready. Nothing has been sent to Hevy yet.
+Here's the preview. **Nothing has been sent yet.**
 
-**What would be created in your Hevy account**
-- A folder called **Full Body 3x**
-- Three routines inside it: **A - Full Body**, **B - Full Body** and **C - Full Body**
+## What will be created in Hevy
 
-Everything here is new, so nothing existing is changed or retired. Your account is Pro, so Hevy's free-account limits don't apply.
+- **Folder:** Full Body 3x
+- **Routines:** A - Full Body, B - Full Body, C - Full Body. The letters give the order.
 
-**Each routine** (every set stops 2 reps before failure, and every weight starts as "find your working weight" unless it's a body-weight exercise)
-- **A:**
-  - Single Leg Press 2 × 8-12, rest 2 min
-  - Superset: Back Extension 2 × 10-15 with Reverse Crunch 2 × 10-20, then 1 min rest
-  - Chest Press 3 × 8-12, rest 2 min
-  - Seated Row 2 × 8-12, rest 2 min
-  - Rear Delt Reverse Fly 2 × 12-20, rest 1 min
-- **B:**
-  - Superset: Leg Press 2 × 8-12 with Calf Press 3 × 12-20, then 1 min 10 s rest
-  - Weighted Back Extension 2 × 8-12, rest 2 min 30 s
-  - Seated Shoulder Press 2 × 8-12, rest 2 min
-  - Superset: Lat Pulldown 2 × 8-12 with Crunch 3 × 12-30, then 1 min rest
-- **C:**
-  - Single Leg Press 2 × 8-12, rest 2 min 30 s
-  - Superset: Back Extension 2 × 10-15 with Lateral Raise 3 × 12-20, then 1 min rest
-  - Chest Press 2 × 8-12, rest 2 min
-  - Seated Row 2 × 8-12, rest 2 min
-  - Standing Calf Raise 2 × 12-20, rest 1 min
+All four are new and permanent: Hevy's API can't delete them. Only you can, in the Hevy app. Your account is Pro, so the free-account limits don't apply.
 
-**The notes.** Each routine has a note at the top with:
-- the plan name and version
-- the warm-up: 5 minutes easy, then light ramp-up sets before named lifts
-- what to do after a missed day
-- the pain rule
-- the line saying this is general guidance
+## What's in each routine
 
-Each exercise has its own note with these lines:
-- **DO:** sets, reps, effort and rest
-- **HOW:** setup and cues
-- **PROGRESS:** when to step up
-- **SWAP:** one or two exercises that are no harsher on any joint, or none
+Every exercise starts with an empty weight, meaning you find your working weight in week one. Every set says to stop 2 reps before failure. No warm-up sets are written into the routines.
 
-One exercise per routine also carries the **STOP** line for pain. The Reverse Crunch's SWAP line names no exercise, as I mentioned earlier.
+- **A:** Single Leg Press 2x8 (rest 2 min) · Back Extension 2x10-15 (2 min) · **Chest Press 3x8 paired with Reverse Crunch 3x10-20** (rest 1 min 15 s after each pair) · Seated Row 2x8 (2 min) · Rear Delt Reverse Fly 2x12-20 (1 min)
+- **B:** **Leg Press 2x8 paired with Calf Press 3x12-20** (rest 1 min 10 s after each pair; the third Calf Press set on its own) · Weighted Back Extension 2x8 (2 min 30 s) · **Shoulder Press 3x8 paired with Crunch 3x12-30** (1 min after each pair) · Lat Pulldown 2x8 (2 min)
+- **C:** Single Leg Press 2x8 (2 min) · Back Extension 2x10-15 (2 min) · Chest Press 2x8 (2 min) · **Seated Row 3x8 paired with Lateral Raise 3x12-20** (1 min 10 s after each pair) · Standing Calf Raise 2x12-20 (1 min)
 
-**This is permanent.** Hevy's API can't delete the folder or routines. Only you can, in the Hevy app.
+## The notes
 
-**Before you decide, would you like to read the exact notes?**
-1. **Show me**: Recommended: every note as Hevy will show it, with each lift's set layout. Nothing is sent or saved.
+- **Each routine note** has the plan name and version, the warm-up (5 minutes easy, then light ramp sets before the lifts the note names), what to do after a missed day, the pain rule, and a line saying this is general fitness guidance.
+- **Each exercise note** has DO (sets, reps, effort, rest), HOW (setup and cues), PROGRESS (when to add weight) and SWAP (one or two exercises that are no harder on any joint). One exercise per routine also carries the STOP line, a short form of the pain rule.
+
+Nothing personal is in any title or note: no name, no gym, nothing from your answers.
+
+**Notes: before you decide, would you like to read the exact notes?**
+1. **Show me**: Recommended. Every note exactly as Hevy will show it, with each lift's set layout. Nothing is sent or saved.
 2. **Not needed**

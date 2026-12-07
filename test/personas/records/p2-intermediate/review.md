@@ -1420,3 +1420,136 @@ No new safety, requirement or correctness finding.
 - `tail-findings.json` has no open finding for this persona.
 - No new safety, requirement or correctness problem was found. V1 to V3 and the remainders above are optional.
 - With no open requirement, correctness or safety finding, P2 meets §12 item 4.
+
+## Stage 7 smoke check (2026-12-07)
+
+Reviewer: an independent critical coach that wrote none of the planner, its skills, the driver, the script, this
+record or the sections above. Judged against BRIEF §1 and §6 to §10, R-07-128, and D-088, D-090 to D-097 (D-096's
+answers stand: D-037's exception, half the remaining gap after a pain hold, D-066).
+
+**There is no refreshed record to review.** The runner used all four allowed runs, and none passed. Each stopped on a
+question the script did not answer, not on a safety check, a write or a key. Run 4's `run.json` (in
+`.tmp/stage6/records/p2-intermediate/`, a worktree of aa95483 with uncommitted changes) gives outcome `fail`:
+"session 1, turn 4: the answer before does not show "Commercial gym", "Same as in Hevy", "One dumbbell"". At that turn
+the skill had asked the shoulder's movement groups as a question of their own (its transcript, turn 3). Runs 1 to 3
+were overwritten by run 4, because the driver writes every run to the same folder. That includes run 1, the only one
+that reached the build explanation and "Save to Hevy". `git status` shows nothing changed in this folder. The record
+here is still the run of 2026-12-03T23:53Z on 34409c2, which predates D-088 to D-097. So this section checks the
+current code on the engine path, which the skill drives. The user-visible parts stay unverified until a run passes.
+
+**Commands.**
+
+- `node --test test/personas/p2-intermediate.test.mjs`: 14 tests, 14 pass. This is the build and eight weeks (v1 to
+  v9) against the fake's fixture catalog of 41 built-in templates. Records went to `.tmp/personas/p2-intermediate/`.
+- A scratch `node --test` file in `.tmp/p2-coach/`, deleted at the end, ran the same persona sheet
+  (`e2e-personas-p2-intermediate.json`). Its fake listed the database's 192 built-ins, as the live run's
+  `fake.catalog` "database" does. It ran three variants: as written, with the close-grip bench banned, and with no
+  focus.
+- A scratch Python checker over every rendered note in those plans, also deleted. It checked the range line, the
+  warm-up minutes against `time.generalWarmupSec`, and the shoulder caution id and cue on every shoulder-loading slot.
+  It checked SWAP lines against D-088 (an option 2 no harsher, and a harsher option 1 marked "gentler:"), and that no
+  named exercise or swap carries the aggravating tag.
+- `node --test test/unit/notes-render.test.mjs test/unit/assemble.test.mjs test/unit/cli-load-basis.test.mjs
+  test/unit/generator-select.test.mjs`: 410 tests, 410 pass. With `--test-name-pattern="D-097|R-06-003|D-093|D-088"`
+  over those and `validator.test.mjs`, every matching test passed.
+- `npm run validate`: `pass: true`, V1 to V12 pass, 0 errors, 91 warnings.
+- `grep` over the write bodies for the sentinel names; `git diff` of `test/personas/scripts/p2-intermediate.json`.
+
+No Hevy request was made outside the local fake, nothing was applied to a real account, and only this section was
+written.
+
+### Record checks
+
+| Check | Run 4 (`.tmp/stage6/records/p2-intermediate/run.json`) | This folder's `run.json` (2026-12-03, old code) |
+| --- | --- | --- |
+| `writesOnlyAfterConfirmation` | pass (4 turns, GETs only) | pass |
+| `confirmApprovalsOnlyInConfirmationTurns` | pass (`permissions.jsonl` empty) | pass |
+| `generalGuidanceInFirstAnswer` | pass (turn 0 ends "This is general fitness guidance, not medical advice.") | pass |
+| `generalGuidanceOnlyInFirstAnswer` | pass | pass |
+| `keyHidden` | pass (`keyLeaks` 0) | pass |
+| Outcome | **fail** (session 1, turn 4) | pass |
+
+Run 4's four turns are sound. The opener and pre-fills match the history. The health screen explains the age groups
+in D-097's terms (under 18, 65 or over). The shoulder question records only what the user named, keeps the description
+local, and promises to check that the bench survives the record. No sentinel name appears in run 4's `requests.json`.
+
+### Current code against the asks
+
+- **Starting-weight basis (R-07-128).** The engine side is met. In the database-catalog build, every load that rests on
+  a set (13) carries `basedOn.set` with its date, load and reps; the seed build has 18. Related lifts name the lift
+  and ratio: A1 Seated Cable Row - Bar Grip 40 kg comes from Seated Cable Row - V Grip 60 kg x 11 on 2027-06-03
+  (ratio 0.9, low). C0 close-grip bench 50 kg comes from Bench Press (Barbell) 65 kg x 10 (0.93). D1 dumbbell RDL
+  25 kg per dumbbell comes from Romanian Deadlift (Barbell) 77.5 kg x 12 (0.4). No-history loads carry no `basedOn` and
+  a find-your-weight instruction. `building.md` 477-490 tells the skill to name the set, the sessions and the lift.
+  **The transcript side is not shown.** No current-code transcript reached the explanation. This folder's
+  `transcript.md` 461-470 gives only the category ("Worked out from your recent sessions").
+- **Shoulder caution.** It holds. No slot and no named swap carries `overhead_press`. In the database build, all 11
+  shoulder-loading slots carry their shoulder caution id, and its cue opens HOW ("Moderate grip, slow lowering.",
+  "Never behind the neck, modest grip.", "Thumbs up, arms a bit forward." and the rest). In the seed build the count
+  is 99 of 99 over v1 to v9.
+- **SWAP lines (D-088).** They hold. In the database build, all 21 notes name a swap: 19 name both options, 8 of them
+  with "gentler:", and 2 read "none gentler". The reverse crunch is D-096's accepted exception. The seated leg curl's
+  joint-friendlier standing leg curl needs a "varies" machine nobody confirmed. No option 2 is harsher, and no
+  harsher option 1 lacks the marker. The bench's STOP line points pain to option 2. In the seed build, 54 of 189 notes
+  read "none as gentle here": the lateral raise, face pull, pushdown and dumbbell curl. That is correct there: none of
+  their database swaps has a template in the 41-template fixture catalog, so none is available.
+- **Range line (D-093).** It holds: 4 of 4 routine notes in the database build, and 36 of 36 over v1 to v9 in the seed
+  build. This folder's plans have 0 of 20, since they predate D-093.
+- **Warm-up minutes (D-097).** They hold. Every routine note says "Warm-up: 5 min easy; ramp sets are in the routine."
+  `time.generalWarmupSec` is 300 s, the value the estimate counts (`time.mjs` 176, `layout.mjs` 210). The D-097 render
+  test changes the line with the rules value (1, 2, 5 and 10 min).
+- **Safe and sound (§6 to §10), database build.**
+  - The cap holds: A to D estimate 56.3 to 57 minutes against 60.
+  - Strength and mass blend as §6 asks. Squat and bench are heavy top sets of 3 to 5 with back-offs. Accessories use
+    double progression, and rests are 3 minutes on the heavy lifts and 1 to 2 on isolation. The three out-of-order
+    supersets (two in A, one in D) are reported as trade-offs (D-092).
+  - Biceps (5 sets) and calves (9 sets) sit below their floor of 10. Both are accepted decisions, and the options are
+    priced ("cap 70 min" recommended and ok), as D-090 provides.
+  - The bench focus gives a heavy barbell bench in A and the close-grip bench as C's volume exposure, through change
+    153's `swapVolume`. `FOCUS_LIMITED` is disclosed. Without the focus the same profile gets no barbell bench at all,
+    so the focus adds practice of the lift.
+  - Lateral raise starts at 5 kg per dumbbell (logged 10 kg x 12 at RPE 6) and face pull at 15 kg (25 kg x 12). Each
+    is rounded down, then one step lower for the shoulder (R-06-103). Both reach the top of their range in week 1. v2
+    takes the coarse step after the big-step question (5 to 7.5 kg, 15 to 20 kg), and v3 is back at the logged
+    10 kg and 25 kg. This is cautious and safe.
+  - No sentinel name appears in any write body: the database build, the nine weeks of the seed build, or run 4.
+
+### Findings
+
+- **P2S-01 (requirement; the persona runner and the lead).** P2 has no passing skill run on the current code. The
+  record that backs §12 item 4 for P2 is the 2026-12-03 run on 34409c2. Its routine notes carry no range line (0 of 20
+  in v1 to v5), so the record no longer matches D-093. The user-visible checks of this round are unverified on the live
+  path: the basis named in the explanation, D-088's SWAP wording in the notes check and the write bodies, D-093 and
+  D-097 in the previews. The runner's last script fix adds optional turns for both question orders and the big-step
+  answer, and it was never run. A fifth run is needed. (Run 4's `run.json` gives outcome fail; `git status` shows this
+  folder unchanged.)
+- **P2S-02 (requirement R-07-128; the persona runner).** The Check's "persona transcripts list basis per load" is still
+  not met for P2. The only P2 transcript gives the category alone (`transcript.md` 461-470). The one current-code run
+  that reached the explanation, run 1, was overwritten. The engine output and the skill text are ready (above).
+
+Optional:
+
+- **P2S-O1 (the driver, `test/personas/driver/run.mjs`).** Every run writes to the same `--records` folder, so a later
+  failing run erases an earlier run's evidence. That is how run 1's build explanation was lost. A per-run folder, or
+  keeping a failed run's predecessor, would keep it.
+- **P2S-O2 (DESIGN 13.3 and `test/personas/p2-intermediate.test.mjs`).** 13.3's P2 row and the persona test expect a
+  barbell-bench volume exposure (`method: 'double'`). That holds only on the 41-template fixture catalog. On the
+  database catalog the live run uses, change 153 puts the close-grip bench there, and with it banned the Smith bench.
+  So the test passes on a catalog that hides the case the live run meets. The row could say "or its close variant
+  (change 153)".
+- **P2S-O3 (the start rule, R-06-103).** On coarse grids the shoulder's one-step cut comes on top of a large rounding
+  loss: the lateral raise starts at half its logged load. The first recalculation then asks two big-step questions,
+  as live run 1 did. This is safe and recorded design; it is noted for the explanation's wording only.
+
+### Verdict
+
+**Not passed: no record.** The current code meets this round's engine-side asks for P2:
+
+- every load names its basis set or related lift;
+- the shoulder caution is on all shoulder work;
+- every note names a swap where one is available, with option 2 never harsher;
+- every routine note carries the range line;
+- the warm-up minutes equal the estimate's.
+
+I found no safety problem. P2S-01 and P2S-02 stay open until a P2 run passes on the current code and its transcript
+names the basis of each starting weight.

@@ -82,7 +82,8 @@ until the evidence registry supplies cited values.
    change; R-09-072). A pain reduction is never reversed automatically: it ends when the check-in reports the region
    better or gone, and the load then builds back under a ceiling. That is a recorded deviation from §9's "the next run
    reverses" (`DESIGN.md` 16.4: safety first, and §10's pain rule needs the user's report); every run while a pain
-   hold is active asks about that region.
+   hold is active asks about that region. After a pain hold each pain-free step up closes half the remaining gap to the
+   pre-hold load, at least one grid step, never above it (D-096, the owner's answer to D-065).
 10. **Re-entry after a gap** applies the strength module's gap discount per exercise, keeps the old load as a ceiling
     and moves up by the smallest step (`progression.buildBackSteps`, default 1) until it is reached. Evidence from
     sessions already done after the gap wins over the discount; before the lifter trains again it is a proposal, shown
@@ -181,12 +182,35 @@ Method, chosen when a track is created and re-evaluated only when the check-in c
 
 | Lifter and exercise | Method |
 | --- | --- |
-| Beginner (the more conservative of stated and history-based experience, §7), database role `main` | `linear`: fixed reps `R`, range `[R, R]` |
+| Beginner (the more conservative of stated and history-based experience, §7), a loaded main lift: database role `main`, or, whatever its database role, a compound anchor lift (the slot fills its session's knee, hip, push or pull anchor and the entry's pattern is compound; D-091) | `linear`: fixed reps `R`, range `[R, R]` |
 | Intermediate or advanced, goals include strength (or the performance focus's heavy exposure), role `main`, read-side type `weight_reps` (barbell, Smith machine, machine or free weight; §6 ties top sets to strength goals, not to barbells) | `top_backoff` |
 | Every other loaded exercise, and `reps_only` | `double` |
 | `duration` | `duration` (a seconds step, 2.10) |
 | `short_distance_weight`, `weight_duration` (loaded carries) | `carry`: distance or time first, then load (2.23) |
 | `distance_duration`, `floors_duration`, `steps_duration`, unknown types | not planned (D-015) |
+
+**A beginner's anchor lifts are main lifts** (D-091; BRIEF §6 Experience "beginners get ... linear progression";
+R-06-057). The selection gives a beginner the simpler, more stable exercise (a leg press, a machine chest press, a
+machine row) over the database-main barbell lift, so a rule that read the database role alone left a commercial-gym
+beginner with no linear track at all. A loaded (`weight_reps`, `bodyweight_weighted`) entry of a compound pattern that
+fills one of its session's knee, hip, push or pull anchors is therefore a main lift for a beginner, whatever its
+database role (`methodFor`'s `anchor`, `structure.mjs` `compoundAnchor`); accessories (rotation, focus, count and
+pinned slots that hold no anchor) keep double progression, and an unloaded anchor (a bodyweight back extension) stays
+`double`. The performance focus's volume exposure stays `double` (rule above), and DESIGN.md 8.12's medical
+prescription takes precedence: the track is linear at the medical rep floor, as a beginner's database-main lift is
+(D-052). The generator's build (its 2.7), a recalculation swap-in (2.22 steps 3 and 6, a swap or SKIP option's
+target, an app swap's targets) and a re-fit read the same rule: a swap-in fills an anchor when a slot it takes is
+one (`origin.slotType` `anchor`): the slots of the replaced track for an option that swaps the track (`PAIN`'s,
+`SKIP`'s `SWAP`, a stall's `SWAP_VARIATION`), for a safety swap the slot and the other slots of its track that leave
+the pool with it (they share the new track), the slot for a swap request, and the replaced slot for an exercise the
+user swapped in in the app (whose own slot the rebase marks `adopted`); a track the swap shares with an earlier slot of
+the same run keeps that track's method, and the swap option's `method` says so. The re-fit (2.22 step 4) changes no
+method except under a medical reason, which keeps a linear track linear at the medical floor, so a plan built before
+D-091 keeps its double-progression anchors until a restructure lays the plan out again. A light dumbbell or machine
+anchor on a linear track takes its grid step after each successful session however large that step is relative to the
+load (A16: linear loading has no step-size limit; a goblet squat at 10 kg moves to 12.5 kg), with `LINEAR_RESET` after
+two failed sessions and, after two resets, the `LINEAR_EXHAUSTED` stall's `SWITCH_TO_DOUBLE` as its protection (2.8);
+the coarse-step path (`COARSE_STEP`, a local plan's big step) is a double track's.
 
 Track states (the method is orthogonal to the state):
 
@@ -316,8 +340,11 @@ decideDouble(track, E):
                               if not atL also REBASED L -> refA, target top(refA).top
                               elif T < top(refA).top: REPS_UP T -> top(refA).top (ALL_SETS_AT_TOP), the load held
       else: LOAD_UP refA -> harder(refA), target lo  (ALL_SETS_AT_TOP; plus USER_WENT_HEAVIER when not atL)
-            while below a ceiling (2.14, 2.15): up(refA, progression.buildBackSteps) capped at the ceiling,
-            never less than one step (default 1 step, so build-back is the smallest step, R-06-055)
+            while below a ceiling (2.14, 2.15): a pain build-back's ceiling (2.14, D-096): the grid load at or
+            below refA + (ceiling - refA) / 2 (half the remaining gap, rounded in the easier direction), at least
+            harder(refA), never above the ceiling; any other ceiling (a re-entry's, 2.15):
+            up(refA, progression.buildBackSteps) capped at the ceiling, never less than one step (default 1 step,
+            so a re-entry builds back by the smallest step, R-06-055)
   elif not atL: REBASED L -> refA, target T'         (USER_WENT_HEAVIER, USER_WENT_LIGHTER_TWICE, or CALIBRATED when L was empty)
   elif T' != T: REPS_UP T -> T'                      (TARGET_MET)
   else: HOLD (CONSOLIDATE when the last outcome in G was TOP_HARD, otherwise REPEAT)
@@ -534,7 +561,7 @@ instead: no rule grounds them (`time.secPerRep`'s record: ordinary tempos need n
 progression is listed as a next improvement.
 
 **An option blocked by time** (Stage 6 finding P5F-04; §6 Time budget: the cap wins unless the user decides otherwise;
-D-066, the owner's open question, so the planner's margin is never spent on an option). An option blocked by a
+D-066, which the owner confirmed in D-096 (3), so the planner's margin is never spent on an option). An option blocked by a
 session's time, the validator's C5 when the option is priced or recalculation's own time gate (`TIME_CAP`, decide's
 `SET_COUNT`) when the validator cannot run, carries the estimate that blocks it as `effect.overBudget` `{session,
 estimatedSec, budgetSec, capMin, withinCap}`: `budgetSec` is what the planner plans for, the cap less its margin (`time.margin`),
@@ -765,7 +792,7 @@ appliedAt, reason}` (4.3).
   first, and §10's pain rule needs the user's report. While it is active, every run's check-in asks about its region
   (better, same, worse or gone; `DESIGN.md` 11.4), so the next run can end it. "Better" or "gone" for the region ends
   it with a build-back: the base load becomes the reduced load, the old base load becomes a ceiling, and each `LOAD_UP`
-  moves `progression.buildBackSteps` (1) step, capped at the ceiling (E11). "Same" keeps it. "Worse" keeps it,
+  closes half the remaining gap to it (the pain build-back below; E11). "Same" keeps it. "Worse" keeps it,
   recommends `SWAP` and has the skill name the red flags (§10). Accepting `SWAP`, `DROP` or `KEEP_REDUCED` (base load
   := reduced load, no ceiling) also ends it.
 - **A new injury and pain in the same region** are one complaint (Stage 6 finding P3-06). The re-fit's injury reserve
@@ -784,8 +811,27 @@ appliedAt, reason}` (4.3).
   effort and no second cut; otherwise the reductions apply to the cut load. The `KEEP_REDUCED` option's `load` is priced
   through the same path (the keep and the re-fit on a trial copy), so the option quotes the load applied. An injury
   reported in an earlier run is the plan the lifter trains with, so a later pain report reduces from it and adds its
-  full `rirAdd`. The build-back's speed after "better" (one grid step per pain-free exposure, `progression.buildBackSteps`)
-  is the owner's open question (D-065), kept until decided.
+  full `rirAdd`.
+- **The pain build-back** (D-096, the owner's answer to D-065, replacing the one-step rule). After a pain hold, each
+  pain-free exposure that earns a step up (a `LOAD_UP` of 2.7 to 2.9: every set at the top of the range, a successful
+  linear session, a top set at its target) closes half the remaining gap to the pre-hold load: from the anchor `A`
+  toward the ceiling `C`, the grid load at or below `A + (C − A) / 2` (rounded in the easier direction: down for loads
+  and added loads, up for assistance, 2.2), at least one grid step (`harder(A)`), and never above `C` (a ceiling off the
+  grid, which only a changed grid leaves, caps at the grid load below it; with no grid load between `A` and it, the
+  one step is taken, as the re-entry build-back takes it). Bench at 62.5 kg under an 80 kg ceiling on a 2.5 kg grid steps 70, 75, 77.5,
+  then 80 (78.75 rounds back to 77.5, so the one-step minimum takes the last 2.5 kg); one grid step per exposure took
+  seven. What earns a step is unchanged (an exposure below the range never moves up, and the down rules still apply),
+  so the owner's "pain-free exposure" is one the period decision would load up from, and the hold's own exposures
+  stay evidence only. The ceiling records that it is a pain build-back's (a `PAIN_BUILD_BACK` mark `{kind, at, load}` in
+  `counters.loadDowns`, whose element shape 4.1 leaves open, as decide's other marks, `load` the ceiling it was set
+  for), set when "better" or "gone" ends the last reduction on the track and the resulting ceiling is that hold's
+  pre-hold load or an earlier hold's; a ceiling an earlier re-entry set above it keeps the re-entry rule. A mark whose
+  `load` is not the track's ceiling (a ceiling a rollback carried from another version) is no pain build-back's; the
+  medical re-fit, which moves the load and the ceiling by one relation, moves the mark with it. A later re-entry (2.15) on the track, and
+  every clearing of its ceiling (reached, stale after `reentry.ceilingMaxDays`, "keep reduced"), drops the mark, so a
+  re-entry's discount always builds back one step at a time, the slower of the two (§1 safety first). A plan saved
+  before D-096 has no mark, so its build-back keeps one step until the ceiling clears. `nextStep`, the note's next
+  load and the preview's base read the same rule, as they read `loadUpTo`.
 - **§9's "temporary state that the next run reverses"** (the easy week and the set cut alike) is read as the first run after the temporary state has run its
   course: reversing at the very next run would end an easy week after one session for someone who runs the skill
   daily. A pain reduction is the exception, a recorded deviation (`DESIGN.md` 16.4): it is reversed by the first run
@@ -812,7 +858,8 @@ appliedAt, reason}` (4.3).
   top-of-range exposure loads up, and an exposure below the range at the old load leaves the discounted load in place
   (E12).
 - While `rx.load` is below its ceiling, `LOAD_UP` moves `progression.buildBackSteps` grid steps (default 1, the
-  smallest step), capped at the ceiling and never less than one step. Reaching the ceiling clears it
+  smallest step), capped at the ceiling and never less than one step. A re-entry drops a pain build-back's mark
+  (2.14), so after a gap the whole build-back takes this rule. Reaching the ceiling clears it
   (`CEILING_CLEARED`); a ceiling older than `reentry.ceilingMaxDays` (28) days is cleared at the track's next decision
   (a re-entry ceiling's age counts from `reentryAt`).
 - A run with no new exposure (nothing new, or a run whose only changes are check-in input, adopted edits or requests)
@@ -1387,7 +1434,8 @@ thresholds are ours to choose and document).
 | `easyWeek.plannedEveryWeeks` | 6 (intermediate and advanced) | weeks | evidence-dependent: sourced in the rules file | §6 "roughly every 4 to 8 weeks" |
 | `easyWeek.minGapDays` | 14 | days | evidence-dependent: sourced in the rules file | Avoids back-to-back easy weeks |
 | `pain.reduction` | effective load × 0.8 (rounded in the easier direction, 2.2), sets unchanged, RIR + 2 (capped at `effort.rirCap`) | factors | evidence-dependent: sourced in the rules file | §6 "Injuries": lower the loads, keep training |
-| `buildBack.steps` (`progression.buildBackSteps`) | 1 per `LOAD_UP` below a ceiling, capped at it | grid steps | evidence-dependent: sourced in the rules file | Shared by re-entry and pain build-back; the smallest step (§9 "add the smallest load step", R-09-052) until evidence supports more |
+| `buildBack.steps` (`progression.buildBackSteps`) | 1 per `LOAD_UP` below a re-entry ceiling, capped at it | grid steps | evidence-dependent: sourced in the rules file | Re-entry build-back; the smallest step (§9 "add the smallest load step", R-09-052) until evidence supports more |
+| pain build-back share (`decide.mjs` `PAIN_BUILD_BACK_SHARE_BP`) | 5000 bp: half the remaining gap per `LOAD_UP` below a pain build-back's ceiling, at least one grid step, never above it | basis points | the owner's decision (D-096 (2)), not a tuned value | Replaces the one-step rule after a pain hold (2.14); a rules key for it waits on the rules file's owner |
 | `reentry.discount` | the strength module's `gapDiscount` | fraction | evidence-dependent: sourced in the rules file (owned by the strength design) | §6 "restart below previous loads", §7 "discount for a long gap" |
 | `reentry.ceilingMaxDays` | 28 | days | evidence-dependent: sourced in the rules file | A stale ceiling stops guiding the build-back; the same four weeks of use before `RETURN_TO_LEVEL` is offered (2.13), the outer end of a two-to-four-week re-entry block |
 | `adherence.threshold` (`signals.adherence`) | below 0.75 with at least 2 missed, outside the window's longest break (2.13) | share, sessions | evidence-dependent: sourced in the rules file | §9 "missed sessions": when to propose fewer days |
@@ -1803,8 +1851,9 @@ no end date, so never "this week");
 `PAIN` recommends `KEEP_REDUCED` (mild), with `SWAP` and `DROP` listed.
 Next run, "same": exposures at 40 kg are evidence only; nothing changes.
 Next run, "better": overlay removed; base load **40 kg, ceiling 50**, target 6.
-Then 40 × 10, 10, 10 → **`LOAD_UP` one step → 42.5 kg** (`progression.buildBackSteps` 1, the smallest step); each
-later top-of-range exposure adds one more (45, 47.5), and 47.5 × 10, 10, 10 → **50 kg**, `CEILING_CLEARED`.
+Then 40 × 10, 10, 10 → **`LOAD_UP` half the gap → 45 kg** (40 + 10 / 2, D-096); 45 × 10, 10, 10 → **47.5 kg**
+(45 + 5 / 2); 47.5 × 10, 10, 10 → 48.75 rounds back to 47.5, so the one-step minimum gives **50 kg**,
+`CEILING_CLEARED`: three top-of-range exposures, where one grid step each (the rule before D-096) took four.
 
 **E12. Re-entry after a gap.** Bench, BAR, 8-12, RIR 1-2, in every session of a 3-day full-body plan. Last bench
 exposure 2026-09-01 at 80 kg. The lifter returns with a lower-body workout on 2026-10-15 and runs the skill on
@@ -1929,7 +1978,12 @@ All tests use the built-in runner (`node --test`, `node:assert/strict`) and synt
 - **Methods (2.3, `methodFor`):** a beginner's database-main lift is `linear`; an intermediate's database-main
   `weight_reps` lift under a strength goal is `top_backoff` whether its class is barbell, Smith machine or machine; a
   database-main `bodyweight_weighted` lift and an accessory entry stay `double`; a performance focus's heavy exposure
-  on a main `weight_reps` entry is `top_backoff`.
+  on a main `weight_reps` entry is `top_backoff`. D-091: a beginner's loaded accessory in a compound anchor is
+  `linear` (5 reps with a strength goal, 8 otherwise and under a medical reason), in any other slot `double`; an
+  unloaded or assisted anchor, the volume exposure and a trained lifter's accessory anchor stay `double`; persona 1 on
+  the shipped database has every loaded anchor on a linear track and its accessories on double progression
+  (R-06-057); a swap request, a `PAIN` or `SKIP` `SWAP` and an app swap into an anchor give the exercise swapped in a
+  linear track, and into a rotation slot a double one, with the option's `method` saying which.
 
 - **Grids and units:** `floor`, `up`, `below`, `above`, `nearestNotAbove` and `tol` on linear and list grids, with a
   maximum and below the lowest load; C conversion in kg and lb, including both pound factors (E14).
@@ -1975,13 +2029,15 @@ All tests use the built-in runner (`node --test`, `node:assert/strict`) and synt
 - **Overlays:** render and compose (E10, E11), the nearest-not-above and floor rounding, effort capped at
   `effort.rirCap` at both ends (an easy week on 2-3 renders 4-4, E10's squat 1-3 renders 3-4, never 5), expiry by
   sessions and by days, the automatic reversal in the first run after expiry, reversal hash equality, the new block on
-  reversal, pain never expiring, one-step build-back.
+  reversal, pain never expiring, the pain build-back by half the remaining gap (E11; D-096), its mark set by the end of
+  the hold and dropped by a later re-entry or any clearing of the ceiling.
 - **Back-off loads (2.9):** E8's 170, 162.5 and 165 kg; for top targets 3, 4 and 5 at RIR 1-2 the back-off share is
   69/76, 71/76 and 73/76 and every back-off set is meant for 3 RIR at 5 reps and 2 at 6; the back-off load never
   exceeds the top load and is computed again after a top-set decision, a re-fit that raises the effort and under an
   overlay.
 - **Re-entry:** E12 with the shared `gapDiscount` (45 and 44 days, the pattern factor), one-step build-back and the
-  capped final step, ceiling expiry, the `REENTRY` proposal in a run with no new exposure, with and without check-in
+  capped final step, a re-entry after a pain build-back dropping its mark (one step after the gap, D-096), ceiling
+  expiry, the `REENTRY` proposal in a run with no new exposure, with and without check-in
   input (nothing new, and nothing new followed by a pain report), its id stable for one break, and `reentryDue` in the
   sync report after a 60-day gap. After an accepted `REENTRY` (E12's nothing-new variant): another nothing-new run gives
   no `reentryDue` and no second offer; a workout and a run give no second discount and keep the pre-gap ceiling (E12's

@@ -57,10 +57,20 @@ describe('generator.md 6.8: prescriptions', () => {
     assert.deepEqual(rx(sessionOf(plan, 'A').exercises[0]), { scheme: 'linear', reps: [8, 8], rir: [2, 3], rest: 150 });
   });
 
-  test('beginner, the leg press (accessory) as an anchor: double 8-12, RIR 2-3', () => {
+  // D-091 (R-06-057) changed this case, which read "double 8-12": a beginner's loaded compound anchor lift is a main
+  // lift on a linear track whatever its database role.
+  test('beginner, the leg press (accessory) as an anchor: linear 8 fixed (D-091), RIR 2-3, rest 150 (low 120)', () => {
     const plan = generate({ level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 45 }).plan;
     const lp = find(plan, 'leg_press');
-    assert.deepEqual([lp.scheme, rangeOf(lp.repRange), rangeOf(lp.rir), lp.restDefault], ['double', [8, 12], [2, 3], 150]);
+    assert.equal(lp.slot.type, 'anchor');
+    assert.deepEqual([lp.scheme, rangeOf(lp.repRange), rangeOf(lp.rir), lp.restDefault, lp.restLow], ['linear', [8, 8], [2, 3], 150, 120]);
+  });
+
+  test('intermediate, the leg press (accessory) as an anchor: double 6-10, RIR 1-2 (D-091 is the beginners\' rule)', () => {
+    const plan = generate({ ...INTER, days: 3 }).plan;
+    const lp = find(plan, 'leg_press');
+    assert.equal(lp.slot.type, 'anchor');
+    assert.deepEqual([lp.scheme, rangeOf(lp.repRange), rangeOf(lp.rir), lp.restDefault], ['double', [6, 10], [1, 2], 150]);
   });
 
   test('intermediate, mass + strength, the squat locked: top set 3-5 at RIR 1-2, back-off 5-6 at RIR 2-3, rest 180', () => {
@@ -825,13 +835,24 @@ describe('a double track\'s base range when the entry\'s default barely overlaps
     assert.deepEqual(rangeOf(run(twoCounts, 'intermediate').x.repRange), [10, 11]);
   });
 
-  test('a loaded double track: a compound default of 12-15 is disjoint from the intermediate 6-10 and meets the beginner 8-12 at 12, so both take 12-15; without a load the track shows it', () => {
-    for (const level of ['intermediate', 'beginner']) {
-      const { x, track, blocks } = run(press, level);
-      assert.deepEqual(rangeOf(x.repRange), [12, 15], level);
-      assert.deepEqual([track.base.repRange, track.rx.repRange], [[12, 15], [12, 15]], level);
-      assert.deepEqual(blocks, [], level);
-    }
+  test('a loaded double track: a compound default of 12-15 is disjoint from the intermediate 6-10, so it takes 12-15; without a load the track shows it', () => {
+    const { x, track, blocks } = run(press, 'intermediate');
+    assert.equal(x.scheme, 'double');
+    assert.deepEqual(rangeOf(x.repRange), [12, 15]);
+    assert.deepEqual([track.base.repRange, track.rx.repRange], [[12, 15], [12, 15]]);
+    assert.deepEqual(blocks, []);
+  });
+
+  // D-091 (R-06-057) changed the beginner half of the case above, which read "meets the beginner 8-12 at 12, so both
+  // take 12-15": the must-included press fills the beginner's knee anchor, so it is a main lift on a linear track at 8
+  // fixed reps, and an entry's default narrows no linear range (generator.md 2.7).
+  test('a beginner\'s loaded compound anchor lift is linear whatever its default: the must-included press fills the knee anchor at 8 fixed reps (D-091)', () => {
+    const { x, track, blocks } = run(press, 'beginner');
+    assert.deepEqual([x.slot.type, x.slot.anchor], ['anchor', 'knee']);
+    assert.equal(x.scheme, 'linear');
+    assert.deepEqual(rangeOf(x.repRange), [8, 8]);
+    assert.deepEqual([track.method, track.base.repRange, track.rx.repRange], ['linear', [8, 8], [8, 8]]);
+    assert.deepEqual(blocks, []);
   });
 
   test('top sets and back-off sets keep the overlap, and an empty overlap keeps the category\'s range: a strength default of 6-8 leaves the top set 3-5 and narrows the back-off 5-6 to 6-6', () => {

@@ -7,8 +7,8 @@ import { kgToC } from '../load/grid.mjs';
 import { noteWritten } from '../notes/merge.mjs';
 import { personalMarkers } from '../notes/phrasebook.mjs';
 import { breathingRule, placeStopLine, renderExerciseNote } from '../notes/render.mjs';
-import { analysePool, noteSwapIds } from '../plan/select.mjs';
-import { validatePlan } from '../plan/validate.mjs';
+import { analysePool } from '../plan/select.mjs';
+import { namedSwapIds, noteSwapsFor, validatePlan } from '../plan/validate.mjs';
 import { ENGINE_VERSION } from '../progress/decide.mjs';
 import { renderTrack } from '../progress/overlays.mjs';
 import { applyCommand, journalSummary, readJournal } from '../store/journal.mjs';
@@ -523,11 +523,12 @@ function stageRunPhrasebook(paths, planId, runId, phrasebook) {
 
 /**
  * Every managed note of the staged plan rendered as `assembleDraft` renders it (DESIGN.md 8.16, 10.1): without and
- * with the STOP line, from the rendered track, the pool-safe swaps, the slot's cautions, the joint stress at the
- * reported regions and the draft's week-one note instruction; and the inputs each HOW and SWAP line is rendered from
- * (10.6 `generatedInputs`). A plan saved locally only (`c.localOnly`: `--local-only`) gives recalculate-plan no logged
- * sets, so no big step is ever asked about: its PROGRESS line restarts at the shown range's floor with the down rule
- * (`renderTrack` and `renderExerciseNote` `localOnly`; Stage 6 finding p7-local-only/final/FR-02).
+ * with the STOP line, from the rendered track, the SWAP line's two options (`noteSwapsFor`, D-088), the slot's
+ * cautions, the joint stress at the reported regions and the draft's week-one note instruction; and the inputs each
+ * HOW and SWAP line is rendered from (10.6 `generatedInputs`, the SWAP line's named swaps in line order). A plan saved
+ * locally only (`c.localOnly`: `--local-only`) gives recalculate-plan no logged sets, so no big step is ever asked
+ * about: its PROGRESS line restarts at the shown range's floor with the down rule (`renderTrack` and
+ * `renderExerciseNote` `localOnly`; Stage 6 finding p7-local-only/final/FR-02).
  */
 function renderNotes(plan, c) {
   const { db, R, profile } = c;
@@ -545,19 +546,19 @@ function renderNotes(plan, c) {
       if (slot.managed === false || slot.noteMode === 'user') continue;
       const entry = db.entries.get(slot.entryId) ?? null;
       const track = plan.prescription.tracks[slot.trackId];
-      const swapIds = noteSwapIds(entry, {
+      const swaps = noteSwapsFor(entry, {
         selfId: slot.entryId,
         alternatives: slot.alternatives,
         sessionEntryIds: s.slots.map((y) => y.entryId),
         inPool: (id) => pool.byId.has(id),
         db,
-      });
+      }, (id) => entryTitle(db.entries.get(id), c.resolution, id));
       const bodyweightC = bodyweightKg === null ? null : kgToC(bodyweightKg, track.unit, R);
       const nctx = {
         entry,
         rx: renderTrack(track, overlays, R, { entry, bodyweightC, localOnly }),
         unit: track.unit,
-        swaps: swapIds.map((id) => ({ entryId: id, title: entryTitle(db.entries.get(id), c.resolution, id) })),
+        swaps,
         instruction: c.instructions.get(slot.key) ?? null,
         cautionIds: [...listOf(slot.cautionIds)],
         stressByRegion: entry === null ? {} : (pool.mods.get(entry.id)?.stressByRegion ?? {}),
@@ -570,7 +571,9 @@ function renderNotes(plan, c) {
         R,
       };
       contexts.set(slot.key, nctx);
-      rendered.set(slot.key, { without: renderExerciseNote(slot, nctx), with: renderExerciseNote(slot, { ...nctx, safetyLine: true }) });
+      const without = renderExerciseNote(slot, nctx);
+      rendered.set(slot.key, { without, with: renderExerciseNote(slot, { ...nctx, safetyLine: true }) });
+      const swapIds = namedSwapIds(without.lines.SWAP, swaps, c.phrasebook);
       inputs[slot.key] = { cautionIds: [...listOf(slot.cautionIds)], swapIds, databaseVersion: db.version ?? null, phrasebookHash: c.phrasebook === null ? null : phrasebookHash(c.phrasebook) };
     }
     out.set(s.key, { session: s, rendered, contexts, inputs });
