@@ -71,9 +71,9 @@ const ACCEPTED = {
   shortlist: [['--plan', PLAN, '--slot', 'A1'], ['--plan', PLAN, '--slot', 'A1', '--reason', 'pain']],
   phrases: [['--plan', PLAN], ['--plan', PLAN, '--lang', 'de']],
   'plan-preview': [['--plan', PLAN], ['--plan', PLAN, '--local-only'], ['--plan', PLAN, '--folder-clash', 'same-name']],
-  'plans-list': [[]],
+  'plans-list': [[], ['--page', '2']],
   'plan-show': [['--plan', PLAN], ['--plan', PLAN, '--version', '2', '--handover']],
-  versions: [['--plan', PLAN], ['--plan', PLAN, '--all']],
+  versions: [['--plan', PLAN], ['--plan', PLAN, '--all'], ['--plan', PLAN, '--all', '--page', '3']],
   'recalc-sync': [['--plan', PLAN], ['--plan', PLAN, '--as-of', '2026-11-26']],
   'recalc-preview': [
     ['--plan', PLAN, '--run', RUN, '--answers', ANSWERS],
@@ -123,6 +123,9 @@ const OUTSIDE_VALUES = [
   ['plan-new', ['--profile', PROFILE, '--on-clash', 'rename']],
   ['plan-preview', ['--plan', PLAN, '--folder-clash', 'rename']],
   ['rollback-preview', ['--plan', PLAN, '--to', '1', '--scope', 'everything']],
+  ['versions', ['--plan', PLAN, '--page', '0']],
+  ['versions', ['--plan', PLAN, '--page', `${MARK}`]],
+  ['plans-list', ['--page', '1.5']],
 ];
 
 const REFUSED_VALUES = [
@@ -640,6 +643,55 @@ describe('Hevy access and the key, against the local fake (4.2, 5.2 connect, 7.6
       assertNoText(run, DEFAULT_FAKE_KEY, 'the environment key');
     } finally {
       state.cleanup();
+    }
+  });
+});
+
+// R-10-032 (H-LM-4): connect reads is_pro, and on a free account warns, at build step 2 and so before any save, that
+// Hevy caps free accounts at 4 routines and 7 custom exercises; the account it caches carries isPro false for the
+// previews' C20 check (DESIGN.md 5.2 connect, section 9).
+describe('a free Hevy account at connect: the HEVY_NOT_PRO warning with the caps (R-10-032)', () => {
+  let fake;
+  before(async () => {
+    fake = await startFakeHevy({ seed: 'user-not-pro' });
+  });
+  after(async () => {
+    await fake?.close();
+  });
+
+  test('connect: online, isPro false, a warning naming 4 routines and 7 custom exercises, local-only offered, GET only', async () => {
+    const state = freshState('cli-args-not-pro');
+    try {
+      fake.requests.length = 0;
+      const run = await runCli(['connect'], { state, fake, key: DEFAULT_FAKE_KEY });
+      const out = assertOk(run, 'connect');
+      assert.equal(out.data.mode, 'online');
+      assert.equal(out.data.account.isPro, false);
+      const notPro = out.warnings.filter((w) => w?.code === 'HEVY_NOT_PRO');
+      assert.equal(notPro.length, 1, describeRun(run));
+      assert.match(notPro[0].message, /4 routines/);
+      assert.match(notPro[0].message, /7 custom exercises/);
+      assert.equal(notPro[0].localOnlyAvailable, true);
+      assert.deepEqual([...new Set(fake.requests.map((r) => r.method))], ['GET']);
+      assert.equal(state.readJson('.cache/hevy/user.json').isPro, false, 'the cached account tells the previews it is a free one');
+      for (const personal of ['fixture_free', 'Fixture Free', 'b65ec6d9-2e02-4c9d-a99b-2cf391670644']) {
+        assertNoText(run, personal, 'a personal user field');
+      }
+    } finally {
+      state.cleanup();
+    }
+  });
+
+  test('a Pro account gets no HEVY_NOT_PRO warning', async () => {
+    const pro = await startFakeHevy({ seed: 'empty' });
+    const state = freshState('cli-args-pro');
+    try {
+      const out = assertOk(await runCli(['connect'], { state, fake: pro, key: DEFAULT_FAKE_KEY }), 'connect');
+      assert.equal(out.data.account.isPro, true);
+      assert.equal(out.warnings.some((w) => w?.code === 'HEVY_NOT_PRO'), false);
+    } finally {
+      state.cleanup();
+      await pro.close();
     }
   });
 });

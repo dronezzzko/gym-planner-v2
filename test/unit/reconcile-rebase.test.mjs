@@ -61,7 +61,7 @@ import {
   wx,
 } from './reconcile-fixtures.test.mjs';
 import { floorG } from '../../engine/load/grid.mjs';
-import { coversTrack, easyWeekOverlay, painOverlay, renderTrack } from '../../engine/progress/overlays.mjs';
+import { coversTrack, easyWeekOverlay, painOverlay, renderTrack, volumeDownOverlay } from '../../engine/progress/overlays.mjs';
 
 const reconcile = (...args) => syncFn('reconcile')(...args);
 const rebase = (...args) => syncFn('rebase')(...args);
@@ -763,6 +763,7 @@ describe('Stage 6 p2-intermediate week 7: an edit made under an overlay that sca
   }
   const easyWeek = (scope) => easyWeekOverlay({ id: 'ov-0001', scope, daysPerWeek: 3, appliedIn: 1, appliedAt: AT, reason: { code: 'EASY_WEEK_PLANNED', params: {} } }, R);
   const pain = (tracks) => painOverlay({ id: 'ov-0001', tracks, region: 'knee', appliedIn: 1, appliedAt: AT }, R);
+  const setCut = (tracks) => volumeDownOverlay({ id: 'ov-0001', tracks, daysPerWeek: 3, appliedIn: 1, appliedAt: AT, reason: { code: 'VOLUME_DOWN_REMOVE_SETS', params: {} } }, R);
   const workingOf = (plan, session, k = 0) => exOf(baselineOf(plan, session), T.SQUAT, k).sets.filter((s) => s.type !== 'warmup');
   const rebasedFor = (plan, changes) => {
     const report = reportFor(plan, changes);
@@ -816,6 +817,18 @@ describe('Stage 6 p2-intermediate week 7: an edit made under an overlay that sca
     assert.equal(workingOf(plan, 'C').length, 4, 'the premise: Hevy holds C3\'s 4 sets');
     const rebased = rebasedFor(plan, { C: currentOf(plan, 'C', LATER, addSquatSet) });
     assert.equal(tracks(rebased)[OWN].rx.sets, 5);
+  });
+
+  // Stage 7 audit R-09-071: the reactive set cut is an overlay too (VOLUME_DOWN, setsLess 1). Hevy holds one set fewer
+  // than the base while it runs, so a set count changed under it is read against what we wrote, as under an easy week.
+  test('a set added to C3 under the set cut (3 -> 4): C3 moves to its own track at 5 sets, the base\'s 4 plus the user\'s one, which the cut renders at the 4 the user set', () => {
+    const plan = underOverlay(fourSetSquatPlan(), setCut([SQUAT]));
+    assert.deepEqual(workingOf(plan, 'C').map((x) => x.weightKg), [100, 100, 100], 'the premise: Hevy holds C3 at 3 sets of 100 kg, one fewer than the base\'s 4');
+    const rebased = rebasedFor(plan, { C: currentOf(plan, 'C', LATER, addSquatSet) });
+    const own = tracks(rebased)[OWN];
+    assert.deepEqual([own.rx.sets, own.base.sets], [5, 5], 'the base gains the one set the user added, never the cut\'s count as the base');
+    assert.equal(shown(rebased, OWN).sets, 4, 'while the cut runs, C3 is written as the user left it');
+    assert.deepEqual(rebased.plan.prescription.overlays['ov-0001'].scope.tracks, [SQUAT, OWN], 'the split track stays under the cut');
   });
 
   test('a rep range set on C3 under the easy week is taken as written: an overlay never scales ranges', () => {

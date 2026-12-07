@@ -4,7 +4,7 @@ import { loadLinks } from '../catalog/links.mjs';
 import { resolveEntries } from '../catalog/resolve.mjs';
 import { loadCatalog } from '../catalog/sync.mjs';
 import { summarizeHistory } from '../history/summary.mjs';
-import { displayLoad, gridFor } from '../load/grid.mjs';
+import { displayLoad, gridFor, kgToC } from '../load/grid.mjs';
 import { buildStrengthInput } from '../load/history.mjs';
 import { startingLoads } from '../load/start.mjs';
 import { phrasesNeeded, validatePhrasebook } from '../notes/phrasebook.mjs';
@@ -370,6 +370,12 @@ function phrasebookRefused(file, problems) {
  * sets among them with their own reps and their own, lighter load in the exercise's unit, read from the set rows the
  * routine payload is built from (`_view.mjs` `exerciseSets`), so the summary never shows a top set's load for its
  * back-off sets.
+ *
+ * Each load gives its basis twice (R-07-128): `basis`, the kind of source (`own_history`, `variant`, `related`,
+ * `reported`, or the result's status when nothing was estimated), and, when the load rests on a set, `basedOn`
+ * `{lift?, ratio?, set: {date, load?, reps?, seconds?, metres?, rpe?}, sessions?}`: the related lift by its Hevy title
+ * with the ratio applied, the set the estimate is anchored on as logged (or the lift the user reported) and the
+ * number of sessions it used, so the skill names which sets or which lift each starting weight came from.
  * @param {{baseline: object, draft: object, loads: object[], profile: object, db: object, R: object,
  *   resolution: object, phrasebook: object | null, requests: object[], asOf: string,
  *   truncated: Record<string, number>}} x
@@ -409,7 +415,7 @@ export function planSummary(x) {
       minutes: o.minutes,
       recommended: o.recommended === true,
     })),
-    loads: listOf(draft.draft?.loads).map((l) => loadLine(l, results.get(l.slot), slots.get(l.slot), db)),
+    loads: listOf(draft.draft?.loads).map((l) => loadLine(l, results.get(l.slot), slots.get(l.slot), { db, R: x.R ?? null, resolution })),
     needsInput: needsInputOf(x.loads),
     translation: translationOf(profile, x.phrasebook, x.requests),
     validation: { passed: validation.passed === true, blocking: capList([...listOf(validation.blocking)], LIST_CAPS.findings, 'validation.blocking', truncated) },
@@ -458,13 +464,15 @@ function exerciseLine(ex, slot, tracks, db, name, routine) {
   return line;
 }
 
-function loadLine(l, result, slot, db) {
+function loadLine(l, result, slot, x) {
   const out = {
     slot: l.slot,
-    value: loadText(l.load, { unit: l.unit }, db.entries.get(slot?.entryId) ?? null, slot?.templateType),
+    value: loadText(l.load, { unit: l.unit }, x.db.entries.get(slot?.entryId) ?? null, slot?.templateType),
     basis: basisOf(result),
-    confidence: l.confidence ?? null,
   };
+  const basedOn = basedOnOf(result, l.unit === 'lb' ? 'lb' : 'kg', slot, x);
+  if (basedOn !== null) out.basedOn = basedOn;
+  out.confidence = l.confidence ?? null;
   if (isObject(l.instruction)) out.instruction = l.instruction;
   out.flags = [...listOf(l.flags)];
   const setAside = listOf(result?.strength?.setAside);
@@ -482,6 +490,51 @@ function basisOf(result) {
   if (result.status === 'ok' && isObject(strength)) return strength.source ?? strength.kind ?? 'ok';
   return result.status ?? null;
 }
+
+// What a starting load rests on, by name and set (R-07-128; [STR 4.2] `strength.basisSet`, `from`, `ratio`,
+// `sessionsUsed`): the set the estimate is anchored on (its day, its load as Hevy shows it in the plan's unit, reps,
+// seconds or metres, and the RPE logged with it), the sessions the estimate used, and for a variant or related source
+// the lift it came from by its Hevy title with the ratio applied (D-028, D-087). A reported lift gives the lift the
+// user reported (its day, load and reps). Null when the load rests on no set (no history, an open question).
+function basedOnOf(result, unit, slot, x) {
+  const strength = result?.status === 'ok' && isObject(result.strength) ? result.strength : null;
+  const set = isObject(strength?.basisSet) ? strength.basisSet : null;
+  if (set === null) return null;
+  const out = {};
+  let templateType = slot?.templateType;
+  if (typeof strength.from === 'string') {
+    const entryId = x.resolution?.templateToEntry?.[strength.from] ?? null;
+    const entry = typeof entryId === 'string' ? (x.db.entries.get(entryId) ?? null) : null;
+    if (entry !== null) out.lift = entryTitle(entry, x.resolution, entryId);
+    if (Number.isFinite(strength.ratio)) out.ratio = strength.ratio;
+    templateType = entry?.hevy?.type;
+  }
+  out.set = basisSetLine(set, unit, templateType, x.R);
+  if (Number.isInteger(strength.sessionsUsed)) out.sessions = strength.sessionsUsed;
+  return out;
+}
+
+// The basis set in the plan's unit, as logged: `{date, load?, reps?, seconds?, metres?, rpe?}`; the load is the
+// added weight or the assistance for bodyweight types, and a two-implement load is shown as it was logged.
+function basisSetLine(set, unit, templateType, R) {
+  const out = { date: set.date ?? null };
+  const kg = set.weightKg;
+  if (Number.isFinite(kg) && kg > 0 && (unit === 'kg' || R !== null)) {
+    const field = ADDED_TYPES.has(templateType) ? 'added' : ASSISTED_TYPES.has(templateType) ? 'assistance' : 'load';
+    out.load = displayLoad(kgToC(kg, unit, R), unit, field);
+  }
+  if (Number.isInteger(set.reps)) out.reps = set.reps;
+  const seconds = Number.isFinite(set.seconds) ? set.seconds : set.durationSeconds;
+  if (Number.isFinite(seconds)) out.seconds = seconds;
+  if (Number.isFinite(set.distanceMeters)) out.metres = set.distanceMeters;
+  if (Number.isFinite(set.rpe)) out.rpe = set.rpe;
+  return out;
+}
+
+// Template types whose `weight_kg` is the weight added to the body, or the assistance taken off it, in both of
+// Hevy's spellings (D-015: the create side's names read as the read side's).
+const ADDED_TYPES = new Set(['bodyweight_weighted', 'bodyweight_reps']);
+const ASSISTED_TYPES = new Set(['bodyweight_assisted', 'bodyweight_assisted_reps']);
 
 function needsInputOf(results) {
   const byNeed = new Map();

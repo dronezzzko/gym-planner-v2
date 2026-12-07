@@ -291,8 +291,10 @@ cover every point:
 8. **Editing.** Change routines in the phone app if needed (`recalculate-plan` treats deliberate edits as the user's
    choice and asks when unsure), but do not save plan routines from the hevy.com web editor, which can erase the
    routine note and rewrite exercise notes.
-9. **Sharing.** Sharing a routine or the plan folder, or a public profile, shows its titles and notes to other people;
-   nothing personal is in them, and personal details stay in `plans/<id>/` on this computer.
+9. **Sharing.** Sharing a routine or the plan folder shows its titles and notes to anyone who opens the link, no
+   account needed, and a public profile lets other Hevy users browse its routines; turning on Private Profile in
+   Hevy's settings limits that to followers they approve. Nothing personal is in them, and personal details stay in
+   `plans/<id>/` on this computer.
 10. **Local copy.** `plans/<id>/plan.md` is the plan's record on this computer, with every note's exact text; some of
     its sections are technical. To change the plan or undo a change, the user asks for it in `recalculate-plan`:
     never point them to commands written in that file. Then the read-back status "unverified" (if any) and what it

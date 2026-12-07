@@ -940,6 +940,7 @@
     "order.classes": {
       "value": {
         "perfHeavy": 0,
+        "perfExposure": 0.25,
         "focusFirst": 0.5,
         "focusAfterStrength": 1.5,
         "strengthMain": 1,
@@ -951,7 +952,7 @@
       },
       "unit": "order class",
       "kind": "engineering",
-      "rationale": "Order key classes (GEN 2.10): the focus lift's heavy exposure and strength main lifts first, the focus muscle's first exercise in the freshest slot (after strength lifts when goals include strength), then anchors, compounds, isolation and trunk. Lifts done first gain the most strength.",
+      "rationale": "Order classes (GEN 2.10): the focus lift's heavy exposure, then its other exposures and close variant (it opens each session it is in), strength main lifts, the focus muscle's first exercise (after them with a strength goal), anchors, compounds, isolation, trunk. Lifts done first gain most strength.",
       "sources": [
         "SRC-currier-2026#18",
         "SRC-nunes-2021#1"
@@ -1819,11 +1820,12 @@
         "minEligible": 3,
         "regressingShareBp": 5000,
         "e1rmBp": 9500,
-        "minWorkouts": 2
+        "minWorkouts": 2,
+        "previousExposures": 3
       },
-      "unit": "tracks, bp",
+      "unit": "tracks, exposures, bp",
       "kind": "evidence",
-      "rationale": "A broad drop needs 3+ tracks with history, half regressing (e1RM under 95 % of their recent median), across 2+ workouts. Sustained performance loss is the only reliable overtraining marker (Grandou 2020). 5 % is about one 1RM retest CV (4.2 %): one track can drop by noise, several guard against it.",
+      "rationale": "Eligible: a usable exposure in the last 14 days and 3+ earlier ones outside overlays. Regressing: latest BELOW, or e1RM under 95 % of the median of the previous 3. Needs 3+ eligible, half regressing, across 2+ workouts. Only sustained loss marks overtraining (Grandou 2020); 5 % ≈ one 1RM retest CV.",
       "sources": [
         "SRC-grandou-2020#1",
         "SRC-grgic-2020#1",
@@ -3339,20 +3341,20 @@
       }
     },
     "volume.cardioLowerBodyPosition": {
-      "value": 0,
+      "value": 1,
       "unit": "position",
-      "kind": "heuristic",
-      "rationale": "Heuristic, unverified: no verified source shows leg volume should drop for people who run or cycle a lot; Helms et al. 2015 report interference rising with cardio frequency and duration. Goal-anchored quad, hamstring, glute and calf targets sit at the floor (R-07-070); a stated focus is kept.",
+      "kind": "evidence",
+      "rationale": "Cardio leaves leg targets at the goal's position (1: never capped). In 43 studies, adding aerobic training of any type or frequency did not reduce hypertrophy or maximal strength; only explosive strength was blunted, mostly in same-session training (Schumann 2022). Higher evidence wins (§3).",
       "sources": [
-        "SRC-helms-2015#14"
+        "SRC-schumann-2022#1"
       ],
-      "confidence": "low",
-      "brief": "§7 Questionnaire",
+      "confidence": "moderate",
+      "brief": "§7 Questionnaire; §3 Disagreement",
       "facts": [],
       "dissent": {
-        "text": "A meta-analysis of 43 studies found added aerobic training did not reduce hypertrophy or maximal strength, whatever its frequency; only explosive strength was blunted (Schumann 2022).",
+        "text": "Helms et al. 2015 (contest preparation, expert review) say interference with strength adaptations rises with cardio frequency and duration and advise the lowest cardio that gives enough fat loss; Schumann 2022 did not test dieting or well-trained lifters.",
         "sources": [
-          "SRC-schumann-2022#1"
+          "SRC-helms-2015#14"
         ]
       }
     },
@@ -3716,6 +3718,22 @@
           "SRC-enes-2025-warmup#1"
         ]
       }
+    },
+    "warmup.shortCap": {
+      "value": {
+        "maxCapMin": 30,
+        "rampSets": 1
+      },
+      "unit": "min, ramp sets",
+      "kind": "evidence",
+      "rationale": "At a cap of 30 min or less the routine note describes 1 ramp set per region instead of 2, and every estimate counts it (D-074): 2 took 11 of 27 minutes (Stage 6 P4F-02). Specific warm-up sets pay mainly before loads over 80% of 1RM, rare in so short a session (Iversen 2021).",
+      "sources": [
+        "SRC-iversen-2021#15"
+      ],
+      "confidence": "low",
+      "brief": "§6 Order and warm-up; §6 Time budget",
+      "facts": [],
+      "dissent": null
     }
   }
 }

@@ -11,7 +11,7 @@ import { statePaths } from './util/fsx.mjs';
 import { parseInstant } from './util/time.mjs';
 import { createContext, envKeyTexts } from './commands/_context.mjs';
 import { refuseBaseUrlOutsideTestMode, testBaseUrl } from './commands/_hevy.mjs';
-import { LIST_CAPS, pausedFromError } from './commands/_output.mjs';
+import { LIST_CAPS, STDOUT_MAX_BYTES, pausedFromError } from './commands/_output.mjs';
 
 /**
  * The CLI (DESIGN.md 4.19 and section 5): `node engine/cli.mjs <subcommand> [--flag value ...]`. `main` checks the
@@ -49,8 +49,10 @@ import { LIST_CAPS, pausedFromError } from './commands/_output.mjs';
  *   - `result` (CliResult): `{data: object, warnings?: object[], truncated?: Record<string, number>,
  *     failure?: {code: string, message: string, details?: object}}`. `data` is the 5.2/5.3 shape (plain JSON);
  *     `warnings` items are `{code, message, ...}` (`_output.mjs` `warning`); `truncated` counts the items each capped
- *     list left out (`_output.mjs` `capList`, `LIST_CAPS`). `failure` marks a check that failed while the data is
- *     still printed (db-validate: `VALIDATION_FAILED`, exit 1); its exit is `exitCodeFor(code)`.
+ *     or paged list left out (`_output.mjs` `capList`, `pageOf`, `LIST_CAPS`), so that no output grows with the
+ *     history or the plan's age and every stdout document stays under `STDOUT_MAX_BYTES` (R-02-016; held by
+ *     test/unit/cli-output-bound.test.mjs on a large synthetic history). `failure` marks a check that failed while the
+ *     data is still printed (db-validate: `VALIDATION_FAILED`, exit 1); its exit is `exitCodeFor(code)`.
  *   - Errors: throw an `EngineError` (`fail(code, message, details, exit?)`) with a code of 5.1; any other throw is
  *     `INTERNAL` (exit 70). A read subcommand (every one but `apply`) that lets `READ_BUDGET_WAIT` escape gets the
  *     paused result `{data: {continue: true, waitSec, reason?}}`, exit 0 (5.1 "Paused reads"); a command that has
@@ -59,7 +61,7 @@ import { LIST_CAPS, pausedFromError } from './commands/_output.mjs';
  *     `verifyRun` (4.17) accepted the token and `--confirm` was given.
  */
 
-export { ENGINE_VERSION, LIST_CAPS };
+export { ENGINE_VERSION, LIST_CAPS, STDOUT_MAX_BYTES };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const SLOT_KEY = /^[A-Z][0-9]{1,3}$/;
@@ -73,6 +75,7 @@ const CHECK_LIST = /^V(?:[1-9]|1[0-2])(?::V(?:[1-9]|1[0-2]))*$/;
 const plan = { type: 'string', required: true, pattern: PLAN_ID_PATTERN };
 const run = { type: 'string', required: true, pattern: RUN_ID_PATTERN };
 const asOf = { type: 'string', pattern: DAY };
+const page = { type: 'string', pattern: VERSION_NUMBER };
 
 /**
  * The flags of every subcommand of DESIGN.md 5.2, in the `parseArgs` form (4.1).
@@ -108,9 +111,9 @@ export const FLAG_SPEC = Object.freeze({
   },
   phrases: { plan, lang: { type: 'string', pattern: LANGUAGE_TAG } },
   'plan-preview': { plan, 'local-only': 'boolean', 'folder-clash': { type: 'string', values: ['same-name'] } },
-  'plans-list': {},
+  'plans-list': { page },
   'plan-show': { plan, version: { type: 'string', pattern: VERSION_NUMBER }, handover: 'boolean', profile: 'boolean' },
-  versions: { plan, all: 'boolean' },
+  versions: { plan, all: 'boolean', page },
   'recalc-sync': { plan, 'as-of': asOf },
   'recalc-preview': { plan, run, answers: { type: 'path', required: true }, phrasebook: 'path' },
   'rollback-preview': {

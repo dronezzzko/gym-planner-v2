@@ -236,6 +236,8 @@ stop any exercise that hurts and use its swap (the pain rule). The engine recomm
 5. An empty shortlist means no suitable substitute fits their equipment and injuries (`NO_PAIN_SWAP`: the exercise
    is not in the planner's database, so no gentler swap can be picked): say so plainly, and that the exercise stays
    unless they would rather drop it or have the planner reduce it.
+6. The preview settles every request: the swap is in its `changes`, or its `suggestions` say why none was made
+   (`NO_ELIGIBLE_SWAP`, `SWAP_ENTRY_BLOCKED`), which you tell the user as reference/preview-apply.md section 6 says.
 
 A swap wanted because of pain is also a pain report: ask section 4's new-pain questions for it and record both, so the
 other exercises that load that area are protected too.

@@ -16,8 +16,9 @@ import { contextMarkers, findPersonal, phraseKey } from './phrasebook.mjs';
  *   N)" when it is above `lo`), `effort` {rirMin, rirMax} or null, `topSet` {repRange, target} and `backoff`
  *   {sets, repRange} for a top set, `durationSec`, `distanceM`, `base` (a carry's
  *   base prescription, {distanceM} or {durationSec}), `next` ([PRO 4.8] {allSetsAt, load, restartAt}, loads in C,
- *   with `coarse: 'JUMP_TOO_LARGE'` when the step is too coarse to take without asking; null when no heavier load
- *   exists), `grid` (the track's grid), `restSeconds` (used when the slot has none), and
+ *   with `coarse: 'JUMP_TOO_LARGE'` when the step is too coarse to take without asking; while the load is empty, `load`
+ *   null and `step` {min, max}, the load a step adds on the grid in C, equal on an evenly spaced grid; null when no
+ *   heavier load exists), `grid` (the track's grid), `restSeconds` (used when the slot has none), and
  *   `lighter: true` or a non-empty `overlays` list under an overlay, with, under an overlay, `baseLoad` (the base's load
  *   in C, or null: what the rendered `load` is compared with, so a note says "lighter" only when the overlay lowered
  *   it) and `overlayKinds` (the covering overlays' kinds, `EASY_WEEK` or `PAIN_REDUCTION`: an overlay other than an easy
@@ -103,9 +104,14 @@ const BRACING = /\bbrac(?:e|ed|es|ing)\b/i;
  * @param {object | null} ctx.entry the database entry, null for a transient slot (8.11)
  * @param {RenderedRx} ctx.rx
  * @param {'kg' | 'lb'} ctx.unit the exercise's unit
- * @param {(string | {entryId: string, title: string})[]} ctx.swaps the pool-safe swaps of 10.1, as names (used as
- *   given) or as {entryId, title} (the phrasebook's display name `name.<entryId>` when it has one); the first two
- *   that hold no forbidden character or marker are named
+ * @param {(string | {entryId: string, title: string})[] | {first: string | {entryId: string, title: string,
+ *   gentle?: boolean} | null, second: string | {entryId: string, title: string} | null}} ctx.swaps the swaps of
+ *   10.1, each as a name (used as given) or as {entryId, title} (the phrasebook's display name `name.<entryId>` when it
+ *   has one): either a list (`noteSwapIds`, every one no harsher than the exercise), whose first two that hold no
+ *   forbidden character or marker are named, or D-088's two options (`noteSwapOptions`): option 1 for a busy or missing
+ *   station (`gentle: true` when it too is no harsher than the exercise) and the joint-friendly option 2, the only
+ *   pain swap, which the line marks "gentler" unless option 1 is gentle, or replaces with "none gentler; if pain says
+ *   stop, skip it today." when there is none
  * @param {NoteInstruction | null} ctx.instruction
  * @param {string[]} ctx.cautionIds the slot's caution set, in HOW order
  * @param {Record<string, number>} ctx.stressByRegion the entry's stress at each reported region (level 3's choice)
@@ -300,7 +306,6 @@ export function breathingRule(profile) {
  * @throws {TypeError} without a session, rules, plan name, a whole note version of 1 or more, or the current
  *   profile's markers (or its profile and taxonomy); without written ramp sets, also without the database or the
  *   taxonomy; under the health flag, when `time.cooldownSec` is not a whole number of minutes, 1 or more
- * @throws {RangeError} when the rules give a number of described ramp sets no phrase states (only 1 and 2 have one)
  * @throws {import('../util/errors.mjs').EngineError} as `layout.mjs` `describedWarmup` (RULES_INVALID without
  *   `warmup.ramp.default`)
  */
@@ -345,15 +350,18 @@ export function renderRoutineNote(session, ctx) {
 // 10.3 (D-055, D-062, D-074; Stage 6 P1L-01, P1F-04, P4L-01): without written ramp sets the warm-up line describes
 // exactly the warm-up every session estimate counts, read from the session itself by the helper the estimates use
 // (`layout.mjs` `describedWarmup`, the reading `describedRampSets` gives them): the ramp sets per region at the plan's
-// cap (2, or 1 at a cap of 30 minutes or less) before each lift that takes them in this session's order, every slot
+// cap (`warmup.ramp.default`'s length, 2 as shipped, or `warmup.shortCap.rampSets`, 1, at a cap of 30 minutes or less)
+// before each lift that takes them in this session's order, every slot
 // included (the first loaded compound of each region: an isolation lift such as a lateral raise, or an unloaded
 // compound such as a bodyweight back extension, before it takes none), named as the SWAP line names an exercise (the
 // phrasebook's `name.<entryId>`, else its Hevy title). A session with no such lift asks for no ramp set
 // (`routine.warmupEasy`). Because every path that writes or checks a routine note calls `renderRoutineNote` (the
 // build's assembly, C14, the payload builder of every preview and apply, "Paste my note"), they all write this line.
-// Each number has its own phrase, as languages inflect "1 light ramp set" and "2 light ramp sets" differently; a number
-// no phrase states (the rules' ramp grown past 2) is refused rather than described wrongly.
+// Languages inflect "1 light ramp set" and "2 light ramp sets" differently, so 1 and 2 have their own phrases; any
+// larger number the rules give (`warmup.ramp.default` may hold any number of sets, R-06-003) reads through
+// `routine.warmupMany`, which states it ("3 light ramp sets"). A count below 1 describes no ramp set.
 const WARMUP_PHRASES = new Map([[1, 'routine.warmupOne'], [2, 'routine.warmup']]);
+const WARMUP_MANY = 'routine.warmupMany';
 
 function describedWarmupLine(session, ctx, P) {
   const lookup = entryLookup(ctx.db);
@@ -362,12 +370,10 @@ function describedWarmupLine(session, ctx, P) {
   if (ix === null && !isObject(ctx.taxonomy)) throw new TypeError('renderRoutineNote needs ctx.taxonomy (or ctx.ix) to find the lifts the warm-up\'s ramp sets go before.');
   const entries = listOf(session.slots).map((slot) => (isObject(slot) && typeof slot.entryId === 'string' ? lookup(slot.entryId) : null));
   const { sets, places } = describedWarmup({ warmupSets: false, R: ctx.R, ...(ix !== null ? { ix } : { taxonomy: ctx.taxonomy }), profile: ctx.profile }, entries);
-  if (places.length === 0) return P.template('routine.warmupEasy');
-  const key = WARMUP_PHRASES.get(sets);
-  if (key === undefined) throw new RangeError(`The warm-up line states 1 or 2 ramp sets per region; the rules describe ${sets}.`);
+  if (places.length === 0 || !Number.isInteger(sets) || sets < 1) return P.template('routine.warmupEasy');
   const names = places.map((i) => liftName(entries[i], ctx.resolution, P));
   const lifts = names.length === 1 ? names[0] : fill(P.template('routine.warmupLifts'), { first: names[0], second: names[1] });
-  return fill(P.template(key), { lifts });
+  return fill(P.template(WARMUP_PHRASES.get(sets) ?? WARMUP_MANY), { lifts, sets });
 }
 
 // The name the user sees for a lift (10.1's SWAP rule): the phrasebook's display name when it supplies one (10.4),
@@ -441,6 +447,7 @@ function noteInput(slot, ctx) {
     cautionIds: listOf(Array.isArray(ctx.cautionIds) ? ctx.cautionIds : slot.cautionIds).filter((id) => typeof id === 'string'),
     stressByRegion: isObject(ctx.stressByRegion) ? ctx.stressByRegion : {},
     swaps: listOf(ctx.swaps),
+    swapOptions: swapOptionsOf(ctx.swaps),
     safetyLine: ctx.safetyLine === true,
     breathing: ctx.breathing === true,
     carried: isObject(ctx.carried) ? ctx.carried : {},
@@ -583,12 +590,13 @@ function howKeys(input) {
 }
 
 function swapKeys(input) {
+  const given = input.swapOptions === null ? input.swaps : [input.swapOptions.first, input.swapOptions.second];
   const ids = new Set([
     ...listOf(input.entry?.swaps).map((swap) => swap?.entryId),
     ...listOf(input.slot.alternatives),
-    ...input.swaps.map((swap) => (isObject(swap) ? swap.entryId ?? swap.id : null)),
+    ...given.map((swap) => (isObject(swap) ? swap.entryId ?? swap.id : null)),
   ]);
-  return [phraseKey.label('SWAP'), 'swap.none', ...[...ids].filter((id) => typeof id === 'string').map((id) => phraseKey.name(id))];
+  return [phraseKey.label('SWAP'), ...SWAP_PHRASES, ...[...ids].filter((id) => typeof id === 'string').map((id) => phraseKey.name(id))];
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -989,22 +997,36 @@ function atGridEnd(input, harder) {
 }
 
 // The real next step [PRO 4.8]: one grid step of load (less assistance for assisted work; at a coarse step the jump
-// the lifter is asked about), the smallest step when the load is still empty and no grid tells it (an empty added
-// load too: it means 0, and harder is one step more, [PRO 2.10]), or the ceiling when no heavier load exists, which
-// is always so on a grid of one load (`fixedLoad`, its load in force even while `rx.load` is empty).
+// the lifter is asked about); while the load is still empty, the step the grid gives from any load (`next.step`, R-08-012
+// and R-08-013): its one size on an evenly spaced grid ("add 2.5 kg", "add 5 lb per dumbbell"), the range of its sizes
+// on an uneven one ("add 2-4 kg" on kettlebells), in the exercise's unit either way (an empty added load too: it means
+// 0, and harder is one step more, [PRO 2.10]); "add one weight step" only when nothing tells the step (no grid); or the
+// ceiling when no heavier load exists, which is always so on a grid of one load (`fixedLoad`, its load in force even
+// while `rx.load` is empty).
 function loadChange(input, P, short) {
   const kind = input.loadKind;
   const ceiling = () => ({ kind: 'ceiling', text: ceilingText(input, P, short) });
   if (kind === null) return ceiling();
   const { rx } = input;
   const next = isObject(rx.next) ? rx.next : null;
+  const change = (text) => ({ kind: 'step', text: fill(P.template(kind === 'assistance' ? 'change.less' : 'change.add'), { step: text }) });
   if (next !== null && Number.isFinite(next.load)) {
     const stepC = nextStepC(input, next.load);
-    if (stepC !== null) return { kind: 'step', text: fill(P.template(kind === 'assistance' ? 'change.less' : 'change.add'), { step: loadText(input, P, stepC / C_PER_UNIT) }) };
+    if (stepC !== null) return change(loadText(input, P, stepC / C_PER_UNIT));
+  } else if (next !== null && input.load === null && stepRange(next.step) !== null) {
+    const { min, max } = stepRange(next.step);
+    return change(min === max ? loadText(input, P, min / C_PER_UNIT) : loadRangeText(input, P, min / C_PER_UNIT, max / C_PER_UNIT));
   } else if (next !== null || input.load !== null) {
     return ceiling();
   }
   return { kind: 'smallest', text: P.template(kind === 'assistance' ? 'change.lessSmallest' : 'change.smallest') };
+}
+
+// `next.step` of an empty load ([PRO 4.8] `nextStep`): {min, max}, whole numbers of C above 0 with min <= max; null
+// otherwise.
+function stepRange(step) {
+  if (!isObject(step) || !Number.isInteger(step.min) || !Number.isInteger(step.max) || step.min <= 0 || step.max < step.min) return null;
+  return { min: step.min, max: step.max };
 }
 
 // 10.1 (review findings P4-07 and P3-11): at a ceiling (no heavier load, no assistance left to take away, the rep cap
@@ -1045,9 +1067,20 @@ function nextStepC(input, nextLoad) {
 
 function loadText(input, P, value, unit = input.unit) {
   if (unit === null) throw new TypeError('A load step needs the exercise\'s unit, kg or lb.');
-  const amount = Math.round(value * C_PER_UNIT) / C_PER_UNIT;
   const perImplement = input.perImplement === null ? '' : ` ${P.template(input.perImplement)}`;
-  return `${Object.is(amount, -0) ? 0 : amount} ${unit}${perImplement}`;
+  return `${amountText(value)} ${unit}${perImplement}`;
+}
+
+// A range of load steps in the exercise's unit, "2-4 kg" ("2-4 kg per hand" for two implements).
+function loadRangeText(input, P, low, high) {
+  if (input.unit === null) throw new TypeError('A load step needs the exercise\'s unit, kg or lb.');
+  const perImplement = input.perImplement === null ? '' : ` ${P.template(input.perImplement)}`;
+  return `${amountText(low)}-${amountText(high)} ${input.unit}${perImplement}`;
+}
+
+function amountText(value) {
+  const amount = Math.round(value * C_PER_UNIT) / C_PER_UNIT;
+  return `${Object.is(amount, -0) ? 0 : amount}`;
 }
 
 function byDistance(input) {
@@ -1059,21 +1092,60 @@ function byDistance(input) {
 // ---------------------------------------------------------------------------------------------------------------
 // SWAP
 
+// The phrases a SWAP line may use besides the names (10.1, D-088).
+const SWAP_PHRASES = ['swap.none', 'swap.gentler', 'swap.noneGentler'];
+
+// 10.1. A list of swaps (`noteSwapIds`, every one no harsher than the exercise, D-038) names the first two that can be
+// written, "A / B", or reads `swap.none`. D-088's two options (`noteSwapOptions`) name option 1, for a busy or missing
+// station, then the joint-friendly option 2, which is the only one a lifter in pain may take (the STOP line's "stop and
+// swap"): BRIEF §8's "SWAP: <option 1> / <joint-friendly option 2>". So that no pain swap ever leads to option 1, the
+// line marks option 2 whenever option 1 is not known to be no harsher than the exercise ("A / gentler: B"), and says so
+// when there is no option 2 ("A / none gentler; if pain says stop, skip it today."); an option 1 marked `gentle` (no
+// harsher, so either option serves for pain) reads as a D-038 line. Option 2 alone reads "B"; neither reads `swap.none`.
 function swapBody(input, P, rules) {
+  if (input.swapOptions !== null) return swapOptionsBody(input.swapOptions, P, rules);
   const names = [];
   for (const swap of input.swaps) {
-    let name = null;
-    if (typeof swap === 'string') {
-      name = oneLine(swap);
-    } else if (isObject(swap) && typeof swap.title === 'string') {
-      const id = swap.entryId ?? swap.id;
-      name = typeof id === 'string' ? P.text(phraseKey.name(id), swap.title) : oneLine(swap.title);
-    }
-    if (name === null || name === '' || LINE_BREAK.test(name) || breaks(name, rules).length > 0 || names.includes(name)) continue;
+    const name = swapName(swap, P, rules);
+    if (name === null || names.includes(name)) continue;
     names.push(name);
     if (names.length === MAX_SWAPS) break;
   }
   return names.length === 0 ? P.template('swap.none') : names.join(SWAP_SEPARATOR);
+}
+
+// The same name given as both options is option 2 alone: the name is the gentle one, so it is never shown as option 1.
+function swapOptionsBody(options, P, rules) {
+  const second = swapName(options.second, P, rules);
+  const named = swapName(options.first, P, rules);
+  const first = named !== null && named !== second ? named : null;
+  const firstGentle = isObject(options.first) && options.first.gentle === true;
+  if (first === null && second === null) return P.template('swap.none');
+  if (first === null) return second;
+  if (second === null) return firstGentle ? first : `${first}${SWAP_SEPARATOR}${P.template('swap.noneGentler')}`;
+  return `${first}${SWAP_SEPARATOR}${firstGentle ? second : fill(P.template('swap.gentler'), { name: second })}`;
+}
+
+// A swap's name as the line writes it (10.1): a name given as text, or the phrasebook's display name of {entryId,
+// title} (its title when the phrasebook has none); null for an empty name or one the character rules reject.
+function swapName(swap, P, rules) {
+  let name = null;
+  if (typeof swap === 'string') {
+    name = oneLine(swap);
+  } else if (isObject(swap) && typeof swap.title === 'string') {
+    const id = swap.entryId ?? swap.id;
+    name = typeof id === 'string' ? P.text(phraseKey.name(id), swap.title) : oneLine(swap.title);
+  }
+  if (name === null || name === '' || LINE_BREAK.test(name) || breaks(name, rules).length > 0) return null;
+  return name;
+}
+
+// D-088's options form of `ctx.swaps` ({first, second}, each a name, {entryId, title, gentle?} or null), else null.
+function swapOptionsOf(swaps) {
+  if (!isObject(swaps)) return null;
+  if (!Object.hasOwn(swaps, 'first') && !Object.hasOwn(swaps, 'second')) return null;
+  const option = (value) => (typeof value === 'string' || isObject(value) ? value : null);
+  return { first: option(swaps.first), second: option(swaps.second) };
 }
 
 // ---------------------------------------------------------------------------------------------------------------

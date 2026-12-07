@@ -80,6 +80,7 @@ superset.maxSharedJointStress E
 order.classes G
 warmup.ramp E
 warmup.minLoad G
+warmup.shortCap E
 time.generalWarmupSec G
 time.cooldownSec G
 time.warmupSetSec G
@@ -406,11 +407,12 @@ function expectNoProblems(raw, registry = syntheticRegistry()) {
 const param = (raw, key) => raw.parameters[key];
 
 describe('RULE_KEYS', () => {
-  test('is exactly the 152 keys of DESIGN.md 6b, in its order', () => {
-    assert.equal(KEYS_6B.length, 152);
+  // Stage 7 R-06-001 added warmup.shortCap (D-074's short-cap ramp, out of layout.mjs) after warmup.minLoad.
+  test('is exactly the 153 keys of DESIGN.md 6b, in its order', () => {
+    assert.equal(KEYS_6B.length, 153);
     assert.ok(Array.isArray(RULE_KEYS));
-    assert.equal(RULE_KEYS.length, 152);
-    assert.equal(new Set(RULE_KEYS).size, 152);
+    assert.equal(RULE_KEYS.length, 153);
+    assert.equal(new Set(RULE_KEYS).size, 153);
     for (const key of RULE_KEYS) assert.equal(typeof key, 'string');
     assert.deepEqual([...RULE_KEYS], KEYS_6B);
   });
@@ -424,7 +426,7 @@ describe('RULE_KEYS', () => {
 });
 
 describe('the 6b defaults fixture', () => {
-  test('holds exactly the 6b keys, each a full record of its kind letter: 80 E, 57 G, 8 B, 7 P', () => {
+  test('holds exactly the 6b keys, each a full record of its kind letter: 81 E, 57 G, 8 B, 7 P', () => {
     assert.deepEqual(Object.keys(FIXTURE.parameters).sort(), [...KEYS_6B].sort());
     const counts = { E: 0, G: 0, B: 0, P: 0 };
     for (const [key, letter] of SECTION_6B) {
@@ -434,7 +436,7 @@ describe('the 6b defaults fixture', () => {
       assert.equal(SCHEMA.properties.parameters.properties[key].$ref, `#/$defs/record${letter}`, key);
       counts[letter] += 1;
     }
-    assert.deepEqual(counts, { E: 80, G: 57, B: 8, P: 7 });
+    assert.deepEqual(counts, { E: 81, G: 57, B: 8, P: 7 });
   });
 
   test('the keys 6b added or changed carry its units', () => {
@@ -517,7 +519,8 @@ describe('loadRules on the 6b defaults', () => {
       'superset.maxFatigue': 'medium',
       'superset.excludedMainClasses': ['barbell'],
       'superset.beginnerCompoundPairs': 'push_pull_stable_only',
-      'order.classes': { perfHeavy: 0, focusFirst: 0.5, focusAfterStrength: 1.5, strengthMain: 1, anchor: 2, compound: 3, isolation: 4, trunk: 5, trunkWhenAbsFocus: 4 },
+      'order.classes': { perfHeavy: 0, perfExposure: 0.25, focusFirst: 0.5, focusAfterStrength: 1.5, strengthMain: 1, anchor: 2, compound: 3, isolation: 4, trunk: 5, trunkWhenAbsFocus: 4 },
+      'warmup.shortCap': { maxCapMin: 30, rampSets: 1 },
       'time.setOverheadSec': 15,
       'time.secPerRep': 3,
       'time.unilateralSwitchSec': 10,
@@ -529,6 +532,7 @@ describe('loadRules on the 6b defaults', () => {
       'health.exclude': { skill: 'high', fatigue: 'high', failureTargets: false },
       'progression.loadDownBp': 9000,
       'progression.topSet': { e1rmWindow: 3, clampDownSteps: 2, clampUpSteps: 1 },
+      'signals.broadDrop': { minEligible: 3, regressingShareBp: 5000, e1rmBp: 9500, minWorkouts: 2, previousExposures: 3 },
       'easyWeek.expires': { sessions: 'daysPerWeek', days: 7 },
       'reentry.ceilingMaxDays': 28,
       'startingLoad.typoRatio': 2,
@@ -1106,6 +1110,20 @@ const INVALID = [
   ['a warm-up ramp set of three numbers', 'warmup.ramp', (r) => {
     param(r, 'warmup.ramp').value.default = [[8, 50, 1]];
   }],
+  // Stage 7 R-06-001: D-074's short-cap ramp and the broad drop's comparison window are rules values.
+  ['the short-cap ramp is missing', 'warmup.shortCap', (r) => delete r.parameters['warmup.shortCap'], [MISSING]],
+  ['a short-cap ramp without its cap', 'warmup.shortCap', (r) => delete param(r, 'warmup.shortCap').value.maxCapMin, ['maxCapMin']],
+  ['a short-cap ramp of 0 sets', 'warmup.shortCap', (r) => {
+    param(r, 'warmup.shortCap').value.rampSets = 0;
+  }, ['rampSets']],
+  ['a short-cap ramp cap of 22.5 minutes', 'warmup.shortCap', (r) => {
+    param(r, 'warmup.shortCap').value.maxCapMin = 22.5;
+  }, ['maxCapMin']],
+  ['a broad drop without its comparison window', 'signals.broadDrop', (r) => delete param(r, 'signals.broadDrop').value.previousExposures, ['previousExposures']],
+  ['a broad drop compared with 0 earlier exposures', 'signals.broadDrop', (r) => {
+    param(r, 'signals.broadDrop').value.previousExposures = 0;
+  }, ['previousExposures']],
+  ['an order without the performance focus exposures\' class', 'order.classes', (r) => delete param(r, 'order.classes').value.perfExposure, ['perfExposure']],
   ['no safety label', 'notes.safetyLabels', (r) => {
     param(r, 'notes.safetyLabels').value = [];
   }],
@@ -1446,6 +1464,25 @@ describe('loadRules: cross-key checks at load (4.8)', () => {
         param(r, 'startingLoad.lbPerKg').value = lbPerKg;
       })), { anyOf: ['startingLoad.unitSlipRatio', 'startingLoad.lbPerKg'], says: [numberIn(lbPerKg)] });
     }
+  });
+
+  // D-074 (Stage 7 R-06-001): at a short cap the routine note describes a shorter ramp than warmup.ramp.default, never a
+  // longer one; the schema accepts 3 sets, so only the cross-key check refuses them.
+  test('a short-cap ramp of 3 sets, longer than warmup.ramp.default (2), is refused naming both keys', () => {
+    const raw = withChange((r) => {
+      param(r, 'warmup.shortCap').value.rampSets = 3;
+    });
+    expectRulesInvalid(() => load(raw), { names: ['warmup.shortCap', 'warmup.ramp'], says: [/\b3\b/, /\b2\b/] });
+    const err = catchError(() => load(raw));
+    assert.equal(err.details.key, 'warmup.shortCap');
+    assert.equal(err.details.check, 'SHORT_CAP_RAMP');
+  });
+
+  test('a short-cap ramp as long as warmup.ramp.default loads (it shortens nothing)', () => {
+    const rules = load(withChange((r) => {
+      param(r, 'warmup.shortCap').value.rampSets = 2;
+    }));
+    assert.deepEqual(rules.get('warmup.shortCap'), { maxCapMin: 30, rampSets: 2 });
   });
 
   // 4.8 does not list "the rules texts the notes use". The note labels (DO, PROGRESS, STOP) are such texts; the free

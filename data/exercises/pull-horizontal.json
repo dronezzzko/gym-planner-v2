@@ -987,7 +987,26 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "smith_machine_shrug",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a Smith bar and a free bar move similar loads; set below the plausible range so week one calibrates up."
+        },
+        {
+          "entryId": "dumbbell_shrug",
+          "kind": "related",
+          "ratio": 1.6,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a bar carries about twice one dumbbell; set well below that, per dumbbell, so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Set the bar in a rack at mid-thigh height, grip it just outside the thighs, and stand up with it on straight arms, feet hip-width.",
         "cues": [
@@ -1264,7 +1283,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "chest_supported_reverse_fly",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: the same fly bent over moves about the same load; set below it so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Hold a dumbbell in each hand, hinge forward until the torso is close to parallel with the floor, back flat, arms hanging with soft elbows.",
         "cues": [
@@ -2240,7 +2269,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "bent_over_dumbbell_reverse_fly",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: the same fly with the chest supported moves about the same load; set below it so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Lie chest-down on a bench set to about 30 degrees, toes on the floor, and pick up a light dumbbell in each hand from the floor beside it.",
         "cues": [
@@ -2950,7 +2989,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "barbell_shrug",
+          "kind": "related",
+          "ratio": 0.45,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: one dumbbell carries a little under half the bar load; set at the low end, per dumbbell, so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Pick the dumbbells up from the floor with a flat back and stand tall, one at each side, palms facing in, feet hip-width.",
         "cues": [
@@ -3476,7 +3525,8 @@
           "kind": "variant",
           "ratio": 1,
           "confidence": "low",
-          "sources": []
+          "sources": [],
+          "provenance": "definition"
         }
       ],
       "coaching": {
@@ -4802,7 +4852,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "seated_cable_row_v_grip",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a grip or handle change on the same station; set at the low end of the plausible range so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Attach a straight bar to the low pulley, sit with the feet on the platform and the knees slightly bent, and take the bar with an overhand grip.",
         "cues": [
@@ -5066,7 +5126,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "seated_cable_row",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a grip or handle change on the same station; set at the low end of the plausible range so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Attach a V handle to the low pulley, sit with the feet on the platform and the knees slightly bent, and hold the handle with the palms facing.",
         "cues": [
@@ -5303,7 +5373,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "barbell_shrug",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a Smith bar and a free bar move similar loads; set below the plausible range so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Set the Smith bar at mid-thigh height, stand close facing it, grip just outside the thighs and unrack it with a turn of the wrists, arms straight.",
         "cues": [
@@ -5579,7 +5659,8 @@
           "kind": "variant",
           "ratio": 1,
           "confidence": "low",
-          "sources": []
+          "sources": [],
+          "provenance": "definition"
         }
       ],
       "coaching": {

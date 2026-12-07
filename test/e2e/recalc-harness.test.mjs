@@ -446,6 +446,16 @@ export class RecalcModel {
     for (const [key, rest] of saved.rests) this.slots.get(key).rest = rest;
   }
 
+  /**
+   * Puts the tracks and rests back to version K's state without committing anything, so the decisions that follow
+   * start from it: the oracle of a correction ([SYN] 2.3.9: the decision a changed workout fed is decided again from
+   * its `stateBefore`), whose next `commit` renders the routines of the latest version with the re-decided state.
+   */
+  restoreState(version) {
+    assert.ok(this.states[version], `the model has no version ${version}`);
+    this.#restore(version);
+  }
+
   /** The routine note with this version's label (10.3); every other line as built. */
   #routineNote(previous, version) {
     const lines = previous.split('\n');

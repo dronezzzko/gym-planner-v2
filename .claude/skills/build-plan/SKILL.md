@@ -51,7 +51,8 @@ Hevy until you say so. This is general fitness guidance, not medical advice."
    stay general ("joint-friendly option", never the user's condition).
 5. **Safety.** The opener (above) gives the disclaimer once. Read `${CLAUDE_PROJECT_DIR}/docs/skills/safety.md` before
    the health and injury questions and follow it for the health screen, clearance advice, the pain rule, red flags and
-   special populations. Work around injuries, never through them; never diagnose or prescribe rehab. Health and injury
+   special populations. Work around injuries, never through them; never diagnose or prescribe rehab. Plan no diet or
+   supplements: to a request for one, say in a sentence that this planner does not plan them. Health and injury
    questions are never answered for the user: a timed-out or empty one is asked again, never assumed "no"; an explicit
    decline is recorded as null, never as "no" (a declined health screen keeps the plan conservative), and is not asked
    again. A red flag the user reports, at any step, comes first in your reply, in its group's words (`safety.md` section
@@ -130,13 +131,12 @@ over: always in this order. Each command prints one JSON document (`ok`, `data`,
    block a key that works. Warning `KEY_ENV_OVERRIDES`: `HEVY_API_KEY` keeps winning over the stored key until the
    user removes it.
 3. **Read first, then ask.** Online, run `node engine/cli.mjs catalog-sync`, then `node engine/cli.mjs history-sync`,
-   each again while `data.continue` is true: at once when `waitSec` is 0; when it is above 0, tell the user that
-   Hevy's request limit needs a pause of about that long and ask them to reply (for example "go on") once it has
-   passed, then run it again. Never wait with `sleep` or any other command. `CACHE_CORRUPT` from `history-sync` (or
-   `doctor`'s `cache.workoutsProblem`): run `node engine/cli.mjs history-sync --full` once, which rebuilds the cache
-   from Hevy. In every mode run `node engine/cli.mjs history-summary` (empty without history). Use its fields as the
-   defaults the interview confirms (`interview.md`, "Pre-fill"); a missing field is asked normally and never claimed
-   as pre-filled.
+   each again while `data.continue` is true: at once when `waitSec` is 0; when it is above 0, tell the user that Hevy's
+   request limit needs a pause of about that long and ask them to reply once it has passed, then run it again. Never
+   wait with `sleep` or any other command. `CACHE_CORRUPT` from `history-sync` (or `doctor`'s `cache.workoutsProblem`):
+   run `node engine/cli.mjs history-sync --full` once, which rebuilds the cache. In every mode run
+   `node engine/cli.mjs history-summary` (empty without history). Use its fields as the defaults the interview confirms
+   (`interview.md`, "Pre-fill"); a missing field is asked normally and never claimed as pre-filled.
 4. **Interview** in the batches of `interview.md`, in order: (a) experience, goals, days, reliability; (b) session
    length, exercise count, plan type, focus; (c) pain, the health screen and age, with the follow-ups in plain chat;
    (d) location, equipment and load steps; (e) exercises loved, disliked, must include, must exclude; (f) the
@@ -193,18 +193,17 @@ over: always in this order. Each command prints one JSON document (`ok`, `data`,
     (`saving.md`, "Apply outcomes").
 11. **Hand over.** Run `node engine/cli.mjs plan-show --plan <id> --handover` and cover everything in `saving.md`,
     "Hand-over": where the plan is in Hevy, how to run a session, how progression works, the pain rule and red flags,
-    running `recalculate-plan` any time (every week or two is ideal), RPE tracking, Hevy's "Update Routine Values"
-    toggle, not saving plan routines from the hevy.com editor, notes on the phone, that sharing shows notes, each
-    retired routine to delete in the app, and, when a key was pasted in this session, the replace advice of standing
-    rule 3.
+    running `recalculate-plan` (every week or two is ideal), RPE tracking, Hevy's "Update Routine Values" toggle, not
+    saving plan routines from the hevy.com editor, notes on the phone, that sharing shows notes, each retired routine to
+    delete in the app, and, when a key was pasted in this session, the replace advice of standing rule 3.
 
 ## Local-only mode
 
 Offer it whenever there is no key, no Pro, Hevy cannot be reached, or the user prefers not to connect
 (`docs/skills/local-only.md`). What it skips depends on whether `connect` succeeded:
 
-- **Not connected** (no key, an invalid key, Hevy unreachable, or the user prefers not to connect): skip the two
-  syncs, interview without pre-fill, and leave starting weights empty unless the user offers known lifts.
+- **Not connected**: skip the two syncs, interview without pre-fill, and leave starting weights empty unless the
+  user offers known lifts.
 - **Connected** (the key works, but `HEVY_NOT_PRO` rules out the plan they want, or they want only local files):
   keep steps 3 to 7 online, so the history still pre-fills the interview and sets the starting weights.
 

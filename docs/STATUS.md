@@ -141,21 +141,32 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
 - `tools/live-probe.mjs` is a build-time GET-only probe; Stage 4 rebuilds it on the engine client or removes it.
 - Remove `.tmp/design/`, `.tmp/evidence/` and `.tmp/requirements/` after their consumers finish.
 
-## Follow-ups handed back by agents (lead to route; none is optional)
+## Follow-ups handed back by agents
 
-- F-1 (S4-09, S4-08, DESIGN 6b): add engineering rules key `time.carrySecPerMetre` (s/m, kind G, default 1) to DESIGN 6b,
-  `schemas/rules.schema.json`, RULE_KEYS in `engine/rules/load.mjs`, `test/fixtures/engine/rules-defaults.json`,
-  `data/rules.json`, and a distance-carry case in `test/unit/time.test.mjs`; until then a distance carry fails closed.
-- F-2 (S4-02 to S4-03, safety): on Node 26 `new Headers({'api-key': v})` throws a TypeError quoting the full value when
-  it holds an invalid character; the client must build headers inside its own try and mask the message.
-- F-3 (S4-01, S4-17): fold the implementation readings (resolveInput base folder, withLock clock, exit codes for
-  codes missing from DESIGN 5.1, fake-API control names) into DESIGN.md 16.4 / 12.1, or point there from the design.
-- F-4 (S4-17 to S4-16): align the engine clock with the fake's in e2e tests; check HEVY_BASE_URL before loadKey reads
-  `.secrets/hevy.env` in test mode.
-- F-5 (S4-17 to S4-19): personas may need a larger committed built-in template fixture (public catalog, D-010).
-- F-6 (S3-01, S3-03): a test that checks the shipped taxonomy content against the design tables; make the
-  "missing lazily loaded module never passes" DB test independent of repository state (it now skips).
-- F-7 (S3-12): replace the manifest's 0.1.0 placeholder release, contentHash and releasedIds at release.
+F-1 to F-7 are done (each checked against the tree on 2026-12-05); F-8 is open.
+
+- F-1 done (S4-09, S4-08, DESIGN 6b): the engineering rules key `time.carrySecPerMetre` (s/m, kind G, default 1) is in
+  DESIGN 6b and 8.1 change 93, `schemas/rules.schema.json`, RULE_KEYS in `engine/rules/load.mjs`,
+  `test/fixtures/engine/rules-defaults.json` and `data/rules.json`; `test/unit/time.test.mjs` times a distance carry
+  with it.
+- F-2 done (S4-02 to S4-03, safety): `engine/hevy/client.mjs` builds the request headers as a plain object inside its
+  own try, with no `Headers` constructor, so an invalid character in the key cannot surface the value.
+- F-3 done (S4-01, S4-17): DESIGN.md 4.1 gives `resolveInput`'s base folder and `withLock`'s clock, and 8.1 change 117
+  records the exit codes 5.1 lacked and the fake's control names (12.1).
+- F-4 done (S4-17 to S4-16): the e2e harness sets the engine's test clock `GYM_PLANNER_NOW` (`engine/main.mjs`) to the
+  fake's clock (`test/e2e/build-harness.test.mjs`), and `engine/commands/_hevy.mjs` refuses or checks `HEVY_BASE_URL`
+  before the key is read.
+- F-5 done another way (S4-17 to S4-19): instead of a larger committed fixture, the persona driver lists every
+  database-mapped built-in template on the fake (`extraTemplates`, `test/personas/driver/run.mjs`); each persona
+  record's `run.json` shows catalog mode `database` with 199 built-ins listed.
+- F-6 done (S3-01, S3-03): `test/db/taxonomy.test.mjs` compares the shipped taxonomy with the design tables (F-6a), and
+  the "missing lazily loaded module never passes" test in `test/db/report.test.mjs` runs instead of skipping (F-6b).
+- F-7 done (S3-12): the manifest holds real releases (1.0.0, then 1.1.0 in Stage 7), each with its content hash, and
+  194 releasedIds; the 0.1.0 placeholder is gone.
+- F-8 open (R-11-025): no Linux run exists. Run `npm test`, `npm run demo:build` and `npm run demo:recalc` on Linux
+  (PLATFORM-FACTS 5.4) once a Linux machine or container is available; on the build Mac the Docker client has no
+  running daemon and no other container tool is installed. Until then README's Limitations and PLATFORM-FACTS 5.4 list
+  Linux as unverified.
 
 ## Open items for the owner
 

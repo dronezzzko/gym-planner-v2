@@ -1035,7 +1035,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "pull_up",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a palms-up grip usually moves at least the pull-up load; set at the low end so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Grip the bar palms toward you about shoulder width, hang with straight arms, set the shoulders down and keep the legs still.",
         "cues": [
@@ -1287,7 +1297,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "lat_pulldown",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a grip or handle change on the same station; set at the low end of the plausible range so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Attach a close neutral-grip handle, set the thigh pad snug, grip with the palms facing and sit tall with the arms straight overhead.",
         "cues": [
@@ -1800,7 +1820,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "close_grip_lat_pulldown",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a grip or handle change on the same station; set at the low end of the plausible range so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Set the thigh pad snug, take an overhand grip about 1 to 1.5 times shoulder width and sit down with the arms straight overhead and the chest up.",
         "cues": [
@@ -2643,7 +2673,17 @@
           "sources": [
             "SRC-clauser-1969#1",
             "SRC-giraud-2026#1"
-          ]
+          ],
+          "provenance": "definition"
+        },
+        {
+          "entryId": "chin_up",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: an overhand grip usually moves a little less than the chin-up; set at the low end so week one calibrates up."
         }
       ],
       "coaching": {
@@ -2864,7 +2904,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "straight_arm_pulldown",
+          "kind": "related",
+          "ratio": 0.85,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a rope usually moves less than a bar on the same station; set at the low end so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Attach a rope to a high pulley, hold one end in each hand, step back and hinge forward slightly with the arms straight and the rope taut.",
         "cues": [
@@ -3346,7 +3396,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "rope_straight_arm_pulldown",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a bar usually moves at least the rope load on the same station; set at the low end so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Attach a straight bar to a high pulley, grip it overhand about shoulder width, step back and hinge forward slightly with the arms straight.",
         "cues": [
@@ -3515,8 +3575,8 @@
           }
         },
         "strength": {
-          "tier": "top",
-          "rationale": "Loads the vertical pull heavily in small steps, and heavy loads and practice of the lift itself build strength best.",
+          "tier": "upper",
+          "rationale": "Loads the vertical pull heavily in small steps, and heavy practice builds strength; its high shoulder and elbow load keeps it off top.",
           "confidence": "moderate",
           "sources": [
             "SRC-currier-2026#59",
@@ -3640,7 +3700,8 @@
           "sources": [
             "SRC-clauser-1969#1",
             "SRC-giraud-2026#1"
-          ]
+          ],
+          "provenance": "definition"
         }
       ],
       "coaching": {

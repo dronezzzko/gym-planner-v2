@@ -10,8 +10,8 @@ rest:
 - **`recalculate-plan`** reads the workouts you logged since the last run and updates the weights, rep targets and notes
   of that plan in Hevy and locally, after showing you every change.
 
-Behind the skills sit an exercise database of 193 exercises mapped to Hevy's exercise library (database version
-1.0.0), a coaching rules file with a cited source or a stated reason for every value, and one engine that does all the
+Behind the skills sit an exercise database of 194 exercises mapped to Hevy's exercise library (database version
+1.1.0), a coaching rules file with a cited source or a stated reason for every value, and one engine that does all the
 maths, checks and Hevy requests. Nothing is saved to Hevy until you confirm the exact preview.
 
 ## Contents
@@ -33,13 +33,15 @@ maths, checks and Hevy requests. Nothing is saved to Hevy until you confirm the 
 
 ## What you need
 
-- **A computer** with macOS, Linux or Windows.
+- **A computer** with macOS, Linux or Windows. So far the project has been run on macOS only; Linux and Windows are
+  supported by design but not yet verified ([Limitations](#limitations)).
 - **Node.js 22 or newer**, installed so that the `node` command works in your terminal (on Windows, in PowerShell and,
   if you use it, in Git Bash). It is the only runtime: there are no packages to install.
 - **Claude Code**, signed in with a Claude Pro, Max, Ultra, Team, Enterprise or Console account (the free claude.ai plan
   does not include Claude Code).
 - **Git**, to download the project (or download it as a ZIP file instead). On Windows, Git for Windows is optional:
-  everything works in PowerShell.
+  the skills and the engine work in PowerShell. Only the full test suite needs git, and a copy downloaded with git
+  ([running the tests](#validating-the-database-and-running-the-tests)).
 - **To save plans to Hevy:** a Hevy Pro subscription and a personal Hevy API key (next section). Without one, the
   planner still builds your plan and saves it as files you can type into Hevy yourself
   ([local-only mode](#local-only-mode-no-api-key)).
@@ -80,9 +82,9 @@ irm https://claude.ai/install.ps1 | iex
 ```
 
 If Claude Code is already installed, update it first: `claude update` (Homebrew: `brew upgrade claude-code`; WinGet:
-`winget upgrade Anthropic.ClaudeCode`). Then `claude --version` should print a version number. The skills were written
-for Claude Code 2.1.329 or later: their platform facts were checked against 2.1.329, and the project was built with
-2.1.332.
+`winget upgrade Anthropic.ClaudeCode`). Then `claude --version` should print a version number. The skills were tested
+with Claude Code 2.1.336 (the test personas' runs through the real skills on 2026-12-03 and 2026-12-04, two of them
+on 2.1.335), so use 2.1.336 or later. Their platform facts were checked against 2.1.329.
 
 ### 3. Download the project
 
@@ -321,7 +323,9 @@ To try local-only mode with the real skill and no key:
 
 - **Your data is stored only on your computer, in git-ignored folders:** `plans/` (your profile, injuries, health
   answers and plans), `.cache/` (your Hevy workout history, body weights and exercise catalog), `.secrets/` (your key)
-  and `.tmp/`. What Claude sees of it is described next.
+  and `.tmp/`. Nothing there expires on its own, apart from old preview records: to remove your data, delete those
+  folders. To disconnect from Hevy, delete `.secrets/hevy.env` (or unset `HEVY_API_KEY`), and revoke the key if you
+  like ([Replace a key](#replace-a-key)). What Claude sees of your data is described next.
 - **No telemetry.** The project's only network traffic is the engine's requests to `api.hevyapp.com` (none at all in
   local-only mode). Claude Code's own data handling is described at https://code.claude.com/docs/en/data-usage.
 - **What Claude processes.** Your conversation with Claude (including the answers you type about goals, injuries and
@@ -332,14 +336,17 @@ To try local-only mode with the real skill and no key:
   `node engine/cli.mjs plan-show --plan <plan-id> --profile`, never the plan file with your logged sets.
 - **Nothing personal goes into Hevy.** Routine titles, folder titles and notes are written only from the exercise
   database and fixed phrases; injuries, pain areas and health answers never appear in them.
-- **Hevy's Developer Terms.** Hevy's terms (https://developers.hevy.com/terms) apply to everyone who uses its API. They
-  require Hevy's specific written approval before "using Hevy Data in an AI feature"; an approved AI feature may use
-  Hevy data "only to generate a response or recommendation the user requests" and must disclose the AI providers that
-  receive it and how long they keep it. Whether one person running these skills on their own data with their own key
-  counts as an "AI feature" is unclear, and no such approval is recorded for this project: decide for yourself, or ask
-  Hevy. The AI provider that receives summaries of your Hevy data here is Anthropic (Claude); how long Anthropic keeps
-  Claude Code data depends on your account type and settings (https://code.claude.com/docs/en/data-usage). The terms
-  also forbid using Hevy data to train or fine-tune AI models and sharing API credentials.
+- **Hevy's Developer Terms.** Hevy's terms (https://developers.hevy.com/terms) apply to everyone who uses its API. As
+  read on 2026-12-05, they require Hevy's review and approval before an OAuth integration is made available to other
+  Hevy users; this project has none, since each person uses their own key on their own data. They also say that if
+  Hevy approves an AI feature, it may use Hevy data "only to generate a response or recommendation the user requests"
+  and must tell users which AI providers receive the data and how long each keeps it. Whether running these skills
+  with your own key counts as such an AI feature is not stated, and no approval from Hevy is recorded for this
+  project: decide for yourself, or ask Hevy (the terms page names a developer contact). The AI provider that receives
+  summaries of your Hevy data here is Anthropic (Claude), while you run the skills; how long Anthropic keeps Claude
+  Code data depends on your account type and settings (https://code.claude.com/docs/en/data-usage), and the planner
+  keeps your data on your computer as described above. The terms also forbid using Hevy data to train or fine-tune AI
+  models, or letting providers do so, and sharing API credentials.
 
 ### Sharing shows your notes
 
@@ -474,6 +481,12 @@ Every npm script runs `node` directly, so you can use either column. Run them fr
 Tests use made-up data only, in temporary folders, and never contact Hevy. On Windows, if PowerShell says running
 scripts is disabled when you type `npm`, use the plain command instead.
 
+The full suite needs git on your PATH and a copy downloaded with git (not the ZIP file):
+`test/personas/skill-driver.test.mjs` builds a scratch git repository, and one test in
+`test/unit/sync-cache.test.mjs` asks git whether `plans/` is ignored. Without git, or in an unzipped copy, those tests
+fail, so `npm test`, `npm run test:unit` and `npm run test:personas` report failures there; the database validation,
+`npm run doctor` and both dry runs need only Node.js.
+
 Maintainers also check the database against a synced Hevy catalog and Hevy's library snapshot, which a fresh copy of
 the project does not have: `node engine/cli.mjs db-validate --catalog .cache/hevy/catalog.json --library
 .cache/platform/templates-hevy-webapp-library-slim.json`. A release needs `npm test` and both validation modes to pass.
@@ -498,6 +511,11 @@ the project does not have: `node engine/cli.mjs db-validate --catalog .cache/hev
   [Hevy's official MCP server](#hevys-official-mcp-server)). Whether a key keeps working after Pro lapses is not
   documented; if it does, Hevy's free limits apply: 4 routines in total, counting the routines already in your
   account, and 7 custom exercises, so a plan that does not fit is saved locally only.
+- **Linux is not verified yet.** The project has been run on macOS only: no Linux machine or container was available
+  while it was built, so neither the test suite nor a dry run has been run on Linux. The engine uses only Node.js
+  built-ins and builds every path with Node's own path functions, and a review for portability found no Linux
+  blocker, but that is not a run. On Linux, `npm test`, `npm run demo:build` and `npm run demo:recalc` are the checks
+  to run first.
 - **Windows is not verified yet.** The commands are written to run unchanged in PowerShell and Git Bash, but the local
   Windows checks (`docs/PLATFORM-FACTS.md` section 5.4) are pending, including folder paths that contain spaces. Two
   Claude Code checks are pending too: whether auto mode keeps the project's narrow allow rules (if not, you just see

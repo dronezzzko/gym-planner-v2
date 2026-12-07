@@ -666,7 +666,8 @@ For each routine whose questions are all answered:
      under an easy week, 80 % of the load under a pain reduction), so the user's change is read against `B` and
      applied to the track as the run found it, never taken as the base itself. It applies with the slot rule above:
      the slots are grouped by the counts this gives them.
-     - *Set count*, when the covering overlays scale set counts (their smallest `setsBp` below 10000): the base's
+     - *Set count*, when the covering overlays scale set counts (their smallest `setsBp` below 10000) or take sets off
+       (`setsLess`, the reactive set cut `VOLUME_DOWN`, which Hevy holds one set fewer under): the base's
        count plus the routine's working sets less the working sets `B` holds (`found + routine − written`, at least
        1), on `rx.sets` and `base.sets`. A set added to an easy week's 2 of 4 gives 5, which the easy week renders at
        the 3 the user set; a set removed gives 3, never 1. Slots of one group count the user's change once, against
@@ -713,7 +714,10 @@ For each routine whose questions are all answered:
 ### 2.5 Phase 4: recalculate, merge, build payloads (pure)
 
 1. Apply the exactly-once repairs (2.3.9). Then decide every active track with open exposures, giving pinned tracks
-   their `user-edit` decision. The check-in answers enter as `context`.
+   their `user-edit` decision. The check-in answers enter as `context`. A correction is already in the rebased plan
+   (2.4 runs the repairs first); its `CORRECTION` item is, with the `ADOPTED_EDIT` items, what explains the rebased
+   plan's change from the head in the progression design's no-silent-change check (its 2.17), so a deleted or amended
+   processed workout ends in a previewed correction, never in `SILENT_CHANGE`.
 2. Run the plan validator on the rebased, recalculated plan (`DESIGN.md` section 9, "At recalculation"). Failures
    caused by adopted edits (an adopted edit of weights alone, a load or an assistance, causes only a failure whose
    check reads the load: C15's `LOAD_NOT_ROUND`, C23's `PROGRESSION_INVARIANT` and `RX_RENDER_FAILED`; C5's time and

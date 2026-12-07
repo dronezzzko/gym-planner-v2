@@ -457,9 +457,10 @@ the input it points to, without inventing a cause.
 
 ## 12. Starting weights: value, basis, confidence
 
-Show every entry of `loads` before the preview. Give each load its value, basis and confidence together, for example
-"face pull 15 kg: from a related pulling exercise, low confidence". Group loads that share both basis and confidence
-into one line; never let a heading such as "from your own sessions" stand for loads whose basis it does not name.
+Show every entry of `loads` before the preview. Give each load its value, basis, what it came from and confidence
+together, for example "face pull 15 kg: from your Seated Cable Row (Machine), 55 kg x 10 on 2 December, a related
+pulling exercise, low confidence". Group loads that share both basis and confidence into one line, each still naming
+what it came from; never let a heading such as "from your own sessions" stand for loads whose basis it does not name.
 
 - **Value** in the user's unit as the engine prints it. Dumbbell loads are per dumbbell. An empty value means "find
   your working weight": explain the `instruction` (`find_working_weight`: start light, add weight set by set until
@@ -473,13 +474,31 @@ into one line; never let a heading such as "from your own sessions" stand for lo
   (`needs_input`: section 2). Say when a long break lowered it. The basis says what the value was worked out from,
   not that it equals what they did: never say "as in your history". A start can sit below their logged numbers on
   purpose (a conservative start, a timed hold kept to the plan's length): call it a deliberately easy start.
+- **What it came from** (`basedOn`, on every load that rests on a set): name the set and, for `variant` or `related`,
+  the lift. `basedOn.set` is the set the estimate is anchored on as logged (or the lift the user reported): its
+  `date`, its `load` as given (text in the plan's unit, such as "82.5 kg", "10 kg added" or "25 kg assistance"), its
+  `reps`, `seconds` or `metres`, and its `rpe` when one was logged; `basedOn.sessions` is how many sessions the
+  estimate used; `basedOn.lift` is the related or variant lift by its Hevy title. For example "Incline Bench Press
+  (Dumbbell) 24 kg: from your Bench Press (Barbell), 82.5 kg x 6 on 21 November (2 sessions), low confidence", or
+  "Bench Press (Barbell) 75 kg: from your own sets, 80 kg x 8 at RPE 8.5 on 28 November (3 sessions)". For a
+  `variant` or `related` load say that the planner scaled that lift's strength to this exercise by a ratio between
+  the two (`basedOn.ratio`; quote it only when asked, as given); with the flag `estimated_ratio` that ratio is the
+  planner's own estimate, not a measured one, which is why the start is cautious, the confidence low and week one
+  calibrates it. A `reported` load names the lift the user told you (its load and reps, and its date when they gave
+  one). A load without `basedOn` (no history, an open question) rests on no set: give its basis alone. Quote every
+  figure as given: never work out a ratio, a percentage or a converted weight, and never name a lift or set
+  `basedOn` does not give.
 - **Confidence** as the engine gives it, with one line on what it means (low: expect to adjust in the first session).
 - **Flags** in plain words, never as codes, with the direction: `large_rounding_loss` rounded down noticeably to a
   weight their equipment allows, so the first sets may feel light; `rounded_up_to_minimum` their lightest weight is a
   little above the planned start but within the estimate, so it starts there; `below_equipment_minimum` even their
   lightest weight is above the estimate, so it starts with "find your working weight"; a machine from their previous
-  gym ("about 40 kg on your previous machine"); a unit that differs from their account. Any other flag: say what its
-  name says, without guessing more.
+  gym ("about 40 kg on your previous machine"); a unit that differs from their account; `estimated_ratio` the ratio
+  from the related lift is the planner's estimate (above); `lowered_for_injury` it starts one weight step lighter
+  (one step more assistance) than the estimate because it loads an area they reported; `injury_at_lightest_load` it
+  would have started a step lighter for that area but is already at the lightest weight their equipment gives, so it
+  starts there (the pain rule holds as on every exercise). Any other flag: say what its name says, without guessing
+  more.
 - **At the heaviest weight they have** (flag `above_equipment_maximum`): the engine's estimate is above the heaviest
   weight their equipment gives that lift, so it starts there and the sets may feel light. It cannot go up: in the
   first week, more reps than `upIfRepsAbove` mean keep the weight and add reps; it then progresses by reps, and at

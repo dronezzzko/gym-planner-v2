@@ -16,7 +16,7 @@ import { EngineError, fail } from '../util/errors.mjs';
 import { readJson, writeJsonAtomic } from '../util/fsx.mjs';
 import { day as dayOf, parseInstant } from '../util/time.mjs';
 import { writeAccount } from './_hevy.mjs';
-import { pausedFromError, pausedResult } from './_output.mjs';
+import { LIST_CAPS, capList, pausedFromError, pausedResult } from './_output.mjs';
 
 /**
  * `recalc-sync --plan <id> [--as-of D]` (DESIGN.md 5.2, 5.3 "reconcile report", 11.4 step 3; [SYN 2.1, 2.2, 2.3,
@@ -29,7 +29,9 @@ import { pausedFromError, pausedResult } from './_output.mjs';
  *
  * Once the sync has finished it always writes `runs/<run>/reconcile.json` (the whole report, machine fields included,
  * plus the head it was built from and the account's routine ids for C20) and prints the report without its machine
- * fields, each routine's items cut to their kind, key and class. A paused read writes no run folder (5.1).
+ * fields, each routine's items cut to their kind, key and class, and its workout rows capped at `LIST_CAPS.workouts`
+ * (they grow with the workouts logged since the last run; `truncated.workouts` counts the rows left out, which the run
+ * folder keeps for the preview; R-02-016). A paused read writes no run folder (5.1).
  * `nothingNew` holds only when the report's own does and no temporary state is due at `runAt` (`dueState`).
  * `--as-of D` evaluates the run at `D` 00:00 UTC instead of now (the due state, the re-entry gap and the body-weight
  * window); the sync itself always reads Hevy as it is now.
@@ -85,7 +87,8 @@ export async function run(flags, ctx) {
     accountRoutineIds: synced.accountRoutineIds,
   };
   writeJsonAtomic(path.join(runDirOf(paths, planId, runId), RECONCILE_FILE), full);
-  return { data: printable(full) };
+  const truncated = {};
+  return { data: printable(full, truncated), truncated };
 }
 
 /** The run folder's reconcile report (DESIGN.md section 3 `runs/<run-id>/`). */
@@ -368,11 +371,12 @@ function painHoldRegions(head) {
   return [...out].sort();
 }
 
-// Stdout (5.2): no machine field, no routine as Hevy holds it; a routine's items are cut to kind, key and class and a
-// repair to its outcome (its stored track states stay in the run folder).
-function printable(full) {
+// Stdout (5.2): no machine field, no routine as Hevy holds it; the workout rows capped (R-02-016), a routine's items
+// cut to kind, key and class and a repair to its outcome (its stored track states stay in the run folder).
+function printable(full, truncated) {
   const out = {};
   for (const [k, v] of Object.entries(full)) if (!MACHINE_FIELDS.includes(k)) out[k] = v;
+  out.workouts = capList(Array.isArray(full.workouts) ? full.workouts : [], LIST_CAPS.workouts, 'workouts', truncated);
   out.routines = (Array.isArray(full.routines) ? full.routines : []).map((r) => {
     const row = {};
     for (const k of ROUTINE_FIELDS) if (r[k] !== undefined) row[k] = r[k];

@@ -6,7 +6,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { accepted, checkPlanInvariants, draftOf, entriesWith, entryOf, findingsOf, findingsWith, fn, generate, makeDb, oracleWeekly, scopeOf, sessionOf, weeklyOf, workingSetsOf } from './generator-harness.test.mjs';
+import { accepted, checkPlanInvariants, draftOf, entriesWith, entryOf, findingsOf, findingsWith, fn, generate, makeDb, oracleWeekly, scopeOf, sessionOf, shippedContext, weeklyOf, workingSetsOf } from './generator-harness.test.mjs';
 
 const anchor = (plan, key, slot) => sessionOf(plan, key).exercises.find((x) => x.slot?.anchor === slot);
 const P1 = { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 45 };
@@ -401,5 +401,109 @@ describe('a control drill (hardSets false) is never a muscle slot\'s candidate a
     const draft = draftOf(out);
     assert.deepEqual(draft.draft.validation.blocking, []);
     assert.equal(draft.draft.validation.passed, true);
+  });
+});
+
+// R-06-102 (Stage 7 audit; BRIEF §1 safety first, §6 Injuries "choose the best-tolerated variation"): a strength main
+// lift is the engine's choice for a strength goal, so its locked slot honours a reported injury like every other slot.
+// Its candidates rank by injury stress (key 2) before the lock, loaded entries first (a strength main lift is loaded
+// heavily), so the lock decides only among the best-tolerated candidates. A performance-focus lock names the lift the
+// user asked for and keeps the key's order.
+describe('a strength main-lift slot ranks safety first (generator.md 2.5, R-06-102)', () => {
+  const out = generate(ONE_DAY);
+  const ctx = (injuries) => ({ rules: out.rules, taxonomy: out.taxonomy, injuries, loved: new Set(), disliked: new Set(), fit: false, conservative: false, history: new Map(), usage: new Map(), beginner: false });
+  const shoulder = [{ region: 'shoulder', severity: 'moderate' }];
+  const lockOf = (kind) => ({ kind, entryId: 'bench_bb', family: 'bench_press' });
+  const presses = ['bench_bb', 'bench_db', 'chest_press_m', 'incline_db', 'push_up'].map((id) => entryOf(id));
+  const injury = (e) => fn('injuryRank')(e, shoulder, out.rules);
+
+  test('under a shoulder report the strength-locked slot ranks every press at the lowest injury stress before the locked barbell bench', () => {
+    const ranked = fn('rankCandidates')(presses, { family: 'push', groups: [['push_horizontal']], lock: lockOf('strengthMain'), strengthTier: true, anchor: true }, ctx(shoulder));
+    const loaded = ranked.filter((r) => r.entry.hevy.type !== 'reps_only');
+    assert.deepEqual(ranked.slice(0, loaded.length), loaded, 'loaded presses first (the push-up last)');
+    const ranks = loaded.map((r) => injury(r.entry));
+    assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b), `injury stress ascending: ${ranked.map((r) => `${r.entry.id} ${injury(r.entry)}`).join(', ')}`);
+    assert.ok(injury(ranked[0].entry) < injury(entryOf('bench_bb')), 'a better-tolerated press wins the slot');
+    assert.equal(fn('becauseOf')(ranked[0].key, ranked.find((r) => r.entry.id === 'bench_bb').key, { lock: lockOf('strengthMain') }), 'injury');
+  });
+
+  test('without a report the lock still decides first, and a performance-focus lock keeps the lift first under the report', () => {
+    const plain = fn('rankCandidates')(presses, { family: 'push', groups: [['push_horizontal']], lock: lockOf('strengthMain'), strengthTier: true, anchor: true }, ctx([]));
+    assert.equal(plain[0].entry.id, 'bench_bb');
+    const perf = fn('rankCandidates')(presses, { family: 'push', groups: [['push_horizontal']], lock: lockOf('perfHeavy'), strengthTier: true, anchor: true }, ctx(shoulder));
+    assert.equal(perf[0].entry.id, 'bench_bb');
+  });
+
+  test('a loaded candidate ranks before an unloaded one at a lower injury stress in a strength-locked slot', () => {
+    const unloaded = structuredClone(entryOf('push_up'));
+    const ranked = fn('rankCandidates')([unloaded, entryOf('bench_db')], { family: 'push', groups: [['push_horizontal']], lock: lockOf('strengthMain'), strengthTier: true, anchor: true }, ctx(shoulder));
+    assert.notEqual(ranked[0].entry.hevy.type, 'reps_only', `${ranked.map((r) => `${r.entry.id} ${r.entry.hevy.type} ${injury(r.entry)}`).join(', ')}`);
+  });
+});
+
+describe('noteSwapOptions: option 1 for a busy or missing station, the joint-friendly option 2 for pain (BRIEF §8, D-088)', () => {
+  const options = fn('noteSwapOptions');
+  const toy = (id, primary, joints, swaps = [], extra = {}) => ({ id, muscles: { primary, secondary: [], emphasis: [] }, joints, swaps: swaps.map(([entryId, reasons]) => ({ entryId, reasons })), ...extra });
+  const dbOf = (...entries) => ({ entries: new Map(entries.map((e) => [e.id, e])) });
+  const run = (entry, db, { alternatives = [], inPool = () => true, sessionEntryIds = [entry?.id] } = {}) =>
+    options(entry, { selfId: entry?.id ?? null, alternatives, sessionEntryIds, inPool, db });
+  const SS = 'same_stimulus_other_equipment';
+  const JF = 'joint_friendlier';
+
+  test('option 1 is named whenever a swap is available, even one that loads a joint more; option 2 only when no harsher', () => {
+    const calf = toy('calf_bw', ['calves'], { ankle: 1 }, [['calf_seated', [SS]], ['calf_single_db', [SS, 'harder']]]);
+    const db = dbOf(calf, toy('calf_seated', ['calves'], { ankle: 2 }), toy('calf_single_db', ['calves'], { wrist: 1, knee: 1, ankle: 2 }));
+    assert.deepEqual(run(calf, db), { first: 'calf_seated', second: null }, 'the floor entry still names a swap for a busy station, and none for pain');
+    assert.deepEqual(fn('noteSwapIds')(calf, { selfId: 'calf_bw', alternatives: [], sessionEntryIds: ['calf_bw'], inPool: () => true, db }), [], 'the pain-safe list stays empty');
+  });
+
+  test('option 2 follows D-038 (a no-harsher joint_friendlier swap first); option 1 is the first same-stimulus swap other than it', () => {
+    const press = toy('press', ['front_delts'], { shoulder: 2 }, [['press_harsh', [SS]], ['press_machine', [SS]], ['press_elbow', [JF]], ['press_landmine', [JF]]]);
+    const db = dbOf(
+      press,
+      toy('press_harsh', ['front_delts'], { shoulder: 3 }),
+      toy('press_machine', ['front_delts'], { shoulder: 2 }),
+      toy('press_elbow', ['front_delts'], { shoulder: 1, elbow: 1 }),
+      toy('press_landmine', ['front_delts'], { shoulder: 1 }),
+    );
+    assert.deepEqual(run(press, db), { first: 'press_harsh', second: 'press_landmine' });
+  });
+
+  test('a single no-harsher swap is option 2 alone; an exercise listed only as harder is never either option', () => {
+    const negative = toy('negative_pull_up', ['lats'], { shoulder: 1, elbow: 1 }, [['pull_up', ['harder']], ['cs_row', [JF, 'easier']]]);
+    const db = dbOf(negative, toy('pull_up', ['lats'], { shoulder: 1, elbow: 1 }), toy('cs_row', ['lats', 'upper_back'], { elbow: 1 }));
+    assert.deepEqual(run(negative, db, { alternatives: ['pull_up'] }), { first: null, second: 'cs_row' });
+  });
+
+  test('alternatives fill option 1 and a gentle option 2 when the swaps leave them open; pool and session filters apply first', () => {
+    const row = toy('row', ['upper_back'], { elbow: 1 }, [['row_cable', [SS]]]);
+    const db = dbOf(row, toy('row_cable', ['upper_back'], { elbow: 1 }), toy('row_db', ['lats', 'upper_back'], { elbow: 1, lower_back: 1 }), toy('row_machine', ['upper_back', 'lats'], {}));
+    assert.deepEqual(run(row, db, { alternatives: ['row_db', 'row_machine'] }), { first: 'row_db', second: 'row_cable' });
+    assert.deepEqual(run(row, db, { alternatives: ['row_db', 'row_machine'], sessionEntryIds: ['row', 'row_cable'] }), { first: 'row_db', second: 'row_machine' });
+    assert.deepEqual(run(row, db, { inPool: () => false }), { first: null, second: null });
+  });
+
+  test('a slot outside the database names its alternatives as they come (8.11); a database entry without the database is refused', () => {
+    assert.deepEqual(options(null, { selfId: null, alternatives: ['x', 'y', 'z'], sessionEntryIds: [], inPool: (id) => id !== 'x' }), { first: 'y', second: 'z' });
+    assert.deepEqual(options(null, { selfId: null, alternatives: ['y'], sessionEntryIds: [], inPool: () => true }), { first: null, second: 'y' });
+    assert.throws(() => options(toy('press', ['front_delts'], { shoulder: 2 }), { selfId: 'press', alternatives: [], sessionEntryIds: [], inPool: () => true }), TypeError);
+  });
+
+  test('on the shipped database every entry with an available swap names option 1 (R-07-133), and every option 2 is no harsher', () => {
+    const c = fn('noteSwapOptions');
+    const { db } = shippedContext();
+    let named = 0;
+    let withSwaps = 0;
+    for (const entry of db.entries.values()) {
+      const r = c(entry, { selfId: entry.id, alternatives: [], sessionEntryIds: [entry.id], inPool: (id) => db.entries.has(id), db });
+      const available = (entry.swaps ?? []).some((w) => db.entries.has(w.entryId) && !(w.reasons.length > 0 && w.reasons.every((x) => x === 'harder')));
+      if (available) {
+        withSwaps += 1;
+        assert.ok(r.first !== null || r.second !== null, `${entry.id} names a swap`);
+        named += 1;
+      }
+      if (r.second !== null) assert.equal(fn('isNoHarsher')(db.entries.get(r.second), entry), true, `${entry.id}: option 2 ${r.second} is no harsher`);
+    }
+    assert.equal(named, withSwaps);
   });
 });

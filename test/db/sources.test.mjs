@@ -633,3 +633,147 @@ describe('V10 and V11 under db-validate: the rules file and the registry under p
     expectErrorOrPending(result, 'V10', 'rules', RULES_LOADER_PRESENT);
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// BRIEF §3, Nippard's tier criteria "feels good and pain-free" (R-03-015; DESIGN.md 6a 'Tier rule', V5
+// TIER_TOP_HIGH_STRESS): a top tier on an entry with a region at stress 3 names the region in its rationale and cites a
+// verified claim that one of the region's cautions cites, or it drops to upper.
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('V5: a top tier addresses a region at the highest stress (R-03-015)', () => {
+  const lowerBackAt3 = (e) => { e('squat_barbell').joints.lower_back = 3; };
+
+  test('the toy squat is top for both goals, its lower back is at 2 and its lower-back caution cites SRC-toy-2026#2 (test setup)', () => {
+    const squat = entryOf(BASE, 'squat_barbell');
+    assert.equal(squat.tiers.hypertrophy.tier, 'top');
+    assert.equal(squat.tiers.strength.tier, 'top');
+    assert.equal(squat.joints.lower_back, 2);
+    assert.ok(squat.cautions.some((c) => c.region === 'lower_back' && c.sources.includes('SRC-toy-2026#2')));
+  });
+
+  test('a top tier whose rationale does not address a region at stress 3 fails (TIER_TOP_HIGH_STRESS)', async () => {
+    const result = await runOn(['V5'], lowerBackAt3);
+    expectError(result, 'V5', 'squat_barbell');
+    const hits = findProblems(result.report.errors, 'V5', 'squat_barbell').filter((p) => textOf(p).includes('TIER_TOP_HIGH_STRESS'));
+    assert.equal(hits.length, 2, `one error per top tier: ${show(hits)}`);
+    assert.ok(hits.every((p) => textOf(p).includes('lower_back')), show(hits));
+  });
+
+  test('naming the region without citing a source of its caution still fails', async () => {
+    await expectV5('squat_barbell', (e) => {
+      lowerBackAt3(e);
+      for (const goal of ['hypertrophy', 'strength']) e('squat_barbell').tiers[goal].rationale = 'Synthetic top rating; its high lower-back load is dosed gradually.';
+    });
+  });
+
+  test('citing a source of its caution without naming the region still fails', async () => {
+    await expectV5('squat_barbell', (e) => {
+      lowerBackAt3(e);
+      for (const goal of ['hypertrophy', 'strength']) e('squat_barbell').tiers[goal].sources = ['SRC-toy-2026#1', 'SRC-toy-2026#2'];
+    });
+  });
+
+  test('naming the region and citing a verified claim of its caution passes', async () => {
+    await expectV5Clean((e) => {
+      lowerBackAt3(e);
+      for (const goal of ['hypertrophy', 'strength']) {
+        Object.assign(e('squat_barbell').tiers[goal], {
+          rationale: 'Synthetic top rating; its high lower-back load is dosed gradually.',
+          sources: ['SRC-toy-2026#1', 'SRC-toy-2026#2'],
+        });
+      }
+    });
+  });
+
+  test('an upper tier on a region at stress 3 needs nothing more', async () => {
+    await expectV5Clean((e) => {
+      lowerBackAt3(e);
+      for (const goal of ['hypertrophy', 'strength']) e('squat_barbell').tiers[goal].tier = 'upper';
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// BRIEF §3 "use each expert for what they are strongest at" (R-03-013, R-03-018; DESIGN.md 6a V5 ATTRIBUTION_LENS):
+// a caution cites Nippard only for technique (a claim the registry applies to db.cues_rom); a tier cites Cavaliere
+// only on shoulder or hip accessory work.
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('V5: each expert is cited for their own lens (R-03-013, R-03-018)', () => {
+  const withExperts = registryWith((registry, source) => {
+    source('SRC-nippard-2026').claims.push({ ...clone(source('SRC-nippard-2026').claims[0]), id: 'SRC-nippard-2026#2', applies_to: ['db.cues_rom', 'db.cautions'] });
+    registry.sources.push({
+      ...clone(source('SRC-nippard-2026')),
+      id: 'SRC-cavaliere-2026',
+      expert: 'Jeff Cavaliere',
+      claims: [{ ...clone(source('SRC-nippard-2026').claims[0]), id: 'SRC-cavaliere-2026#1', applies_to: ['db.tier_hypertrophy', 'db.cautions'] }],
+    });
+  });
+  const run5 = (change) => runOn(['V5'], change, { registry: withExperts });
+  const lens = (result, id) => findProblems(result.report.errors, 'V5', id).filter((p) => textOf(p).includes('ATTRIBUTION_LENS'));
+  const cautionBy = (expert, claim) => (e) => {
+    Object.assign(e('bench_press_barbell').cautions[0], { sources: ['SRC-toy-2026#2', claim], attributions: [{ expert, claim }], basis: 'named_expert' });
+  };
+  const tierBy = (id, expert, claim) => (e) => {
+    Object.assign(e(id).tiers.hypertrophy, { sources: ['SRC-toy-2026#1', claim], attributions: [{ expert, claim }], basis: 'named_expert' });
+  };
+
+  test('a caution attributed to Nippard for a claim that is not about technique fails', async () => {
+    const result = await run5(cautionBy('Jeff Nippard', 'SRC-nippard-2026#1'));
+    expectError(result, 'V5', 'bench_press_barbell');
+    assert.equal(lens(result, 'bench_press_barbell').length, 1, show(result.report.errors));
+  });
+
+  test('a caution attributed to Nippard for a technique claim passes', async () => {
+    expectNoError(await run5(cautionBy('Jeff Nippard', 'SRC-nippard-2026#2')), ['V5']);
+  });
+
+  test('a tier attributed to Nippard passes, whatever the pattern', async () => {
+    expectNoError(await run5(tierBy('squat_barbell', 'Jeff Nippard', 'SRC-nippard-2026#1')), ['V5']);
+  });
+
+  test('a tier attributed to Cavaliere on a compound pattern fails', async () => {
+    const result = await run5(tierBy('squat_barbell', 'Jeff Cavaliere', 'SRC-cavaliere-2026#1'));
+    expectError(result, 'V5', 'squat_barbell');
+    assert.equal(lens(result, 'squat_barbell').length, 1, show(result.report.errors));
+  });
+
+  test('a tier attributed to Cavaliere on shoulder accessory work passes', async () => {
+    expectNoError(await run5(tierBy('lateral_raise_dumbbell', 'Jeff Cavaliere', 'SRC-cavaliere-2026#1')), ['V5']);
+  });
+
+  test('a caution attributed to Cavaliere passes on any pattern', async () => {
+    expectNoError(await run5(cautionBy('Jeff Cavaliere', 'SRC-cavaliere-2026#1')), ['V5']);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// D-028 and D-087 (R-07-110; DESIGN.md 6a `proxies`, V5 PROXY_UNSOURCED): a related proxy's ratio cites a verified
+// claim unless the proxy is labelled an estimate.
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('V5: a related proxy is sourced or labelled an estimate (D-028, D-087)', () => {
+  const withProxy = (proxy) => (e) => {
+    e('bench_press_barbell').proxies = [{ entryId: 'incline_press_dumbbell', ratio: 1.6, confidence: 'low', ...proxy }];
+  };
+
+  test('a related proxy citing no source fails (PROXY_UNSOURCED)', async () => {
+    await expectV5('bench_press_barbell', withProxy({ kind: 'related', sources: [] }));
+  });
+
+  test('a related proxy labelled sourced that cites only a whole source fails', async () => {
+    await expectV5('bench_press_barbell', withProxy({ kind: 'related', sources: ['SRC-toy-2026'], provenance: 'sourced' }));
+  });
+
+  test('a related proxy citing a verified claim passes', async () => {
+    await expectV5Clean(withProxy({ kind: 'related', sources: ['SRC-toy-2026#1'] }));
+  });
+
+  test('a related proxy labelled an estimate needs no source', async () => {
+    await expectV5Clean(withProxy({ kind: 'related', sources: [], provenance: 'estimate', note: 'Unverified estimate for the test.' }));
+  });
+
+  test('a variant needs no source', async () => {
+    await expectV5Clean(withProxy({ kind: 'variant', ratio: 1, sources: [] }));
+  });
+});

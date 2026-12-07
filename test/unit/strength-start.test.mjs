@@ -996,6 +996,149 @@ describe('the dumbbell convention [STR 2.15, J5; R-07-120, R-07-121]', () => {
   });
 });
 
+// D-087 (amends D-028): a related lift may seed a start with a ratio no verified claim backs. buildStrengthInput marks
+// such a proxy `estimate: true`; the start takes the related margin on top of the calibration margin, is low
+// confidence, always calibrates and says so (flag and reason `estimated_ratio`, `strength.estimatedRatio`).
+const DB_BENCH = () => [
+  workout('db-1', '2026-11-19', [['dbBench', sets('30x10', '30x9', '30x8')]]),
+  workout('db-2', '2026-11-16', [['dbBench', sets('30x10', '30x9', '30x8')]]),
+  workout('db-3', '2026-11-13', [['dbBench', sets('30x10', '30x9', '30x8')]]),
+];
+
+function inclineFromFlat(proxy, extra = {}) {
+  const inp = input({ workouts: DB_BENCH(), rows: ['inclineDb', 'dbBench'], prescriptions: [rx('I1', 'inclineDb', 8, 12)], ...extra });
+  inp.database[ROWS.inclineDb.templateId].proxies = [{ templateId: ROWS.dbBench.templateId, ratio: 0.8, ...proxy }];
+  return inp;
+}
+
+describe('a related lift with an estimated ratio [D-087; STR 2.9; R-07-110 to R-07-112]', () => {
+  test('incline dumbbell press with no history, from the flat dumbbell press: 40 x 0.8 = 32; 32 x 30 / 40 x 0.95 x 0.85 = 19.38 -> 17.5 kg; low; calibrate', () => {
+    // Flat: each session's best is 30 x 10 at 0 RIR (no later set matched 10 reps; falling reps are effort evidence):
+    // 30 x (1 + 10 / 30) = 40, three sessions within 21 days, so high. Ratio 0.8: 32, heaviest 24 (cap 26.4 does not bind).
+    const r = only(inclineFromFlat({ kind: 'related', estimate: true }));
+    assert.equal(r.status, 'ok');
+    assert.equal(r.strength.source, 'related');
+    assert.equal(r.strength.from, ROWS.dbBench.templateId);
+    near(r.strength.ratio, 0.8, 1e-12, 'ratio');
+    assert.equal(r.strength.estimatedRatio, true);
+    near(r.strength.e1rmKg, 32, D4, 'e1rmKg');
+    near(r.start.rawDisplay, 24, D4, 'rawDisplay');
+    near(r.start.targetDisplay, 19.38, D4, 'targetDisplay');
+    assert.equal(marginPct(r, 'calibration'), 5);
+    assert.equal(marginPct(r, 'related'), 15, 'the wider safety margin of BRIEF §7 on top of the calibration margin');
+    assert.equal(r.start.weightKg, 17.5);
+    assert.deepEqual(pick(r.start.display, ['value', 'unit', 'field']), { value: 17.5, unit: 'kg', field: 'per_dumbbell' });
+    assert.equal(r.start.expectedReps, 22, 'floor(30 x (32 / 17.5 - 1) - 2)');
+    assert.equal(r.start.confidence, 'low');
+    assert.ok(r.start.confidenceReasons.includes('related_source'));
+    assert.ok(r.start.confidenceReasons.includes('estimated_ratio'));
+    assert.ok(r.start.flags.includes('estimated_ratio'), 'the label reaches the plan summary through start.flags');
+    assertCalibrate(r, 12, 8, 2, 2.5, 'kg');
+  });
+
+  test('the same proxy with a sourced ratio keeps D-028: the same start, low and calibrated, without the estimate label', () => {
+    const r = only(inclineFromFlat({ kind: 'related', estimate: false }));
+    assert.equal(r.strength.source, 'related');
+    assert.equal(r.strength.estimatedRatio, false);
+    assert.equal(r.start.weightKg, 17.5);
+    assert.equal(r.start.confidence, 'low');
+    assert.ok(!r.start.flags.includes('estimated_ratio'));
+    assert.ok(!r.start.confidenceReasons.includes('estimated_ratio'));
+    assertCalibrate(r, 12, 8, 2, 2.5, 'kg');
+  });
+
+  test('a variant whose ratio is labelled an estimate is handled as a related lift: 17.5 kg low, not the variant 22.8 -> 22.5 kg medium', () => {
+    const plain = only(inclineFromFlat({ kind: 'variant', estimate: false }));
+    near(plain.start.targetDisplay, 22.8, D4, '24 x 0.95, no source margin');
+    assert.equal(plain.start.weightKg, 22.5);
+    assert.equal(plain.start.confidence, 'medium');
+    const estimated = only(inclineFromFlat({ kind: 'variant', estimate: true }));
+    assert.equal(estimated.strength.source, 'variant');
+    assert.equal(estimated.strength.estimatedRatio, true);
+    near(estimated.start.targetDisplay, 19.38, D4, '24 x 0.95 x 0.85');
+    assert.equal(marginPct(estimated, 'related'), 15);
+    assert.equal(estimated.start.weightKg, 17.5);
+    assert.equal(estimated.start.confidence, 'low');
+    assert.ok(estimated.start.flags.includes('estimated_ratio'));
+  });
+});
+
+// R-06-103 (BRIEF §6 "lower the loads"): an exercise that loads a reported region (`injuryStress` 1 or more, which
+// buildStrengthInput derives from the profile's injuries and the entry's joints) starts one grid step below the rounded
+// start, so its start always lies below the one it gets without the reported region, also where the slot's extra RIR
+// alone left it unchanged (the Stage 7 audit's four cases).
+function injured(inp, templateId, stress) {
+  inp.database[templateId].injuryStress = stress;
+  return inp;
+}
+
+describe('a reported problem area lowers the start one load step [R-06-103; BRIEF §6]', () => {
+  test('E1 bench at stress 1: 70 -> 67.5 kg, lowered_for_injury, an injury margin of 2.5 / 70; expected 12, next 70 with 11', () => {
+    const r = only(injured(e1Input(), ROWS.bench.templateId, 1));
+    assert.equal(r.start.weightKg, 67.5);
+    assert.ok(r.start.flags.includes('lowered_for_injury'));
+    near(marginPct(r, 'injury'), 3.57, D2, 'injury margin');
+    near(r.start.lossPct, 2.49, D2, 'the rounding loss stays the rounded 70 kg\'s: (71.7844 - 70) / 71.7844');
+    assert.ok(!r.start.flags.includes('large_rounding_loss'));
+    assert.equal(r.start.expectedReps, 12, 'floor(30 x (100.75 / 67.5 - 1) - 2)');
+    assert.equal(r.start.fit, 'in_range');
+    assert.deepEqual(pick(r.start.nextUp, ['value', 'expectedReps']), { value: 70, expectedReps: 11 });
+    assert.equal(r.start.confidence, 'high', 'the estimate is unchanged');
+  });
+
+  test('stress 2 with the slot\'s extra RIR (2-3 for 1-2): the starts the extra RIR alone left unchanged now drop a step', () => {
+    // Without a reported region (RIR 1-2) and with the extra RIR alone, the audit found the same start; the step now
+    // lowers it. Bench: 100.75 x 30 / 41 x 0.95 = 70.03 -> 70 -> 67.5 kg. Lat pulldown: 77 x 30 / 43 x 0.95 = 51.03 -> 50
+    // -> 45 kg. Dumbbell bench in pounds: 80 x 30 / 41 x 0.95 = 55.61 -> 55 -> 50 lb.
+    const cases = [
+      { what: 'bench 8-12', make: (rir) => e1Input({ prescriptions: [rx('A1', 'bench', 8, 12, rir)] }), t: ROWS.bench.templateId, before: 70, after: 67.5 },
+      { what: 'lat pulldown 10-15', make: (rir) => e16Input({ prescriptions: [rx('L1', 'latPulldown', 10, 15, rir)] }), t: ROWS.latPulldown.templateId, before: 50, after: 45 },
+      { what: 'dumbbell bench 8-12 (lb)', make: (rir) => e3Input({ prescriptions: [rx('P1', 'dbBench', 8, 12, rir)] }), t: ROWS.dbBench.templateId, before: 55, after: 50 },
+    ];
+    for (const c of cases) {
+      const plain = only(c.make([1, 2]));
+      const reserveOnly = only(c.make([2, 3]));
+      const withStep = only(injured(c.make([2, 3]), c.t, 2));
+      assert.equal(plain.start.display.value, c.before, `${c.what}: without a reported region`);
+      assert.equal(reserveOnly.start.display.value, c.before, `${c.what}: the extra RIR alone`);
+      assert.equal(withStep.start.display.value, c.after, `${c.what}: with the injury step`);
+      assert.ok(withStep.start.weightKg < plain.start.weightKg, `${c.what}: lower than without the reported region`);
+      assert.ok(withStep.start.flags.includes('lowered_for_injury'), c.what);
+    }
+  });
+
+  test('at the lightest load there is no step left: E11a stays on the empty bar with injury_at_lightest_load', () => {
+    const inp = input({ workouts: OHP_E11(), rows: ['ohp'], profile: BEGINNER, prescriptions: [rx('D2', 'ohp', 8, 12)] });
+    const r = only(injured(inp, ROWS.ohp.templateId, 2));
+    assert.equal(r.start.weightKg, 20);
+    assert.ok(r.start.flags.includes('injury_at_lightest_load'));
+    assert.ok(!r.start.flags.includes('lowered_for_injury'));
+    assert.equal(marginPct(r, 'injury'), undefined, 'no step, no injury margin');
+    assertCalibrate(r, 12, 8, 2, 2.5, 'kg');
+  });
+
+  test('stress 0 (the exercise loads no reported region) changes nothing', () => {
+    const r = only(injured(e1Input(), ROWS.bench.templateId, 0));
+    assert.equal(r.start.weightKg, 70);
+    assert.ok(!r.start.flags.includes('lowered_for_injury'));
+    assert.equal(marginPct(r, 'injury'), undefined);
+  });
+
+  test('a start held at the heaviest dumbbell steps below it: the equipment no longer sets it, so no above_equipment_maximum', () => {
+    // E3 in pounds on dumbbells up to 40 lb: 57 lb >= 40 + 5, so 40 lb, above_equipment_maximum, low; injured: 35 lb.
+    const upTo40 = { dumbbell: { unit: 'lb', values: [5, 10, 15, 20, 25, 30, 35, 40] } };
+    const capped = only(e3Input({ profile: { equipment: upTo40 } }));
+    assert.equal(capped.start.display.value, 40);
+    assert.ok(capped.start.flags.includes('above_equipment_maximum'));
+    const r = only(injured(e3Input({ profile: { equipment: upTo40 } }), ROWS.dbBench.templateId, 1));
+    assert.equal(r.start.display.value, 35);
+    assert.ok(r.start.flags.includes('lowered_for_injury'));
+    assert.ok(!r.start.flags.includes('above_equipment_maximum'));
+    assert.ok(!r.start.flags.includes('large_rounding_loss'), 'the equipment, not rounding, set the 40 lb');
+    assert.deepEqual(pick(r.start.nextUp, ['value']), { value: 40 });
+  });
+});
+
 describe('errors [DESIGN 4.6 "Throws"]', () => {
   test('INVALID_PRESCRIPTION for start above end and for start below 1', () => {
     for (const [start, end] of [[12, 8], [0, 5]]) {

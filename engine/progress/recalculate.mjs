@@ -17,7 +17,7 @@ import {
   onGridEasier, rangeCap, recordLoadSet, refreshBackoff, rpeStreakOf, scaleTrackLoad, setCeiling, shownRange,
 } from './decide.mjs';
 import {
-  RESERVE_OWED_MARK, coversTrack, easyWeekOverlay, easyWeekProgress, nextOverlayId, owedReserve, painOverlay, painReducedLoad, renderTrack, sparedTracks,
+  RESERVE_OWED_MARK, TIMED_OVERLAY_KINDS, VOLUME_DOWN_SETS_LESS, coversTrack, easyWeekOverlay, nextOverlayId, overlayProgress, owedReserve, painOverlay, painReducedLoad, renderTrack, sparedTracks, volumeDownOverlay,
 } from './overlays.mjs';
 import { ALWAYS_SHOWN, compareTrackProposals, makeProposal, option, planPriority, proposalId, rankStall } from './proposals.mjs';
 import { planSignals, planWorkouts, stalledTracks } from './signals.mjs';
@@ -48,6 +48,9 @@ const SKILL_RANK = { low: 1, moderate: 2, medium: 2, high: 3 };
 const FATIGUE_RANK = { low: 1, medium: 2, high: 3 };
 const TRACK_PROPOSAL_KINDS = new Set(['STALL', 'COARSE_STEP', 'PROGRESS_BEYOND', 'AT_MINIMUM_LOAD', 'SKIP']);
 const PLAN_PROPOSAL_KINDS = new Set(['EASY_WEEK', 'VOLUME_DOWN', 'RESTRUCTURE_SHORTER', 'RESTRUCTURE_FEWER_DAYS', 'RETURN_TO_LEVEL', 'VOLUME_UP']);
+// The changelog kinds of the sync's rebase steps (steps 1 and 2: repairs and adopted edits), the only items that may
+// explain a change between the head and the rebased plan ([PRO 2.17], `finish`).
+const REBASE_ITEM_KINDS = new Set(['ADOPTED_EDIT', 'CORRECTION']);
 // DESIGN.md section 9: the checks an accepted decision may relax ([PRO 2.22] step 5 KEEP_AS_IS); C7 (a major at zero)
 // is block-class.
 const DECISION_CLASS_CHECKS = new Set(['C5', 'C8', 'C9', 'C10', 'C11', 'C12', 'C21']);
@@ -229,8 +232,9 @@ export function reentryDue(plan, x) {
 }
 
 /**
- * The due temporary state of [PRO 2.16] "Nothing new" (DESIGN.md 4.15, for `recalc-sync`): an easy week that has
- * expired at `runAt` [PRO 2.14], the only state that makes a run with no new input build a candidate.
+ * The due temporary state of [PRO 2.16] "Nothing new" (DESIGN.md 4.15, for `recalc-sync`): a timed overlay (an easy week,
+ * the reactive set cut) that has expired at `runAt` [PRO 2.14], the only state that makes a run with no new input build
+ * a candidate, so the run reverses it.
  * @param {object} plan
  * @param {{runAt: string}} x
  * @returns {boolean}
@@ -238,8 +242,8 @@ export function reentryDue(plan, x) {
  */
 export function dueState(plan, x) {
   if (!Number.isFinite(parseInstant(x?.runAt))) fail('INPUT_INVALID', 'dueState needs runAt, the instant of the run; there is no hidden clock.');
-  return Object.values(plan?.prescription?.overlays ?? {}).some((o) => o?.kind === 'EASY_WEEK'
-    && easyWeekProgress(o, { runAt: x.runAt, sessions: 0 }).expired);
+  return Object.values(plan?.prescription?.overlays ?? {}).some((o) => TIMED_OVERLAY_KINDS.includes(o?.kind)
+    && overlayProgress(o, { runAt: x.runAt, sessions: 0 }).expired);
 }
 
 /**
@@ -1432,8 +1436,9 @@ function applyRestructureChoice(run, chosen, generated, reason) {
   adoptPrescription(run, picked.prescription, reason, 'progression.restructure', picked.instructions);
 }
 
-// The profile fields a priced generator option changes ([GEN 2.12]; DESIGN.md 5.3, an option's `change`).
-const OPTION_PROFILE_FIELDS = Object.freeze(['exercisesPerSession', 'sessionCapMin', 'supersets']);
+// The profile fields a generator option changes: a priced option's ([GEN 2.12]; DESIGN.md 5.3, an option's `change`),
+// and the schedule a fewer-days layout was laid out for (`fewerDaysEffect`).
+const OPTION_PROFILE_FIELDS = Object.freeze(['exercisesPerSession', 'sessionCapMin', 'supersets', 'schedule']);
 
 // The profile side of a generator option the run takes (DESIGN.md 4.15 GeneratorApi, asked with `profileEffects`): the
 // priced fields of `effect.profile`, where a new cap drops an accepted CAP_OVERRIDE (C5), and the decisions of
@@ -2408,7 +2413,7 @@ function applyReentry(run) {
   if (hasNew) {
     for (const c of due.list) discountTrack(run, c, c.gapEnd, true);
     run.reentryApplied = true;
-    endEasyWeekForReentry(run);
+    endTimedOverlaysForReentry(run);
     return;
   }
   const proposal = reentryProposalFrom(run, due);
@@ -2419,7 +2424,7 @@ function applyReentry(run) {
   if (decision?.action === 'accept' || requested) {
     for (const c of due.list) discountTrack(run, c, run.writeAt, false);
     run.reentryApplied = true;
-    endEasyWeekForReentry(run);
+    endTimedOverlaysForReentry(run);
     proposal.status = 'accepted';
   } else if (decision?.action === 'decline') {
     proposal.status = 'declined';
@@ -2530,9 +2535,11 @@ function discountTrack(run, c, reentryAt, auto) {
   });
 }
 
-function endEasyWeekForReentry(run) {
+// A re-entry's discount follows a gap that already gave the rest a lighter week or a set cut is for, so both end with
+// it [PRO 2.14], [PRO 2.15]; a pain reduction stays until the lifter's report ends it.
+function endTimedOverlaysForReentry(run) {
   for (const [id, o] of Object.entries(run.plan.prescription.overlays)) {
-    if (o.kind === 'EASY_WEEK') reverseOverlay(run, id, { code: 'REENTRY', params: {} }, true);
+    if (TIMED_OVERLAY_KINDS.includes(o.kind)) reverseOverlay(run, id, { code: 'REENTRY', params: {} }, true);
   }
 }
 
@@ -3093,28 +3100,32 @@ function setsPass(run, picks, base) {
 // ---------------------------------------------------------------------------------------------------------------
 // Step 7: overlay progress and expiry [PRO 2.14]
 
+// The timed overlays (an easy week, the reactive set cut, `TIMED_OVERLAY_KINDS`) count the plan sessions performed under
+// them and are reversed automatically by the first run after they expire (§9 "a temporary state that the next run
+// reverses"; R-09-072, R-09-071). END_EASY_WEEK ends an easy week early; a set cut runs its week.
 function progressOverlays(run) {
   const p = run.plan.prescription;
   const ended = run.requests.some((r) => r.kind === 'END_EASY_WEEK');
   const workouts = [...planWorkouts(run.plan, run.exposures, run.R).values()].filter((w) => w.planSession);
   for (const [id, o] of Object.entries(p.overlays).sort(([a], [b]) => cmp(a, b))) {
-    if (o.kind !== 'EASY_WEEK') continue;
-    if (ended) {
+    if (!TIMED_OVERLAY_KINDS.includes(o.kind)) continue;
+    const easy = o.kind === 'EASY_WEEK';
+    if (ended && easy) {
       reverseOverlay(run, id, { code: 'USER_REQUEST', params: {} }, false);
       continue;
     }
     const from = parseInstant(o.appliedAt);
     const added = workouts.filter((w) => run.exposures.some((x) => x.workoutId === w.workoutId) && w.ms >= from).length;
-    const state = easyWeekProgress(o, { runAt: run.runAt, sessions: added });
+    const state = overlayProgress(o, { runAt: run.runAt, sessions: added });
     if (state.expired) {
       o.progress = { sessions: state.sessions };
-      reverseOverlay(run, id, { code: 'EASY_WEEK_EXPIRED', params: { by: state.by } }, true);
+      reverseOverlay(run, id, { code: easy ? 'EASY_WEEK_EXPIRED' : 'VOLUME_DOWN_EXPIRED', params: { by: state.by } }, true);
     } else if (state.sessions !== o.progress.sessions) {
       const before = o.progress.sessions;
       o.progress = { sessions: state.sessions };
       addItem(run, {
         kind: 'OVERLAY_ADDED', scope: { overlay: id }, paths: [`/overlays/${id}/progress`], from: { sessions: before }, to: { sessions: state.sessions },
-        reason: { code: 'OVERLAY_PROGRESS', params: { of: o.expires?.sessions ?? null } }, rule: 'progression.easyWeek.progress', auto: true,
+        reason: { code: 'OVERLAY_PROGRESS', params: { of: o.expires?.sessions ?? null } }, rule: easy ? 'progression.easyWeek.progress' : 'progression.volumeDown.progress', auto: true,
       });
     }
   }
@@ -3142,7 +3153,7 @@ function reverseOverlay(run, id, reason, auto) {
   }
   addItem(run, {
     kind: 'OVERLAY_REVERSED', scope: { overlay: id }, paths: [`/overlays/${id}`, '/planState'], from: { kind: o.kind }, to: null,
-    reason, rule: o.kind === 'EASY_WEEK' ? 'progression.easyWeek.reverse' : 'progression.overlay.reverse', auto,
+    reason, rule: o.kind === 'EASY_WEEK' ? 'progression.easyWeek.reverse' : o.kind === 'VOLUME_DOWN' ? 'progression.volumeDown.reverse' : 'progression.overlay.reverse', auto,
   });
 }
 
@@ -3601,7 +3612,10 @@ function applyReturnToLevel(run, p, chosen) {
 // The reactive easy week's alternative when one ended within `easyWeek.minGapDays` [PRO 2.13]: one set fewer on the
 // affected tracks (every active track for poor recovery, the regressing ones for a broad drop, the stalled ones for
 // many stalls), leaving at least `sets.min` sets and every muscle within the volume checks it passes now (its band
-// floor, balance), counted through the shared volume module with the picks so far; none without the taxonomy.
+// floor, balance), counted through the shared volume module with the picks so far; none without the taxonomy. The
+// option's `tracks` give each pick's set count while the cut lasts; taking it adds a temporary overlay
+// (`addVolumeDown`), so the base keeps its sets and the run after the cut has run its course reverses it (BRIEF §9;
+// Stage 7 audit R-09-071).
 function fewerSetsProposal(run, reason, signals) {
   const setsMin = run.R.get('sets.min');
   const tracks = activeTracks(run);
@@ -3612,8 +3626,8 @@ function fewerSetsProposal(run, reason, signals) {
   const base = validatorReady(run) ? candidateFailures(run) : null;
   for (const track of tracks) {
     if (affected !== null && !affected.has(track.trackId)) continue;
-    if (!Number.isInteger(track.rx.sets) || track.rx.sets - 1 < setsMin) continue;
-    const pick = { trackId: track.trackId, sets: track.rx.sets - 1 };
+    if (!Number.isInteger(track.rx.sets) || track.rx.sets - VOLUME_DOWN_SETS_LESS < setsMin) continue;
+    const pick = { trackId: track.trackId, sets: track.rx.sets - VOLUME_DOWN_SETS_LESS };
     if (!setsPass(run, [...picks, pick], base)) continue;
     picks.push(pick);
   }
@@ -3814,8 +3828,8 @@ function applyOption(run, p, chosen) {
     case 'DROP_AND_REDISTRIBUTE':
     case 'SHORTER_SESSIONS':
     case 'FEWER_DAYS': return generatorOption(run, p, chosen, reason);
-    case 'ADD_SETS':
-    case 'REMOVE_SETS': return setCounts(run, chosen.effect, reason);
+    case 'ADD_SETS': return setCounts(run, chosen.effect, reason);
+    case 'REMOVE_SETS': return addVolumeDown(run, chosen.effect, reason);
     default:
       run.suggestions.push({ code: 'OPTION_UNKNOWN', params: { proposalId: p.proposalId, option: chosen.id } });
       return undefined;
@@ -4090,6 +4104,30 @@ function ownEasyWeekRecent(run, track) {
   return Number.isFinite(ended) && run.runAtMs - ended < run.R.get('easyWeek.minGapDays') * MS_PER_DAY;
 }
 
+// VOLUME_DOWN's REMOVE_SETS taken [PRO 2.13], [PRO 2.14] (BRIEF §9 "propose an easy week or a reduction, applied as a
+// temporary state that the next run reverses"; Stage 7 audit R-09-071): a `VOLUME_DOWN` overlay on the picked tracks
+// (`volumeDownOverlay`: `VOLUME_DOWN_SETS_LESS` working set fewer, the load and effort kept, for as long as an easy
+// week lasts), in one OVERLAY_ADDED item; each base keeps its sets, so the run after it expires reverses it with an
+// OVERLAY_REVERSED item and the payloads return to the base's, and every covered track then starts a new block
+// (`reverseOverlay`). A volume change all the same: VOLUME_UP waits its cooldown from it (`lastVolumeChange`).
+function addVolumeDown(run, effect, reason) {
+  const p = run.plan.prescription;
+  const tracks = [...new Set(arrayOf(effect?.tracks).map((pick) => pick?.trackId))]
+    .filter((id) => typeof id === 'string' && isObject(p.tracks[id]) && p.tracks[id].state !== 'RETIRED')
+    .sort();
+  if (tracks.length === 0) return;
+  const id = nextOverlayId(p);
+  p.overlays[id] = volumeDownOverlay({
+    id, tracks, daysPerWeek: run.plan.profile.schedule?.days ?? 1, appliedIn: run.version, appliedAt: run.writeAt, reason,
+  }, run.R);
+  p.overlays = sortedObject(p.overlays);
+  p.planState.lastVolumeChange = run.writeAt;
+  addItem(run, {
+    kind: 'OVERLAY_ADDED', scope: { overlay: id, tracks }, paths: [`/overlays/${id}`], from: null,
+    to: { kind: 'VOLUME_DOWN', setsLess: VOLUME_DOWN_SETS_LESS }, reason, rule: 'progression.volumeDown', auto: false,
+  });
+}
+
 function setCounts(run, effect, reason) {
   for (const pick of arrayOf(effect?.tracks)) {
     const track = run.plan.prescription.tracks[pick.trackId];
@@ -4122,8 +4160,23 @@ function generatorOption(run, p, chosen, reason) {
     run.suggestions.push({ code: 'OPTION_BLOCKED', params: { proposalId: p.proposalId, option: chosen.id, blockedBy: 'NO_FITTING_RESTRUCTURE' } });
     return;
   }
-  if (p.kind !== 'SKIP') takeOptionEffects(run, picked, reason, `progression.${p.kind.toLowerCase()}.profile`);
+  if (p.kind !== 'SKIP') takeOptionEffects(run, fewerDaysEffect(run, p, picked), reason, `progression.${p.kind.toLowerCase()}.profile`);
   adoptPrescription(run, picked.prescription, reason, `progression.${p.kind.toLowerCase()}`, picked.instructions);
+}
+
+// [PRO 2.13] RESTRUCTURE_FEWER_DAYS (BRIEF §9 "propose restructuring to fit real life (fewer days ...)"): the generator
+// lays its options out under the profile with `schedule.days` at the proposal's days, so taking one is that profile
+// change together with the layout, as RETURN_TO_LEVEL's is: the option's effect gains `profile.schedule` with those
+// days (the rest of the schedule kept), which `takeOptionEffects` records in its PROFILE_UPDATE item. Without it the
+// profile kept the old count, the next run measured adherence against days the lifter had given up, and offered the
+// same restructure again (Stage 7 audit R-11-091). Every other option is returned as it is.
+function fewerDaysEffect(run, p, picked) {
+  const days = p.reason?.params?.days;
+  if (p.kind !== 'RESTRUCTURE_FEWER_DAYS' || !Number.isInteger(days) || days < 1) return picked;
+  const effect = isObject(picked.effect) ? picked.effect : {};
+  const profile = isObject(effect.profile) ? effect.profile : {};
+  const schedule = isObject(run.plan.profile.schedule) ? run.plan.profile.schedule : {};
+  return { ...picked, effect: { ...effect, profile: { ...profile, schedule: { ...schedule, days } } } };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -4763,10 +4816,12 @@ function finish(run) {
   p.overlays = sortedObject(p.overlays);
   run.plan.runtime.proposals = sortedObject(run.plan.runtime.proposals);
   // [PRO 2.17] the diff runs between the parent's (the head's) prescription and the candidate's, so a change the
-  // sync's rebase made is explained by its ADOPTED_EDIT item or rejected (E17).
-  const adopted = run.changelog.filter((c) => c.kind === 'ADOPTED_EDIT' || run.restoredItems.has(c));
+  // sync's rebase made is explained by the item of the rebase step that made it or rejected (E17): an adopted app edit
+  // by its ADOPTED_EDIT item, a repair to an easier outcome ([SYN 2.3.9]: a processed workout deleted or amended, whose
+  // re-decided track the rebase writes) by its CORRECTION item. No other item may explain a rebase change.
+  const rebaseItems = run.changelog.filter((c) => REBASE_ITEM_KINDS.has(c.kind) || run.restoredItems.has(c));
   const uncovered = [...new Set([
-    ...uncoveredPrescriptionPaths(run.head.prescription, run.base.prescription, adopted),
+    ...uncoveredPrescriptionPaths(run.head.prescription, run.base.prescription, rebaseItems),
     ...uncoveredPrescriptionPaths(run.head.prescription, p, run.changelog),
   ])].sort();
   if (uncovered.length > 0) {

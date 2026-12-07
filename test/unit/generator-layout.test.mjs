@@ -26,10 +26,12 @@ import {
   findingsOf,
   fn,
   generate,
+  generateShipped,
   makeDb,
   oracleSessionSec,
   rangeOf,
   rulesWith,
+  rulesWithout,
   scopeOf,
   sessionOf,
   toyEntry,
@@ -45,6 +47,9 @@ const find = (plan, id) => {
 };
 const rx = (x) => ({ scheme: x.scheme, reps: rangeOf(x.repRange), rir: rangeOf(x.rir), rest: x.restDefault });
 const INTER = { level: 'intermediate', goals: ['mass'], days: 1, planType: 'full_body', cap: 120 };
+// An exposure of the performance focus lift (generator.md 2.4 step 8, 2.10 step 1): a slot locked to it (heavy, volume or
+// close variant) or the lift itself in any slot.
+const isPerfExposure = (x, perf) => (typeof x.slot.lock === 'string' && x.slot.lock.startsWith('perf')) || (perf !== null && x.entryId === perf);
 
 describe('generator.md 6.8: prescriptions', () => {
   test('beginner, the barbell RDL (database main) as an anchor: linear 8 fixed, RIR 2-3, rest 150 (low 120)', () => {
@@ -257,19 +262,49 @@ describe('order (generator.md 2.10 step 1; test list item 13)', () => {
     }
   });
 
-  test('strength main lifts and the heavy exposure come before every other exercise of their session (C24)', () => {
+  // Stage 7 R-06-032 changed this test: the performance focus lift's exposures now open their session ahead of the
+  // strength main lifts (it read "strength main lifts and the heavy exposure come before every other exercise").
+  test('the performance focus lift\'s exposures, then the strength main lifts, come before every other exercise of their session (C24)', () => {
     const MAIN_FAMILIES = ['squat_bb', 'deadlift_bb', 'bench_bb', 'ohp_bb'];
     for (const o of [
       { level: 'intermediate', goals: ['strength'], days: 3, planType: 'full_body', cap: 90, supersets: 'no' },
       { level: 'intermediate', goals: ['mass', 'strength'], days: 4, planType: 'balanced', cap: 75, focus: { kind: 'performance', entryId: 'bench_bb' }, injuries: [{ region: 'shoulder', severity: 'moderate', tags: ['overhead_press'] }], warmupSets: true },
+      { level: 'intermediate', goals: ['mass', 'strength'], days: 3, planType: 'full_body', cap: 60, focus: { kind: 'performance', entryId: 'bench_bb' } },
     ]) {
       const { plan } = generate(o);
+      const perf = o.focus?.entryId ?? null;
       for (const s of plan.sessions) {
-        const heavy = s.exercises.flatMap((x, i) => (x.scheme === 'top_backoff' && MAIN_FAMILIES.includes(x.entryId) ? [i] : []));
-        assert.deepEqual(heavy, heavy.map((_, i) => i), `session ${s.key}: ${s.exercises.map((x) => x.entryId)}`);
+        const block = s.exercises.map((x) => (isPerfExposure(x, perf) ? 0 : x.scheme === 'top_backoff' && MAIN_FAMILIES.includes(x.entryId) ? 1 : 2));
+        assert.deepEqual(block, [...block].sort((a, b) => a - b), `session ${s.key}: ${s.exercises.map((x) => x.entryId)}`);
       }
     }
   });
+
+  // Stage 7 R-06-032 (BRIEF §6 "the user's focus gets the freshest slot"; the lead's reading of R-06-031 and R-06-032):
+  // the performance focus lift, or its close variant, opens every session it is in, ahead of the strength main lifts
+  // (order class perfExposure 0.25, after the heavy exposure's 0); a muscle focus with strength in the goals still
+  // follows the strength main lifts (§6's blend, the test above). The old order put the volume exposure at 1.5, after
+  // the squat (the audit's intermediate mass + strength full body 3 x 60).
+  for (const [label, run, o, perf] of [
+    ['fixture, mass + strength, full body 3 x 60', generate, { level: 'intermediate', goals: ['mass', 'strength'], days: 3, planType: 'full_body', cap: 60, focus: { kind: 'performance', entryId: 'bench_bb' } }, 'bench_bb'],
+    ['fixture, strength, full body 3 x 75', generate, { level: 'intermediate', goals: ['strength'], days: 3, planType: 'full_body', cap: 75, focus: { kind: 'performance', entryId: 'bench_bb' } }, 'bench_bb'],
+    ['fixture, mass + strength, balanced 4 x 75', generate, { level: 'advanced', goals: ['mass', 'strength'], days: 4, planType: 'balanced', cap: 75, focus: { kind: 'performance', entryId: 'bench_bb' } }, 'bench_bb'],
+    ['shipped, mass + strength, full body 3 x 60', generateShipped, { level: 'intermediate', goals: ['mass', 'strength'], days: 3, planType: 'full_body', cap: 60, focus: { kind: 'performance', entryId: 'barbell_bench_press' } }, 'barbell_bench_press'],
+    ['shipped, strength, full body 2 x 60', generateShipped, { level: 'intermediate', goals: ['strength'], days: 2, planType: 'full_body', cap: 60, focus: { kind: 'performance', entryId: 'barbell_bench_press' } }, 'barbell_bench_press'],
+  ]) {
+    test(`${label}: the bench press or its close variant is the first working exercise of every session it is in, the heavy exposure first of all (R-06-032)`, () => {
+      const { plan } = run(o);
+      let withMain = 0;
+      for (const s of plan.sessions) {
+        const at = s.exercises.flatMap((x, i) => (isPerfExposure(x, perf) ? [i] : []));
+        assert.deepEqual(at, at.map((_, i) => i), `session ${s.key}: ${s.exercises.map((x) => `${x.entryId}(${x.slot.lock ?? x.slot.type})`)}`);
+        const heavy = s.exercises.findIndex((x) => x.slot.lock === 'perfHeavy');
+        if (heavy >= 0) assert.equal(heavy, 0, `session ${s.key}: the heavy exposure opens it`);
+        if (at.length > 0 && s.exercises.some((x) => x.slot.lock === 'strengthMain')) withMain += 1;
+      }
+      assert.ok(withMain > 0, 'a session holds the focus lift beside a strength main lift, which it now precedes');
+    });
+  }
 
   // Stage 6 P7-03: a session ordered its only knee-dominant lift, a low-skill dumbbell squat, after every upper-body
   // anchor of moderate skill, because demand was 2 x fatigue + skill. Inside a class the order key now reads fatigue,
@@ -384,6 +419,39 @@ describe('warm-up sets (DESIGN.md 8.5; generator.md 2.10 step 3; test list item 
     }
   });
 
+  // Stage 7 R-06-035: a pair laid out at its earlier member's position can bring a loaded compound of a region ahead of
+  // the one the order key ranks first (the audit: the row of a split squat + row pair at #1 without ramp sets, the
+  // dumbbell bench press at #4 with them), so ramp sets go to the first loaded compound of each region in the order
+  // Hevy shows, and every estimate times them there.
+  for (const [label, run, o] of [
+    ['shipped intermediate mass full body 2 x 45', generateShipped, { level: 'intermediate', goals: ['mass'], days: 2, planType: 'full_body', cap: 45, warmupSets: true }],
+    ['shipped intermediate lean full body 3 x 75', generateShipped, { level: 'intermediate', goals: ['lean'], days: 3, planType: 'full_body', cap: 75, warmupSets: true }],
+    ['shipped intermediate mass full body 3 x 50', generateShipped, { level: 'intermediate', goals: ['mass'], days: 3, planType: 'full_body', cap: 50, warmupSets: true }],
+    ['fixture beginner full body 3 x 45', generate, { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 45, warmupSets: true }],
+    ['fixture intermediate upper/lower 4 x 50, supersets preferred', generate, { level: 'intermediate', goals: ['mass'], days: 4, planType: 'upper_lower', cap: 50, supersets: 'preferred', warmupSets: true }],
+  ]) {
+    test(`${label}, supersets allowed: ramp sets only before the first loaded compound of each region in the order Hevy shows (R-06-035)`, () => {
+      const out = run(o);
+      const pattern = (x) => TAXONOMY.pattern(out.db.entries.get(x.entryId).movementPattern);
+      let pairedCompounds = 0;
+      for (const s of out.plan.sessions) {
+        const done = new Set();
+        for (const x of s.exercises) {
+          const p = pattern(x);
+          const r = p?.kind === 'compound' ? (['push', 'pull'].includes(p.side) ? 'upper' : ['knee', 'hip'].includes(p.side) ? 'lower' : null) : null;
+          const first = r !== null && !done.has(r) && ['weight_reps', 'bodyweight_weighted'].includes(x.templateType);
+          if (first) done.add(r);
+          if (r !== null && x.supersetGroup !== null) pairedCompounds += 1;
+          const warm = (x.sets ?? []).filter((y) => y.type === 'warmup').length;
+          assert.equal(warm > 0, first, `${s.key} ${x.entryId}: ${warm} ramp sets; ${s.exercises.map((y) => `${y.entryId}${y.supersetGroup === null ? '' : `[${y.supersetGroup}]`}`).join(' ')}`);
+          assert.equal(warmupCountOf(x), warm, `${s.key} ${x.entryId}`);
+        }
+        assert.equal(s.estimatedSec, oracleSessionSec(s, out.rules, out.db, { warmupSets: true }), `${s.key}: the estimate times the ramp sets where they are`);
+      }
+      if (run === generateShipped && o.days === 2) assert.ok(pairedCompounds > 0, 'a pair holds a compound, the case the rule is for');
+    });
+  }
+
   // D-062 (Stage 6 P8-03; DESIGN.md 8.3, 8.5): the ramp sets cost the same time whether the routine writes them or the
   // routine note describes them, so the estimate holds the warm-up the lifter is told to do either way.
   test('warm-up sets cost time but never count as volume, written or described: with room to spare the working sets, weekly sets and estimates are equal', () => {
@@ -494,6 +562,30 @@ describe('described ramp sets (D-062; DESIGN.md 8.3, 8.5; Stage 6 P8-03)', () =>
 
   // D-074: a slot that writes its own ramp sets (a ramp adopted from the app while the note describes them) is
   // described only max(0, n - written).
+  // Stage 7 R-06-001: D-074's cap and count are the rules file's warmup.shortCap, never literals in layout.mjs.
+  test('the short-cap ramp is read from warmup.shortCap: a tuned cap and count move the described ramp sets (R-06-001)', () => {
+    const count = fn('describedRampCount');
+    assert.deepEqual([count(RULES, 30), count(RULES, 31), count(RULES, null)], [1, 2, 2], 'the 6b default {maxCapMin 30, rampSets 1}');
+    const at45 = rulesWith({ 'warmup.shortCap': { maxCapMin: 45, rampSets: 1 } });
+    assert.deepEqual([count(at45, 40), count(at45, 45), count(at45, 46)], [1, 1, 2]);
+    assert.equal(count(rulesWith({ 'warmup.shortCap': { maxCapMin: 30, rampSets: 2 } }), 30), 2, 'a short cap of 2 sets describes 2');
+    const entries = ['rdl_bb', 'cs_row_db', 'leg_press'].map((id) => entryOf(id));
+    assert.deepEqual(fn('describedRampSets')({ warmupSets: false, R: at45, taxonomy: TAXONOMY, capMin: 45 }, entries), [1, 1, 0]);
+    assert.deepEqual(fn('describedWarmup')({ warmupSets: false, R: at45, taxonomy: TAXONOMY, capMin: 45 }, entries), { sets: 1, places: [0, 1] });
+    assert.deepEqual(fn('describedRampSets')({ warmupSets: false, R: RULES, taxonomy: TAXONOMY, capMin: 45 }, entries), [2, 2, 0]);
+  });
+
+  test('without a usable warmup.shortCap a capped count fails closed, naming the key; with no cap the full ramp needs none (R-06-001)', () => {
+    const count = fn('describedRampCount');
+    const isShortCap = (e) => e.code === 'RULES_INVALID' && e.details?.key === 'warmup.shortCap';
+    assert.throws(() => count(rulesWithout('warmup.shortCap'), 30), isShortCap);
+    for (const bad of [{ maxCapMin: 30 }, { maxCapMin: 0, rampSets: 1 }, { maxCapMin: 30, rampSets: 0 }, { maxCapMin: 30, rampSets: 1.5 }, 30]) {
+      const R = { version: RULES.version, hash: RULES.hash, get: (k) => (k === 'warmup.shortCap' ? bad : RULES.get(k)), meta: (k) => RULES.meta(k) };
+      assert.throws(() => count(R, 30), isShortCap, JSON.stringify(bad));
+    }
+    assert.equal(count(rulesWithout('warmup.shortCap'), null), 2);
+  });
+
   test('an exercise that writes ramp sets of its own is described only the rest (D-074)', () => {
     const entries = ['rdl_bb', 'hack_squat', 'cs_row_db'].map((id) => entryOf(id));
     assert.deepEqual(fn('describedRampSets')(ctx(false), entries, [1, 0, 3]), [1, 0, 0]);

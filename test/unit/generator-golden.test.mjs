@@ -550,37 +550,50 @@ describe('generator.md 6.14: persona 2 shape', () => {
   });
 
   // Stage 6 P8-F01: B's dead bug (reps_only, shown 10-30) is timed at 20 reps a set, not 12.5: 5 sets x 3 x 7.5 = 112.5 s
-  // more than 4,041.5. Stage 6 P8-F02: A's rope pushdown gives two of its five sets (triceps 14.5 of an assist target of
-  // 15, floor 10) to the cable lateral raise, which takes a fifth set and brings side delts to their floor of 10
-  // (4,255.5 before), the pushdown leaving its pair (3 sets after the raise's 5) and the cable fly's rest restored.
-  test('sessions 70.7 / 69.2 / 70.5 / 70.9 min (4,241.5, 4,154, 4,232.5 and 4,252.5 s), each equal to the time model', () => {
+  // more than 4,041.5. Stage 6 P8-F02: floors before targets. R-06-051 (Stage 7): with two push anchors the plan holds
+  // the bench alone, so the focus room's first exercise is a close variant: A's close-grip bench (perfVariant, 4 sets)
+  // after the heavy bench, made before fit-the-minimum since it costs no floor (R-06-047); C's pushdown and cable fly
+  // carry the assistance and the chest's rest (4,241.5 and 4,232.5 before).
+  test('sessions 70 / 69.2 / 70.8 / 70.9 min (4,197, 4,154, 4,248 and 4,252.5 s), each equal to the time model', () => {
     const plan = p2();
-    assert.deepEqual(plan.sessions.map((s) => s.estimatedSec), [4241.5, 4154, 4232.5, 4252.5]);
-    assert.deepEqual(plan.sessions.map((s) => minutes(s.estimatedSec)), [70.7, 69.2, 70.5, 70.9]);
+    assert.deepEqual(plan.sessions.map((s) => s.estimatedSec), [4197, 4154, 4248, 4252.5]);
+    assert.deepEqual(plan.sessions.map((s) => minutes(s.estimatedSec)), [70, 69.2, 70.8, 70.9]);
     for (const s of plan.sessions) assert.equal(s.estimatedSec, oracleSessionSec(s, undefined, undefined, { warmupSets: true }), `session ${s.key}`);
     assert.equal(plan.budget.budgetSec, 4260);
   });
 
-  // Stage 6 P8-F02: floors before targets: side delts take two pushdown sets in A and reach their floor (9 before); the
-  // assist muscle triceps gives them from above its floor (12.5 of a floor of 10 and a target of 15).
-  test('weekly: chest 16 of a focus target 17.5, triceps 12.5 of an assist target 15, side delts 10 at their floor of 10, and the rest of 6.14', () => {
+  // Stage 6 P8-F02: floors before targets: side delts reach their floor; the assist muscle triceps stays above its floor.
+  // R-06-051: the close-grip bench adds chest and triceps work (chest 16 and triceps 12.5 before), so chest ends within a
+  // set of its focus target and carries no VOLUME_BELOW_TARGET.
+  test('weekly: chest 17 of a focus target 17.5, triceps 13.5 of an assist target 15, side delts 10 at their floor of 10, and the rest of 6.14', () => {
     const plan = p2();
     const chest = weeklyOf(plan, 'chest');
-    assert.deepEqual([chest.sets, chest.target, chest.class], [16, 17.5, 'focus']);
+    assert.deepEqual([chest.sets, chest.target, chest.class], [17, 17.5, 'focus']);
     const triceps = weeklyOf(plan, 'triceps');
-    assert.deepEqual([triceps.sets, triceps.floor, triceps.target, triceps.class], [12.5, 10, 15, 'assist']);
+    assert.deepEqual([triceps.sets, triceps.floor, triceps.target, triceps.class], [13.5, 10, 15, 'assist']);
     const side = weeklyOf(plan, 'side_delts');
     assert.deepEqual([side.sets, side.floor], [10, 10]);
-    const expected = { rear_delts: 10, calves: 10, abs: 13, glutes: 15, hamstrings: 16.5 };
+    const expected = { rear_delts: 10.5, calves: 10, abs: 13, glutes: 15, hamstrings: 16.5 };
     for (const [m, sets] of Object.entries(expected)) assert.equal(weeklyOf(plan, m).sets, sets, m);
     assert.equal(weeklyOf(plan, 'abs').target, 15);
-    assert.equal(paramOf(findingsWith(plan, 'VOLUME_BELOW_TARGET', { muscle: 'chest' })[0], 'cause'), 'time');
+    assert.deepEqual(findingsWith(plan, 'VOLUME_BELOW_TARGET', { muscle: 'chest' }), [], 'within one set of its target');
     assert.equal(paramOf(findingsWith(plan, 'VOLUME_BELOW_TARGET', { muscle: 'abs' })[0], 'cause'), 'time');
   });
 
-  test('sides push 16, pull 20, knee 13, hip 18 and both checks pass; no decision is left (the side-delt floor is met, Stage 6 P8-F02)', () => {
+  // R-06-050 and R-06-051 (Stage 7): the strength goal already locks the bench in both upper sessions, so the focus adds
+  // no session (FOCUS_LIMITED, a trade-off, baseline 2) and gives its practice through the close-grip variant.
+  test('A holds a close variant of the bench (perfVariant, never paired) and the focus is FOCUS_LIMITED against the strength baseline of two sessions', () => {
     const plan = p2();
-    assert.deepEqual(plan.weekly.sides, { push: 16, pull: 20, knee: 13, hip: 18 });
+    const variant = sessionOf(plan, 'A').exercises.find((x) => x.slot?.lock === 'perfVariant');
+    assert.equal(variant?.entryId, 'close_grip_bench');
+    assert.equal(variant.supersetGroup, null);
+    const limited = findingsOf(plan, 'FOCUS_LIMITED');
+    assert.deepEqual(limited.map((f) => [f.severity, f.params.exposures, f.params.baseline, f.params.wanted]), [['tradeoff', 2, 2, 3]]);
+  });
+
+  test('sides push 17, pull 21, knee 13, hip 18 and both checks pass; no decision is left (the side-delt floor is met, Stage 6 P8-F02)', () => {
+    const plan = p2();
+    assert.deepEqual(plan.weekly.sides, { push: 17, pull: 21, knee: 13, hip: 18 });
     assert.deepEqual(plan.weekly.balance, { pushPull: 'pass', kneeHip: 'pass' });
     assert.deepEqual(decisionsOf(plan).map((f) => `${f.code}:${scopeOf(f).muscle}`), []);
     assert.equal(plan.status, 'ok');
@@ -750,11 +763,12 @@ describe('test list item 22 and 6.16: the personas under bandFloorMultiplier sma
   });
 
   // Stage 6 P8-F01: B's dead bug (5 sets) and glute bridge (2 sets), both reps_only, are timed at their shown ranges
-  // (10-30 and 6-15): + 5 x 22.5 + 2 x 7.5 = 127.5 s (66.2 before).
-  test('persona 2 is ok at 70.1 / 68.4 / 69.9 / 70.2 min (recomputed with the intermediate session cap of 10 and the Stage 6 rules)', () => {
+  // (10-30 and 6-15): + 5 x 22.5 + 2 x 7.5 = 127.5 s (66.2 before). Stage 7 R-06-051: the close variant of the bench
+  // (70.1 / 68.4 / 69.9 / 70.2 before).
+  test('persona 2 is ok at 69.5 / 69.5 / 69.9 / 70.6 min (recomputed with the intermediate session cap of 10 and the Stage 6 and 7 rules)', () => {
     const { plan } = generate(P2, { rules: half() });
     assert.equal(plan.status, 'ok');
-    assert.deepEqual(plan.sessions.map((s) => minutes(s.estimatedSec)), [70.1, 68.4, 69.9, 70.2]);
+    assert.deepEqual(plan.sessions.map((s) => minutes(s.estimatedSec)), [69.5, 69.5, 69.9, 70.6]);
   });
 
   test('persona 5 is ok and persona 3 stays ok', () => {

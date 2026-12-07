@@ -2,6 +2,8 @@
 // Build: the full-body rule, empty loads with find-your-working-weight notes, the validator passing after the recorded
 // decisions. Eight simulated weeks with a recalculation after each: calibration, steady progress, a stall on one
 // lift, one missed week (one break: no fewer-days proposal at the next run), a reorder in the app and Hevy's automatic value update.
+// A variant of the same lifter misses one session in each of three weeks instead (misses that recur outside any break),
+// and the second week's run offers the fewer-days restructure laid out by the real generator (R-11-091).
 
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
@@ -137,5 +139,68 @@ describe('persona P1: beginner, no history, 3 days, 45 min, full body', () => {
       }
     }
     assertNoProblems('P1 automatic updates', problems);
+  });
+});
+
+// R-11-091 (BRIEF §9 "Missed sessions ... propose restructuring to fit real life (fewer days, shorter sessions) without
+// scolding", §11 "simulate several weeks ... missed sessions"): the same lifter and build, but missing sessions here and
+// there instead of one whole week. The simulator's attendance at adherence 0.67 with the script's seed (1) skips one
+// planned session in each of weeks 1 to 3 (Monday's, Friday's, then Wednesday's), a pattern no break explains. The
+// week-2 run (4 of 6 planned sessions in 14 days, 2 missed, no stretch without a session holding a week's sessions)
+// offers RESTRUCTURE_FEWER_DAYS for two days, laid out by the real generator (engine/commands/recalc-preview.mjs
+// GeneratorApi). The lifter answers as P1's sheet does, declining it ("Not now"), so the plan stays at three days and
+// the declined proposal waits out its snooze in week 3 ([PRO 2.13]); taking it is test/e2e/recalc-missed-sessions.
+// The engine hands over a reason code and numbers only; the skill words them (reference/preview-apply.md).
+describe('persona P1 variant: sessions missed in weeks running, outside any break, bring the fewer-days restructure', () => {
+  const variant = structuredClone(script);
+  variant.persona = 'p1-beginner-missed-sessions';
+  variant.weeks = { ...variant.weeks, count: 3, behaviour: { ...variant.weeks.behaviour, adherence: 0.67 }, missWeeks: [], edits: [] };
+  delete variant.weeks.stall;
+  let run;
+  const weeks = [];
+
+  before(async () => {
+    run = await PersonaRun.start(variant);
+    await run.build();
+  });
+  after(async () => {
+    if (run) await run.close();
+  });
+
+  for (let n = 1; n <= variant.weeks.count; n += 1) {
+    test(`week ${n}: simulate, recalculate, apply`, async () => {
+      weeks.push(await run.week(n));
+    });
+  }
+
+  test('the simulated misses recur outside any break: one planned session in each week, never a whole week', () => {
+    assert.deepEqual(weeks.map((w) => w.n), [1, 2, 3]);
+    for (const w of weeks) {
+      const missed = w.events.filter((e) => e.type === 'missed');
+      assert.equal(missed.length, 1, `week ${w.n}: one session missed (${JSON.stringify(missed)})`);
+      assert.equal(missed[0].reason, 'adherence', 'the simulator\'s own attendance, not a scripted missed week');
+      assert.equal(w.workouts.length, 2, `week ${w.n}: two of three sessions trained`);
+    }
+  });
+
+  test('week 2 offers RESTRUCTURE_FEWER_DAYS for two days from the real generator, worded by a code and numbers', () => {
+    assert.deepEqual(weeks[0].proposals.filter((p) => p.kind === 'RESTRUCTURE_FEWER_DAYS'), [], 'week 1: under 14 days of window, no window signal ([PRO 2.13])');
+    const offered = weeks[1].proposals.filter((p) => p.kind === 'RESTRUCTURE_FEWER_DAYS');
+    assert.equal(offered.length, 1, `week 2 proposals: ${JSON.stringify(weeks[1].proposals.map((p) => p.kind))}`);
+    const [p] = offered;
+    assert.deepEqual(p.reason, { code: 'MISSED_SESSIONS', params: { missed: 2, days: 2 } });
+    const chosen = p.options.find((o) => o.id === p.recommended);
+    assert.equal(chosen?.validatorOk, true, 'the recommended layout passes the validator');
+    assert.equal(Object.keys(chosen.minutes ?? {}).length, 2, `the generator laid out two sessions: ${JSON.stringify(chosen.minutes)}`);
+    for (const [key, min] of Object.entries(chosen.minutes)) assert.ok(min <= run.plan.profile.sessionCapMin, `${key}: ${min} min within the cap`);
+    for (const o of p.options) assert.doesNotMatch(o.label, /\b(fail\w*|should|lazy|must|disappoint\w*|missed|skipp\w*)\b/i, `option label "${o.label}" names the change, not the lifter`);
+  });
+
+  test('declined as the sheet says: three days kept, and week 3 does not ask again while the decline is snoozed', () => {
+    const p = weeks[1].proposals.find((x) => x.kind === 'RESTRUCTURE_FEWER_DAYS');
+    assert.equal(run.decided.get(p.id)?.action, 'decline');
+    assert.equal(activeSessions(weeks[1].after).length, 3);
+    assert.equal(weeks[1].after.profile.schedule.days, 3);
+    assert.deepEqual(weeks[2].proposals.filter((x) => x.kind === 'RESTRUCTURE_FEWER_DAYS'), [], 'a declined plan proposal waits 14 days unless its signal worsens');
   });
 });

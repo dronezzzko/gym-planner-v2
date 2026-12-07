@@ -341,7 +341,8 @@
           "sources": [
             "SRC-bozkurt-2026#1",
             "SRC-coratella-2021#1"
-          ]
+          ],
+          "provenance": "sourced"
         },
         {
           "entryId": "smith_machine_squat",
@@ -352,7 +353,8 @@
             "SRC-saeterbakken-2019-stability#1",
             "SRC-saeterbakken-2022#1",
             "SRC-tsoukos-2025#1"
-          ]
+          ],
+          "provenance": "sourced"
         }
       ],
       "coaching": {
@@ -1683,7 +1685,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "dumbbell_split_squat",
+          "kind": "related",
+          "ratio": 0.8,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: raising the rear foot moves less than the split squat; set at the low end so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Hold the dumbbells at your sides, stand about a stride in front of a bench, then reach one foot back and rest its laces on the bench.",
         "cues": [
@@ -2204,7 +2216,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "dumbbell_bulgarian_split_squat",
+          "kind": "related",
+          "ratio": 1.05,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: the split squat moves more than the rear-foot-raised version; set at the low end so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Hold the dumbbells at your sides and take a long split stance, back heel raised, feet hip-width apart side to side.",
         "cues": [
@@ -2468,7 +2490,26 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "goblet_squat",
+          "kind": "related",
+          "ratio": 0.55,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: one of a pair at the sides carries a little over half the goblet load; set at the low end so week one calibrates up."
+        },
+        {
+          "entryId": "kettlebell_goblet_squat",
+          "kind": "related",
+          "ratio": 0.55,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: one dumbbell of a pair carries a little over half the goblet bell; set at the low end so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Lift a dumbbell into each hand from the rack and stand with them at your sides, feet about shoulder-width, toes slightly out.",
         "cues": [
@@ -2669,7 +2710,7 @@
           "complaint": "Knee pain stepping up",
           "modify": "Use a low box, about mid-shin height, push through the whole front foot and step down slowly.",
           "avoid": "A box so high that the front knee starts deeply bent and the push comes from the back foot.",
-          "why": "Knee compression rises with deeper knee bend, so a lower box reduces it, and Nippard uses low step-ups when recovery is limited.",
+          "why": "Knee compression rises with deeper knee bend, so a lower box reduces it, and a shorter range still trains the legs when pain prevents the full one.",
           "noteText": "Mid-shin box, slow step down.",
           "noteReplaces": [
             "setup"
@@ -2677,15 +2718,10 @@
           "confidence": "low",
           "sources": [
             "SRC-escamilla-1998#1",
-            "SRC-nippard-2020-layoff#1"
+            "SRC-wolf-2023#6"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Nippard",
-              "claim": "SRC-nippard-2020-layoff#1"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": null
         },
         {
@@ -2953,23 +2989,17 @@
           "complaint": "Hip strain at the bottom of a long lunge",
           "modify": "Shorten the stride a little and lower only as deep as both hips stay comfortable.",
           "avoid": "Overreaching the stride so the rear hip is forced into a painful stretch.",
-          "why": "Walking lunges load the hips in a deep stretch that causes heavy soreness, which is why Nippard removes them when recovery is low, and partial range works when pain prevents full range.",
+          "why": "A shorter stride and a depth you own keep the hips out of a painful stretch, and partial range still trains the legs when pain prevents full range.",
           "noteText": "Stride and depth you own.",
           "noteReplaces": [
             "cue1"
           ],
           "confidence": "low",
           "sources": [
-            "SRC-nippard-2020-layoff#5",
             "SRC-wolf-2023#6"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Nippard",
-              "claim": "SRC-nippard-2020-layoff#5"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": null
         },
         {
@@ -3044,10 +3074,6 @@
         "progression": "carry",
         "defaults": {
           "hypertrophy": {
-            "repRange": [
-              1,
-              1
-            ],
             "rir": [
               1,
               2
@@ -3055,10 +3081,6 @@
             "restSec": 120
           },
           "strength": {
-            "repRange": [
-              1,
-              1
-            ],
             "rir": [
               1,
               2
@@ -3341,7 +3363,8 @@
           "sources": [
             "SRC-bozkurt-2026#1",
             "SRC-coratella-2021#1"
-          ]
+          ],
+          "provenance": "sourced"
         }
       ],
       "coaching": {
@@ -3606,9 +3629,19 @@
         {
           "entryId": "kettlebell_goblet_squat",
           "kind": "variant",
-          "ratio": 1.0,
+          "ratio": 1,
           "confidence": "moderate",
-          "sources": []
+          "sources": [],
+          "provenance": "definition"
+        },
+        {
+          "entryId": "dumbbell_squat",
+          "kind": "related",
+          "ratio": 1.2,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: one dumbbell held at the chest carries more than one of a pair at the sides; set at the low end so week one calibrates up."
         }
       ],
       "coaching": {
@@ -4422,9 +4455,19 @@
         {
           "entryId": "goblet_squat",
           "kind": "variant",
-          "ratio": 1.0,
+          "ratio": 1,
           "confidence": "moderate",
-          "sources": []
+          "sources": [],
+          "provenance": "definition"
+        },
+        {
+          "entryId": "dumbbell_squat",
+          "kind": "related",
+          "ratio": 1.2,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: one bell held at the chest carries more than one dumbbell of a pair at the sides; set at the low end so week one calibrates up."
         }
       ],
       "coaching": {
@@ -6734,14 +6777,15 @@
         {
           "entryId": "barbell_back_squat",
           "kind": "related",
-          "ratio": 1.0,
+          "ratio": 1,
           "confidence": "low",
           "sources": [
             "SRC-saeterbakken-2019-stability#1",
             "SRC-saeterbakken-2022#1",
             "SRC-tsoukos-2025#1",
             "SRC-cotterman-2005#2"
-          ]
+          ],
+          "provenance": "sourced"
         }
       ],
       "coaching": {
@@ -6976,10 +7020,6 @@
         "progression": "duration",
         "defaults": {
           "hypertrophy": {
-            "repRange": [
-              1,
-              1
-            ],
             "rir": [
               1,
               2
@@ -6987,10 +7027,6 @@
             "restSec": 60
           },
           "strength": {
-            "repRange": [
-              1,
-              1
-            ],
             "rir": [
               1,
               2

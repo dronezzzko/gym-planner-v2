@@ -735,8 +735,10 @@ describe('an exercise swapped in in the app gets the engine\'s targets under pro
   // knee caution and extraRir 1, and up to three alternatives, each safety-checked for profile' and none already in the
   // session ([GEN 2.5] runners-up; the squat's own swaps, Goblet Squat and Leg Press, pass at knee stress 1). Starting
   // load ([STR 2.9] step H3 and 2.10 step I): e1RM 100 x 38 / 30 = 126.67 kg, raw = 126.67 x 30 / (30 + 6 + 3) = 97.44,
-  // T = 97.44 x 0.95 x 0.90 = 83.31 -> 82.5 kg on the bar; Hevy prefilled 80 kg, so the start is capped at 80 kg;
-  // top(80 kg) at r = 2: need = ceil((8250 x 38 - 8000 x 32) / 8000) = 8 -> 6-10.
+  // T = 97.44 x 0.95 x 0.90 = 83.31 -> 82.5 kg on the bar, then one bar step lower for the reported knee (R-06-103: the
+  // squat loads the knee at stress 2, at least 1) -> 80 kg. Hevy prefilled 77.5 kg, so the start is capped at 77.5 kg;
+  // top(77.5 kg) at r = 2: need = ceil((8000 x 38 - 7750 x 32) / 7750) = 8 -> 6-10. A prefill at or above the start
+  // (80 or 90 kg) leaves it at 80 kg.
   const SQUAT_TRACK = 'tr-D04AC939-1';
   const PRESS_TRACK = 'tr-C7973E0E-1';
   const PLATE = { kind: 'linear', unit: 'kg', base: 0, step: 250, max: null };
@@ -780,8 +782,8 @@ describe('an exercise swapped in in the app gets the engine\'s targets under pro
     return { head, candidate: runRecalc({ plan: head, rebased: swappedIn(head, prefillKg), exposures: [], runAt: RUN_AT, strength }) };
   };
 
-  test('the squat\'s track: double progression, 6-10, target 6, effort 2-3 (base and rx), Hevy\'s 3 sets, 80 kg (the strength module\'s 82.5 kg capped at the prefill)', () => {
-    const { candidate } = run([80, 80, 80]);
+  test('the squat\'s track: double progression, 6-10, target 6, effort 2-3 (base and rx), Hevy\'s 3 sets, 77.5 kg (the strength module\'s 80 kg, 82.5 kg one step lower for the knee, capped at the prefill)', () => {
+    const { candidate } = run([77.5, 77.5, 77.5]);
     const squat = candidate.plan.prescription.tracks[SQUAT_TRACK];
     assert.equal(squat.method, 'double');
     assert.deepEqual(squat.base.repRange, [6, 10]);
@@ -790,13 +792,13 @@ describe('an exercise swapped in in the app gets the engine\'s targets under pro
     assert.deepEqual(squat.base.effort, { rirMin: 2, rirMax: 3 });
     assert.deepEqual(squat.rx.effort, { rirMin: 2, rirMax: 3 });
     assert.equal(squat.rx.sets, 3);
-    assert.equal(squat.rx.load, 8000);
+    assert.equal(squat.rx.load, 7750);
     assert.equal(squat.state, 'PROGRESSING', 'T1: a load is known');
   });
 
-  test('a prefill above the strength module\'s start does not raise it: 90 kg prefilled gives 82.5 kg', () => {
+  test('a prefill above the strength module\'s start does not raise it: 90 kg prefilled gives 80 kg (82.5 kg one step lower for the knee)', () => {
     const { candidate } = run([90, 90, 90]);
-    assert.equal(candidate.plan.prescription.tracks[SQUAT_TRACK].rx.load, 8250);
+    assert.equal(candidate.plan.prescription.tracks[SQUAT_TRACK].rx.load, 8000);
   });
 
   test('B2 carries the knee caution, one more rep in reserve, the double scheme and the pool-safe alternatives; its rest stays the user\'s', () => {

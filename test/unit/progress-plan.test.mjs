@@ -539,28 +539,84 @@ describe('plan proposals are snoozed and re-evaluated by proposal, not by kind (
 // Accepted plan proposals through recalculate (S4-14-RR2-09; [PRO 2.13], 2.16 step 9; DESIGN.md 16.4 #28). Each is
 // offered by one run and accepted by a run on the same inputs, which offers it again under the same id.
 
-describe('VOLUME_DOWN accepted: REMOVE_SETS sets exactly the listed set counts (DESIGN.md 16.4 #28)', () => {
+// Stage 7 audit R-09-071 (BRIEF §9 "propose an easy week or a reduction, applied as a temporary state that the next run
+// reverses"): the set cut is a temporary overlay on an unchanged base, like the easy week it stands in for. Before the
+// fix REMOVE_SETS cut rx and base for good ("3 -> 2 sets (rx and base)") and nothing reversed it; this describe was
+// meant to change with it.
+describe('VOLUME_DOWN accepted: REMOVE_SETS is a temporary overlay, reversed by the run after it expires (DESIGN.md 16.4 #28, [PRO 2.14])', () => {
   // The steady three-day plan with recovery "poor" five days after an easy week ended: no easy week, the reactive
   // signal's alternative instead, one set fewer on every active track (poor recovery), each keeping at least sets.min
   // (2) sets and every checked muscle within the checks it passes now.
-  test('bench and squat 3 -> 2 sets (rx and base), each change explained, the proposal no longer open', () => {
+  const offered = () => {
     const built = planWith({ sessions: THREE, workouts: TWELVE, planState: { lastEasyWeekEnd: daysBefore(5, 9) } });
     const offer = recalc(built, { checkin: { recovery: 'poor' } });
     const p = planShown(offer).find((x) => x.kind === 'VOLUME_DOWN');
     assert.ok(p, `VOLUME_DOWN is offered (${planShown(offer).map((x) => x.kind).join(', ') || 'none'})`);
-    const remove = p.options.find((o) => o.id === 'REMOVE_SETS');
+    return { built, p, offer };
+  };
+  const accept = ({ built, p }) => recalc(built, { checkin: { recovery: 'poor' }, decisions: { [p.proposalId]: { action: 'accept', option: 'REMOVE_SETS' } } });
+  const renderedSets = (plan, trackId) => api('renderTrack')(plan.prescription.tracks[trackId], plan.prescription.overlays, R).sets;
+
+  test('bench and squat render 3 -> 2 sets at their loads and effort; the base keeps 3 sets; one OVERLAY_ADDED item explains it', () => {
+    const offer = offered();
+    const remove = offer.p.options.find((o) => o.id === 'REMOVE_SETS');
     assert.ok(remove?.validatorOk, 'REMOVE_SETS is offered as passing');
     const listed = remove.effect.tracks.map((t) => [t.trackId, t.sets]).sort();
-    assert.deepEqual(listed, [['tr-79D0BB3A-1', 2], ['tr-D04AC939-1', 2]]);
-    const accepted = recalc(built, { checkin: { recovery: 'poor' }, decisions: { [p.proposalId]: { action: 'accept', option: 'REMOVE_SETS' } } });
+    assert.deepEqual(listed, [['tr-79D0BB3A-1', 2], ['tr-D04AC939-1', 2]], 'the option names each track\'s set count while the cut lasts');
+    const accepted = accept(offer);
+    const overlays = Object.values(accepted.plan.prescription.overlays);
+    assert.equal(overlays.length, 1);
+    const [o] = overlays;
+    assert.deepEqual([o.kind, o.scope, o.effects], ['VOLUME_DOWN', { tracks: ['tr-79D0BB3A-1', 'tr-D04AC939-1'] }, { setsBp: 10000, loadBp: 10000, rirAdd: 0, setsLess: 1 }]);
+    assert.deepEqual(o.expires, { sessions: 3, days: 7 }, 'it lasts as the easy week it stands in for: daysPerWeek sessions or 7 days (easyWeek.expires)');
     for (const [trackId, sets] of listed) {
+      // The same run without the cut (its own decision on the open session included) holds the base the cut leaves alone.
+      const before = offer.offer.plan.prescription.tracks[trackId];
       const t = accepted.plan.prescription.tracks[trackId];
-      assert.deepEqual([t.rx.sets, t.base.sets], [sets, sets], `${trackId} holds the option's ${sets} sets`);
-      assert.ok(accepted.changelog.some((c) => c.auto === false && c.paths.some((q) => q === `/tracks/${trackId}/base`)), `${trackId}: an accepted item covers the base`);
+      assert.deepEqual([t.rx, t.base], [before.rx, before.base], `${trackId}: the base prescription is untouched (the original prescription stays recorded)`);
+      assert.equal(t.rx.sets, 3);
+      const shown = api('renderTrack')(t, accepted.plan.prescription.overlays, R);
+      assert.deepEqual([shown.sets, shown.load, shown.effort], [sets, before.rx.load, before.rx.effort], `${trackId}: one set fewer, same load and effort`);
     }
-    assert.notEqual(accepted.plan.runtime.proposals[p.proposalId]?.status, 'open');
-    assert.deepEqual(uncoveredPaths(built.plan.prescription, accepted.plan.prescription, accepted.changelog), []);
-    assert.equal(commit(accepted).validation.passed, true, 'the candidate passes the validator (sets.min, C8)');
+    const items = accepted.changelog.filter((c) => c.kind === 'OVERLAY_ADDED');
+    assert.deepEqual(items.map((c) => [c.auto, c.to, c.scope.tracks]), [[false, { kind: 'VOLUME_DOWN', setsLess: 1 }, ['tr-79D0BB3A-1', 'tr-D04AC939-1']]]);
+    assert.ok(!accepted.changelog.some((c) => c.kind === 'SETS_CHANGE'), 'no permanent set change');
+    assert.notEqual(accepted.plan.runtime.proposals[offer.p.proposalId]?.status, 'open');
+    assert.equal(accepted.plan.prescription.planState.lastVolumeChange, RUN_AT, 'VOLUME_UP waits its cooldown from the cut');
+    assert.deepEqual(uncoveredPaths(offer.built.plan.prescription, accepted.plan.prescription, accepted.changelog), []);
+    assert.equal(commit(accepted).validation.passed, true, 'the candidate passes the validator');
+  });
+
+  test('the first run after it expires (7 days, nothing new) reverses it: the base sets rendered again, the overlay in history, a new block', () => {
+    const offer = offered();
+    const head = commit(accept(offer));
+    const id = Object.keys(head.prescription.overlays)[0];
+    assert.equal(api('dueState')(head, { runAt: '2026-11-30T09:00:00Z' }), false, 'six days on, not yet due');
+    assert.equal(api('dueState')(head, { runAt: '2026-12-01T09:00:00Z' }), true, 'seven days on, a due temporary state: the run is not "nothing new"');
+    const reversed = runRecalc({ plan: head, exposures: [], runAt: '2026-12-01T09:00:00Z', taxonomy: TAXONOMY });
+    const item = reversed.changelog.find((c) => c.kind === 'OVERLAY_REVERSED');
+    assert.deepEqual([item?.auto, item?.scope, item?.from, item?.reason?.code], [true, { overlay: id }, { kind: 'VOLUME_DOWN' }, 'VOLUME_DOWN_EXPIRED']);
+    assert.deepEqual(reversed.plan.prescription.overlays, {});
+    assert.deepEqual(reversed.plan.prescription.planState.overlayHistory.map((o) => [o.id, o.kind]), [[id, 'VOLUME_DOWN']]);
+    for (const trackId of ['tr-79D0BB3A-1', 'tr-D04AC939-1']) {
+      const before = head.prescription.tracks[trackId];
+      const after = reversed.plan.prescription.tracks[trackId];
+      assert.deepEqual([after.rx, after.base], [before.rx, before.base], `${trackId}: the base the cut covered, unchanged`);
+      assert.equal(renderedSets(reversed.plan, trackId), 3, `${trackId}: 3 sets again`);
+      assert.deepEqual([after.blockBest, after.counters.noProgress], [null, 0], `${trackId}: a new block starts, so the stall check gives the lighter week a fair chance`);
+    }
+    assert.equal(reversed.plan.prescription.planState.lastEasyWeekEnd, head.prescription.planState.lastEasyWeekEnd, 'a set cut is not the plan\'s easy week');
+    assert.equal(reversed.kind, 'prescription', 'the payloads change back, so the routines are written');
+  });
+
+  test('a session logged under the cut counts toward its expiry and is evidence only: the three sessions of the week end it', () => {
+    const offer = offered();
+    const head = commit(accept(offer));
+    const exposures = ['A', 'B', 'C'].map((k, i) => makeExposure({ id: `w-cut-${k}`, slot: `${k}0`, trackId: 'tr-79D0BB3A-1', at: `2026-11-2${5 + i}T17:00:00Z`, sets: at(60, 12, 12) }));
+    const run = runRecalc({ plan: head, exposures, runAt: '2026-11-28T09:00:00Z', taxonomy: TAXONOMY });
+    assert.ok(run.changelog.some((c) => c.kind === 'OVERLAY_REVERSED' && c.reason.code === 'VOLUME_DOWN_EXPIRED' && c.reason.params.by === 'sessions'), 'expired by its sessions');
+    assert.ok(!run.changelog.some((c) => c.kind === 'LOAD_UP' && c.scope.trackId === 'tr-79D0BB3A-1'), 'sets at the top under the cut do not load up: evidence only ([PRO 2.4] step 5)');
+    assert.equal(run.plan.prescription.tracks['tr-79D0BB3A-1'].rx.load, head.prescription.tracks['tr-79D0BB3A-1'].rx.load);
   });
 });
 
@@ -613,6 +669,25 @@ describe('RESTRUCTURE_FEWER_DAYS and RESTRUCTURE_SHORTER accepted: exactly the g
     assert.ok(accepted.changelog.some((c) => c.auto === false && c.paths.includes('/sessions')), 'an accepted item covers the sessions');
     assert.notEqual(accepted.plan.runtime.proposals[p.proposalId]?.status, 'open');
     assert.deepEqual(uncoveredPaths(built.plan.prescription, accepted.plan.prescription, accepted.changelog), []);
+  });
+
+  // Stage 7 audit R-11-091 (BRIEF §9 "fewer days"): the generator lays the options out under the proposal's days, so
+  // taking one records that schedule, as RETURN_TO_LEVEL records its profile change; before the fix the profile kept
+  // four days, and the next run measured adherence against days the lifter had given up and offered the restructure
+  // again.
+  test('FEWER_DAYS accepted: the profile\'s schedule takes the proposal\'s days in a PROFILE_UPDATE item, the rest of the schedule kept', () => {
+    const built = planWith({ sessions: FOUR, workouts: TEN, profile });
+    const offer = recalc(built, { generator: generatorFor('RESTRUCTURE_FEWER_DAYS') });
+    const [p] = planShown(offer);
+    const days = p.reason.params.days;
+    assert.ok(Number.isInteger(days) && days < 4, `the proposal suggests fewer than four days (${days})`);
+    const accepted = recalc(built, { generator: generatorFor('RESTRUCTURE_FEWER_DAYS'), decisions: { [p.proposalId]: { action: 'accept', option: 'DROP_C' } } });
+    assert.deepEqual(accepted.plan.profile.schedule, { ...built.plan.profile.schedule, days });
+    const item = accepted.changelog.find((c) => c.kind === 'PROFILE_UPDATE');
+    assert.deepEqual(item?.scope, { fields: ['schedule'] }, 'one PROFILE_UPDATE names the schedule (its value stays local, [PRO 2.17])');
+    assert.equal(item.auto, false, 'the user took it with the option');
+    const declined = recalc(built, { generator: generatorFor('RESTRUCTURE_FEWER_DAYS'), decisions: { [p.proposalId]: { action: 'decline' } } });
+    assert.deepEqual(declined.plan.profile.schedule, built.plan.profile.schedule, 'a declined restructure changes no schedule');
   });
 
   test('SHORTER, FEWER_SETS accepted: every track 2 sets (rx and base), the four sessions unchanged otherwise', () => {

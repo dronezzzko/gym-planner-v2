@@ -3,7 +3,8 @@
 // / 10000)); load = scale(L, loadBp, easier) when any pain reduction covers the track, otherwise scale(L, loadBp,
 // nearest) (for weight loads nearestNotAbove(L x loadBp, L), ties to the lighter); effort [min(cap, rirMin + rirAdd),
 // min(cap, rirMax + rirAdd)] with cap = effort.rirCap (4) at both ends; target lo; exercises, rep range and frequency unchanged. Several overlays compose by the
-// minimum of setsBp and loadBp and the maximum of rirAdd. EASY_WEEK {5000, 9000, 2}; PAIN_REDUCTION {10000, 8000, 2}.
+// minimum of setsBp and loadBp and the maximum of rirAdd. EASY_WEEK {5000, 9000, 2}; PAIN_REDUCTION {10000, 8000, 2};
+// VOLUME_DOWN, the reactive set cut, {10000, 10000, 0, setsLess 1}: the most sets taken off come first, then setsBp.
 //
 // RenderedRx is not spelled out by the design; it is read as the rendered counterpart of rx: load, sets, repRange,
 // target and effort {rirMin, rirMax}. Only those fields are checked.
@@ -16,7 +17,7 @@ import { renderExerciseNote } from '../../engine/notes/render.mjs';
 import { contentHash } from '../../engine/util/canonical.mjs';
 import {
   GRID, R, api, at, clone, commit, deepFreeze, makeExposure, makePlan, makeRules, makeSession, makeSlot, makeTrack, proposalOf,
-  runDecide, runRecalc,
+  runDecide, runRecalc, schemaProblems,
 } from './progress-harness.test.mjs';
 
 function easyWeek(spec = {}) {
@@ -172,6 +173,79 @@ describe('E10 through recalculate: the reversal restores the pre-overlay prescri
       assert.deepEqual(after.base, t.base, `${t.trackId}: base`);
     }
     assert.equal(payloadHash(reversed.plan), payloadHash(head), 'the reversed payload hash equals the pre-overlay one');
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The reactive set cut as a temporary overlay (Stage 7 audit R-09-071; BRIEF §9 "propose an easy week or a reduction,
+// applied as a temporary state that the next run reverses"; [PRO 2.13] VOLUME_DOWN, [PRO 2.14]): VOLUME_DOWN
+// {setsBp 10000, loadBp 10000, rirAdd 0, setsLess 1} takes one working set off each covered track at its load and
+// effort; overlays compose by the most sets taken off, then the smallest setsBp. It lasts as the easy week it stands in
+// for (easyWeek.expires) and expires by itself, as an easy week does.
+
+function volumeDown(tracks, spec = {}) {
+  return {
+    id: 'ov-0005', kind: 'VOLUME_DOWN', scope: { tracks }, effects: { setsBp: 10000, loadBp: 10000, rirAdd: 0, setsLess: 1 },
+    expires: { sessions: 3, days: 7 }, progress: { sessions: 0 }, appliedIn: 14, appliedAt: '2026-11-21T10:00:00Z',
+    reason: { code: 'VOLUME_DOWN_REMOVE_SETS', params: { proposalId: 'pr-0bf3c716b643' } }, ...spec,
+  };
+}
+
+describe('the reactive set cut (VOLUME_DOWN) rendered on the base', () => {
+  test('bench 62.5 x 3 -> 2 x 62.5 kg, RIR 1-2 kept, target 8; the base is untouched', () => {
+    assert.deepEqual(view(render(BENCH, [volumeDown([BENCH.trackId])])), {
+      load: 6250, sets: 2, repRange: [8, 12], target: 8, effort: { rirMin: 1, rirMax: 2 },
+    });
+  });
+
+  test('sets = max(1, sets - 1): 1 -> 1, 2 -> 1, 3 -> 2, 5 -> 4; a track it does not cover renders its base', () => {
+    const got = [1, 2, 3, 5].map((sets) => render({ ...BENCH, rx: { ...BENCH.rx, sets }, base: { ...BENCH.base, sets } }, [volumeDown([BENCH.trackId])]).sets);
+    assert.deepEqual(got, [1, 1, 2, 4]);
+    assert.deepEqual(view(render(SQUAT, [volumeDown([BENCH.trackId])])), view(render(SQUAT, [])));
+  });
+
+  test('with an easy week: the set taken off first, then halved (3 -> ceil(2 x 0.5) = 1), the easy week\'s load and effort', () => {
+    assert.deepEqual(view(render(BENCH, [volumeDown([BENCH.trackId]), easyWeek()])), {
+      load: 5500, sets: 1, repRange: [8, 12], target: 8, effort: { rirMin: 3, rirMax: 4 },
+    });
+  });
+
+  test('renderTrack names it among the covering kinds, the base load unchanged (so a note never says "Lighter")', () => {
+    const out = render(BENCH, [volumeDown([BENCH.trackId])]);
+    assert.deepEqual([out.overlayKinds, out.baseLoad, out.load], [['VOLUME_DOWN'], 6250, 6250]);
+  });
+
+  test('volumeDownOverlay: track scope sorted, one set off, and the easy week\'s expiry (daysPerWeek sessions or 7 days)', () => {
+    const o = api('volumeDownOverlay')({
+      id: 'ov-0007', tracks: ['tr-D04AC939-1', 'tr-79D0BB3A-1'], daysPerWeek: 4, appliedIn: 9, appliedAt: '2026-11-21T10:00:00Z',
+      reason: { code: 'VOLUME_DOWN_REMOVE_SETS', params: {} },
+    }, R);
+    assert.deepEqual(o, {
+      id: 'ov-0007', kind: 'VOLUME_DOWN', scope: { tracks: ['tr-79D0BB3A-1', 'tr-D04AC939-1'] },
+      effects: { setsBp: 10000, loadBp: 10000, rirAdd: 0, setsLess: 1 }, expires: { sessions: 4, days: 7 }, progress: { sessions: 0 },
+      appliedIn: 9, appliedAt: '2026-11-21T10:00:00Z', reason: { code: 'VOLUME_DOWN_REMOVE_SETS', params: {} },
+    });
+  });
+
+  test('plan.schema.json holds it, active and ended: kind VOLUME_DOWN and an effects.setsLess of 0 or more, never negative or fractional', () => {
+    const o = api('volumeDownOverlay')({
+      id: 'ov-0007', tracks: ['tr-79D0BB3A-1'], daysPerWeek: 3, appliedIn: 9, appliedAt: '2026-11-21T10:00:00Z',
+      reason: { code: 'VOLUME_DOWN_REMOVE_SETS', params: {} },
+    }, R);
+    assert.deepEqual(schemaProblems('overlay', o), [], 'the overlay volumeDownOverlay builds');
+    assert.deepEqual(schemaProblems('overlay', { ...o, progress: { sessions: 3 } }), [], 'the same overlay once it has ended (overlayHistory)');
+    assert.deepEqual(schemaProblems('overlay', { ...o, effects: { ...o.effects, setsLess: 0 } }), []);
+    for (const setsLess of [-1, 1.5, '1']) {
+      assert.notDeepEqual(schemaProblems('overlay', { ...o, effects: { ...o.effects, setsLess } }), [], `setsLess ${JSON.stringify(setsLess)} is refused`);
+    }
+  });
+
+  test('overlayProgress: it expires by its sessions or its days like an easy week; a pain reduction never does', () => {
+    const progress = api('overlayProgress');
+    assert.deepEqual(progress(volumeDown(['x']), { runAt: '2026-11-23T10:00:00Z', sessions: 2 }), { sessions: 2, expired: false, by: null });
+    assert.deepEqual(progress(volumeDown(['x']), { runAt: '2026-11-23T10:00:00Z', sessions: 3 }), { sessions: 3, expired: true, by: 'sessions' });
+    assert.deepEqual(progress(volumeDown(['x']), { runAt: '2026-11-28T10:00:00Z', sessions: 0 }), { sessions: 0, expired: true, by: 'days' });
+    assert.equal(progress(painReduction(['x']), { runAt: '2027-01-28T10:00:00Z', sessions: 30 }).expired, false);
   });
 });
 

@@ -761,6 +761,7 @@
     "order.classes": {
       "value": {
         "perfHeavy": 0,
+        "perfExposure": 0.25,
         "focusFirst": 0.5,
         "focusAfterStrength": 1.5,
         "strengthMain": 1,
@@ -797,6 +798,17 @@
       "rationale": "Test fixture: the DESIGN.md 6b default for warmup.minLoad.",
       "sources": [],
       "confidence": null,
+      "brief": "§6 Order and warm-up",
+      "facts": [],
+      "dissent": null
+    },
+    "warmup.shortCap": {
+      "value": {"maxCapMin": 30, "rampSets": 1},
+      "unit": "min, ramp sets",
+      "kind": "evidence",
+      "rationale": "Test fixture: the D-074 short-cap ramp (1 described ramp set per region at a cap of 30 minutes or less) for warmup.shortCap.",
+      "sources": ["SRC-fixture-2026#1"],
+      "confidence": "moderate",
       "brief": "§6 Order and warm-up",
       "facts": [],
       "dissent": null
@@ -1398,8 +1410,8 @@
       "dissent": null
     },
     "signals.broadDrop": {
-      "value": {"minEligible": 3, "regressingShareBp": 5000, "e1rmBp": 9500, "minWorkouts": 2},
-      "unit": "tracks, bp",
+      "value": {"minEligible": 3, "regressingShareBp": 5000, "e1rmBp": 9500, "minWorkouts": 2, "previousExposures": 3},
+      "unit": "tracks, exposures, bp",
       "kind": "evidence",
       "rationale": "Test fixture: the DESIGN.md 6b default for signals.broadDrop.",
       "sources": ["SRC-fixture-2026#1"],

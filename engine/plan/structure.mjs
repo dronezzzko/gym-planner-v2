@@ -1,7 +1,7 @@
 import { fail } from '../util/errors.mjs';
 import { repClassOf } from '../db/load.mjs';
 import { methodFor } from '../progress/decide.mjs';
-import { TIER, becauseOf, compareKeys, creditedPrimaries, creditedSecondaries, groupHolds, hardSetsOf, rankCandidates, isObject, listOf, byCodeUnits } from './select.mjs';
+import { SAFETY_FIRST_LOCKS, TIER, becauseOf, compareKeys, creditedPrimaries, creditedSecondaries, groupHolds, hardSetsOf, injuryAdjustability, injuryRank, rankCandidates, isObject, listOf, byCodeUnits } from './select.mjs';
 import { timedRepRange } from './layout.mjs';
 
 /**
@@ -193,18 +193,24 @@ export function buildStructure(G, pool, split, alternation) {
   }
 
   const exposures = lockPerformance(G, pool, anchorSpecs, sessions, findings);
-  lockStrength(G, pool, anchorSpecs);
+  const shortMains = lockStrength(G, pool, anchorSpecs);
 
   for (const entryId of [...new Set(listOf(G.profile.preferences?.mustInclude))].sort(byCodeUnits)) {
     const entry = pool.byId.get(entryId);
     if (entry === undefined) {
       const r = G.removedById.get(entryId);
-      const dbEntry = G.db.entries.get(entryId);
-      const alternatives = dbEntry ? listOf(dbEntry.swaps).map((s) => s.entryId).filter((id) => pool.byId.has(id)).slice(0, 3) : [];
+      const alternatives = mustIncludeAlternatives(G, pool, G.db.entries.get(entryId));
       findings.push(finding('MUST_INCLUDE_UNAVAILABLE', 'decision', { entryId }, { reason: r ?? 'not_in_database', alternatives }));
       continue;
     }
-    if (anchorSpecs.some((a) => a.lock !== null && a.lock.kind !== 'perfVariant' && a.lock.entryId === entry.id)) continue;
+    // A strength lock ranks its candidates safety first (R-06-102), so it may hold a better-tolerated entry than its
+    // lift: a must-include that is the lock's own lift pins the locked anchor, since the user asked for that exercise
+    // and the pool admits it. Any other lock on the entry places it by the key (lock first).
+    const locked = anchorSpecs.find((a) => a.lock !== null && a.lock.kind !== 'perfVariant' && a.lock.entryId === entry.id);
+    if (locked !== undefined) {
+      if (SAFETY_FIRST_LOCKS.has(locked.lock.kind) && locked.pinned === null) locked.pinned = entry;
+      continue;
+    }
     if (!placePinned(G, entry, anchorSpecs, sessions, null, state)) {
       findings.push(finding('MUST_INCLUDE_NO_SLOT', 'decision', { entryId }, {}));
     }
@@ -227,6 +233,7 @@ export function buildStructure(G, pool, split, alternation) {
   for (const anchor of ANCHOR_ORDER) {
     for (const spec of anchorSpecs.filter((a) => a.anchor === anchor)) fillAnchor(G, pool, spec, usage, split, findings);
   }
+  placeMainExtras(G, pool, sessions, shortMains, usage, state, findings);
   for (const session of sessions) session.slots.sort((a, b) => a.uid - b.uid);
 
   const demands = rotationDemands(G, pool, sessions, split, findings);
@@ -244,8 +251,48 @@ export function buildStructure(G, pool, split, alternation) {
   const counts = sessions.map((s) => s.slots.length);
   const kStruct = counts.length > 0 ? Math.max(...counts) : 0;
   const total = counts.reduce((t, c) => t + c, 0);
+  placePerfVariant(G, pool, sessions, kStruct, usage, state);
   placeLoved(G, pool, sessions, kStruct, usage, state);
   return { sessions, findings, counts, kStruct, key: [kStruct, total], alternation: { ...alternation }, exposures, uid: state.uid, usage };
+}
+
+/**
+ * The close variant of a performance focus (BRIEF §6 Focus: "more frequent practice of that lift and its close
+ * variations plus targeted assistance"; R-06-051). The third anchor of the lift's pattern is a variant exposure
+ * (`perfVariant`, `lockPerformance`), so a split with two such anchors or fewer would hold the lift alone; then one
+ * focus slot (reason `focus`) locked `perfVariant` takes a variant: a pool entry of the lift's family other than the lift,
+ * of its pattern, eligible in the session and not in it, ranked by the selection key for a `perfVariant` slot (the family
+ * first, then safety and the rest of the key). Its session is one that allows the lift and has room, the heavy
+ * exposure's first (the variant as assistance after the heavy work), then the fewest exercises, then session order;
+ * room is as for a loved slot (`placeLoved`), so it never raises the smallest count or an agreed count. Fit-the-minimum
+ * may drop it at the cap with the focus room's rank (allocate.mjs `DROP_RANK`).
+ * @param {object} G
+ * @param {object} pool
+ * @param {object[]} sessions
+ * @param {number} kStruct the smallest count
+ * @param {Map} usage
+ * @param {{uid: number}} state
+ */
+function placePerfVariant(G, pool, sessions, kStruct, usage, state) {
+  const L = G.perf?.entry ?? null;
+  const family = L?.liftFamily ?? null;
+  if (L === null || family === null || !pool.byId.has(L.id)) return;
+  if (sessions.some((s) => s.slots.some((x) => x.lock?.kind === 'perfVariant' || (x.entry.liftFamily === family && x.entry.id !== L.id)))) return;
+  const limit = Number.isInteger(G.agreedCount) ? G.agreedCount : Math.max(G.R.get('generator.countAutoMax')[G.bandLevel], kStruct);
+  const lock = { kind: 'perfVariant', entryId: L.id, family };
+  const candidatesIn = (s) => pool.pool.filter((e) => e.id !== L.id && e.liftFamily === family && e.movementPattern === L.movementPattern && hardSetsOf(e) && allows(s, e) && !inSession(s, e.id));
+  const heavyFirst = (s) => (s.slots.some((x) => x.lock?.kind === 'perfHeavy') ? 0 : 1);
+  const order = sessions
+    .filter((s) => allows(s, L) && s.slots.length < limit && candidatesIn(s).length > 0)
+    .sort((a, b) => heavyFirst(a) - heavyFirst(b) || a.slots.length - b.slots.length || a.index - b.index);
+  if (order.length === 0) return;
+  const session = order[0];
+  const slotSpec = { family: 'variant', groups: [[L.movementPattern]], lock, strengthTier: false, sessionIndex: session.index };
+  const ranked = rankCandidates(candidatesIn(session), slotSpec, G.keyContext(usage));
+  const chosen = ranked[0];
+  const rx = prescribeSlot(G, chosen.entry, { lock });
+  session.slots.push(makeSlot(G, session, chosen.entry, rx, { type: 'focus', anchor: null, muscle: null, reason: 'focus', pinned: false, lock }, ranked.slice(1, 4).map((r) => r.entry.id), becauseOf(chosen.key, ranked[1]?.key ?? null), state.uid++));
+  noteUsage(usage, 'variant', chosen.entry.id, session.index);
 }
 
 /**
@@ -309,9 +356,13 @@ export function acceptedGroups(G, anchor, kindIndex, alternation) {
 /**
  * Performance-focus locks (generator.md 2.4 step 3): every anchor that accepts the lift's pattern in any of its groups
  * and allows the lift, in session order, becomes the heavy, the volume, then a variant exposure, with that group moved
- * first so the lock is honoured (a hip thrust is a bridge, the hip anchor's second group). Fewer exposures than
- * `focus.performanceExposuresPerWeek` is `FOCUS_LIMITED`: a trade-off, or a decision when the split holds no anchor for
- * the lift at all, since the stated focus would then be dropped (BRIEF §6 Focus, §1 stated preferences).
+ * first so the lock is honoured (a hip thrust is a bridge, the hip anchor's second group). `FOCUS_LIMITED` when the
+ * focus cannot give the practice §6 asks of it: fewer exposures than `focus.performanceExposuresPerWeek`, or, for a
+ * strength goal whose main-lift rule already trains the lift's family in as many sessions as the split lets the lift
+ * into (`baseline`, `strength.mainLiftsPerWeek` capped by the sessions that allow the lift), no exposure beyond that
+ * baseline, so the focus would only add sets (BRIEF §6 Focus: "more frequent practice ... not only more sets"; R-06-050).
+ * A trade-off, or a decision when the split holds no anchor for the lift at all, since the stated focus would then be
+ * dropped (BRIEF §6 Focus, §1 stated preferences).
  */
 function lockPerformance(G, pool, anchorSpecs, sessions, findings) {
   if (!G.perf) return 0;
@@ -325,28 +376,135 @@ function lockPerformance(G, pool, anchorSpecs, sessions, findings) {
     a.lock = { kind: i === 0 ? 'perfHeavy' : i === 1 ? 'perfVolume' : 'perfVariant', entryId: L.id, family: L.liftFamily ?? null };
   });
   const needed = G.R.get('focus.performanceExposuresPerWeek');
-  if (eligible.length < needed) findings.push(finding('FOCUS_LIMITED', eligible.length === 0 ? 'decision' : 'tradeoff', { entryId: L.id }, { exposures: eligible.length, wanted: needed }));
+  const perWeek = G.strengthGoal ? G.R.get('strength.mainLiftsPerWeek') : {};
+  const family = L.liftFamily ?? null;
+  const baseline = family !== null && Object.hasOwn(perWeek, family) && mainLiftOf(G, pool, family) !== null ? Math.min(perWeek[family], sessions.filter((s) => allows(s, L)).length) : 0;
+  if (eligible.length < needed || eligible.length <= baseline) {
+    const params = { exposures: eligible.length, wanted: Math.max(needed, baseline + 1) };
+    if (baseline > 0) params.baseline = baseline;
+    findings.push(finding('FOCUS_LIMITED', eligible.length === 0 ? 'decision' : 'tradeoff', { entryId: L.id }, params));
+  }
   return eligible.length;
 }
 
+/**
+ * The main lift of a strength family (generator.md 2.4 step 3, R-06-102): among the pool's database-main entries of
+ * the family, the one a reported injury loads least (key 2, then 2b of the selection key), then the best strength
+ * tier, then the id; null when the pool holds none.
+ * @param {object} G
+ * @param {object} pool
+ * @param {string} family
+ * @returns {object | null}
+ */
+export function mainLiftOf(G, pool, family) {
+  const rank = (e) => [injuryRank(e, pool.injuries, G.R), injuryAdjustability(e, pool.injuries), TIER[e.tiers?.strength?.tier] ?? 9, e.id];
+  const mains = pool.pool.filter((e) => e.liftFamily === family && e.role === 'main' && hardSetsOf(e)).sort((a, b) => compareKeys(rank(a), rank(b)));
+  return mains[0] ?? null;
+}
+
+/**
+ * Strength main-lift locks (generator.md 2.4 step 3; R-06-071, R-06-102): for each family of `strength.mainLiftsPerWeek`
+ * (squat, deadlift, bench, overhead press, then any other by id), its main lift (`mainLiftOf`) locks that many unlocked
+ * anchors whose accepted groups hold its pattern, one per session: anchors whose first group holds it first (so push and
+ * pull alternation is kept where it can be), then the session with the fewest heavy lifts already locked, then session
+ * order; the holding group moves first so the lock is honoured. A session that holds a performance-focus lock of the
+ * family counts as one of its sessions. The families the anchors leave short are returned for `placeMainExtras`.
+ * @returns {{family: string, L: object, need: number}[]}
+ */
 function lockStrength(G, pool, anchorSpecs) {
-  if (!G.strengthGoal) return;
+  if (!G.strengthGoal) return [];
   const perWeek = G.R.get('strength.mainLiftsPerWeek');
   const families = [...MAIN_LIFT_ORDER.filter((f) => Object.hasOwn(perWeek, f)), ...Object.keys(perWeek).filter((f) => !MAIN_LIFT_ORDER.includes(f)).sort(byCodeUnits)];
+  const heavy = (s) => anchorSpecs.filter((a) => a.session === s && a.lock !== null && LOCK_FIXED.has(a.lock.kind)).length;
+  const short = [];
   for (const family of families) {
-    const mains = pool.pool
-      .filter((e) => e.liftFamily === family && e.role === 'main')
-      .sort((a, b) => (TIER[a.tiers?.strength?.tier] ?? 9) - (TIER[b.tiers?.strength?.tier] ?? 9) || byCodeUnits(a.id, b.id));
-    if (mains.length === 0) continue;
-    const L = mains[0];
-    for (let n = 0; n < perWeek[family]; n += 1) {
-      const free = anchorSpecs.filter((a) => a.lock === null && a.pinned === null && a.groups.length > 0 && groupHolds(a.groups[0], L.movementPattern, G.ix) && allows(a.session, L));
+    const L = mainLiftOf(G, pool, family);
+    if (L === null) continue;
+    const holds = (g) => groupHolds(g, L.movementPattern, G.ix);
+    const held = new Set(anchorSpecs.filter((a) => a.lock !== null && a.lock.family === family).map((a) => a.session));
+    while (held.size < perWeek[family]) {
+      const free = anchorSpecs.filter((a) => a.lock === null && a.pinned === null && !held.has(a.session) && a.groups.some(holds) && allows(a.session, L));
       if (free.length === 0) break;
-      const heavy = (s) => anchorSpecs.filter((a) => a.session === s && a.lock !== null && LOCK_FIXED.has(a.lock.kind)).length;
-      free.sort((a, b) => heavy(a.session) - heavy(b.session) || a.session.index - b.session.index);
-      free[0].lock = { kind: 'strengthMain', entryId: L.id, family };
+      free.sort((a, b) => (holds(a.groups[0]) ? 0 : 1) - (holds(b.groups[0]) ? 0 : 1) || heavy(a.session) - heavy(b.session) || a.session.index - b.session.index);
+      const spec = free[0];
+      const at = spec.groups.findIndex(holds);
+      spec.groups = [spec.groups[at], ...spec.groups.filter((_, j) => j !== at)];
+      spec.lock = { kind: 'strengthMain', entryId: L.id, family };
+      held.add(spec.session);
     }
+    if (held.size < perWeek[family]) short.push({ family, L, need: perWeek[family] - held.size });
   }
+  return short;
+}
+
+/**
+ * Extra main-lift slots (R-06-071): a family whose main lift the anchors could not lock in `strength.mainLiftsPerWeek`
+ * sessions (an upper/lower week has two push anchors for the bench's two sessions and the overhead press's one) takes a
+ * rotation slot (reason `strength`) locked to it in each further session that allows the lift and holds no slot of the
+ * family, the session with the fewest heavy lifts first, then session order; its exercise is chosen as in a locked
+ * anchor (candidates of the lift's pattern, injury stress first, `rankCandidates`). Extras are structural (they count in
+ * the smallest count) and fit-the-minimum may drop one at the cap after the focus room and before the slots of §6's
+ * whole-body rules (allocate.mjs `DROP_RANK`), since the time cap is a hard constraint (BRIEF §1). A family still short
+ * because too few sessions allow its lift (one push day) is the trade-off `MAIN_LIFT_LIMITED` `{entryId}`
+ * `{sessions, wanted}`.
+ */
+function placeMainExtras(G, pool, sessions, shortMains, usage, state, findings) {
+  const heavy = (s) => s.slots.filter((x) => x.lock !== null && LOCK_FIXED.has(x.lock.kind)).length;
+  for (const { family, L, need } of shortMains) {
+    const wanted = G.R.get('strength.mainLiftsPerWeek')[family];
+    let left = need;
+    const lock = { kind: 'strengthMain', entryId: L.id, family };
+    const slotSpec = (session) => ({ family: `strength:${family}`, groups: [[L.movementPattern]], lock, strengthTier: true, sessionIndex: session.index, anchor: true });
+    const candidatesIn = (session) => pool.pool.filter((e) => hardSetsOf(e) && e.movementPattern === L.movementPattern && allows(session, e) && !inSession(session, e.id));
+    while (left > 0) {
+      const open = sessions
+        .filter((s) => allows(s, L) && !s.slots.some((x) => x.lock?.family === family) && candidatesIn(s).length > 0)
+        .sort((a, b) => heavy(a) - heavy(b) || a.index - b.index);
+      if (open.length === 0) break;
+      const session = open[0];
+      const ranked = rankCandidates(candidatesIn(session), slotSpec(session), G.keyContext(usage));
+      const chosen = ranked[0];
+      const runner = ranked[1] ?? null;
+      const rx = prescribeSlot(G, chosen.entry, { lock });
+      const slot = makeSlot(G, session, chosen.entry, rx, { type: 'rotation', anchor: null, muscle: null, reason: 'strength', pinned: false, lock }, ranked.slice(1, 4).map((r) => r.entry.id), becauseOf(chosen.key, runner ? runner.key : null, slotSpec(session)), state.uid++);
+      session.slots.push(slot);
+      noteUsage(usage, `strength:${family}`, chosen.entry.id, session.index);
+      left -= 1;
+    }
+    if (left > 0) findings.push(finding('MAIN_LIFT_LIMITED', 'tradeoff', { entryId: L.id }, { sessions: wanted - left, wanted }));
+  }
+}
+
+/**
+ * The alternatives of a must-include the pool removed (generator.md 2.4 step 4, R-07-063): its own database swaps that
+ * are in the pool, in the database's order (§5's swaps), then, while fewer than three, the pool's other entries that
+ * share a primary muscle with it: the same movement first, then those for its first primary muscle (its target), then
+ * the rest, each tier ranked by the selection key (injury stress first, then the user's preferences), so the user is
+ * always offered safe alternatives when the reason (an injury tag, the equipment) rules out every swap the entry lists.
+ * Up to three ids; none for an id the database lacks.
+ * @param {object} G
+ * @param {object} pool
+ * @param {object | undefined} entry the must-include's database entry
+ * @returns {string[]}
+ */
+export function mustIncludeAlternatives(G, pool, entry) {
+  if (!isObject(entry)) return [];
+  const out = listOf(entry.swaps).map((s) => s?.entryId).filter((id) => typeof id === 'string' && id !== entry.id && pool.byId.has(id));
+  const unique = [...new Set(out)];
+  if (unique.length >= 3) return unique.slice(0, 3);
+  const primaries = listOf(entry.muscles?.primary);
+  const own = new Set(primaries);
+  const others = pool.pool.filter((e) => e.id !== entry.id && !unique.includes(e.id) && hardSetsOf(e) && listOf(e.muscles?.primary).some((m) => own.has(m)));
+  const slot = { family: `mustInclude:${entry.id}`, groups: [[entry.movementPattern]], lock: null };
+  // The closest first: the same movement, then an entry for the must-include's first primary muscle (its target), each
+  // tier in the selection key's order (injury stress first).
+  const tier = (e) => (e.movementPattern === entry.movementPattern ? 0 : listOf(e.muscles?.primary).includes(primaries[0]) ? 1 : 2);
+  const ranked = rankCandidates(others, slot, G.keyContext(new Map())).sort((a, b) => tier(a.entry) - tier(b.entry));
+  for (const r of ranked) {
+    if (unique.length >= 3) break;
+    unique.push(r.entry.id);
+  }
+  return unique;
 }
 
 // A must-include or a pin (generator.md 2.4 step 4, 2.14 route 1) takes a free anchor that accepts its pattern, else an
@@ -396,7 +554,7 @@ function fillAnchor(G, pool, spec, usage, split, findings) {
     chosen = inGroup[0].entry;
     const runner = ranked.find((r) => r.entry.id !== chosen.id);
     // A runner-up ranked above the choice comes from a later group: the choice won by the slot's group order alone.
-    because = ranked[0].entry.id !== chosen.id ? 'pattern' : becauseOf(inGroup[0].key, runner ? runner.key : null);
+    because = ranked[0].entry.id !== chosen.id ? 'pattern' : becauseOf(inGroup[0].key, runner ? runner.key : null, slotSpec);
     if (spec.lock === null) {
       const harder = harderFor(G, chosen, all);
       if (harder !== null) {

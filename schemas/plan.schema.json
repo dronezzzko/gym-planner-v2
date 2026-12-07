@@ -178,7 +178,7 @@
               "$ref": "#/$defs/dateTimeOrNull"
             },
             "lastVolumeChange": {
-              "description": "When weekly volume last changed through VOLUME_UP, or null.",
+              "description": "When weekly volume last changed through VOLUME_UP or the set cut VOLUME_DOWN, or null.",
               "$ref": "#/$defs/dateTimeOrNull"
             },
             "overlayHistory": {
@@ -965,7 +965,7 @@
       "additionalProperties": false,
       "properties": {
         "id": { "description": "Overlay id (its key in overlays); carried into overlayHistory.", "type": "string", "pattern": "^ov-[0-9]{4,}$" },
-        "kind": { "description": "Overlay kind.", "enum": ["EASY_WEEK", "PAIN_REDUCTION"] },
+        "kind": { "description": "Overlay kind: EASY_WEEK (the easy week), VOLUME_DOWN (the reactive set cut, timed like an easy week [PRO 2.14]) or PAIN_REDUCTION.", "enum": ["EASY_WEEK", "VOLUME_DOWN", "PAIN_REDUCTION"] },
         "scope": {
           "description": "\"plan\", or {tracks: [...]} for track scope. Written as a string or an object; pattern applies to the string form and the object keywords to the object form.",
           "type": ["string", "object"],
@@ -983,14 +983,15 @@
           }
         },
         "effects": {
-          "description": "Effects composed by the minimum of the bp values and the maximum of rirAdd.",
+          "description": "Effects composed by the minimum of the bp values and the maximum of rirAdd and setsLess.",
           "type": "object",
           "required": ["setsBp", "loadBp", "rirAdd"],
           "additionalProperties": false,
           "properties": {
             "setsBp": { "description": "Sets multiplier.", "$ref": "#/$defs/bp" },
             "loadBp": { "description": "Load multiplier.", "$ref": "#/$defs/bp" },
-            "rirAdd": { "description": "Reps in reserve added.", "type": "integer", "minimum": 0 }
+            "rirAdd": { "description": "Reps in reserve added.", "type": "integer", "minimum": 0 },
+            "setsLess": { "description": "Working sets taken off before setsBp scales them, never below 1 set (VOLUME_DOWN); absent means 0.", "type": "integer", "minimum": 0 }
           }
         },
         "expires": {

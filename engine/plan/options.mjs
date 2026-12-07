@@ -1,12 +1,13 @@
 /**
  * Options G9 of the plan generator (docs/design/generator.md 2.12): computed only when the status is not `ok`, each
- * by one re-run with a changed input. Allow supersets (when declined); for `COUNT_TOO_SMALL` the smallest count, the
+ * by one re-run with a changed input. Allow supersets (when declined); the plan without the focus when a muscle outside
+ * the focus is below its floor (never recommended; R-06-047); for `COUNT_TOO_SMALL` the smallest count, the
  * kept request (the four-pattern minimum for a full-body request below it) with the gaps accepted, offered only
  * together with excluding the muscles the kept count would zero, and the cap steps on the smallest count; otherwise
  * one more exercise per session alone and with the first two cap steps, and the cap steps alone. For `CAP_TOO_SHORT`
  * the cap probes continue in 5-minute steps up to `generator.options.infeasibleCapMaxMin` and report
  * `minimumCapMin`. Each option reports its status, remaining decisions and minutes per session; the recommended
- * option is the `ok` one with the fewest changed inputs, then the smallest cap. Pure.
+ * option is the `ok` one with the fewest changed inputs, then the smallest cap, among those that keep the focus. Pure.
  */
 
 const MAX_CAP_MIN = 180;
@@ -27,13 +28,23 @@ export function buildOptions(G, plan, rerun) {
   const seen = new Set();
   const add = (label, change) => {
     const id = JSON.stringify(sortedObject(change));
-    if (seen.has(id) || !withinLimits(change)) return;
+    if (seen.has(id) || !withinLimits(change)) return null;
     seen.add(id);
     const applied = withNewCap(G, change);
     const result = rerun(applied);
-    out.push({ label, change: applied, status: result.status, decisions: [...result.validation.blocking], minutes: result.sessions.map((s) => minutes(s.estimatedSec)), recommended: false, cap: change.sessionCapMin ?? cap, inputs: Object.keys(change).length, id });
+    const option = { label, change: applied, status: result.status, decisions: [...result.validation.blocking], minutes: result.sessions.map((s) => minutes(s.estimatedSec)), recommended: false, cap: change.sessionCapMin ?? cap, inputs: Object.keys(change).length, id };
+    out.push(option);
+    return option;
   };
   if (G.supersets === 'no') add('allow supersets', { supersets: 'if_needed' });
+  // A focus never takes floor time for its own surplus, but its practice exposures and its muscles' floors come first
+  // when the cap cannot hold every floor (allocate.mjs `fill`); the user may weigh that against the muscles it leaves
+  // short (BRIEF §6 Balance and Focus; R-06-047), so the plan without the focus is priced too. It is never recommended:
+  // it drops a stated preference (BRIEF §1 rank 3).
+  if (G.profile.focus && plan.findings.some((f) => f.code === 'VOLUME_BELOW_FLOOR' && !f.accepted && f.params?.class !== 'focus' && f.params?.class !== 'assist')) {
+    const option = add('without the focus', { focus: null });
+    if (option !== null) option.keepsFocus = false;
+  }
   const tooSmall = plan.findings.find((f) => f.code === 'COUNT_TOO_SMALL');
   const smallest = plan.exerciseCount.smallestCount;
   if (tooSmall) {
@@ -64,12 +75,12 @@ export function buildOptions(G, plan, rerun) {
       }
     }
   }
-  const ok = out.filter((o) => o.status === 'ok');
+  const ok = out.filter((o) => o.status === 'ok' && o.keepsFocus !== false);
   if (ok.length > 0) {
     ok.sort((a, b) => a.inputs - b.inputs || a.cap - b.cap);
     ok[0].recommended = true;
   }
-  return { options: out.map(({ cap: _cap, inputs: _inputs, id: _id, ...o }) => o), minimumCapMin };
+  return { options: out.map(({ cap: _cap, inputs: _inputs, id: _id, keepsFocus: _keepsFocus, ...o }) => o), minimumCapMin };
 }
 
 /**

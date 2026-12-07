@@ -133,6 +133,32 @@ const V8_RENDER_RULE_KEYS = [
 ];
 const CARRY_TYPES = new Set(['short_distance_weight', 'weight_duration']);
 const REP_METHODS = new Set(['linear', 'double', 'top_backoff']);
+// DESIGN.md 6a `coaching.defaults` (scan finding "unfinished"): the Hevy types prescribed without reps, a hold or a
+// carry, whose default prescription takes no rep range; the generator and recalculation never read one for them.
+const NO_REP_TYPES = new Set(['duration', 'weight_duration', 'short_distance_weight']);
+// DESIGN.md 6a `proxies` (D-028, D-087): where a proxy's ratio comes from, and the default when it is not stated.
+const PROVENANCE_DEFAULT = { variant: 'definition', related: 'sourced' };
+const PROVENANCE_BY_KIND = { variant: ['definition'], related: ['sourced', 'estimate'] };
+// D-087: the equipment classes whose numbers are stack or lever numbers, comparable only on one station.
+const STATION_CLASSES = new Set(['machine', 'cable']);
+const RATIO_PRODUCT_TOLERANCE = 1e-9;
+// BRIEF §3 "use each expert for what they are strongest at" (R-03-013, R-03-018; DESIGN.md 6a V5): Nippard is the
+// source for tier rankings and technique standards, so a caution attributed to him cites a technique claim (one the
+// registry applies to db.cues_rom); Cavaliere's lens is the physical therapist's (joint-friendly variations, form cues,
+// shoulder and hip accessory work), so a tier attributed to him rates a shoulder or hip accessory, an isolation
+// pattern that moves the shoulder or the hip.
+const NIPPARD = 'Jeff Nippard';
+const CAVALIERE = 'Jeff Cavaliere';
+const NIPPARD_CAUTION_TAG = 'db.cues_rom';
+const CAVALIERE_TIER_PATTERNS = new Set([
+  'shoulder_abduction',
+  'shoulder_flexion',
+  'shoulder_horizontal_abduction',
+  'shoulder_horizontal_adduction',
+  'shoulder_extension',
+  'hip_abduction_adduction',
+  'hip_extension_isolation',
+]);
 const RULES_FILE = ['data', 'rules.json'];
 const REGISTRY_FILE = ['data', 'evidence', 'registry.json'];
 const NOTES_FILE = ['data', 'notes', 'en.json'];
@@ -215,7 +241,7 @@ export function validateDatabase(x) {
     pending: report.pending,
     coverage,
     mapping,
-    counts: countsOf(s),
+    counts: countsOf(s, mapping),
     ran,
     status,
   };
@@ -447,7 +473,9 @@ function runV3(s, sink) {
       checkEntryTypeFields(entry, error);
       checkSmallestStepStacks(entry, s, error);
       checkEntryJoints(entry, s, error);
+      checkEntryTopTiers(entry, error);
       checkEntryProxies(entry, s, sink, error);
+      checkEntryRepRanges(entry, error);
       checkEntryRangesWithinCap(entry, error);
       if (limits !== null) checkEntryLimits(entry, s, limits, error);
     } catch (thrown) {
@@ -642,9 +670,51 @@ function checkEntryJoints(entry, s, error) {
 }
 
 /**
- * DESIGN.md 6a `proxies` and V3 (8.1 change 127): a proxy never involves a nominal entry, whose number follows no load
- * relation [STR 2.13], and joins an assisted-machine entry only with an entry of the same station, in either
- * direction, since a counterweight's number is not the kilograms of support it gives [STR 2.9].
+ * BRIEF §3, Nippard's tier criteria (R-03-016; DESIGN.md 6a 'Tier rule' and V3): a top tier, for either goal, needs
+ * an exercise that is simple to progress in small, repeatable load steps, so an entry with no load step (`smallestStep`
+ * null) or a nominal load (band labels, eccentric loads) is rated at most upper.
+ */
+function checkEntryTopTiers(entry, error) {
+  const step = entry.smallestStep;
+  const hasLoadStep = !isNominal(entry) && isPositive(step?.kg) && isPositive(step?.lb);
+  if (hasLoadStep) return;
+  for (const goal of GOALS) {
+    if (entry.tiers?.[goal]?.tier !== 'top') continue;
+    error(
+      'TIER_TOP_NO_LOAD_STEP',
+      `the ${goal} tier is top, but the entry has no load step (${isNominal(entry) ? 'a nominal load' : 'smallestStep null'}); a top tier needs an exercise that is simple to progress in small, repeatable load steps, so rate it at most upper.`,
+    );
+  }
+}
+
+/**
+ * DESIGN.md 6a `coaching.defaults` (scan finding "unfinished"): an entry prescribed in reps has a default rep range for
+ * each goal, and a hold or carry (duration, weight_duration, short_distance_weight) has none, since neither the
+ * generator nor recalculation reads one there and a value would be filler a reader could take for a rep target.
+ */
+function checkEntryRepRanges(entry, error) {
+  const noReps = NO_REP_TYPES.has(entry.hevy?.type);
+  for (const goal of GOALS) {
+    const defaults = entry.coaching?.defaults?.[goal];
+    if (!isObject(defaults)) continue;
+    const has = Object.hasOwn(defaults, 'repRange');
+    if (noReps && has) {
+      error('REP_RANGE_UNUSED', `coaching.defaults.${goal}.repRange is set, but a ${String(entry.hevy?.type)} entry is prescribed without reps; leave it out.`);
+    } else if (!noReps && !has) {
+      error('REP_RANGE_MISSING', `coaching.defaults.${goal}.repRange is missing; an entry prescribed in reps needs a default rep range for each goal.`);
+    }
+  }
+}
+
+/**
+ * DESIGN.md 6a `proxies` and V3 (8.1 change 127; D-028, D-087): a proxy never involves a nominal entry, whose number
+ * follows no load relation [STR 2.13], and joins an assisted-machine entry only with an entry of the same station, in
+ * either direction, since a counterweight's number is not the kilograms of support it gives [STR 2.9]. A proxy stays
+ * within the entry's movement pattern and shares a primary muscle with it, and its `provenance` fits its kind. An
+ * estimate (D-087) is between closely related lifts only: the same primary muscles, Hevy type and side, one station
+ * when either entry's numbers are a machine's or a cable's, confidence low and a note giving its basis. When two
+ * entries name each other, the two ratios multiply to at most 1, so the pair is conservative in at least one direction
+ * and never generous in both.
  */
 function checkEntryProxies(entry, s, sink, error) {
   for (const proxy of listOf(entry.proxies)) {
@@ -654,6 +724,7 @@ function checkEntryProxies(entry, s, sink, error) {
       continue;
     }
     if (isNominal(entry)) error('PROXY_NOMINAL', `is a nominal entry (loadModel nominal) and lists the proxy ${String(targetId)}; a nominal number follows no load relation, so no proxy sits on it.`);
+    checkProxyProvenance(proxy, targetId, error);
     const target = s.byId.get(targetId);
     if (target === undefined) {
       if (s.pendingSlices.length > 0) sink.pend('PROXY_PENDING', `${entry.id}: the proxy ${String(targetId)} is not among the loaded entries; it may lie in a pending slice.`, { entryId: entry.id });
@@ -668,7 +739,53 @@ function checkEntryProxies(entry, s, sink, error) {
         `the proxy ${targetId} joins an assisted machine (bodyweight_assisted, class machine) with an entry of another station (${String(entry.station)} and ${String(target.station)}); a counterweight's number converts to the system load only against its own machine.`,
       );
     }
+    if (entry.movementPattern !== target.movementPattern) {
+      error('PROXY_PATTERN', `the proxy ${targetId} has the pattern ${String(target.movementPattern)}, not ${String(entry.movementPattern)}; a proxy never crosses movement patterns.`);
+    }
+    const own = listOf(entry.muscles?.primary);
+    const theirs = listOf(target.muscles?.primary);
+    if (!own.some((m) => theirs.includes(m))) {
+      error('PROXY_MUSCLES', `the proxy ${targetId} shares no primary muscle with the entry; a proxy is a closely related lift.`);
+    }
+    if (provenanceOf(proxy) === 'estimate') checkEstimateProxy(entry, target, proxy, own, theirs, error);
+    const back = listOf(target.proxies).find((p) => p?.entryId === entry.id);
+    if (back !== undefined && entry.id < target.id && isPositive(proxy.ratio) && isPositive(back.ratio) && proxy.ratio * back.ratio > 1 + RATIO_PRODUCT_TOLERANCE) {
+      error(
+        'PROXY_RATIOS_GENEROUS',
+        `the proxy ${targetId} (ratio ${proxy.ratio}) and ${targetId}'s proxy back to it (ratio ${back.ratio}) multiply to ${round4(proxy.ratio * back.ratio)}, above 1; a pair of proxies is conservative in at least one direction, so their ratios multiply to at most 1.`,
+      );
+    }
   }
+}
+
+function checkProxyProvenance(proxy, targetId, error) {
+  const allowed = PROVENANCE_BY_KIND[proxy?.kind];
+  if (allowed === undefined || proxy.provenance === undefined || allowed.includes(proxy.provenance)) return;
+  error('PROXY_PROVENANCE', `the proxy ${String(targetId)} is a ${proxy.kind} proxy with provenance ${String(proxy.provenance)}; a ${proxy.kind} proxy's ratio is ${allowed.join(' or ')}.`);
+}
+
+function checkEstimateProxy(entry, target, proxy, own, theirs, error) {
+  const targetId = target.id;
+  const why = 'an estimate joins closely related lifts only (D-087)';
+  if (proxy.confidence !== 'low') error('PROXY_ESTIMATE', `the proxy ${targetId} is an estimate with confidence ${String(proxy.confidence)}; an unverified ratio starts at low confidence (D-087).`);
+  if (typeof proxy.note !== 'string' || proxy.note.trim() === '') error('PROXY_ESTIMATE', `the proxy ${targetId} is an estimate without a note; an estimate says what its ratio is based on (D-087).`);
+  if (own.length !== theirs.length || !own.every((m) => theirs.includes(m))) {
+    error('PROXY_ESTIMATE', `the proxy ${targetId} has the primary muscles ${theirs.join(', ')}, not ${own.join(', ')}; ${why}.`);
+  }
+  if (entry.hevy?.type !== target.hevy?.type) error('PROXY_ESTIMATE', `the proxy ${targetId} has the Hevy type ${String(target.hevy?.type)}, not ${String(entry.hevy?.type)}; ${why}.`);
+  if ((entry.unilateral === true) !== (target.unilateral === true)) error('PROXY_ESTIMATE', `the proxy ${targetId} works ${target.unilateral === true ? 'one side' : 'both sides'} at a time and the entry does not; ${why}.`);
+  const stationBound = STATION_CLASSES.has(entry.equipment?.class) || STATION_CLASSES.has(target.equipment?.class);
+  if (stationBound && !(typeof entry.station === 'string' && entry.station === target.station)) {
+    error('PROXY_ESTIMATE', `the proxy ${targetId} joins a machine or cable entry with an entry of another station (${String(entry.station)} and ${String(target.station)}); a stack's number compares only on its own station.`);
+  }
+}
+
+function provenanceOf(proxy) {
+  return proxy?.provenance ?? PROVENANCE_DEFAULT[proxy?.kind] ?? null;
+}
+
+function round4(value) {
+  return Math.round(value * 1e4) / 1e4;
 }
 
 /** [GEN 2.7], DESIGN.md V3 (8.1 change 134): every default range and range alternative ends at most at `repsCap`. */
@@ -683,10 +800,9 @@ function checkEntryRangesWithinCap(entry, error) {
 }
 
 function entryRanges(entry) {
-  return [
-    ...GOALS.map((goal) => [`coaching.defaults.${goal}.repRange`, entry.coaching?.defaults?.[goal]?.repRange]),
-    ...listOf(entry.coaching?.rangeAlternatives).map((range, i) => [`coaching.rangeAlternatives[${i}]`, range]),
-  ];
+  // A hold or carry has no default rep range (checkEntryRepRanges reports one that is set).
+  const defaults = NO_REP_TYPES.has(entry.hevy?.type) ? [] : GOALS.map((goal) => [`coaching.defaults.${goal}.repRange`, entry.coaching?.defaults?.[goal]?.repRange]);
+  return [...defaults, ...listOf(entry.coaching?.rangeAlternatives).map((range, i) => [`coaching.rangeAlternatives[${i}]`, range])];
 }
 
 function isNominal(entry) {
@@ -943,14 +1059,61 @@ function runV5(s, sink) {
         error('TIER_NEEDS_VERIFIED', `${where} is ${tier.tier} but cites no verified claim.`);
       }
       recommendation(tier, where);
+      if (tier?.tier === 'top') checkTopTierStress(entry, goal, tier, s, registry, error);
+      for (const attribution of listOf(tier?.attributions)) {
+        if (attribution?.expert === CAVALIERE && !CAVALIERE_TIER_PATTERNS.has(entry.movementPattern)) {
+          error(
+            'ATTRIBUTION_LENS',
+            `${where} attributes ${String(attribution.claim)} to ${CAVALIERE}, but the entry's pattern ${String(entry.movementPattern)} is not shoulder or hip accessory work; BRIEF §3 uses Cavaliere for the physical therapist's lens (joint-friendly variations, form cues, shoulder and hip accessories) and Nippard for tier rankings.`,
+          );
+        }
+      }
     }
     for (const caution of listOf(entry.cautions)) {
       const where = `the caution ${String(caution?.id)}`;
       cite(caution?.sources, where, true);
       if (!verified(caution?.sources)) error('CAUTION_NEEDS_VERIFIED', `${where} cites no verified claim.`);
       recommendation(caution, where);
+      for (const attribution of listOf(caution?.attributions)) {
+        const tags = registry.claims.get(attribution?.claim)?.appliesTo ?? [];
+        if (attribution?.expert === NIPPARD && !tags.includes(NIPPARD_CAUTION_TAG)) {
+          error(
+            'ATTRIBUTION_LENS',
+            `${where} attributes ${String(attribution.claim)} to ${NIPPARD}, a claim the registry does not apply to technique (${NIPPARD_CAUTION_TAG}); BRIEF §3 uses Nippard for tier rankings and technique standards, so a caution cites him only for technique.`,
+          );
+        }
+      }
     }
-    listOf(entry.proxies).forEach((proxy, i) => cite(proxy?.sources, `proxy ${i} (${String(proxy?.entryId)})`, true));
+    listOf(entry.proxies).forEach((proxy, i) => {
+      const where = `proxy ${i} (${String(proxy?.entryId)})`;
+      cite(proxy?.sources, where, true);
+      if (proxy?.kind === 'related' && provenanceOf(proxy) === 'sourced' && !verified(proxy.sources)) {
+        error('PROXY_UNSOURCED', `${where} is a related proxy whose ratio cites no verified claim; cite one (D-028) or label it provenance "estimate" with a conservative ratio, low confidence and a note (D-087).`);
+      }
+    });
+  }
+}
+
+/**
+ * BRIEF §3, Nippard's tier criteria "feels good and pain-free" (R-03-015; DESIGN.md 6a 'Tier rule' and V5): a top tier
+ * on an entry with a region at the highest stress level addresses that stress, naming the region in its rationale and
+ * citing a verified claim that one of the region's cautions also cites, or the tier drops to upper.
+ */
+function checkTopTierStress(entry, goal, tier, s, registry, error) {
+  const top = maxStressLevel(s.taxonomy);
+  const joints = isObject(entry.joints) ? entry.joints : {};
+  const rationale = typeof tier.rationale === 'string' ? tier.rationale : '';
+  for (const region of Object.keys(joints).sort()) {
+    if (joints[region] !== top) continue;
+    const words = region.split('_');
+    const named = new RegExp(`\\b${words.join('[ -]')}\\b`, 'i').test(rationale);
+    const regionSources = new Set(listOf(entry.cautions).filter((c) => c?.region === region).flatMap((c) => listOf(c.sources)));
+    const backed = listOf(tier.sources).some((id) => regionSources.has(id) && registry.claims.get(id)?.status === 'verified');
+    if (named && backed) continue;
+    error(
+      'TIER_TOP_HIGH_STRESS',
+      `the ${goal} tier is top, but the entry's ${region} stress is ${top} and the tier ${named ? `cites no verified claim of a ${words.join(' ')} caution` : `rationale does not name the ${words.join(' ')}`}; a top tier addresses a high-stress region with a source (name it and cite a verified claim of its caution), or drops to upper.`,
+    );
   }
 }
 
@@ -961,7 +1124,7 @@ function registryIndex(registry) {
     if (typeof source?.id !== 'string') continue;
     sources.set(source.id, source);
     for (const claim of listOf(source.claims)) {
-      if (typeof claim?.id === 'string') claims.set(claim.id, { status: claim.status, expert: source.expert ?? null });
+      if (typeof claim?.id === 'string') claims.set(claim.id, { status: claim.status, expert: source.expert ?? null, appliesTo: listOf(claim.applies_to) });
     }
   }
   return { sources, claims };
@@ -1851,7 +2014,9 @@ function parseChecks(checks) {
   return DB_CHECKS.filter((check) => names.includes(check));
 }
 
-function countsOf(s) {
+// `mapping` is V7's report when V7 ran: its counts are the mapping report of BRIEF §5 (R-05-067), which db-validate
+// prints with the other counts.
+function countsOf(s, mapping) {
   const entries = s.entries;
   const bySlice = {};
   for (const entry of entries) {
@@ -1867,6 +2032,7 @@ function countsOf(s) {
     unresolved: entries.filter((e) => e.hevy?.status === 'unresolved').length,
     slices: { listed, loaded: listed - s.pendingSlices.length, pending: s.pendingSlices.length },
     bySlice,
+    mapping: isObject(mapping?.counts) ? { ...mapping.counts } : null,
   };
 }
 

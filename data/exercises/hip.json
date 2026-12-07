@@ -184,7 +184,8 @@
           "sources": [
             "SRC-giraud-2026#1",
             "SRC-karatsidis-2016#1"
-          ]
+          ],
+          "provenance": "definition"
         }
       ],
       "coaching": {
@@ -1234,7 +1235,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "smith_machine_hip_thrust",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a Smith bar and a free bar move similar loads; set below the plausible range so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Sit with the upper back against the long edge of a bench, roll a padded bar over the legs into the hip crease, feet flat about hip-width.",
         "cues": [
@@ -1381,22 +1392,16 @@
       ],
       "tiers": {
         "hypertrophy": {
-          "tier": "top",
-          "rationale": "Deep hamstring and glute stretch; stiff-leg deadlift and hip-extension training grew the hamstrings, and Cavaliere favours RDLs.",
+          "tier": "upper",
+          "rationale": "Deep hamstring and glute stretch; stiff-leg and hip-extension training grew the hamstrings, but its high lower-back load keeps it off top.",
           "confidence": "moderate",
           "sources": [
             "SRC-kassiano-2025-variation#1",
             "SRC-bourne-2017#1",
-            "SRC-schoenfeld-2021-iusca#4",
-            "SRC-cavaliere-2025-hamstring-curl-alternatives#1"
+            "SRC-schoenfeld-2021-iusca#4"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Cavaliere",
-              "claim": "SRC-cavaliere-2025-hamstring-curl-alternatives#1"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": null
         },
         "strength": {
@@ -1561,7 +1566,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "dumbbell_romanian_deadlift",
+          "kind": "related",
+          "ratio": 1.6,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a bar carries about twice one dumbbell; set well below that, per dumbbell, so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Deadlift the bar from the floor or take it from a rack at mid-thigh; stand tall, feet hip-width, knees soft, shoulder blades back.",
         "cues": [
@@ -2623,12 +2638,13 @@
         },
         "strength": {
           "tier": "top",
-          "rationale": "The tested lift: strength is specific to the lift, heavier loads build it, and Norton says a bigger 1RM needs heavy singles to triples.",
+          "rationale": "The tested lift; heavy practice builds it (Norton). Its high lower-back load is dosed gradually, as load is not shown to cause back pain.",
           "confidence": "moderate",
           "sources": [
             "SRC-haugen-2023#1",
             "SRC-currier-2026#4",
-            "SRC-norton-2024-foundmyfitness#1"
+            "SRC-norton-2024-foundmyfitness#1",
+            "SRC-debruin-2024#1"
           ],
           "attributions": [
             {
@@ -2791,7 +2807,8 @@
             "SRC-camara-2016#1",
             "SRC-lake-2017#1",
             "SRC-swinton-2011#1"
-          ]
+          ],
+          "provenance": "sourced"
         }
       ],
       "coaching": {
@@ -3013,10 +3030,6 @@
         "progression": "duration",
         "defaults": {
           "hypertrophy": {
-            "repRange": [
-              1,
-              1
-            ],
             "rir": [
               1,
               2
@@ -3024,10 +3037,6 @@
             "restSec": 60
           },
           "strength": {
-            "repRange": [
-              1,
-              1
-            ],
             "rir": [
               1,
               2
@@ -3278,7 +3287,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "barbell_romanian_deadlift",
+          "kind": "related",
+          "ratio": 0.4,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: one dumbbell carries a little under half the bar load; set at the low end, per dumbbell, so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Deadlift the dumbbells from the floor or lift them from the rack and stand tall with them in front of the thighs; feet hip-width, knees soft.",
         "cues": [
@@ -4629,6 +4648,29 @@
           "attributions": [],
           "basis": "general_practice",
           "dissent": null
+        },
+        {
+          "id": "curls_beside_hinge_work",
+          "region": "knee",
+          "complaint": "A past hamstring strain, or hamstrings that feel strained after lying curls",
+          "modify": "Keep lying curls as one hamstring exercise beside hip-hinge or eccentric work such as Romanian deadlifts or Nordic curls, and curl smoothly with the hips down.",
+          "avoid": "Making lying curls the only hamstring work, and jerking the weight up from straight knees.",
+          "why": "Cavaliere advises against lying curls, arguing they train knee bending, the opposite of the hamstrings' running role, and lead to hamstring problems; growth trials still show they grow the hamstrings, so this is a caution, not a ban.",
+          "noteText": "Smooth curls, hips down.",
+          "confidence": "low",
+          "sources": [
+            "SRC-cavaliere-2010-four-to-ignore#2",
+            "SRC-maeo-2021#4",
+            "SRC-bourne-2017#1"
+          ],
+          "attributions": [
+            {
+              "expert": "Jeff Cavaliere",
+              "claim": "SRC-cavaliere-2010-four-to-ignore#2"
+            }
+          ],
+          "basis": "named_expert",
+          "dissent": null
         }
       ],
       "swaps": [
@@ -5715,20 +5757,14 @@
       "tiers": {
         "hypertrophy": {
           "tier": "upper",
-          "rationale": "Needs only a foot anchor; Nordic training grew the hamstrings, though a hip-flexed eccentric grew more; Cavaliere favours it.",
+          "rationale": "Needs only a foot anchor; Nordic training grew the hamstrings, though a hip-flexed eccentric grew more.",
           "confidence": "low",
           "sources": [
             "SRC-bourne-2017#1",
-            "SRC-maeo-2024#1",
-            "SRC-cavaliere-2025-hamstring-curl-alternatives#1"
+            "SRC-maeo-2024#1"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Cavaliere",
-              "claim": "SRC-cavaliere-2025-hamstring-curl-alternatives#1"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": null
         },
         "strength": {
@@ -7200,7 +7236,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "barbell_hip_thrust",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a Smith bar and a free bar move similar loads; set below the plausible range so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Set a bench across the Smith machine and the stops just below your lowest point; sit with the upper back on the bench and the padded bar over the hip crease.",
         "cues": [
@@ -8462,7 +8508,8 @@
             "SRC-camara-2016#1",
             "SRC-lake-2017#1",
             "SRC-swinton-2011#1"
-          ]
+          ],
+          "provenance": "sourced"
         }
       ],
       "coaching": {
@@ -8717,7 +8764,8 @@
           "sources": [
             "SRC-giraud-2026#1",
             "SRC-karatsidis-2016#1"
-          ]
+          ],
+          "provenance": "definition"
         }
       ],
       "coaching": {

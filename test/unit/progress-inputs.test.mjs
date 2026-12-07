@@ -110,6 +110,34 @@ describe('corrections to consumed workouts through the sync repair (E18, [PRO 2.
     covered(h, candidate);
   });
 
+  // R-09-001, R-09-010, R-09-015 (Stage 7 audit): the sync's rebase writes the corrected track into the plan it hands
+  // over ([SYN 2.3.9]; engine/sync/reconcile.mjs `applyRepairs`, the repair's `stateAfter` is the rebased track), so the
+  // change between the head and the rebased plan is the rebase's own, explained by its CORRECTION item. Before the fix
+  // only ADOPTED_EDIT items could explain a rebase change, and a deleted or amended processed workout ended the run
+  // with SILENT_CHANGE (exit 70).
+  test('the rebase\'s form: the rebased plan holds the corrected track, and its CORRECTION item explains it (no SILENT_CHANGE)', () => {
+    const h = head();
+    const rebasedPlan = clone(h);
+    rebasedPlan.prescription.tracks[BENCH] = corrected();
+    const candidate = runRecalc({ plan: h, rebased: { plan: rebasedPlan, repairs: [repair('corrected', corrected())] }, exposures: [], runAt: RUN_AT });
+    assert.equal(track(candidate, BENCH).rx.load, 6000);
+    assert.equal(track(candidate, BENCH).rx.target, 11);
+    assert.deepEqual(candidate.changelog.filter((c) => c.kind === 'CORRECTION').map((c) => c.scope.trackId), [BENCH]);
+    assert.equal(candidate.kind, 'prescription');
+    covered(h, candidate);
+  });
+
+  test('a CORRECTION explains only its own track: another rebased change with no item of its own is still SILENT_CHANGE', () => {
+    const h = head();
+    const rebasedPlan = clone(h);
+    rebasedPlan.prescription.tracks[BENCH] = corrected();
+    rebasedPlan.prescription.tracks[SQUAT].rx.load = 9500;
+    const input = recalcInput({ plan: h, rebased: { plan: rebasedPlan, repairs: [repair('corrected', corrected())] }, exposures: [], runAt: RUN_AT });
+    deepFreeze(input.plan);
+    deepFreeze(input.rebased);
+    assert.throws(() => api('recalculate')(input), (error) => error?.code === 'SILENT_CHANGE' && error.details?.paths?.includes(`/tracks/${SQUAT}/rx/load`));
+  });
+
   for (const result of ['kept', 'superseded']) {
     test(`${result === 'kept' ? 'harder' : 'superseded'}: only reported, bench stays 62.5 kg, target 8`, () => {
       const candidate = runRecalc({ plan: head(), rebased: { repairs: [repair(result)] }, exposures: [], runAt: RUN_AT });

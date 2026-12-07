@@ -618,3 +618,68 @@ describe('mappingCheck', () => {
     assert.deepEqual(library, LIBRARY);
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// The mapping report (BRIEF §5 "fetch all templates ... and match by id, then by exact title"; R-05-067): the counts
+// V7 gives, which db-validate prints under counts.mapping: the catalog's fetch date and template count, and the
+// entries matched by id, by exact title and not at all.
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('V7: the mapping report counts (R-05-067)', () => {
+  // E10 in catalog mode, read from the cases above: by id, the clean face_pull and pull_up_weighted, the drifted
+  // pallof_press_cable, the overlap-less lateral_raise_typo and the warned farmers_walk and dumbbell_row_upper_back;
+  // by exact title, the stale face_pull_stale (BE640BA0) and the flagged glute_bridge_flagged (CDA23948); neither, the
+  // archived box_squat_old and the flagged adductor_side_plank, which no built-in title matches.
+  const BY_ID = ['face_pull', 'pallof_press_cable', 'lateral_raise_typo', 'farmers_walk', 'dumbbell_row_upper_back', 'pull_up_weighted'];
+  const BY_TITLE = ['face_pull_stale', 'glute_bridge_flagged'];
+  const NEITHER = ['box_squat_old', 'adductor_side_plank'];
+
+  test('the three groups cover the E10 entries (test setup)', () => {
+    assert.deepEqual([...BY_ID, ...BY_TITLE, ...NEITHER].sort(), E10.entries.map((e) => e.id).sort());
+  });
+
+  test('catalog mode: fetch date, templates read, and matched by id, by title and not at all', async () => {
+    const result = await runV7(e10With(), 'catalog');
+    const counts = result.report.mapping.counts;
+    assert.deepEqual(counts, {
+      mode: 'catalog',
+      catalogFetchedAt: CATALOG.fetchedAt,
+      catalogTemplates: CATALOG.templates.length,
+      catalogBuiltins: CATALOG.templates.filter((t) => t.is_custom !== true).length,
+      resolved: E10.entries.filter((e) => e.hevy.status === 'resolved').length,
+      flaggedUnresolved: E10.entries.filter((e) => e.hevy.status === 'unresolved').length,
+      matchedById: BY_ID.length,
+      matchedByTitle: BY_TITLE.length,
+      unresolved: NEITHER.length,
+    });
+    assert.deepEqual(result.report.counts.mapping, counts, 'validateDatabase prints the mapping counts with its counts');
+  });
+
+  test('a template array as the catalog has no fetch date but the same matches', async () => {
+    const result = await runV7(e10With(), 'catalog', { catalog: clone(CATALOG.templates) });
+    const counts = result.report.mapping.counts;
+    assert.equal(counts.catalogFetchedAt, null);
+    assert.equal(counts.catalogTemplates, CATALOG.templates.length);
+    assert.deepEqual([counts.matchedById, counts.matchedByTitle, counts.unresolved], [BY_ID.length, BY_TITLE.length, NEITHER.length]);
+  });
+
+  test('consistency mode: no catalog numbers, the flagged entries as unresolved', async () => {
+    const result = await runV7(e10With(), 'consistency');
+    assert.deepEqual(result.report.mapping.counts, {
+      mode: 'consistency',
+      catalogFetchedAt: null,
+      catalogTemplates: null,
+      catalogBuiltins: null,
+      resolved: 8,
+      flaggedUnresolved: 2,
+      matchedById: null,
+      matchedByTitle: null,
+      unresolved: 2,
+    });
+  });
+
+  test('a run without V7 prints no mapping counts', async () => {
+    const result = await run({ written: writeDb({ entries: e10With() }), checks: ['V1'] });
+    assert.equal(result.report.counts.mapping, null);
+  });
+});

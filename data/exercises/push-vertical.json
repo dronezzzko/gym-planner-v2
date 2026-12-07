@@ -298,8 +298,8 @@
       ],
       "tiers": {
         "hypertrophy": {
-          "tier": "top",
-          "rationale": "Rated as the dumbbell raise: neither loads the side delts at the bottom, and a raise trial found the load profile alone made no difference.",
+          "tier": "upper",
+          "rationale": "The dumbbell raise's stimulus, but with no load step (more reps, then a stronger band) progression is coarse, so not top.",
           "confidence": "low",
           "sources": [
             "SRC-larsen-2025#1",
@@ -741,7 +741,8 @@
           "confidence": "low",
           "sources": [
             "SRC-saeterbakken-2013-shoulder#1"
-          ]
+          ],
+          "provenance": "sourced"
         },
         {
           "entryId": "seated_dumbbell_shoulder_press",
@@ -750,7 +751,17 @@
           "confidence": "low",
           "sources": [
             "SRC-saeterbakken-2013-shoulder#1"
-          ]
+          ],
+          "provenance": "sourced"
+        },
+        {
+          "entryId": "smith_machine_overhead_press",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a Smith bar and a free bar move similar loads; set below the plausible range so week one calibrates up."
         }
       ],
       "coaching": {
@@ -1411,7 +1422,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "plate_front_raise",
+          "kind": "related",
+          "ratio": 0.45,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: one dumbbell carries a little under half the two-hand plate; set at the low end so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Stand tall with a dumbbell in each hand in front of the thighs, palms facing down or in, elbows slightly bent.",
         "cues": [
@@ -3418,7 +3439,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "dumbbell_front_raise",
+          "kind": "related",
+          "ratio": 1.5,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: one plate held in both hands carries under twice one dumbbell; set well below that so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Take a plate from the rack, grip its rim at the sides with both hands, arms straight in front of the thighs, abs braced.",
         "cues": [
@@ -3684,7 +3715,8 @@
           "confidence": "moderate",
           "sources": [
             "SRC-saeterbakken-2013-shoulder#1"
-          ]
+          ],
+          "provenance": "sourced"
         },
         {
           "entryId": "barbell_overhead_press",
@@ -3693,7 +3725,8 @@
           "confidence": "low",
           "sources": [
             "SRC-saeterbakken-2013-shoulder#1"
-          ]
+          ],
+          "provenance": "sourced"
         }
       ],
       "coaching": {
@@ -4446,7 +4479,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "barbell_overhead_press",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a Smith bar and a free bar move similar loads; set below the plausible range so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Upright bench under the bar so it passes just in front of the face; stops at chin height; grip just outside the shoulders, twist the bar off the hooks.",
         "cues": [
@@ -4750,7 +4793,8 @@
           "confidence": "low",
           "sources": [
             "SRC-saeterbakken-2013-shoulder#1"
-          ]
+          ],
+          "provenance": "sourced"
         },
         {
           "entryId": "seated_dumbbell_shoulder_press",
@@ -4759,7 +4803,8 @@
           "confidence": "moderate",
           "sources": [
             "SRC-saeterbakken-2013-shoulder#1"
-          ]
+          ],
+          "provenance": "sourced"
         }
       ],
       "coaching": {

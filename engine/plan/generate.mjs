@@ -4,7 +4,7 @@ import { indexTaxonomy, normType, repClassOf } from '../db/load.mjs';
 import { budgetSec, sessionSec, workSec } from './time.mjs';
 import { countWeek, fullBodyCheck } from './volume.mjs';
 import { analysePool, compareKeys, creditedPrimaries, creditedSecondaries, deriveProfileFlags, groupHolds, hardSetsOf, isMedical, plannedMuscleIds, slotTemplateId, stressAt } from './select.mjs';
-import { allows, buildStructure, chooseSplit, finding, medicalRange, prescribeSlot } from './structure.mjs';
+import { allows, buildStructure, chooseSplit, finding, medicalRange, mustIncludeAlternatives, prescribeSlot } from './structure.mjs';
 import { allocate, countCaps, stateHalf } from './allocate.mjs';
 import { competing, describedRampSets, heavyPair, layoutSession, rampSets, rampsInOrder, sharedJointStress, snapOn, timeParams, timedOf } from './layout.mjs';
 import { decisionCovers } from './validate.mjs';
@@ -177,13 +177,15 @@ function generateCore(input, db, rules, taxonomy) {
     const decisions = draft.findings.filter((f) => (f.severity === 'decision' || f.severity === 'block') && !f.accepted && !FIXED_BEFORE_ALLOCATION.has(f.code) && !(NO_EXERCISE_CODES.has(f.code) && f.params.cause === 'no_exercise')).length;
     let floor = 0;
     let target = 0;
+    let focus = 0;
     for (const m of G.checked) {
       const half = stateHalf(st, m);
       const band = G.bands.get(m);
       floor += Math.max(0, band.floor - half);
       target += Math.max(0, band.target - half);
+      if (band.cls === 'focus' || band.cls === 'assist') focus += Math.max(0, band.target - half);
     }
-    return { decisions, floor, target };
+    return { decisions, floor, focus, target };
   };
   const st = allocate(G, base, count, judge);
   const plan = planOf(G, input, split, base, count, st, structural);
@@ -1086,8 +1088,7 @@ function evaluateStructure(G, c) {
   for (const id of [...new Set(listOf(G.profile.preferences?.mustInclude))].sort()) {
     if (used.has(id)) continue;
     if (!G.pool.byId.has(id)) {
-      const entry = G.db.entries.get(id);
-      const alternatives = entry ? listOf(entry.swaps).map((s) => s.entryId).filter((x) => G.pool.byId.has(x)).slice(0, 3) : [];
+      const alternatives = mustIncludeAlternatives(G, G.pool, G.db.entries.get(id));
       out.push(finding('MUST_INCLUDE_UNAVAILABLE', 'decision', { entryId: id }, { reason: G.removedById.get(id) ?? 'not_in_database', alternatives }));
     } else {
       out.push(finding('MUST_INCLUDE_NO_SLOT', 'decision', { entryId: id }, {}));

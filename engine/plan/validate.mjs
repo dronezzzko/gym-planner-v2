@@ -2163,9 +2163,21 @@ function checkNote(V, s, x, note, nctx, carriesStop, sink) {
   if (found.size > 0) {
     sink.add('NOTE_MARKUP', 'block', scope, { entryId: x.slot.entryId ?? null, found: [...found].sort(byCodeUnits) }, `the note of ${name} in routine ${s.key} would contain ${[...found].map((c) => JSON.stringify(c)).join(', ')}, which notes never contain.`);
   }
-  if (nctx.carried.SWAP === undefined && nctx.swaps.length === 0) {
-    sink.add('SWAP_NONE', 'info', scope, { entryId: x.slot.entryId ?? null }, `the note of ${name} names no swap: none that is available and no harsher on any joint (DESIGN.md 10.1).`);
+  if (nctx.carried.SWAP === undefined && namesNoSwap(nctx.swaps)) {
+    const why = Array.isArray(nctx.swaps) ? 'none that is available and no harsher on any joint (DESIGN.md 10.1)' : 'the exercise has no available swap at all (DESIGN.md 10.1, D-088)';
+    sink.add('SWAP_NONE', 'info', scope, { entryId: x.slot.entryId ?? null }, `the note of ${name} names no swap: ${why}.`);
   }
+}
+
+// SWAP_NONE's test of the swaps the note step renders (DESIGN.md 10.1, D-088): a list (`noteSwapIds`, D-038's no-harsher
+// swaps) names none when it is empty; D-088's options ({first, second}, `noteSwapOptions`) name option 1 whenever the
+// exercise has any available swap, so they name none only when both are missing: a note that names a swap for a busy
+// station but none gentler is no SWAP_NONE, as its line still names an exercise and says "none gentler".
+function namesNoSwap(swaps) {
+  if (Array.isArray(swaps)) return swaps.length === 0;
+  if (!isObject(swaps)) return true;
+  const named = (option) => typeof option === 'string' || isObject(option);
+  return !named(swaps.first) && !named(swaps.second);
 }
 
 function checkRoutineNote(V, s, sink) {

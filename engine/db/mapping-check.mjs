@@ -12,6 +12,23 @@ const NON_PLANNABLE_HEVY_TYPES = ['distance_duration', 'floors_duration', 'steps
  * @property {import('./load.mjs').Problem[]} warnings never fail
  * @property {import('./load.mjs').Problem[]} info never fail
  * @property {number} entries entries checked
+ * @property {MappingCounts} counts the mapping report's numbers (BRIEF §5 "match by id, then by exact title"; R-05-067)
+ */
+
+/**
+ * @typedef {object} MappingCounts
+ * @property {'consistency' | 'catalog'} mode
+ * @property {string | null} catalogFetchedAt the synced catalog's `fetchedAt`; null without a catalog or when it is
+ *   given as a bare template array
+ * @property {number | null} catalogTemplates templates read from the catalog (built-in and custom); null without one
+ * @property {number | null} catalogBuiltins of those, the built-ins (not `is_custom`); null without a catalog
+ * @property {number} resolved entries the database stores as resolved
+ * @property {number} flaggedUnresolved entries the database flags unresolved
+ * @property {number | null} matchedById resolved entries whose template id is a live, unarchived catalog template
+ * @property {number | null} matchedByTitle entries not matched by id whose stored title (a resolved entry's `title`,
+ *   an unresolved one's `customTitle`) is exactly one unarchived built-in's (each is also an error: STALE_ID or
+ *   UNRESOLVED_HAS_BUILTIN)
+ * @property {number} unresolved entries matched neither way; without a catalog, the entries flagged unresolved
  */
 
 /**
@@ -33,7 +50,7 @@ export function mappingCheck(db, taxonomy, opts = {}) {
   const catalog = templatesOf(opts?.catalog);
   const library = libraryOf(opts?.library);
   const mode = catalog === null ? 'consistency' : 'catalog';
-  const report = { mode, pass: true, errors: [], warnings: [], info: [], entries: 0 };
+  const report = { mode, pass: true, errors: [], warnings: [], info: [], entries: 0, counts: null };
   const say = (list, code, entry, message, details) => {
     list.push(makeProblem('V7', code, message, { entryId: entry?.id, details }));
   };
@@ -45,10 +62,31 @@ export function mappingCheck(db, taxonomy, opts = {}) {
   }
   const entries = entryList(db);
   const context = buildContext(entries, ix, catalog, library);
-  for (const entry of entries) checkEntry(entry, ix, context, report, say);
+  const matched = { id: 0, title: 0, none: 0 };
+  for (const entry of entries) {
+    const how = checkEntry(entry, ix, context, report, say);
+    if (catalog !== null) matched[how ?? 'none'] += 1;
+  }
   report.entries = entries.length;
+  report.counts = countsOf(entries, mode, opts?.catalog, catalog, matched);
   report.pass = report.errors.length === 0;
   return report;
+}
+
+function countsOf(entries, mode, given, catalog, matched) {
+  const flaggedUnresolved = entries.filter((e) => e?.hevy?.status === 'unresolved').length;
+  const fetchedAt = given !== null && typeof given === 'object' && !Array.isArray(given) && typeof given.fetchedAt === 'string' ? given.fetchedAt : null;
+  return {
+    mode,
+    catalogFetchedAt: catalog === null ? null : fetchedAt,
+    catalogTemplates: catalog === null ? null : catalog.length,
+    catalogBuiltins: catalog === null ? null : catalog.filter((t) => t?.is_custom !== true).length,
+    resolved: entries.filter((e) => e?.hevy?.status === 'resolved').length,
+    flaggedUnresolved,
+    matchedById: catalog === null ? null : matched.id,
+    matchedByTitle: catalog === null ? null : matched.title,
+    unresolved: catalog === null ? flaggedUnresolved : matched.none,
+  };
 }
 
 function buildContext(entries, ix, catalog, library) {
@@ -79,13 +117,15 @@ function buildContext(entries, ix, catalog, library) {
   return { firstUser, aliasListers, libraryById, catalogById, builtinsByTitle, knownTypes, catalog, library };
 }
 
+// Checks one entry's mapping and returns how catalog mode matched it: 'id', 'title' (a stale id or an unresolved flag
+// that a single built-in's exact title would resolve, both errors) or null (no match, or no catalog).
 function checkEntry(entry, ix, context, report, say) {
   const hevy = entry.hevy;
   const error = (code, message, details) => say(report.errors, code, entry, message, details);
   const warn = (code, message, details) => say(report.warnings, code, entry, message, details);
   if (hevy === null || typeof hevy !== 'object' || Array.isArray(hevy)) {
     error('HEVY_MISSING', `${entry.id} has no hevy mapping: it must be resolved to a built-in or flagged unresolved.`);
-    return;
+    return null;
   }
   if (!ix.plannableTypes.has(hevy.type)) {
     error('TYPE_NOT_PLANNABLE', `${entry.id} has the Hevy type ${String(hevy.type)}, which the planner cannot prescribe.`);
@@ -95,18 +135,19 @@ function checkEntry(entry, ix, context, report, say) {
       const hits = context.builtinsByTitle.get(normTitle(hevy.customTitle)) ?? [];
       if (hits.length === 1) {
         error('UNRESOLVED_HAS_BUILTIN', `${entry.id} is flagged unresolved, but the built-in ${hits[0]} has exactly its title "${hevy.customTitle}".`, { templateId: hits[0] });
+        return 'title';
       }
     }
-    return;
+    return null;
   }
   if (hevy.status !== 'resolved') {
     error('HEVY_STATUS', `${entry.id} has the hevy status ${String(hevy.status)}; it must be resolved or unresolved.`);
-    return;
+    return null;
   }
   const templateId = hevy.templateId;
   if (typeof templateId !== 'string' || templateId === '') {
     error('TEMPLATE_ID_MISSING', `${entry.id} is resolved but has no template id.`);
-    return;
+    return null;
   }
   const firstUser = context.firstUser.get(templateId);
   if (firstUser !== entry.id) {
@@ -118,20 +159,23 @@ function checkEntry(entry, ix, context, report, say) {
     error('ARCHIVED_TEMPLATE', `${entry.id} maps to the archived built-in ${templateId}; archived ids may only be aliases.`, { templateId });
   }
   let meta = snapshotMeta(hevy.snapshot);
+  let how = null;
   if (context.catalog !== null && !archived) {
     const template = context.catalogById.get(templateId);
     if (template === undefined) {
       const hits = context.builtinsByTitle.get(normTitle(hevy.title)) ?? [];
       if (hits.length === 1) {
         error('STALE_ID', `${entry.id}: the template ${templateId} is not in the catalog, and the built-in ${hits[0]} has exactly its title "${hevy.title}"; update templateId.`, { templateId, match: hits[0] });
-      } else {
-        error('ID_NOT_IN_CATALOG', `${entry.id}: the template ${templateId} is not in the catalog, and no single built-in has exactly its title "${hevy.title}".`, { templateId, matches: hits });
+        return 'title';
       }
-      return;
+      error('ID_NOT_IN_CATALOG', `${entry.id}: the template ${templateId} is not in the catalog, and no single built-in has exactly its title "${hevy.title}".`, { templateId, matches: hits });
+      return null;
     }
     meta = compareWithCatalog(entry, hevy, template, ix, context, error, warn);
+    if (template.is_custom !== true && context.libraryById.get(templateId)?.is_archived !== true) how = 'id';
   }
   crossCheck(entry, hevy, meta, ix, report, say);
+  return how;
 }
 
 function checkAliases(entry, hevy, context, error, warn) {

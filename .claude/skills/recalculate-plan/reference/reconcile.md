@@ -27,7 +27,7 @@ plan, not a list per item:
 | class `stale` | Hevy shows an older layout than the plan's last write. | Asked as a `stale` question. |
 | class `unmanaged` | An exercise the planner does not manage. | "I leave that one exactly as you have it." |
 | state `deleted` | The routine no longer exists in Hevy. | Asked as a `deleted` question (section 4). |
-| state `unexplained-update` | Hevy shows the routine as changed, but nothing visible through the API differs (most likely its routine-level note, which the API cannot read). | One line; the `session-note` question follows only if this run writes that routine. |
+| state `unexplained-update` | Hevy shows the routine as changed, but nothing visible through the API differs (most likely its routine-level note, which the API has not returned so far). | One line; the `session-note` question follows only if this run writes that routine. |
 | `repairs` | A workout the plan already used was edited or deleted in Hevy; the engine corrects its decisions. | "You edited your workout from <date>; I've corrected the plan to match." The preview lists the correction. |
 
 Leave out `observations` (internal evidence) and the `info` lines that change nothing for the user. Never list item
@@ -92,7 +92,7 @@ say so before the user answers.
 | `note-line` (Note line) | The user edited a line of an exercise note that the plan also wants to change. | Show both versions. "Keep mine + new" keeps the user's line and adds the new one; "Use new line" replaces it; "Keep mine only" keeps the user's line alone. |
 | `note-cleared` (Note) | The user emptied an exercise note. | "Leave it empty" or "Restore note", in the engine's order. The pain rule comes back on another exercise's note when one can carry it. |
 | `note-safety` (Safety line) | The user deleted the pain-rule line (`STOP: sharp, rising or lingering pain -> stop and swap.`). | "Restore line" puts it back; "Not now" skips the routine this run. Explain why it matters: it is the pain rule seen at the gym. There is no option to leave it out. |
-| `session-note` (Session note) | Hevy changed the routine in a way the API cannot show (most likely the routine-level note) and this run will write the routine. | "Re-send plan note" writes the plan's note again; "Skip session" leaves that routine alone this run; "Paste my note" asks the user, in plain chat, to paste the note's text, which goes in `freeText` under this question's id. Before they paste, remind them that shared routines and folders show the note, so it should hold nothing personal (no injuries or health details). |
+| `session-note` (Session note) | Hevy changed the routine in a way the API's reads do not show (most likely the routine-level note) and this run will write the routine. | "Re-send plan note" writes the plan's note again; "Skip session" leaves that routine alone this run; "Paste my note" asks the user, in plain chat, to paste the note's text, which goes in `freeText` under this question's id. Before they paste, remind them that shared routines and folders show the note, so it should hold nothing personal (no injuries or health details). |
 
 ## 4. Deleted routines and folders
 

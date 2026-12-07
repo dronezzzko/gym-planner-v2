@@ -422,7 +422,8 @@ progression. The top set is the heaviest working set (ties: the first by index).
   P5F-01). `LOAD_DOWN`, `LINEAR_RESET`, a downward `REBASED`, a range or method change, a change of the working-set
   count, re-entry, the end of an easy week, an accepted stall's easy week (2.14) and rollback clear `blockBest` and
   `noProgress`. The block best is a total over the prescribed sets, so every change of a continuing track's working-set
-  count starts a new block: an accepted `SET_COUNT`, `ADD_SETS` or `REMOVE_SETS`, a restructure that gives a continuing
+  count starts a new block: an accepted `SET_COUNT` or `ADD_SETS` (`REMOVE_SETS` changes no count: it is the temporary
+  set cut, whose end starts the new block, 2.14), a restructure that gives a continuing
   track (or the side a layout splits off it) another count (`continuedTrack`), and a count the sync adopted from an app
   edit that no "Put plan's back" took back (checked before the run's decisions against the head's track, or for a slot
   moved to a track of its own against the head track its adopted record names as `splitFrom`). Otherwise a 4-set best
@@ -620,7 +621,7 @@ The window is the 28 days before `runAt`, starting no earlier than the plan's fi
 | `longestBreak` | The window splits at its plan sessions into stretches without one (between two plan sessions, from the window's start to the first, from the last to `runAt`, or the whole window when it holds none). A stretch of L days held `round(L × daysPerWeek / 7) − 1` planned sessions between two plan sessions, `round(L × daysPerWeek / 7 − 1/2)` at the window's start or end (the unseen session beyond the edge counts as half a spacing outside it), and `round(L × daysPerWeek / 7)` for the whole window. The break is the stretch that held the most (ties: the longer, then the earlier) when it held at least a week's planned sessions (`daysPerWeek`), else none: a week's sessions missed in a row is one block of misses (a holiday, an ill week), while a session or two missed here and there is the schedule's own pattern. |
 | `adherenceOutsideBreak`, `missedOutsideBreak` | `adherence` and `missed` with the break's sessions taken out of the expected count: performed ÷ (expected − the break's sessions), and (expected − the break's sessions) − performed, at least 0; equal to `adherence` and `missed` without a break; no adherence when nothing is expected outside the break |
 | `overCap` | among the last 6 plan sessions lasting at most 3 × the cap (longer means a timer left running), at least 3 needed: the share lasting more than the cap × 1.10 |
-| `broadDrop` | Eligible: active tracks with a usable exposure in the last 14 days and at least 3 earlier usable exposures outside overlays. A track regresses when its latest exposure is `BELOW`, or its latest e1RM is below 95 % of the median of its previous 3. `broadDrop` holds when at least 3 tracks are eligible, at least half of them regress, and the regressing tracks' latest exposures come from at least 2 different workouts (one bad day is not a trend). |
+| `broadDrop` | Eligible: active tracks with a usable exposure in the last 14 days and at least `previousExposures` (3) earlier usable exposures outside overlays. A track regresses when its latest exposure is `BELOW`, or its latest e1RM is below 95 % of the median of its previous `previousExposures` (3). `broadDrop` holds when at least 3 tracks are eligible, at least half of them regress, and the regressing tracks' latest exposures come from at least 2 different workouts (one bad day is not a trend). |
 | `stalledShare` | stalled active tracks ÷ active tracks |
 | `progressShare` | active tracks with an improved exposure in the window ÷ active tracks with any usable exposure in it |
 | `plannedEasyDue` | intermediate or advanced, and at least `easyWeek.plannedEveryWeeks` (6) whole weeks of training since `trainingSince`: the latest of the end of the plan's last easy week (`lastEasyWeekEnd`, which only a plan-scope easy week sets, 2.14; else the plan's first apply), the returning block's start while the profile is returning or its end once it has ended (`runtime.snoozes.RETURNING_BLOCK`, `{since, ended}`, recorded by the runs that set and clear the flag), and the end of the latest break in the history (the plan session that ends a stretch between two plan sessions that held at least a week's planned sessions, `round(L × daysPerWeek / 7) − 1`, as `longestBreak` counts them). A break or a lighter returning block already gave the recovery a planned easy week is for (§6 "every 4 to 8 weeks of training"; Stage 6 finding CR-01). The planned `EASY_WEEK`'s reason carries the count, `params {weeks, since}` (`since` one of `easy_week`, `returning_block`, `break`, `plan_start`), so the skill words its reason from it |
@@ -631,9 +632,9 @@ The e1RM of an exposure here is the shared relation on its best evaluated set, w
 | --- | --- | --- |
 | 1 Safety | `PAIN` (per track, 2.12) | the check-in reports pain |
 | 1 Safety | `REENTRY` | a run with no new exposure (nothing new, or only check-in input, adopted edits or requests) while some active track's gap discount is above 0 (2.15) |
-| 1 Load management | `EASY_WEEK` (reactive) | check-in recovery "poor", or `broadDrop`, or `stalledShare ≥ 0.40`; no plan easy week in force; and no plan easy week ended in the last 14 days (otherwise `SET_COUNT` −1 on the affected tracks, and the skill asks what else is going on). A stall's easy week on one exercise (track scope) is that exercise's lighter week: it neither holds this back while it runs nor blocks it after it ends (Stage 6 finding P5F-05) |
+| 1 Load management | `EASY_WEEK` (reactive) | check-in recovery "poor", or `broadDrop`, or `stalledShare ≥ 0.40`; no plan easy week in force; and no plan easy week ended in the last 14 days (otherwise `VOLUME_DOWN`: one set fewer on the affected tracks as a temporary overlay, 2.14, and the skill asks what else is going on). A stall's easy week on one exercise (track scope) is that exercise's lighter week: it neither holds this back while it runs nor blocks it after it ends (Stage 6 finding P5F-05) |
 | 2 Hard constraint | `RESTRUCTURE_SHORTER` (supersets, fewer sets or fewer exercises; the generator builds the options at the lifter's logged pace, supersets and fewer exercises holding the sets of the exercises they keep, below; of those that fit, one that keeps every exercise and needs only `VOLUME_BELOW_FLOOR` is recommended first, D-086; when none fits, the closest is recommended, D-084) | `overCap ≥ 0.50` |
-| 3 Adherence | `RESTRUCTURE_FEWER_DAYS` | `adherenceOutsideBreak < 0.75` and `missedOutsideBreak ≥ 2` (`signals.adherence`): the shortfall must recur outside the window's longest break, since one block of missed sessions says nothing about whether the schedule fits (one missed week in a 21-day window, or two weeks in a row in 28 days, then back, offers nothing); suggests `max(1, round(daysPerWeek × adherenceOutsideBreak))` days a week, the days kept outside the break; the reason's `missed` is the whole window's |
+| 3 Adherence | `RESTRUCTURE_FEWER_DAYS` | `adherenceOutsideBreak < 0.75` and `missedOutsideBreak ≥ 2` (`signals.adherence`): the shortfall must recur outside the window's longest break, since one block of missed sessions says nothing about whether the schedule fits (one missed week in a 21-day window, or two weeks in a row in 28 days, then back, offers nothing); suggests `max(1, round(daysPerWeek × adherenceOutsideBreak))` days a week, the days kept outside the break; the reason's `missed` is the whole window's. The generator lays each option out under the profile with `schedule.days` at those days, so taking one is that profile change (a `PROFILE_UPDATE` item naming `schedule`) together with the layout, as `RETURN_TO_LEVEL`'s is, and the next run counts adherence against the days the lifter keeps (Stage 7 audit R-11-091: the profile kept the old count and the same proposal came back) |
 | 4 Optimality | `RETURN_TO_LEVEL` (the returning lifter's beginner band and conservative reason end) | the profile's `experience.returning` is true; at least `reentry.ceilingMaxDays` (28) days have passed since the profile became returning (the plan's first apply, or the version whose check-in set the flag); `adherence ≥ signals.adherence.threshold` (0.75) in the window; no `broadDrop`, no pain, no plan easy week in force (a track-scope one does not count, Stage 6 finding P5F-05) and no track under a re-entry ceiling. Its options are 2.22 step 5's restructure under the profile with `experience.returning` false (`volume.returningBandLevel` and the `returning` reason no longer apply, so the confirmed level's band and positions do), recommended first; decline and defer are offered, since the current plan still passes. Accepting an option is that profile change (2.22 step 1, a `PROFILE_UPDATE` item) together with the option. The evidence covers a reduced first block of two to four weeks, not a lasting reset (`volume.returningBandLevel`'s record), so the band ends when the user agrees, never by itself |
 | 4 Optimality | `VOLUME_UP` | goals include mass; `adherence ≥ 0.90`; no `broadDrop` and at most 10 % of eligible tracks regressing; `progressShare ≥ 0.50`; check-in recovery "good" (a skipped answer is not "good"); no pain; no volume change in the last 21 days. One more weekly set for up to 2 focus muscles, each on that muscle's track with the lowest database fatigue cost (ties: lowest track id), only where weekly sets stay within the band and the session within the time cap, checked again with the run's other accepted options when accepted (2.16 step 9) |
 | 4 Recovery | `EASY_WEEK` (planned) | `plannedEasyDue` and no reactive easy week |
@@ -704,10 +705,11 @@ the engine; the skill words them, without scolding (§9).
 
 ### 2.14 Overlays (temporary states)
 
-An overlay is `{id, kind, scope, effects {setsBp, loadBp, rirAdd}, expires, progress {sessions}, appliedIn, appliedAt,
-reason}` (4.3).
+An overlay is `{id, kind, scope, effects {setsBp, loadBp, rirAdd, setsLess?}, expires, progress {sessions}, appliedIn,
+appliedAt, reason}` (4.3).
 
-- **Render, never mutate.** For each covered track: sets = `max(1, ceil(sets × setsBp / 10000))`; load =
+- **Render, never mutate.** For each covered track: sets = `max(1, ceil(max(1, sets − setsLess) × setsBp / 10000))`,
+  `setsLess` the most sets a covering overlay takes off (0 when none does) and `setsBp` the smallest factor; load =
   `scale(L, loadBp, easier)` when any pain reduction covers the track (never rounded toward a painful load), otherwise
   `scale(L, loadBp, nearest)` (a coarse grid does not lose a whole dumbbell size, E10; for weight loads this is
   `nearestNotAbove(L × loadBp, L)`); effort `[min(cap, rirMin + rirAdd), min(cap, rirMax + rirAdd)]` (a pain
@@ -730,6 +732,18 @@ reason}` (4.3).
   (so the stall check gives the easy week a fair chance), and a plan-scope easy week sets `lastEasyWeekEnd := runAt`.
   The base was never touched, so the reversed payloads equal the pre-overlay payloads byte for byte (E10). The user can
   end it early (`END_EASY_WEEK`).
+- **`VOLUME_DOWN`** (the reactive set cut, 2.13; Stage 7 audit R-09-071): `{setsBp 10000, loadBp 10000, rirAdd 0,
+  setsLess 1}` on the tracks its accepted `REMOVE_SETS` option lists (each keeping at least `sets.min`, the picks
+  2.13 checks), so each renders one working set fewer at its load and effort while its base keeps its sets: the
+  original prescription stays in the plan file under the temporary one. It is the easy week's alternative when a
+  fatigue signal comes within `easyWeek.minGapDays` of one, so it lasts as long (`easyWeek.expires`: `daysPerWeek`
+  plan sessions performed under it, or 7 days), counts its sessions as an easy week does, is a due temporary state
+  once expired, and the first run after that reverses it automatically (`OVERLAY_REVERSED`, `auto: true`, reason
+  `VOLUME_DOWN_EXPIRED` with `by`), so the payloads return to the base's; every covered track then starts a new block.
+  It sets `lastVolumeChange` when accepted (`VOLUME_UP` waits its cooldown), is not the plan's easy week (no
+  `lastEasyWeekEnd`, no `EASY_WEEK_ENDED` mark), ends with a re-entry like an easy week (the gap was the rest), and
+  `END_EASY_WEEK` does not end it. Exposures under it are evidence only, as under any overlay (2.4 step 5). Before the
+  audit, `REMOVE_SETS` cut `rx` and `base` for good with no reversal, against §9.
 - **The plan's easy week and a stall's** (Stage 6 findings P5F-02 and P5F-05). Only a plan-scope easy week is the
   plan's: it alone sets `lastEasyWeekEnd`, from which the planned easy week counts its weeks of training (2.13
   `trainingSince`) and the reactive one its `easyWeek.minGapDays`, and it alone counts as the plan's easy week in force
@@ -772,7 +786,7 @@ reason}` (4.3).
   reported in an earlier run is the plan the lifter trains with, so a later pain report reduces from it and adds its
   full `rirAdd`. The build-back's speed after "better" (one grid step per pain-free exposure, `progression.buildBackSteps`)
   is the owner's open question (D-065), kept until decided.
-- **§9's "temporary state that the next run reverses"** is read as the first run after the temporary state has run its
+- **§9's "temporary state that the next run reverses"** (the easy week and the set cut alike) is read as the first run after the temporary state has run its
   course: reversing at the very next run would end an easy week after one session for someone who runs the skill
   daily. A pain reduction is the exception, a recorded deviation (`DESIGN.md` 16.4): it is reversed by the first run
   whose check-in reports the region better or gone, never by the run alone (safety first, §1; §10's pain rule).
@@ -968,7 +982,13 @@ JSON. Time guards use `max(runAt, the head's createdAt)`, so a skewed clock cann
   diff)` must reproduce the candidate (checked on write). The diff backs the "show me everything" view and is computed
   on demand, not stored.
 - **No-silent-change invariant**: every diff path under `/tracks/*/rx`, `/sessions` or `/overlays` must be covered,
-  by prefix, by some changelog item's `paths`; otherwise the candidate is rejected as an engine bug (E17).
+  by prefix, by some changelog item's `paths`; otherwise the candidate is rejected as an engine bug (E17). The run
+  checks two diffs against the head: the candidate's, against every item of the version; and the sync's rebased plan's,
+  against the items of the rebase steps alone (2.16 steps 1 and 2): `ADOPTED_EDIT` for an adopted app edit and
+  `CORRECTION` for an easier repair of a processed workout that was deleted or amended (2.20), whose re-decided track
+  the rebase writes. No later item (a decision, an option) may explain a change the rebase made (Stage 7 audit
+  R-09-001, R-09-010, R-09-015: with only `ADOPTED_EDIT` counted there, a deleted or amended workout ended the run
+  with `SILENT_CHANGE`).
 
 ### 2.18 Write planning: retire, reuse, un-retire
 
@@ -1046,8 +1066,11 @@ applied like any other run:
 ### 2.20 Corrections to consumed workouts
 
 The sync design owns detecting amended and deleted workouts and repairing decisions (its 2.3.9): it re-runs `decide`
-from the stored `stateBefore`, basis and context. An easier result is applied as a `CORRECTION` (previewed); a harder
-one is reported and left to the next session; a superseded decision, or one made under other rules, is only reported.
+from the stored `stateBefore`, basis and context. An easier result is applied as a `CORRECTION` (previewed): the
+rebase writes the re-decided track (its three-way merge with the head), and the run's `CORRECTION` item, which covers
+the track's `rx`, explains that change in both no-silent-change diffs (2.17), so the run ends in an update whose
+payloads hold the corrected prescription; a harder one is reported and left to the next session; a superseded
+decision, or one made under other rules, is only reported.
 This design guarantees what that needs: `decide` is pure and deterministic, records its `rulesVersion` and
 `engineVersion`, and recomputes the same outcome from the same inputs (E18).
 
@@ -1357,7 +1380,7 @@ thresholds are ours to choose and document).
 | `skip.snoozeDays` | 21 | days | engineering | |
 | `calibration.askAfterRuns` | 2 | runs | engineering | |
 | `plan.windowDays`, `plan.minAgeDays` | 28, 14 | days | engineering | Rolling window, no calendar weeks, no time-zone edges |
-| `plan.broadDrop` | at least 3 eligible tracks, at least half regressing (latest `BELOW`, or e1RM below 95 % of the median of the previous 3), across at least 2 workouts | tracks, bp | evidence-dependent for the 95 %: sourced in the rules file; engineering for the counts | §9 "a broad drop in performance" |
+| `plan.broadDrop` | at least 3 eligible tracks, at least half regressing (latest `BELOW`, or e1RM below 95 % of the median of the previous `previousExposures` (3)), across at least 2 workouts | tracks, exposures, bp | evidence-dependent for the 95 %: sourced in the rules file; engineering for the counts | §9 "a broad drop in performance" |
 | `plan.stalledShareForEasyWeek` | 0.40 | share | engineering | Many stalls at once point to fatigue |
 | `easyWeek.effects` | sets × 0.5 (ceil, at least 1), effective load × 0.9 (the nearest grid value not harder, 2.2), RIR + 2 (capped at `effort.rirCap`, 4, at both ends), target `lo`, same exercises and frequency | factors | evidence-dependent: sourced in the rules file | §6 "Recovery" |
 | `easyWeek.expires` | `daysPerWeek` plan sessions, or 7 days | sessions, days | evidence-dependent: sourced in the rules file | About one microcycle |
@@ -1436,6 +1459,7 @@ carries `"loads": [200, 400, …]`.
                  "progress": { "sessions": 0 }, "appliedIn": 13, "appliedAt": "2026-11-21T10:00:00Z",
                  "reason": { "code": "PAIN_REPORTED", "params": { "checkinVersion": 13 } } }
   },
+  "$comment": "a set cut (VOLUME_DOWN) reads { kind: VOLUME_DOWN, scope: { tracks: [...] }, effects: { setsBp: 10000, loadBp: 10000, rirAdd: 0, setsLess: 1 }, expires: { sessions: 3, days: 7 }, ... }",
   "plan": { "state": "EASY_WEEK", "lastEasyWeekEnd": "2026-10-03T09:00:00Z", "lastVolumeChange": null,
             "pending": [], "snoozes": {}, "overlayHistory": [] }
 }
@@ -1543,6 +1567,12 @@ Requests: `END_EASY_WEEK`, `REENTRY`, `APPLY_RULES`, `REFRESH_NOTES`, `RESTORE_R
 
 Loads are in C; the reporting layer formats them in the user's unit. `next` gives the notes renderer the real next step
 for the PROGRESS line (§8).
+
+While a track's load is empty (week one's find-your-working-weight, or a local-only plan) on a grid of two or more
+loads, `next` is `{allSetsAt, load: null, restartAt, step: {min, max}}`: no next load, but the step in C that a step up
+adds from any grid load (`progression.loadUpSteps` grid loads, or the linear steps); `min` equals `max` on an evenly
+spaced grid and they differ on an uneven list (kettlebells 4, 6, 8, 12 kg: 2 to 4 kg); `allSetsAt` and `restartAt` are
+null for a hold or a carry. It is null without a grid or on a grid with a single load (R-08-012, R-08-013; `nextStep`).
 
 ## 5. Edge cases
 

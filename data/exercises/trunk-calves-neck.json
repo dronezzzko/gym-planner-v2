@@ -1810,7 +1810,8 @@
           "confidence": "low",
           "sources": [
             "SRC-karatsidis-2016#1"
-          ]
+          ],
+          "provenance": "definition"
         }
       ],
       "coaching": {
@@ -2529,10 +2530,6 @@
         "progression": "carry",
         "defaults": {
           "hypertrophy": {
-            "repRange": [
-              6,
-              10
-            ],
             "rir": [
               1,
               2
@@ -2540,10 +2537,6 @@
             "restSec": 90
           },
           "strength": {
-            "repRange": [
-              6,
-              10
-            ],
             "rir": [
               1,
               2
@@ -4340,10 +4333,6 @@
         "progression": "duration",
         "defaults": {
           "hypertrophy": {
-            "repRange": [
-              10,
-              15
-            ],
             "rir": [
               1,
               2
@@ -4351,10 +4340,6 @@
             "restSec": 60
           },
           "strength": {
-            "repRange": [
-              10,
-              15
-            ],
             "rir": [
               1,
               2
@@ -5209,10 +5194,6 @@
         "progression": "duration",
         "defaults": {
           "hypertrophy": {
-            "repRange": [
-              10,
-              15
-            ],
             "rir": [
               1,
               2
@@ -5220,10 +5201,6 @@
             "restSec": 60
           },
           "strength": {
-            "repRange": [
-              10,
-              15
-            ],
             "rir": [
               1,
               2
@@ -5791,18 +5768,13 @@
       "tiers": {
         "hypertrophy": {
           "tier": "lower",
-          "rationale": "Mostly conditioning: Cavaliere lists sled pushes among conditioning options that complement lifting rather than replace it.",
+          "rationale": "Mostly conditioning: a sled push has no lowering phase, and concentric-only training grew muscle less than eccentric training.",
           "confidence": "low",
           "sources": [
-            "SRC-cavaliere-2025-lean#4"
+            "SRC-currier-2026#38"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Cavaliere",
-              "claim": "SRC-cavaliere-2025-lean#4"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": null
         },
         "strength": {
@@ -5898,10 +5870,6 @@
         "progression": "carry",
         "defaults": {
           "hypertrophy": {
-            "repRange": [
-              6,
-              10
-            ],
             "rir": [
               1,
               2
@@ -5909,10 +5877,6 @@
             "restSec": 90
           },
           "strength": {
-            "repRange": [
-              6,
-              10
-            ],
             "rir": [
               1,
               2
@@ -6659,10 +6623,6 @@
         "progression": "carry",
         "defaults": {
           "hypertrophy": {
-            "repRange": [
-              6,
-              10
-            ],
             "rir": [
               1,
               2
@@ -6670,10 +6630,6 @@
             "restSec": 90
           },
           "strength": {
-            "repRange": [
-              6,
-              10
-            ],
             "rir": [
               1,
               2
@@ -6891,7 +6847,8 @@
           "confidence": "low",
           "sources": [
             "SRC-karatsidis-2016#1"
-          ]
+          ],
+          "provenance": "definition"
         }
       ],
       "coaching": {

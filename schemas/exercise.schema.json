@@ -335,7 +335,7 @@
       }
     },
     "proxies": {
-      "description": "Related-lift estimates for starting loads [STR 2.9]. Evidence-dependent: sourced with the database. May be empty. A proxy never names or sits on a nominal entry, and joins an assisted-machine entry only with an entry of the same station (checked in code, V3; DESIGN.md 6a).",
+      "description": "Related-lift estimates for starting loads [STR 2.9]. Evidence-dependent: sourced with the database, or labelled an estimate (D-087). May be empty. A proxy never names or sits on a nominal entry, joins an assisted-machine entry only with an entry of the same station, stays within the entry's movement pattern and shares a primary muscle with it, and a pair of proxies in both directions multiplies to at most 1 (checked in code, V3; DESIGN.md 6a).",
       "type": "array",
       "items": {
         "description": "One proxy: estimate this entry's load from the named entry's history.",
@@ -361,8 +361,19 @@
             "$ref": "#/$defs/confidence"
           },
           "sources": {
-            "description": "Registry ids backing the ratio.",
+            "description": "Registry ids backing the ratio; a related proxy that is not an estimate cites at least one verified claim (D-028, checked in code, V5).",
             "$ref": "#/$defs/sourceIds"
+          },
+          "provenance": {
+            "description": "Where the ratio comes from: \"definition\" (a variant, the same movement with another loading tool, ratio fixed by definition), \"sourced\" (a related proxy whose ratio a verified claim backs, D-028) or \"estimate\" (a related proxy whose ratio no verified claim backs, D-087: conservative, at or below the lower end of the plausible range, confidence low, a note giving its basis, joining entries of the same Hevy type, side and primary muscles, and of one station when either is a machine or cable entry; checked in code, V3). Absent: \"definition\" for a variant, \"sourced\" for a related proxy. The strength module reads only kind and ratio: every related proxy takes the related margin, low confidence and the week-one calibration [STR 2.9, K3].",
+            "enum": ["definition", "sourced", "estimate"]
+          },
+          "note": {
+            "description": "Why the ratio is what it is, one line; required for an estimate (checked in code, V3).",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$"
           }
         }
       }
@@ -822,11 +833,11 @@
     "goalDefault": {
       "description": "Default prescription for one goal; limits from the rules file and Hevy's rest grid are checked in code (V3).",
       "type": "object",
-      "required": ["repRange", "rir", "restSec"],
+      "required": ["rir", "restSec"],
       "additionalProperties": false,
       "properties": {
         "repRange": {
-          "description": "Default rep range.",
+          "description": "Default rep range: present for every entry prescribed in reps, absent for duration, weight_duration and short_distance_weight entries, whose holds and carries take no rep range (checked in code, V3).",
           "$ref": "#/$defs/repRange"
         },
         "rir": {

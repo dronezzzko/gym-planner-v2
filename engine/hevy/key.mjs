@@ -21,6 +21,9 @@ const MASK_TAIL_FROM_LENGTH = 12;
 const MASK_TAIL_LENGTH = 4;
 const FRAGMENT_MIN_LENGTH = 32;
 const LINE_BREAK = /\r\n|\r|\n/;
+const UTF8_BOM = Buffer.from([0xef, 0xbb, 0xbf]);
+const UTF16LE_BOM = Buffer.from([0xff, 0xfe]);
+const UTF16BE_BOM = Buffer.from([0xfe, 0xff]);
 const KEY_ASSIGNMENT = /^(?:export\s+)?HEVY_API_KEY\s*=(.*)$/;
 const MATCHING_QUOTES = /^(["'])(.*)\1$/s;
 const TRAILING_COMMENT = /(?:^|\s+)#.*$/;
@@ -51,7 +54,9 @@ let tempSequence = 0;
  * removed and trimmed again, so a Windows `set HEVY_API_KEY="..."` works; what is then empty counts as unset), then
  * `<paths.secrets>/hevy.env`. In that file the first `HEVY_API_KEY=` line with a value wins (optional `export`,
  * optional quotes, an optional trailing `# comment`); without one, the first line that is a bare plausible key.
- * Blank lines and `#` comment lines are skipped, a byte-order mark and CRLF are tolerated. Reads nothing else: not
+ * Blank lines and `#` comment lines are skipped and CRLF is tolerated. The file may be UTF-8, with or without a
+ * byte-order mark, or UTF-16 in either byte order, with or without one (Windows PowerShell 5.1 and Notepad can save
+ * it so); another encoding reads as text without a key line (`FILE_NO_KEY_LINE`). Reads nothing else: not
  * `process.env`, not argv, no other file. In test mode `paths.secrets` is the temporary state folder's.
  * @param {Record<string, string | undefined | null>} env
  * @param {StatePaths} paths
@@ -194,10 +199,39 @@ function readSecretsFile(file) {
   }
   if (!stats.isFile()) return { status: 'unreadable' };
   try {
-    return { status: 'read', text: fs.readFileSync(file, 'utf8') };
+    return { status: 'read', text: decodedKeyFile(fs.readFileSync(file)) };
   } catch (error) {
     return { status: error?.code === 'ENOENT' ? 'missing' : 'unreadable' };
   }
+}
+
+// The user edits the key file. Windows PowerShell 5.1's `>`, `Out-File` and `Set-Content -Encoding Unicode` (or
+// `BigEndianUnicode`) and Notepad's "UTF-16 LE" and "UTF-16 BE" save it as UTF-16, everything else as UTF-8 (ASCII is
+// UTF-8). A byte-order mark names the encoding; without one, a zero byte means UTF-16, because UTF-8 text never holds
+// one, and the byte order is the one whose high bytes hold most of the zeros (an ASCII character's high byte is zero).
+function decodedKeyFile(bytes) {
+  if (startsWithBytes(bytes, UTF8_BOM)) return bytes.toString('utf8', UTF8_BOM.length);
+  if (startsWithBytes(bytes, UTF16LE_BOM)) return bytes.toString('utf16le', UTF16LE_BOM.length);
+  if (startsWithBytes(bytes, UTF16BE_BOM)) return utf16beText(bytes.subarray(UTF16BE_BOM.length));
+  if (!bytes.includes(0)) return bytes.toString('utf8');
+  let zerosAtEven = 0;
+  let zerosAtOdd = 0;
+  for (let at = 0; at < bytes.length; at += 1) {
+    if (bytes[at] !== 0) continue;
+    if (at % 2 === 0) zerosAtEven += 1;
+    else zerosAtOdd += 1;
+  }
+  return zerosAtOdd >= zerosAtEven ? bytes.toString('utf16le') : utf16beText(bytes);
+}
+
+function startsWithBytes(bytes, prefix) {
+  return bytes.length >= prefix.length && bytes.subarray(0, prefix.length).equals(prefix);
+}
+
+// A trailing odd byte is not a character and is dropped, as Node's own UTF-16LE decoding does.
+function utf16beText(bytes) {
+  const pairs = Buffer.from(bytes.subarray(0, bytes.length - (bytes.length % 2)));
+  return pairs.swap16().toString('utf16le');
 }
 
 function keyFromFileText(text) {

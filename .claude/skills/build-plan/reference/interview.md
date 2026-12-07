@@ -369,7 +369,8 @@ cannot use safely or with their equipment is reported with its reason and altern
 
 ## 9. Batch (f): only when useful
 
-One call with the questions that can change this user's plan.
+One AskUserQuestion call with the questions of the table that can change this user's plan: at most these 4, never
+more (the tool refuses a fifth question in one call). A question not asked keeps the value section 12 shows.
 
 | Question (header) | Labels (recommended first) | Maps to |
 | --- | --- | --- |
@@ -381,18 +382,27 @@ One call with the questions that can change this user's plan.
 Jargon for supersets: two exercises done back to back, resting after the pair, to save time; the planner pairs only
 exercises that do not compete.
 
-Ask only when it applies:
+**Recovery and Work: only when they can change the plan.** Leave both out when an earlier answer already keeps the
+plan conservative for a reason other than a return from a break: any health-screen item answered yes or recorded as
+null (declined, or still unsure; c2, c3), an injury recorded `severe`, an area `excluded` after surgery, a
+professional's advice the movement tags cannot express (`adviceUnmapped`), age `Under 18`, or age `65 or over` with
+experience `Beginner` or `Returning`. That reason already gives the plan everything a poor recovery or a demanding job
+would (less volume, fewer sets on the heaviest lifts, more reps in reserve), so neither answer could change it; both
+stay null. A return from a break alone does not count: ask them then, and in every other case.
 
-- **Cardio or sport** (header `Cardio`), only when the goals include mass or strength and the user mentioned other
-  sport: `Little or none` (Recommended), `Some`, `Lots of running or cycling` (or field sport most weeks: leg volume
-  stays at the low end so the legs recover). Maps to `lifestyle.cardio` `none`, `some`, `high_lower_body`; not asked:
-  null.
+**Existing cardio is not asked.** With the planner's current rules a cardio answer changes no plan (leg volume stays
+where the goals put it), so `lifestyle.cardio` stays null. When the user mentions running, cycling or another sport,
+say in one line that the plan does not lower their leg work for it.
+
+Ask only when it applies, outside the call above:
+
 - **Body weight**: only when the engine asks for it (`needsInput` `bodyweight`, `building.md`).
-- **Known lifts**: only when there is no usable history (no connection, or no history for the main lifts) and the
-  user wants better first-week weights: up to a few lifts with weight, reps, RPE if known, and when. Record them in
-  `knownLifts` (`entryId` from `exercise-search`, `weight` and `unit`, `reps`, `rpe` or null, `date` or null); a
-  dumbbell lift is recorded in the user's own dumbbell convention (per dumbbell or the pair total), a weighted
-  bodyweight exercise as the added weight, an assisted one as the assistance.
+- **Known lifts**: only when there is no usable history (no connection, or no history for the main lifts) and the user
+  wants better first-week weights: up to a few lifts with weight, reps, RPE if known, and when, asked in plain chat
+  (open answers, never a fifth question in the call). Record them in `knownLifts` (`entryId` from `exercise-search`,
+  `weight` and `unit`, `reps`, `rpe` or null, `date` or null); a dumbbell lift is recorded in the user's own dumbbell
+  convention (per dumbbell or the pair total), a weighted bodyweight exercise as the added weight, an assisted one as
+  the assistance.
 
 **Weights in the user's unit.** Record a known lift's `weight` and an interview body weight's `value` exactly as the
 user says them, with `unit` `kg` or `lb`: the unit they named, and when they name none, ask once which they mean.
@@ -413,12 +423,12 @@ or an override (`building.md`, "Wishes and swaps"); say honestly what the planne
 
 Only once batch (g) is answered (section 10). Summarise in short plain sections: training (experience, goals, days,
 reliability), sessions (length, exercise count, plan type, focus), health and pain (only what the user told you, and
-the clearance advice if any), equipment (location, items, steps, units, dumbbell logging), exercises (loved,
-disliked, must, never), extras (recovery, work, warm-ups, supersets, cardio), what came from Hevy, and every default
-used for a "not sure" or unanswered question. For a commercial gym, the equipment line says what the profile records
-in the same words as the inventory question: the usual kit assumed, naming the standard items you asked about that
-are not missing (such as the Smith machine), then each missing item and each extra, so the user confirms exactly
-what the plan may use.
+the clearance advice if any), equipment (location, items, steps, units, dumbbell logging), exercises (loved, disliked,
+must, never), extras (recovery and work when asked, warm-ups, supersets), what came from Hevy, and every default used
+for a "not sure" or unanswered question. For a commercial gym, the equipment line says what the profile records in the
+same words as the inventory question: the usual kit assumed, naming the standard items you asked about that are not
+missing (such as the Smith machine), then each missing item and each extra, so the user confirms exactly what the plan
+may use.
 
 Propose a neutral plan name from the plan type and days ("Full Body 3x", "Upper Lower 4x", "Strength 4x"): never the
 user's name, body, health or injury words; at most 60 characters; none of `@`, `#`, `*`, a backtick or two

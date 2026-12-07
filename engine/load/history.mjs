@@ -542,7 +542,11 @@ export function scoreSessions(workouts, spec, R) {
  * template with a confirmed override (`confirmedOverride: true`). Each row of a `bodyweight_weighted` entry carries
  * `addedLoadKit`, what this user can add to it from the profile's closed inventory (DESIGN.md 4.16; null on every other
  * row), which `startingLoads` grids its added load by [STR J3]; every row carries the entry's rep class (DESIGN.md 6a,
- * null without the taxonomy) and own `repsCap` (null when it states none), which bound `reach` [STR K2].
+ * null without the taxonomy) and own `repsCap` (null when it states none), which bound `reach` [STR K2]; and
+ * `injuryStress`, the highest joint stress the entry puts on a region the profile reports (`profile.injuries`, 0 when
+ * none), by which `startingLoads` lowers the start one load step (BRIEF §6 "lower the loads", R-06-103). Each proxy of a
+ * row carries `estimate: true` when its ratio is not backed by a verified claim (D-087): the proxy says so
+ * (`provenance: "estimate"`), or a related proxy cites no source at all.
  * `wholeHistory` keeps what the filtered workouts cannot show: the date of the latest workout of any kind ([STR 2.14]
  * returning) and the last day each database movement pattern was trained ([STR 2.7]). `orderKnown` is true (the cache
  * keeps set order).
@@ -609,10 +613,11 @@ export function buildStrengthInput(ctx) {
   }
   const database = {};
   const patterns = new Set();
+  const injuredRegions = reportedRegions(profile.injuries);
   for (const id of [...entryIds].sort()) {
     const t = resolver.templateOf(id);
     if (t === null) continue;
-    const row = databaseRow(resolver.entry(id), t, resolver, ix, kitOf(resolver.entry(id)));
+    const row = databaseRow(resolver.entry(id), t, resolver, ix, kitOf(resolver.entry(id)), injuredRegions);
     database[t] = row;
     relevant.add(t);
     for (const alias of row.aliases) relevant.add(alias);
@@ -881,13 +886,13 @@ export function liveBodies(cache) {
   return out;
 }
 
-function databaseRow(entry, templateId, resolver, ix, kit) {
+function databaseRow(entry, templateId, resolver, ix, kit, injuredRegions) {
   const proxies = [];
   for (const proxy of Array.isArray(entry.proxies) ? entry.proxies : []) {
     const t = resolver.templateOf(proxy?.entryId);
     if (t === null || t === templateId || !PROXY_KINDS.has(proxy.kind)) continue;
     if (typeof proxy.ratio !== 'number' || !Number.isFinite(proxy.ratio) || proxy.ratio <= 0) continue;
-    proxies.push({ templateId: t, ratio: proxy.ratio, kind: proxy.kind });
+    proxies.push({ templateId: t, ratio: proxy.ratio, kind: proxy.kind, estimate: estimatedRatio(proxy) });
   }
   return {
     entryId: entry.id,
@@ -903,7 +908,33 @@ function databaseRow(entry, templateId, resolver, ix, kit) {
     addedLoadKit: kit,
     repClass: repClassOf(entry, ix),
     repsCap: Number.isInteger(entry.repsCap) && entry.repsCap >= 1 ? entry.repsCap : null,
+    injuryStress: injuryStressOf(entry, injuredRegions),
   };
+}
+
+// D-087: a proxy whose ratio no verified claim backs is an estimate. The database labels it (`provenance: "estimate"`);
+// a related proxy that cites no source at all is one by definition, since only a variant's ratio is fixed without a
+// source (D-028).
+function estimatedRatio(proxy) {
+  if (proxy.provenance === 'estimate') return true;
+  return proxy.kind === 'related' && Array.isArray(proxy.sources) && proxy.sources.length === 0;
+}
+
+// The joint regions the profile reports (`profile.injuries[].region`), each once.
+function reportedRegions(injuries) {
+  const out = new Set();
+  for (const injury of Array.isArray(injuries) ? injuries : []) if (typeof injury?.region === 'string') out.add(injury.region);
+  return [...out].sort();
+}
+
+// R-06-103: the highest stress (0 to 3) the entry's `joints` put on a reported region; 0 when it loads none of them.
+function injuryStressOf(entry, regions) {
+  let stress = 0;
+  for (const region of regions) {
+    const v = entry?.joints?.[region];
+    if (Number.isInteger(v) && v > stress) stress = v;
+  }
+  return stress;
 }
 
 function overrideRow(template, override) {
@@ -921,6 +952,7 @@ function overrideRow(template, override) {
     addedLoadKit: null,
     repClass: null,
     repsCap: null,
+    injuryStress: 0,
     confirmedOverride: true,
   };
 }

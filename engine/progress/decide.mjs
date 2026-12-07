@@ -1806,17 +1806,32 @@ function setState(track, state, env) {
  * (`ctx.localOnly`, `hevy.mode` "local-only") recalculate-plan reads no logged sets, so the proposal never opens and the
  * lifter takes the jump alone: the restart is then the shown range's floor, the range the set rows hold, and the down
  * rule (two sessions below it) is the protection (Stage 6 finding p7-local-only/final/FR-02).
+ * While the load is empty (week one's find-your-working-weight, or a local-only plan, whose load recalculate-plan never
+ * fills from logged sets) there is no next load, but the grid still tells the step (R-08-012, R-08-013): `load` is null
+ * and `step` is `{min, max}` in C, the load a step up adds from any grid load with that many loads above it (the same
+ * number of grid loads as with a load: `progression.loadUpSteps`, or the linear steps); `min` equals `max` on an evenly
+ * spaced grid (a linear grid; a list such as 2.5 kg dumbbells), and they differ on an uneven list (kettlebells 4, 6, 8,
+ * 12 kg: 2 to 4 kg). Whether that step is coarse depends on the load the lifter finds, so it carries no `coarse`; null
+ * when the grid has a single load, which no step leaves.
  * @param {object} track
  * @param {Rules} R
  * @param {{bodyweightC?: number | null, repClass?: string | null, entry?: object | null,
  *   medical?: {floor: number, double: [number, number] | null} | null, localOnly?: boolean}} [ctx]
- * @returns {{allSetsAt: number | null, load: number, restartAt: number | null, coarse?: 'JUMP_TOO_LARGE'} | null}
+ * @returns {{allSetsAt: number | null, load: number, restartAt: number | null, coarse?: 'JUMP_TOO_LARGE'}
+ *   | {allSetsAt: number | null, load: null, restartAt: number | null, step: {min: number, max: number}} | null}
  */
 export function nextStep(track, R, ctx = {}) {
   const env = environment(structuredClone(track), isObject(ctx) ? ctx : {}, R);
   const L = track.rx?.load ?? null;
-  if (L === null || env.grid === null || env.kind === null) return null;
+  if (env.grid === null || env.kind === null) return null;
   const range = rangeOf(track.rx.repRange);
+  const reps = !(track.method === 'carry' || track.method === 'duration' || range === null);
+  if (L === null) {
+    const steps = track.method === 'linear' ? (positiveInt(track.linearSteps) ?? linearStepsFor(null, R)) : R.get('progression.loadUpSteps');
+    const step = gridStepRange(env.grid, steps);
+    if (step === null) return null;
+    return reps ? { allSetsAt: range[1], load: null, restartAt: range[0], step } : { allSetsAt: null, load: null, restartAt: null, step };
+  }
   if (track.method === 'double' && range !== null) {
     const { coarse } = topOfRange(track, L, ctx, R);
     if (coarse === 'JUMP_TOO_LARGE') {
@@ -1836,8 +1851,34 @@ export function nextStep(track, R, ctx = {}) {
   const steps = track.method === 'linear' ? (positiveInt(track.linearSteps) ?? linearStepsFor(null, R)) : R.get('progression.loadUpSteps');
   const load = loadUpTo(L, steps, env);
   if (load === null) return null;
-  if (track.method === 'carry' || track.method === 'duration' || range === null) return { allSetsAt: null, load, restartAt: null };
+  if (!reps) return { allSetsAt: null, load, restartAt: null };
   return { allSetsAt: range[1], load, restartAt: range[0] };
+}
+
+// `nextStep`'s step for an empty load: the loads `steps` grid loads apart (as `loadUpTo` moves, at least one), from
+// every grid load that has that many loads above it, as {min, max} in C; with fewer loads in the grid than that, the
+// whole span. The size is the same whichever way is harder (more load, or less assistance). Null for a grid of one load
+// or a grid whose shape cannot be read.
+function gridStepRange(grid, steps) {
+  const k = Number.isFinite(steps) ? Math.max(1, Math.ceil(steps)) : 1;
+  if (grid.kind === 'linear') {
+    if (!Number.isInteger(grid.step) || grid.step <= 0 || !Number.isInteger(grid.base)) return null;
+    const count = Number.isInteger(grid.max) ? Math.floor((grid.max - grid.base) / grid.step) + 1 : Infinity;
+    const span = Math.min(k, count - 1);
+    return span >= 1 ? { min: span * grid.step, max: span * grid.step } : null;
+  }
+  if (grid.kind !== 'list' || !Array.isArray(grid.loads) || !grid.loads.every(Number.isInteger)) return null;
+  const loads = [...new Set(grid.loads)].sort((a, b) => a - b);
+  const span = Math.min(k, loads.length - 1);
+  if (span < 1) return null;
+  let min = Infinity;
+  let max = 0;
+  for (let i = 0; i + span < loads.length; i += 1) {
+    const size = loads[i + span] - loads[i];
+    min = Math.min(min, size);
+    max = Math.max(max, size);
+  }
+  return { min, max };
 }
 
 /**

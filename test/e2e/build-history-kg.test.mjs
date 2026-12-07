@@ -61,6 +61,21 @@ describe('build-plan for a kg lifter with history: intermediate, upper/lower 4x'
     }
   });
 
+  test('each starting weight from the history names the set it rests on and the sessions behind it (R-07-128)', () => {
+    const sourced = build.steps.generate.loads.filter((l) => ['own_history', 'variant', 'related', 'reported'].includes(l.basis));
+    assert.ok(sourced.length >= 3, `${sourced.length} loads rest on sets`);
+    for (const l of sourced) {
+      const on = l.basedOn;
+      assert.ok(on && typeof on === 'object', `${l.slot}: basedOn ${JSON.stringify(l)}`);
+      assert.match(on.set?.date ?? '', /^\d{4}-\d{2}-\d{2}$/, `${l.slot}: the set's day`);
+      assert.ok(typeof on.set.load === 'string' || Number.isInteger(on.set.reps) || Number.isFinite(on.set.seconds), `${l.slot}: what the set was ${JSON.stringify(on.set)}`);
+      if (typeof on.set.load === 'string') assert.match(on.set.load, / kg( added| assistance)?$/, `${l.slot}: the set's load in the account's unit`);
+      if (l.basis === 'variant' || l.basis === 'related') assert.ok(typeof on.lift === 'string' && on.lift !== '', `${l.slot}: the lift it came from`);
+      else assert.equal(on.lift, undefined, `${l.slot}: its own sets name no other lift`);
+    }
+    for (const l of build.steps.generate.loads.filter((x) => x.basis === 'no_history')) assert.equal(l.basedOn, undefined, `${l.slot}: nothing behind it`);
+  });
+
   test('the plan summary shows each exercise as it is saved', () => {
     assert.deepEqual(summaryMismatches(build.steps.generate, build.staged), []);
   });

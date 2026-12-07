@@ -1046,6 +1046,120 @@ describe('renderExerciseNote: SWAP availability for a dumbbells-and-bench profil
   });
 });
 
+// R-07-133 and D-088 (amending D-038; BRIEF §8 "SWAP: <option 1> / <joint-friendly option 2>"): option 1 is named
+// whenever the exercise has any available swap, for a busy or missing station, and the joint-friendly option 2 is the
+// only swap for pain. The options are select.mjs noteSwapOptions' ({first, second}); option 1 carries `gentle` when it
+// too is no harsher than the exercise (isNoHarsher). Expected lines: data/notes/en.json's swap phrases filled by hand
+// over the generator fixture's swaps (dumped above each case).
+function poolOptionsNote(entry, pool, { alternatives = [], sessionEntryIds = [entry.id], phrasebook = EN() } = {}) {
+  const db = poolFixture().db;
+  const { first, second } = selectExport('noteSwapOptions')(entry, { selfId: entry.id, alternatives, sessionEntryIds, inPool: (id) => pool.has(id), db });
+  const item = (id) => (id === null ? null : { entryId: id, title: poolEntry(id).hevy.title });
+  const swaps = { first: first === null ? null : { ...item(first), gentle: selectExport('isNoHarsher')(db.entries.get(first), entry) }, second: item(second) };
+  const type = entry.hevy.type;
+  const duration = type === 'duration';
+  const slot = { ...makeSlot({ entry, scheme: duration ? 'duration' : 'double', restSeconds: duration ? 60 : 120, templateType: type }), alternatives: [...alternatives] };
+  const rx = duration ? plankRx(30) : type === 'weight_reps' ? straightRx() : pushUpRx();
+  return render(slot, { entry, rx, swaps, phrasebook });
+}
+
+describe('renderExerciseNote: the SWAP line names option 1 and the joint-friendly option 2 (D-088; R-07-133; BRIEF §8; DESIGN.md 10.1)', () => {
+  const SWAP_NONE = 'SWAP: none as gentle here; if pain says stop, skip it today.';
+  const NONE_GENTLER = 'none gentler; if pain says stop, skip it today.';
+  const A = { entryId: 'push_up', title: 'Push Up' };
+  const B = { entryId: 'chest_press_machine', title: 'Chest Press (Machine)' };
+  const swapLine = (swaps, ctx = {}) => render(makeSlot({ entry: BENCH_EXAMPLE }), { entry: BENCH_EXAMPLE, rx: straightRx(), swaps, ...ctx }).lines.SWAP;
+
+  test('the five forms: both ("A / gentler: B", or "A / B" when option 1 is no harsher too), option 1 alone ("A / none gentler; ..."), option 2 alone, neither', () => {
+    assert.equal(swapLine({ first: A, second: B }), 'SWAP: Push Up / gentler: Chest Press (Machine)');
+    assert.equal(swapLine({ first: { ...A, gentle: true }, second: B }), 'SWAP: Push Up / Chest Press (Machine)');
+    assert.equal(swapLine({ first: A, second: null }), `SWAP: Push Up / ${NONE_GENTLER}`);
+    assert.equal(swapLine({ first: { ...A, gentle: true }, second: null }), 'SWAP: Push Up', 'an option 1 no harsher than the exercise serves for pain too');
+    assert.equal(swapLine({ first: null, second: B }), 'SWAP: Chest Press (Machine)');
+    assert.equal(swapLine({ first: null, second: null }), SWAP_NONE);
+    assert.equal(swapLine({ first: 'Floor Press (Dumbbell)', second: 'Push Up' }), 'SWAP: Floor Press (Dumbbell) / gentler: Push Up', 'names given as text: option 1 is not known to be gentle');
+    assert.equal(`SWAP: Push Up / ${NONE_GENTLER}`, `${EN().phrases['label.SWAP']} Push Up / ${EN().phrases['swap.noneGentler']}`);
+    assert.equal(EN().phrases['swap.gentler'], 'gentler: {name}');
+  });
+
+  test('a name the character rules reject counts as missing, and the same name twice is option 2 alone: the pain route is never lost', () => {
+    const PERCENT_RULES = makeRules({ 'notes.forbiddenChars': ['@', '%'] });
+    assert.equal(swapLine({ first: { entryId: 'x', title: 'Press 100%' }, second: B }, { R: PERCENT_RULES }), 'SWAP: Chest Press (Machine)');
+    assert.equal(swapLine({ first: A, second: { entryId: 'y', title: 'Press 100%' } }, { R: PERCENT_RULES }), `SWAP: Push Up / ${NONE_GENTLER}`);
+    assert.equal(swapLine({ first: B, second: B }), 'SWAP: Chest Press (Machine)');
+  });
+
+  test('the list form (noteSwapIds, D-038) still reads as before: "A / B", or swap.none', () => {
+    assert.equal(swapLine([A, B]), 'SWAP: Push Up / Chest Press (Machine)');
+    assert.equal(swapLine([]), SWAP_NONE);
+  });
+
+  // Fixture, home pool (dumbbells and a flat bench): bench_db's swaps are the machine chest press (fails the pool) and
+  // Push Up (wrist 2 against 0: harsher); cs_row_db's the cable row (fails) and Dumbbell Row (lower back 1 against 0);
+  // dead_bug's Plank (lower back 1 against 0); ohp_db's Lateral Raise (Dumbbell) (side delts, no shared primary);
+  // rdl_db's the barbell RDL (fails) and Glute Bridge (glutes, no shared primary); reverse_lunge_db's Goblet Squat
+  // (knee 2 against 1) and the split squat (listed only as harder, D-071). calf_db, lat_raise_db, rear_fly_db and
+  // skull_db list only machine or cable swaps, and glute_bridge, plank and push_up only swaps listed as harder.
+  test('R-07-133: of the 13 home-gym notes D-038 left naming no swap, the 6 with an available but harsher swap now name it as option 1 with "none gentler"; the 7 with none available read swap.none', () => {
+    const pool = poolIds(homeGym());
+    const ids = ['bench_db', 'calf_db', 'cs_row_db', 'dead_bug', 'glute_bridge', 'lat_raise_db', 'ohp_db', 'plank', 'push_up', 'rdl_db', 'rear_fly_db', 'reverse_lunge_db', 'skull_db'];
+    for (const id of ids) assert.equal(poolNote(poolEntry(id), pool).lines.SWAP, SWAP_NONE, `${id}: D-038's line names none (the setup)`);
+    assert.deepEqual(Object.fromEntries(ids.map((id) => [id, poolOptionsNote(poolEntry(id), pool).lines.SWAP])), {
+      bench_db: `SWAP: Push Up / ${NONE_GENTLER}`,
+      calf_db: SWAP_NONE,
+      cs_row_db: `SWAP: Dumbbell Row / ${NONE_GENTLER}`,
+      dead_bug: `SWAP: Plank / ${NONE_GENTLER}`,
+      glute_bridge: SWAP_NONE,
+      lat_raise_db: SWAP_NONE,
+      ohp_db: `SWAP: Lateral Raise (Dumbbell) / ${NONE_GENTLER}`,
+      plank: SWAP_NONE,
+      push_up: SWAP_NONE,
+      rdl_db: `SWAP: Glute Bridge / ${NONE_GENTLER}`,
+      rear_fly_db: SWAP_NONE,
+      reverse_lunge_db: `SWAP: Goblet Squat / ${NONE_GENTLER}`,
+      skull_db: SWAP_NONE,
+    });
+  });
+
+  test('home pool: an entry with gentle swaps names both, the joint-friendly one second; one with only a gentle option 2 names it alone', () => {
+    const pool = poolIds(homeGym());
+    // bss_db: Reverse Lunge (joint_friendlier, knee 1 against 2) is option 2; Goblet Squat (knee 2 against 2) option 1,
+    // itself no harsher, so the line carries no marker. curl_db: Hammer Curl (joint_friendlier) is option 2 and nothing
+    // else is available.
+    assert.equal(poolOptionsNote(poolEntry('bss_db'), pool).lines.SWAP, 'SWAP: Goblet Squat / Reverse Lunge (Dumbbell)');
+    assert.equal(poolOptionsNote(poolEntry('curl_db'), pool).lines.SWAP, 'SWAP: Hammer Curl (Dumbbell)');
+  });
+
+  test('full gym: an option 1 harsher than the exercise marks option 2 "gentler:"; an option 1 no harsher reads as 10.1\'s two names', () => {
+    const pool = poolIds(fullGym());
+    // bench_db: the machine chest press (same stimulus, shoulder 1, no elbow) is the only gentle swap, so option 2;
+    // Push Up (wrist 2) is option 1. goblet_squat: Reverse Lunge (joint_friendlier) is option 2, the leg press (same
+    // stimulus, knee 2 against 2) option 1 and no harsher.
+    assert.equal(poolOptionsNote(poolEntry('bench_db'), pool).lines.SWAP, 'SWAP: Push Up / gentler: Chest Press (Machine)');
+    assert.equal(poolOptionsNote(poolEntry('goblet_squat'), pool).lines.SWAP, 'SWAP: Leg Press (Machine) / Reverse Lunge (Dumbbell)');
+  });
+
+  test('in the plan\'s language: the marker and the none-gentler phrase translate, names take name.<entryId>; a translation of swap.gentler without {name} reads in English', () => {
+    const german = localized(EN(), 'de', {
+      'swap.gentler': 'sanfter: {name}',
+      'swap.noneGentler': 'keine sanftere; wenn der Schmerz Stopp sagt, lass sie heute aus.',
+      'name.chest_press_machine': 'Brustpresse (Maschine)',
+    });
+    assert.equal(swapLine({ first: A, second: B }, { phrasebook: german }), 'SWAP: Push Up / sanfter: Brustpresse (Maschine)');
+    assert.equal(swapLine({ first: A, second: null }, { phrasebook: german }), 'SWAP: Push Up / keine sanftere; wenn der Schmerz Stopp sagt, lass sie heute aus.');
+    const noName = localized(EN(), 'de', { 'swap.gentler': 'sanfter' });
+    assert.equal(swapLine({ first: A, second: B }, { phrasebook: noName }), 'SWAP: Push Up / gentler: Chest Press (Machine)');
+  });
+
+  test('a carried SWAP line that holds a dropped marker phrase is rendered again (10.6)', () => {
+    const phrasebook = localized(EN(), 'de', { 'swap.gentler': 'sanfter: {name}' }, { dropped: { 'swap.gentler': 'sanfter:' } });
+    const carried = { SWAP: 'SWAP: Push Up / sanfter: Chest Press (Machine)' };
+    const result = render(makeSlot({ entry: BENCH_EXAMPLE }), { entry: BENCH_EXAMPLE, rx: straightRx(), swaps: { first: A, second: B }, carried, phrasebook });
+    assert.deepEqual(result.renderedAgain, ['SWAP']);
+    assert.equal(result.lines.SWAP, 'SWAP: Push Up / gentler: Chest Press (Machine)');
+  });
+});
+
 describe('renderExerciseNote: the week-one instruction on every prescription type (DESIGN.md 4.6 NoteInstruction, 10.1; [STR K3]; R-08-010)', () => {
   test('a reps_only calibration has no load step (step and unit null): 10.1\'s line, set 1 over 12 -> a harder variation, under 8 -> an easier one, naming no load; the short form keeps that direction', () => {
     const instruction = { kind: 'calibrate', upIfRepsAbove: 12, downIfRepsBelow: 8, rir: 2, step: null, unit: null };
@@ -2805,14 +2919,44 @@ describe('the warm-up line names the lifts the estimate times ramp sets before (
     assert.equal(warmupLine(SESSION_C, { phrasebook, ...capped(30) }), TWO_PLACES.replace('2 light ramp sets', '1 light ramp set'));
   });
 
-  test('it fails closed: without the database or the taxonomy (TypeError), and for a number of ramp sets no phrase states (RangeError)', () => {
+  test('it fails closed without the database or the taxonomy (TypeError)', () => {
     assert.throws(() => warmupLine(SESSION_C, { db: undefined }), TypeError);
     assert.throws(() => warmupLine(SESSION_C, { db: { entries: 'none' } }), TypeError);
     assert.throws(() => warmupLine(SESSION_C, { taxonomy: undefined }), TypeError);
-    const threeSets = makeRules({ 'warmup.ramp': { default: [[8, 40], [6, 55], [4, 70]], strengthMain: [[8, 40], [6, 55], [4, 70], [3, 85]] } });
-    assert.throws(() => warmupLine(SESSION_C, { R: threeSets }), RangeError);
-    assert.equal(warmupLine(SESSION_C, { R: threeSets, ...capped(30) }), TWO_PLACES.replace('2 light ramp sets', '1 light ramp set'), 'one at a short cap');
-    assert.equal(warmupLine([LATERAL_RAISE], { R: threeSets }), 'Warm-up: 5 min easy.', 'no place, no number to state');
+  });
+
+  // R-06-003: a rules value changes the plan without a code change. warmup.ramp.default may hold any number of ramp
+  // sets (rules.schema.json $defs.ramp: minItems 1, no maximum); the line states the number every estimate counts
+  // (describedRampSets), through routine.warmupMany above 2. Expected lines: data/notes/en.json's templates filled by
+  // hand.
+  test('R-06-003: any ramp length the rules schema allows renders: 3, 4 and 6 sets state their number; the short cap\'s count still reads routine.warmupOne or routine.warmup', () => {
+    const ramp = (n) => Array.from({ length: n }, (_, i) => [8 - i, 40 + 10 * i]);
+    const rulesWith = (n, rampSets = 1) => makeRules({ 'warmup.ramp': { default: ramp(n), strengthMain: ramp(n + 1) }, 'warmup.shortCap': { maxCapMin: 30, rampSets } });
+    const many = (n) => `Warm-up: 5 min easy, then ${n} light ramp sets before Single Leg Press (Machine) and before Chest Press (Machine).`;
+    for (const n of [3, 4, 6]) {
+      const R3 = rulesWith(n);
+      assert.equal(warmupLine(SESSION_C, { R: R3 }), many(n), `${n} sets`);
+      const counts = describedRampSets({ warmupSets: false, R: R3, taxonomy: TAXONOMY(), profile: NEUTRAL_PROFILE }, SESSION_C);
+      assert.equal(Math.max(...counts), n, `the estimate counts the ${n} sets the line states`);
+      assert.equal(warmupLine(SESSION_C, { R: R3, ...capped(30) }), TWO_PLACES.replace('2 light ramp sets', '1 light ramp set'), `${n} sets: one at a short cap`);
+      assert.equal(warmupLine([LATERAL_RAISE], { R: R3 }), 'Warm-up: 5 min easy.', `${n} sets: no place, no number to state`);
+    }
+    assert.equal(warmupLine(SESSION_C, { R: rulesWith(3, 2), ...capped(30) }), TWO_PLACES, 'a short cap of 2 sets reads routine.warmup');
+    assert.equal(warmupLine(SESSION_C, { R: rulesWith(5, 3), ...capped(25) }), many(3), 'a short cap of 3 sets states 3');
+    assert.equal(many(3).replace('3', '{sets}').replace('Single Leg Press (Machine) and before Chest Press (Machine)', '{lifts}'), EN().phrases['routine.warmupMany']);
+    const one = makeRules({ 'warmup.ramp': { default: ramp(1), strengthMain: ramp(2) }, 'warmup.shortCap': { maxCapMin: 30, rampSets: 1 } });
+    assert.equal(warmupLine(SESSION_C, { R: one }), TWO_PLACES.replace('2 light ramp sets', '1 light ramp set'), 'a one-set ramp reads routine.warmupOne');
+  });
+
+  test('R-06-003: a stored translation of routine.warmupMany states the number in the plan\'s language; one that drops {sets} reads in English', () => {
+    const R4 = makeRules({ 'warmup.ramp': { default: [[8, 40], [6, 55], [4, 70], [3, 80]], strengthMain: [[8, 40], [6, 55], [4, 70], [3, 80], [2, 90]] } });
+    const german = localized(EN(), 'de', {
+      'routine.warmupMany': 'Aufwärmen: 5 Min locker, dann {sets} leichte Steigerungssätze vor {lifts}.',
+      'routine.warmupLifts': '{first} und vor {second}',
+    });
+    assert.equal(warmupLine(SESSION_C, { R: R4, phrasebook: german }), 'Aufwärmen: 5 Min locker, dann 4 leichte Steigerungssätze vor Single Leg Press (Machine) und vor Chest Press (Machine).');
+    const noNumber = localized(EN(), 'de', { 'routine.warmupMany': 'Aufwärmen: 5 Min locker, dann leichte Steigerungssätze vor {lifts}.' });
+    assert.equal(warmupLine(SESSION_C, { R: R4, phrasebook: noNumber }), 'Warm-up: 5 min easy, then 4 light ramp sets before Single Leg Press (Machine) and before Chest Press (Machine).');
   });
 });
 
@@ -3107,6 +3251,94 @@ describe('renderExerciseNote: the week-one calibration at the ends of the grid (
     assert.equal(at(0), 'PROGRESS: week 1 = calibration: set 1 over 10 -> keep it, add reps; under 6 -> ask for an easier one.');
     assert.equal(at(0, withBudget(1)), 'PROGRESS: week 1: set 1 over 10 -> keep it, more reps; under 6 -> easier variation.');
     assert.equal(at(5000), 'PROGRESS: week 1 = calibration: set 1 over 10 -> ask for a harder variation; under 6 -> ask for an easier one.');
+  });
+});
+
+// R-08-012 and R-08-013 (Stage 7 audit; coach findings P7-13, P8-08): while a track's load is empty (week one's
+// find-your-working-weight, or a local-only plan, whose load recalculate-plan never fills), PROGRESS read "add one weight
+// step" even where the user's grid tells the step ("top set at 5 with 1+ left -> add one weight step." on a 2.5 kg
+// barbell). [PRO 4.8] `nextStep` now gives the step the grid takes from any load (`next.step`, {min, max} in C), and
+// PROGRESS states it in the exercise's unit: one size on an evenly spaced grid, the range of sizes on an uneven list.
+// The RenderedRx is the real renderTrack's over tracks of the progression tests' harness (4.15); expected lines are
+// data/notes/en.json's templates filled by hand.
+describe('renderExerciseNote: an empty load states the step its grid gives, in the user\'s unit (R-08-012, R-08-013; [PRO 4.8] nextStep)', () => {
+  const { makeTrack, GRID } = progressHarness;
+  const rendered = (track) => progressOverlays.renderTrack(track, [], R);
+  const KETTLEBELLS = { kind: 'list', unit: 'kg', loads: [400, 600, 800, 1200, 1600, 2000, 2400, 2800, 3200] };
+  const LB_BAR = { kind: 'linear', unit: 'lb', base: 4500, step: 500, max: null };
+  const findWeight = (reps, rir) => ({ kind: 'find_working_weight', reps, rir });
+  const deadliftEntry = makeEntry({ id: 'toy_deadlift', title: 'Deadlift (Barbell)', setup: 'Bar over mid-foot, back flat', cues: ['Push the floor away', 'Bar stays on the legs'] });
+  const dumbbellPress = makeEntry({ id: 'toy_db_shoulder_press', title: 'Shoulder Press (Dumbbell)', equipmentClass: 'dumbbell', implementsCount: 2, role: 'accessory', setup: 'Back on the pad, dumbbells at ears', cues: ['Press straight up', 'Lower under control'] });
+  const gobletSquat = makeEntry({ id: 'toy_kb_goblet_squat', title: 'Goblet Squat (Kettlebell)', equipmentClass: 'kettlebell', role: 'accessory', setup: 'Bell at the chest, elbows in', cues: ['Sit between the heels', 'Chest stays up'] });
+
+  test('p2\'s case: a top set on an empty 2.5 kg barbell grid reads "top set at 5 with 1+ left -> add 2.5 kg.", never "add one weight step"', () => {
+    const track = makeTrack({ templateId: 'C6272009', method: 'top_backoff', grid: GRID.BAR, range: [3, 5], effort: [1, 2], sets: 4, load: null, topSet: { repRange: [3, 5], target: 3 }, backoff: { sets: 3, repRange: [5, 6], load: null } });
+    const rx = rendered(track);
+    assert.deepEqual(rx.next, { allSetsAt: 5, load: null, restartAt: 3, step: { min: 250, max: 250 } });
+    const note = render(makeSlot({ entry: deadliftEntry, scheme: 'top_backoff', restSeconds: 180 }), { entry: deadliftEntry, rx, instruction: findWeight(4, 2), swaps: ['Trap Bar Deadlift'] });
+    assert.equal(note.lines.PROGRESS, 'PROGRESS: top set at 5 with 1+ left -> add 2.5 kg.');
+    assert.doesNotMatch(note.text, /one weight step/);
+  });
+
+  test('a double track in week one: DO says to find the weight, PROGRESS names the 2.5 kg step and the restart', () => {
+    const track = makeTrack({ templateId: 'C6272009', grid: GRID.BAR, range: [5, 8], effort: [2, 3], load: null });
+    const note = render(makeSlot({ entry: deadliftEntry, restSeconds: 180 }), { entry: deadliftEntry, rx: rendered(track), instruction: findWeight(6, 3), swaps: ['Trap Bar Deadlift'] });
+    assert.equal(note.lines.DO, 'DO: 3 x 5-8, stop 2-3 reps before failure. Rest 3 min. Start light: find a weight for about 6 reps with 3 left.');
+    assert.equal(note.lines.PROGRESS, 'PROGRESS: all sets at 8 -> add 2.5 kg, restart at 5.');
+  });
+
+  test('R-08-013: a pounds profile states the step in lb: "add 5 lb" on a 5 lb barbell grid, "add 5 lb per dumbbell" on 5 lb dumbbells, no kilogram anywhere', () => {
+    const bar = makeTrack({ templateId: 'C6272009', grid: LB_BAR, unit: 'lb', range: [5, 8], effort: [2, 3], load: null });
+    const barNote = render(makeSlot({ entry: deadliftEntry, restSeconds: 180 }), { entry: deadliftEntry, rx: rendered(bar), unit: 'lb', instruction: findWeight(6, 3), swaps: ['Trap Bar Deadlift'] });
+    assert.equal(barNote.lines.PROGRESS, 'PROGRESS: all sets at 8 -> add 5 lb, restart at 5.');
+    const press = makeTrack({ templateId: '878CD1D0', grid: GRID.LBDB, unit: 'lb', range: [8, 14], effort: [1, 2], load: null });
+    const pressNote = render(makeSlot({ entry: dumbbellPress }), { entry: dumbbellPress, rx: rendered(press), unit: 'lb', instruction: findWeight(11, 2), swaps: ['Shoulder Press (Machine)'] });
+    assert.equal(pressNote.lines.PROGRESS, 'PROGRESS: all sets at 14 -> add 5 lb per dumbbell, restart at 8.');
+    for (const note of [barNote, pressNote]) assert.doesNotMatch(note.text, /kg/);
+  });
+
+  test('an uneven grid states the range of its steps: kettlebells of 4, 6, 8, 12 ... 32 kg read "add 2-4 kg"', () => {
+    const track = makeTrack({ templateId: 'A1B2C3D4', grid: KETTLEBELLS, range: [8, 12], effort: [1, 2], load: null });
+    const rx = rendered(track);
+    assert.deepEqual(rx.next.step, { min: 200, max: 400 });
+    const note = render(makeSlot({ entry: gobletSquat }), { entry: gobletSquat, rx, instruction: findWeight(10, 2), swaps: ['Goblet Squat (Dumbbell)'] });
+    assert.equal(note.lines.PROGRESS, 'PROGRESS: all sets at 12 -> add 2-4 kg, restart at 8.');
+  });
+
+  test('assisted work steps by less assistance ("use 5 kg less assistance"); a linear track adds its linear steps ("add 5 kg next time" at 2 steps of 2.5 kg)', () => {
+    const assisted = makeTrack({ templateId: '5AB7A4E3', templateType: 'bodyweight_assisted', grid: GRID.ASSIST, range: [6, 10], effort: [1, 2], load: null });
+    const assistedNote = render(makeSlot({ entry: ASSISTED_PULL_UP, templateType: 'bodyweight_assisted' }), { entry: ASSISTED_PULL_UP, rx: rendered(assisted), swaps: ['Lat Pulldown (Cable)'] });
+    assert.equal(assistedNote.lines.PROGRESS, 'PROGRESS: all sets at 10 -> use 5 kg less assistance, restart at 6.');
+    const linear = makeTrack({ templateId: 'D04AC939', method: 'linear', linearSteps: 2, grid: GRID.BAR, range: [5, 5], effort: [2, 3], load: null });
+    assert.deepEqual(rendered(linear).next.step, { min: 500, max: 500 });
+    const linearNote = render(makeSlot({ entry: deadliftEntry, scheme: 'linear', restSeconds: 180 }), { entry: deadliftEntry, rx: rendered(linear), swaps: ['Trap Bar Deadlift'] });
+    assert.equal(linearNote.lines.PROGRESS, 'PROGRESS: all sets at 5 -> add 5 kg next time.');
+  });
+
+  test('the step size never depends on the end of the grid: a capped grid with fewer loads than the step spans names its whole span; a grid of one load has no step', () => {
+    const shortStack = makeTrack({ templateId: 'D04AC939', method: 'linear', linearSteps: 3, grid: { kind: 'linear', unit: 'kg', base: 500, step: 500, max: 1500 }, range: [5, 5], load: null });
+    assert.deepEqual(rendered(shortStack).next.step, { min: 1000, max: 1000 }, 'two steps from 5 to 15 kg');
+    const oneLoad = makeTrack({ templateId: 'D04AC939', grid: { kind: 'list', unit: 'kg', loads: [1600] }, range: [8, 12], load: null });
+    assert.equal(rendered(oneLoad).next, null);
+  });
+
+  test('a carry with an empty load states its load step at the cap; without a grid nothing tells the step and "add one weight step" stands', () => {
+    const carry = carryEntry({ id: 'toy_trap_bar_carry', title: 'Trap Bar Carry', distanceCapM: 60 });
+    const rx = carryRx({ load: null, distanceM: 60, base: { sets: 3, distanceM: 30 } });
+    const atCap = render(carrySlot(carry), { entry: carry, rx: { ...rx, next: { allSetsAt: null, load: null, restartAt: null, step: { min: 250, max: 250 } } }, swaps: ['Suitcase Carry'] });
+    assert.equal(atCap.lines.PROGRESS, 'PROGRESS: all sets done -> add 2.5 kg, back to 30 m.');
+    const noGrid = makeTrack({ templateId: 'C6272009', grid: null, range: [5, 8], effort: [2, 3], load: null });
+    assert.equal(rendered(noGrid).next, null);
+    const note = render(makeSlot({ entry: deadliftEntry, restSeconds: 180 }), { entry: deadliftEntry, rx: rendered(noGrid), swaps: ['Trap Bar Deadlift'] });
+    assert.equal(note.lines.PROGRESS, 'PROGRESS: all sets at 8 -> add one weight step, restart at 5.');
+  });
+
+  test('a load in force keeps its own step: the grid range is used only while the load is empty', () => {
+    const track = makeTrack({ templateId: 'A1B2C3D4', grid: KETTLEBELLS, range: [8, 12], effort: [1, 2], load: 800 });
+    const rx = rendered(track);
+    assert.equal(rx.next.load, 1200);
+    assert.equal(rx.next.step, undefined);
+    assert.match(render(makeSlot({ entry: gobletSquat }), { entry: gobletSquat, rx, swaps: ['Goblet Squat (Dumbbell)'] }).lines.PROGRESS, /^PROGRESS: all sets at 12 -> add 4 kg, restart at /, 'the 8 to 12 kg step, coarse or not');
   });
 });
 

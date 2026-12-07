@@ -8,6 +8,7 @@ import { PLAN_ID_PATTERN } from '../store/versions.mjs';
 import { loadWorkoutCache } from '../sync/cache.mjs';
 import { EngineError } from '../util/errors.mjs';
 import { parseInstant } from '../util/time.mjs';
+import { LIST_CAPS, capList } from './_output.mjs';
 
 const MS_PER_DAY = 86_400_000;
 const WORKOUT_CACHE_FILE = ['hevy', 'workouts.json'];
@@ -36,7 +37,8 @@ export const OPENERS = Object.freeze({
  * or cache is reported, not thrown, so the skill can say what is wrong. `data.opener` comes first and is printed on
  * every outcome: an EngineError raised by the checks still ends the command with that error's code and exit, but as
  * a failed check that keeps `data` (`{opener, node, staleKeyInboxRemoved}`), so the skill can open its first message
- * even then.
+ * even then. `pendingApply` lists at most `LIST_CAPS.plans` open saves, in plan-id order, and `truncated.pendingApply`
+ * counts the rest, which come up once those are settled, so the output stays bounded (R-02-016).
  * @param {Record<string, string | true>} _flags none
  * @param {import('./_context.mjs').CommandContext} ctx
  */
@@ -49,6 +51,7 @@ export async function run(_flags, ctx) {
     const loaded = ctx.loadKey();
     const masked = loaded.key === null ? null : maskKey(loaded.key);
     const plans = listPlans(paths);
+    const truncated = {};
     return {
       data: {
         opener,
@@ -56,11 +59,12 @@ export async function run(_flags, ctx) {
         data: dataFiles(ctx),
         key: { source: loaded.source, masked, problem: loaded.problem },
         plans: plans.length,
-        pendingApply: pendingApplies(paths),
+        pendingApply: capList(pendingApplies(paths), LIST_CAPS.plans, 'pendingApply', truncated),
         cache: cacheState(ctx),
         staleKeyInboxRemoved: inbox.removed,
       },
       warnings,
+      truncated,
     };
   } catch (error) {
     if (!(error instanceof EngineError)) throw error;

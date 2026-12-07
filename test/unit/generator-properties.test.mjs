@@ -485,8 +485,9 @@ describe('options are priced by one re-run each with the changed input (generato
     ['persona 1', P1],
     ['persona 1, agreed count 3', { ...P1, count: 3 }],
     ['persona 1, supersets declined', { ...P1, supersets: 'no' }],
-    // Persona 2 is ok at 75 minutes since Stage 6 P8-F02 (no options); at 72 it needs a decision.
-    ['persona 2 at 72 minutes', { ...P2, cap: 72 }],
+    // Persona 2 is ok at 75 minutes since Stage 6 P8-F02 (no options), and at 72 since Stage 7 R-06-047 (its focus room
+    // is made where it costs no floor); at 66 it needs a decision.
+    ['persona 2 at 66 minutes', { ...P2, cap: 66 }],
   ];
 
   for (const [name, o] of cases) {

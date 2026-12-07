@@ -45,9 +45,10 @@ advice."
    that shared routines, shared folders and public profiles show titles and notes.
 5. **Safety.** The opener (above) gives the disclaimer once. Read `${CLAUDE_PROJECT_DIR}/docs/skills/safety.md` before
    the check-in and follow it for the pain rule, red flags and special populations. Work around pain, never through it;
-   never diagnose or prescribe rehab. After any pain report, name the red flags. When pain is worse, sharp, increasing
-   or lingering, say plainly to stop that exercise and use its swap. A red flag the user describes comes first in your
-   reply, in its group's words (`safety.md` section 6):
+   never diagnose or prescribe rehab. Plan no diet or supplements: if asked, say in a sentence that this planner does
+   not plan them. After any pain report, name the red flags. When pain is worse, sharp, increasing or lingering, say
+   plainly to stop that exercise and use its swap. A red flag the user describes comes first in your reply, in its
+   group's words (`safety.md` section 6):
    - Urgent for anyone, pregnant or not (chest pain or pressure, fainting, feeling faint or dizziness, breathlessness
      out of proportion to the effort, palpitations; back pain with numbness around the groin, new bladder or bowel
      problems, or weakness or numbness in both legs): "Stop now. If it is happening now, call your local emergency
@@ -117,10 +118,10 @@ The order is fixed: steps 1 to 9 in turn; step 10 only on request.
 ### 1. Check
 
 Run `node engine/cli.mjs doctor`; its `data.opener["recalculate-plan"]` opens your first message. Explain and stop when
-Node is missing, the command cannot find `engine/cli.mjs` (the wrong folder), it fails with `NODE_TOO_OLD`, or the data
-is broken: any of `data.data.taxonomy.ok`, `data.data.database.ok` or `data.data.rules.ok` is false (explain that file's
-`message`). A `pendingApply` (in `doctor`, `plans-list` or the sync report) is an interrupted save: step 3 settles it
-for that plan before anything else.
+Node is missing, the command cannot find `engine/cli.mjs`, it fails with `NODE_TOO_OLD`, or the data is broken: any of
+`data.data.taxonomy.ok`, `data.data.database.ok` or `data.data.rules.ok` is false (explain that file's `message`). A
+`pendingApply` (in `doctor`, `plans-list` or the sync report) is an interrupted save: step 3 settles it for that plan
+before anything else.
 
 ### 2. Pick the plan and connect
 
@@ -129,9 +130,11 @@ Run `node engine/cli.mjs plans-list`. Arguments typed with the command, if any: 
 - The arguments name a listed plan (its `planId` or name): use it.
 - No plan: say so warmly and offer build-plan (AskUserQuestion: "Build a plan" first, "Not now"); on yes, invoke the
   build-plan skill. Change nothing.
-- One plan: name it and use it without asking. A row with `problem` cannot be read: explain its message.
+- One plan: use it without asking. A row with `problem` cannot be read: explain its message.
 - Several: ask which, one option per plan (the plan name as the label, cut to 5 words; `lastRunAt` in the
   description); more than 4 plans go in plain chat as a numbered list.
+
+Name the plan in use (its `name`) in your first message after the opener, on every path.
 
 Then by the plan's `mode`:
 
@@ -139,7 +142,7 @@ Then by the plan's `mode`:
   and the key conversation. The run takes check-in changes (pain, an easy week, swaps, profile changes); its apply
   rewrites `plan.md` and `hevy-entry.md` for entry into Hevy by hand. When `doctor`'s `key.source` shows a key or the
   user wants to connect, run `node engine/cli.mjs connect`; when it works, mention once that build-plan can now create
-  this plan in Hevy (it previews and asks before writing) and invoke it on yes.
+  this plan in Hevy and invoke it on yes.
 - **`hevy`**: run `node engine/cli.mjs connect`.
   - `HEVY_NO_KEY` or `HEVY_KEY_INVALID`: follow `${CLAUDE_PROJECT_DIR}/docs/skills/api-key.md`, then connect again.
     When the user will not or cannot set up a working key, go on as for the next item.
@@ -164,12 +167,12 @@ command of this run uses it. Then:
   recommended. Only an explicit "Finish update" runs the printed `command` exactly; "Discard it" runs it with
   `--discard` in place of `--confirm`; anything else runs nothing and ends the run. Once settled, run
   `recalc-sync --plan <id>` again and use the new `runId`.
-- **Nothing new** (`nothingNew`): after the opener, say "Nothing new since your last run; your plan is up to date." Ask
-  one question (header "Check-in"): "Anything to report: new pain or a health change, a swap or a schedule change?" with
-  "Report something" first and "All good" second, neither recommended (rule 9); a timed-out or empty answer is asked
-  again, never read as "All good". "Report something": step 5 on the same run. "All good": reference/checkin.md section
-  1 says what follows (active pain holds are still asked; an active easy week is named; a re-entry offer; otherwise stop
-  and change nothing).
+- **Nothing new** (`nothingNew`): after the opener, say "Nothing new since your last run; <plan name> is up to date."
+  Ask one question (header "Check-in"): "Anything to report: new pain or a health change, a swap or a schedule change?"
+  with "Report something" first and "All good" second, neither recommended (rule 9); a timed-out or empty answer is
+  asked again, never read as "All good". "Report something": step 5 on the same run. "All good": reference/checkin.md
+  section 1 says what follows (active pain holds are still asked; an active easy week is named; a re-entry offer;
+  otherwise stop and change nothing).
 - `verification` `unverified`: run `node engine/cli.mjs plan-show --plan <id>` and say which routines its
   `verification.routines` lists as not matching Hevy's read-back; this run checks them again.
 - Otherwise: one or two lines on what the sync found (workouts read, sessions matched).
@@ -207,9 +210,10 @@ Write `plans/_inbox/answers.json` with the Write tool (format below), then run
 - `questions` and `proposals` (other than `held` ones): ask them, recommended option first (never for
   `injury-check`, rule 9), each proposal with its reason; record the answers and run `recalc-preview` again until
   it prints a `token`.
-- kind `none` without `pendingApply`: nothing to change; say so and stop, unless a `REENTRY` proposal is listed.
-- `warnings` (a held routine `NOTE_AT_CAP`, D-027; `ROUTINE_CHANGED_SINCE_SYNC`; the others of preview-apply.md
-  section 5): explain them before the confirmation.
+- kind `none` without `pendingApply`: nothing to change; say so, and why a request changed nothing (`suggestions`),
+  and stop, unless a `REENTRY` proposal is listed.
+- `warnings` (`NOTE_AT_CAP`, `ROUTINE_CHANGED_SINCE_SYNC` and the others of preview-apply.md section 5): explain them
+  before the confirmation.
 
 ### 7. Show the diff
 
@@ -234,9 +238,7 @@ Hevy's API.
   held a pain, injury or health report, say plainly that it is not saved and will be asked again next time, then give
   the pain rule, the protective changes to follow in those sessions meanwhile, and the red flags (preview-apply.md
   section 7) before step 9.
-- A dry run only when the user asks for one (never to check a preview yourself): say first that Claude Code may ask
-  to approve an `apply` command and that nothing is sent; run the same command without `--confirm`; report its
-  `wouldWrite` lines and `writePlan` path.
+- A dry run only when the user asks for one, never to check a preview yourself: as preview-apply.md section 7 says.
 
 ### 9. Summarise
 

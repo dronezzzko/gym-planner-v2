@@ -281,15 +281,28 @@ week). An entry is eligible in a session when all its primary muscles are allowe
    - *Performance focus* on lift `L` (in the pool; otherwise `FOCUS_UNAVAILABLE`, a decision offering its closest
      variant): the anchors of `L`'s pattern, in session order, become `perfHeavy` (locked to `L`), `perfVolume`
      (locked to `L`), then `perfVariant` (a different entry of `L`'s lift family). Fewer than
-     `perf.exposuresPerWeek` (2) such anchors gives `FOCUS_LIMITED` (tradeoff).
+     `perf.exposuresPerWeek` (2) such anchors gives `FOCUS_LIMITED` (tradeoff); so does, for a strength goal, no
+     exposure beyond the main-lift rule's sessions for `L`'s family (`baseline`: `strength.mainLiftsPerWeek` capped by
+     the sessions that allow `L`; params `{exposures, wanted, baseline}`), since the focus would then add sets but no
+     practice (§6 Focus; R-06-050).
    - *Strength main lifts* (goals include strength): for each lift family in `strength.mainLiftsPerWeek` (squat 2,
-     deadlift 1, bench 2, overhead press 1), the best strength-tier pool entry of that family with database role
-     `main` locks that many unlocked anchors of its pattern, choosing sessions with the fewest heavy lifts already
-     locked, then session order (so a deadlift does not land beside a heavy squat when another session is free).
+     deadlift 1, bench 2, overhead press 1), its main lift is the pool's database-main entry of that family with the
+     lowest injury stress (2.5 keys 2 and 2b), then the best strength tier, then the id (R-06-102); it locks that many
+     unlocked anchors whose accepted groups hold its pattern in any group, one per session, the holding group moved
+     first: anchors whose first group holds it first (so the alternation stays where it can), then sessions with the
+     fewest heavy lifts already locked, then session order (so a deadlift does not land beside a heavy squat when
+     another session is free); a session with a performance-focus lock of the family counts. A family the anchors
+     leave short takes, after anchor selection (step 5), an extra rotation slot (reason `strength`, locked
+     `strengthMain`, chosen as a locked anchor of its pattern) in each further session that allows the lift and holds
+     none of the family, fewest heavy lifts first; still short (too few sessions allow the lift), `MAIN_LIFT_LIMITED`
+     (tradeoff, `{entryId}`, `{sessions, wanted}`; R-06-071). A must-include that is a strength lock's lift pins the
+     locked anchor (step 4).
 4. **Must-include.** In id order, each pool entry takes the first unlocked anchor that accepts its pattern in a session
    that allows it (pinned), or else an extra pinned slot in the first session that allows it. Not in the pool:
    `MUST_INCLUDE_UNAVAILABLE` (decision, with the reason and up to three alternatives: the entry's database swaps, §5,
-   that are in the pool, in the database's order). No session allows it: `MUST_INCLUDE_NO_SLOT`.
+   that are in the pool, in the database's order, then the pool's other entries for its primary muscles, the same
+   movement first, then its first primary muscle, then the rest, each by the selection key; R-07-063). No session
+   allows it: `MUST_INCLUDE_NO_SLOT`.
 5. **Anchor selection** runs in priority-major order (every session's knee anchor, then every hip, push and pull
    anchor), so variety sees the earlier sessions' choices. A slot with no candidate is waived: `PATTERN_WAIVED`, a
    tradeoff when every pattern of the slot is restricted by the injury handling (T10: safety beats the full-body rule)
@@ -320,7 +333,11 @@ week). An entry is eligible in a session when all its primary muscles are allowe
    does not hold and whose credited primaries include a banded muscle no exercise trains directly takes a rotation slot
    for that muscle (reason `loved`), in the session with room that holds the fewest exercises, when the selection key
    picks it there; room is fewer exercises than the agreed count, else than `max(countAutoMax, kStruct)`, so a loved
-   slot never raises the smallest count or an agreed count (Stage 6 P4-05, `DESIGN.md` 8.1 change 143).
+   slot never raises the smallest count or an agreed count (Stage 6 P4-05, `DESIGN.md` 8.1 change 143). Before the
+   loved slots, a performance focus without a `perfVariant` exposure takes a close variant: a focus slot (reason
+   `focus`) locked `perfVariant` with the best pool entry of `L`'s family other than `L` and of its pattern (the key of
+   a `perfVariant` slot), in a session with room that allows `L`, the `perfHeavy` session first, then the fewest
+   exercises, then session order (§6 Focus "close variations"; R-06-051; allocation may move or drop it, 2.9 step 1).
 
 ### 2.5 Selection
 
@@ -358,6 +375,10 @@ pin or the user's swap.
 | 12f | adjustability | − the number of `adjustments` (R-05-057) |
 | 13 | id | code-unit order |
 
+In a slot locked `strengthMain` the candidates that take an external load (`weight_reps`, `bodyweight_weighted`) rank
+first, each group by its injury stress (key 2) first and the key after it, so a strength main lift yields to a
+better-tolerated loaded variation of the slot (the family's first) like every other slot, and `because` is `injury`
+when that decided (R-06-102); a performance-focus lock keeps the key's order, since the user named the lift.
 Safety (1, 2, 2b) precedes preference (3 to 5), which precedes coaching quality (6 to 12f), as §1 orders them; 3b
 ranks among the preferences because an anchor's purpose is its pattern's big muscles, which variety and the beginner
 fit must not trade away (FR-01). A start held at the heaviest load of a bounded grid without a range to take (input
@@ -530,10 +551,17 @@ For each mode, on a fresh copy of the structure:
 1. **Focus room.** For each focus muscle and each session that may train it and has a free slot: if the session has no
    exercise with that muscle as primary whose sets may grow (strength main lifts and `perfHeavy` are fixed), add one
    (reason `focus`) if it passes the admission test (step 3, Open). Without this, the focus muscle has no room left to
-   grow in L1 (the volume-first draft found a bench focus stuck at 12 chest sets).
+   grow in L1 (the volume-first draft found a bench focus stuck at 12 chest sets). Each mode runs it here and, a
+   second time on a fresh copy, after L0 and LB instead, and keeps this order unless it costs a decision or a floor that
+   the other does not (`[infeasible, decisions, floor shortfall]`, ties to this order), so a focus never takes another
+   muscle's floor time or slots (§6 Balance; R-06-047). A performance focus's close variant (2.4 step 8) is kept the
+   same way: beside the lift's exposures, else in place of the lift on the `perfVolume` exposure (that slot holds the
+   variant, prescribed as the volume exposure), else left out; a later way wins only when the earlier costs a
+   decision or a floor (R-06-051).
 2. **Fit the minimum.** While a session at its initial sets does not fit: take one set off its costliest fixed main
    lift above 2 (`MAIN_SETS_REDUCED`, tradeoff: §6's "fewer sets"); else drop one rotation or flex exercise, choosing
-   by (reason: volume and count 0, loved 0.5 (a loved rotation slot, 2.4 step 8, Stage 6 P4-05), focus 1, frequency 2,
+   by (reason: volume and count 0, loved 0.5 (a loved rotation slot, 2.4 step 8, Stage 6 P4-05), focus 1, an extra
+   main-lift slot 1.5 (`strength`, 2.4 step 3), frequency 2,
    coverage 3, neglected 4; then a loved exercise last; then the largest time saving; then the latest created), never one whose removal would leave a major muscle at zero (`COUNT_REDUCED`, decision: "fewer
    exercises"); else `CAP_TOO_SHORT` (decision; the plan is infeasible at this cap). A session it cannot make fit is
    restored to its structure (its drops and main-set cuts undone) and reports `CAP_TOO_SHORT {session}` for that
@@ -563,6 +591,11 @@ For each mode, on a fresh copy of the structure:
      `ceiling`, `session_cap`, `sets` among them (`no_exercise` when nothing trains it). `session_cap` is the cause of a
      muscle whose sessions are all at `sessionDirectCap` and that no other session can open for, such as a beginner's
      mass target of 8 sets on a muscle trained once a week (cap 6): more training days, not more time, would raise it.
+   **L1 balance room** (R-06-048, R-06-010): a focus or assistance muscle that L1 can raise only past a steerable T9
+   check (its candidates refused for `balance`) adds one set on the check's other side, on its exercise with the
+   fewest sets (then session, position) that passes every guard but balance, or else opens an exercise of that side
+   for a banded muscle outside the focus (admission test, fill order, the session with the fewest exercises first), so
+   pushing and pulling rise together instead of the focus stopping below its target.
    **LB:** while a T9 check fails and is steerable, add one set to an exercise of its deficient side (the side with
    fewer sets), the one with the fewest sets (then session, position) that passes every guard but balance; stop when
    none can grow. A check is **steerable** when its deficient side is in neither `restrictedSides` nor `emptySides`
@@ -584,12 +617,13 @@ For each mode, on a fresh copy of the structure:
    `COUNT_REDUCED` (decision, cause `limits`, or `no_exercise` when there is no candidate). The top-up does not apply
    the balance guard: the agreed count is a stated preference, which §1 ranks above balance, and any imbalance it
    leaves is reported. The fill then runs again without opening.
-5. **Score** the mode by `[infeasible, decisions, half-sets below floors, half-sets below targets]`, where `decisions`
+5. **Score** the mode by `[infeasible, decisions, half-sets below floors, half-sets of the focus and assistance muscles
+   below their targets, half-sets below targets]`, where `decisions`
    counts only decisions a time mode can change, leaving out `SPLIT_DOES_NOT_FIT`, `PATTERN_WAIVED`, `MUST_INCLUDE_*`,
    `FOCUS_UNAVAILABLE`, `MUSCLE_NOT_SCHEDULED`, `COUNT_TOO_SMALL` and a balance failure whose deficient side has no pool
-   entry, so such a decision never stops a mode from winning at once. The first mode with no decision and no floor
-   shortfall wins at once (supersets only "when time is short", §6); otherwise the lowest score wins, ties to the
-   earlier mode.
+   entry, so such a decision never stops a mode from winning at once. The first mode with no decision, no floor
+   shortfall and no focus shortfall wins at once (supersets only "when time is short", §6, and a focus below its target
+   is time short as a floor is; R-06-048); otherwise the lowest score wins, ties to the earlier mode.
 
 **Relax** (on the chosen plan): unpair supersets, smallest saving first, while the session still fits; then restore
 default rests in order of (default − current rest) × (sets − 1), largest first, ties by creation order, each kept
@@ -645,7 +679,8 @@ warm-ups.
 | `PATTERN_WAIVED` | decision (full body, slot not injury-restricted) or tradeoff | 2.4 step 5 |
 | `MUST_INCLUDE_UNAVAILABLE` (scope `{entryId}`), `MUST_INCLUDE_NO_SLOT` (`{entryId}`), `MUST_INCLUDE_OVER_COUNT` (`{session}`), `FOCUS_UNAVAILABLE`, `SPLIT_DOES_NOT_FIT`, `MUSCLE_NOT_SCHEDULED` (`{muscle}`) | decision | 2.2 to 2.6 |
 | `MUSCLE_ZERO` | block | a checked major muscle at zero in a skill-edited plan (`plan-evaluate`), or beside `MUSCLE_NOT_SCHEDULED` for a checked major that a custom layout cannot schedule and nothing else trains (the self-check excuses only that pair, and no decision relaxes it, `DESIGN.md` C7); otherwise the generator's guards never produce it |
-| `SUPERSETS_USED`, `REST_SHORTENED`, `MAIN_SETS_REDUCED`, `MUSCLE_EXCUSED`, `FOCUS_LIMITED` | tradeoff | the plan uses them |
+| `SUPERSETS_USED`, `REST_SHORTENED`, `MAIN_SETS_REDUCED`, `MUSCLE_EXCUSED`, `FOCUS_LIMITED` | tradeoff | the plan uses them (`FOCUS_LIMITED`: 2.4 step 3, a decision when no anchor takes the lift) |
+| `MAIN_LIFT_LIMITED` | tradeoff | a strength main lift's family is locked in fewer sessions than `strength.mainLiftsPerWeek` because too few sessions allow its lift: scope `{entryId}`, params `{sessions, wanted}` (2.4 step 3; R-06-071) |
 | `CARDIO_LIMITED` | tradeoff | high lower-body cardio capped a muscle's goal-anchor position, so its target is lower than the goal alone would set (2.1 step 3) |
 | `INJURY_MODIFIED`, `DISLIKED_USED`, `LOVED_NOT_USED`, `DAYS_CAPPED`, `AUTO_COUNT_RAISED`, `HIGH_SKILL_KEPT`, `FREQUENCY_SCHEDULE_ONCE` | info | shown, nothing to decide |
 | `START_HELD_AT_MAXIMUM` | tradeoff | an exercise whose start is held at the heaviest load of a bounded grid (input `reach`, D-075) keeps a prescription the reach does not meet (no reach range, a method other than `double`): scope `{session, slot}`, params `{entryId, repsCap, repRange}` (Stage 6 P4-01) |
@@ -663,11 +698,14 @@ accepting one muscle, session, anchor, balance check or must-include relaxes not
 ### 2.12 G9: options
 
 Computed only when the status is not `ok`, each by one re-run with a changed input: allow supersets (when declined);
+the plan without the focus (`{focus: null}`) when a muscle outside the focus is below its floor, never recommended,
+since it drops a stated preference (R-06-047);
 for `COUNT_TOO_SMALL` the smallest count, plus either the four-pattern minimum with the gaps accepted (full body, when
 the request is below four) or keeping the request with the gaps accepted; otherwise one more exercise per session
 alone and with the cap +5 and +10 minutes; and the cap +5, +10 and +15 minutes (on the smallest count when the count
 was too small). Each option reports its status, remaining decisions and session minutes.
-The recommended option is the `ok` one with the fewest changed inputs, then the smallest cap. This is §6's "say so and
+The recommended option is the `ok` one with the fewest changed inputs, then the smallest cap, among those that keep the
+focus. This is §6's "say so and
 offer the trade-offs (supersets, fewer sets, fewer exercises)"; the cap still wins unless the user picks an option that
 changes it. For `CAP_TOO_SHORT` the cap probes continue in 5-minute steps up to +60 and report `minimumCapMin`.
 
@@ -688,12 +726,12 @@ export function generatePlan(input, db, rules) {           // pure: no clock, no
   let best = null;
   for (const mode of modesFor(ctx.supersets)) {             // G6
     const p = clone(base.plan); setMode(p, mode);
-    focusRoom(p); const ok = fitMinimum(p);                 // fewer main sets, then fewer exercises, never a zero
+    focusRoom(p); const ok = fitMinimum(p);                 // (and the room after the floors, kept if it saves one)
     const stuck = ok ? fill(p, caps) : {};                  // L0, LB, L1, L2 with grow / open and guards
     if (ok && ctx.agreedCount) { topUp(p); fill(p, countsOf(p)); }
-    const score = [ok ? 0 : 1, decisions(p), floorShortfall(p), targetShortfall(p)];
+    const score = [ok ? 0 : 1, decisions(p), floorShortfall(p), focusShortfall(p), targetShortfall(p)];
     if (!best || lexLess(score, best.score)) best = { p, stuck, mode, score };
-    if (score[0] === 0 && score[1] === 0 && score[2] === 0) break;
+    if (score[0] === 0 && score[1] === 0 && score[2] === 0 && score[3] === 0) break;
   }
   relax(best.p);                                            // unpair, restore rest, while it fits
   const sessions = layout(best.p);                          // G7: order, superset ids, rests, warm-ups, keys

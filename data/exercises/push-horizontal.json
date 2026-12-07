@@ -976,7 +976,8 @@
             "SRC-vandentillaar-2012#1",
             "SRC-saeterbakken-2020#1",
             "SRC-perez-castilla-2024#1"
-          ]
+          ],
+          "provenance": "sourced"
         },
         {
           "entryId": "dumbbell_bench_press",
@@ -990,7 +991,8 @@
             "SRC-saeterbakken-2020#2",
             "SRC-heinecke-2021#1",
             "SRC-glassbrook-2019#2"
-          ]
+          ],
+          "provenance": "sourced"
         },
         {
           "entryId": "close_grip_bench_press",
@@ -1002,7 +1004,8 @@
             "SRC-larsen-2021-grip#1",
             "SRC-saeterbakken-2017#2",
             "SRC-saeterbakken-2021#1"
-          ]
+          ],
+          "provenance": "sourced"
         },
         {
           "entryId": "incline_barbell_bench_press",
@@ -1014,7 +1017,8 @@
             "SRC-saeterbakken-2017#1",
             "SRC-garcia-ramos-2021#1",
             "SRC-marques-2025#1"
-          ]
+          ],
+          "provenance": "sourced"
         }
       ],
       "coaching": {
@@ -1547,7 +1551,8 @@
             "SRC-clauser-1969#1",
             "SRC-clauser-1969#2",
             "SRC-johnson-2009#1"
-          ]
+          ],
+          "provenance": "definition"
         }
       ],
       "coaching": {
@@ -1840,7 +1845,8 @@
             "SRC-larsen-2021-grip#1",
             "SRC-saeterbakken-2017#2",
             "SRC-saeterbakken-2021#1"
-          ]
+          ],
+          "provenance": "sourced"
         }
       ],
       "coaching": {
@@ -2112,7 +2118,8 @@
             "SRC-vandentillaar-2012#1",
             "SRC-saeterbakken-2020#1",
             "SRC-saeterbakken-2020#2"
-          ]
+          ],
+          "provenance": "sourced"
         },
         {
           "entryId": "smith_machine_bench_press",
@@ -2122,7 +2129,17 @@
           "sources": [
             "SRC-saeterbakken-2011#1",
             "SRC-vandentillaar-2012#1"
-          ]
+          ],
+          "provenance": "sourced"
+        },
+        {
+          "entryId": "incline_dumbbell_press",
+          "kind": "related",
+          "ratio": 1.1,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: below the sourced incline-to-flat barbell ratio (1.22), applied to dumbbells."
         }
       ],
       "coaching": {
@@ -2896,7 +2913,26 @@
             "SRC-saeterbakken-2017#1",
             "SRC-garcia-ramos-2021#1",
             "SRC-marques-2025#1"
-          ]
+          ],
+          "provenance": "sourced"
+        },
+        {
+          "entryId": "incline_dumbbell_press",
+          "kind": "related",
+          "ratio": 2,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: just below the sourced dumbbell-to-barbell bench ratio (2.02, per dumbbell), applied to the incline."
+        },
+        {
+          "entryId": "smith_machine_incline_press",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a Smith bar and a free bar move similar loads; set below the plausible range so week one calibrates up."
         }
       ],
       "coaching": {
@@ -3153,7 +3189,26 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "dumbbell_bench_press",
+          "kind": "related",
+          "ratio": 0.71,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: the same angle change as the sourced flat-to-incline barbell ratio (0.71), applied to dumbbells."
+        },
+        {
+          "entryId": "incline_barbell_bench_press",
+          "kind": "related",
+          "ratio": 0.4,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: the sourced barbell-to-dumbbell bench ratio (0.4 per dumbbell), applied to the incline."
+        }
+      ],
       "coaching": {
         "setup": "Bench at 30 to 45 degrees; kick the dumbbells up from the thighs, feet planted, shoulder blades back and down.",
         "cues": [
@@ -4152,7 +4207,8 @@
             "SRC-gouvali-2005#1",
             "SRC-mier-2014#1",
             "SRC-vandentillaar-2020#1"
-          ]
+          ],
+          "provenance": "definition"
         }
       ],
       "coaching": {
@@ -4422,7 +4478,26 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "smith_machine_incline_press",
+          "kind": "related",
+          "ratio": 1.1,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: below the sourced incline-to-flat barbell ratio (1.22), on the Smith bar."
+        },
+        {
+          "entryId": "barbell_bench_press",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a Smith bar and a free bar move similar loads; set below the plausible range so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Place the bench so the bar lands on the lower chest; set the stops just below the touch point to catch a failed rep with the back flat; blades back and down.",
         "cues": [
@@ -4692,7 +4767,26 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "incline_barbell_bench_press",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a Smith bar and a free bar move similar loads; set below the plausible range so week one calibrates up."
+        },
+        {
+          "entryId": "smith_machine_bench_press",
+          "kind": "related",
+          "ratio": 0.71,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: the same angle change as the sourced flat-to-incline barbell ratio (0.71), on the Smith bar."
+        }
+      ],
       "coaching": {
         "setup": "Bench at 30 to 45 degrees, placed so the bar lands on the upper chest; set the safety stops, shoulder blades back and down.",
         "cues": [
@@ -4979,7 +5073,8 @@
             "SRC-clauser-1969#1",
             "SRC-clauser-1969#2",
             "SRC-johnson-2009#1"
-          ]
+          ],
+          "provenance": "definition"
         }
       ],
       "coaching": {
@@ -5248,7 +5343,8 @@
             "SRC-gouvali-2005#1",
             "SRC-mier-2014#1",
             "SRC-vandentillaar-2020#1"
-          ]
+          ],
+          "provenance": "definition"
         }
       ],
       "coaching": {

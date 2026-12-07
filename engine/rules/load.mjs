@@ -47,6 +47,8 @@ const REPS_CAP_LIMITS = {
   smallIsolation: 'loadReps.smallIsolationMaxReps',
 };
 const UNIT_SLIP_KEY = 'startingLoad.unitSlipRatio';
+const SHORT_CAP_KEY = 'warmup.shortCap';
+const RAMP_KEY = 'warmup.ramp';
 const POUNDS_PER_KG_KEY = 'startingLoad.lbPerKg';
 const WORKING_LOAD_PERCENT = 100;
 const HUNDREDTHS_PER_UNIT = 100;
@@ -56,7 +58,8 @@ const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 const CLAIM_ID = /^(.+)#([1-9][0-9]*)$/;
 
 /**
- * Exactly the 152 rules keys of DESIGN.md 6b, in its order.
+ * Exactly the 153 rules keys of DESIGN.md 6b, in its order (`warmup.shortCap`, D-074's short-cap ramp, follows
+ * `warmup.minLoad`).
  * @type {readonly string[]}
  */
 export const RULE_KEYS = Object.freeze([
@@ -118,6 +121,7 @@ export const RULE_KEYS = Object.freeze([
   'order.classes',
   'warmup.ramp',
   'warmup.minLoad',
+  'warmup.shortCap',
   'time.generalWarmupSec',
   'time.cooldownSec',
   'time.warmupSetSec',
@@ -298,7 +302,8 @@ let cachedSchema = null;
  * Loads the rules file (DESIGN.md 4.8, 6b) and validates it against `schemas/rules.schema.json`, the per-key value
  * specs, the kind rules of 6b and D-019, the taxonomy ids it names (`data/taxonomy.json` under `paths.root`) and the
  * cross-key checks: each `progression.repsCap` class value is at most its C18 limit, `startingLoad.unitSlipRatio` is
- * below `startingLoad.lbPerKg` (a safety check of the typo guard, STR 2.6 E2), and no character of
+ * below `startingLoad.lbPerKg` (a safety check of the typo guard, STR 2.6 E2), `warmup.shortCap.rampSets` is at most
+ * the length of `warmup.ramp.default` (D-074: a short cap shortens the described ramp), and no character of
  * `notes.forbiddenChars` or marker of `notes.markupMarkers` occurs in a rules text that generated notes and titles use
  * (the labels of `notes.refreshableLabels` and `notes.safetyLabels`, and `versions.retirePrefix`). A missing key is
  * never filled in. Every call reads the file again.
@@ -328,6 +333,7 @@ export function loadRules(paths, opts = {}) {
     ...specProblems(parameters, VALUE_SPECS, null),
     ...repsCapProblems(parameters),
     ...unitSlipProblems(parameters),
+    ...shortCapProblems(parameters),
     ...noteTextProblems(parameters),
   ];
   const ids = taxonomyIds(root, problems.length === 0);
@@ -844,6 +850,24 @@ function unitSlipProblems(parameters) {
       'UNIT_SLIP',
       `${where} is ${ratio}, not below ${POUNDS_PER_KG_KEY} (${poundsPerKg}); at or above it the typo guard's upward ` +
         'test lets pounds logged as kilograms through, so it must stay below (DESIGN.md 4.8, STR 2.6 E2).',
+    ),
+  ];
+}
+
+// warmup.shortCap (D-074): at a short cap the routine note describes fewer ramp sets per region than
+// warmup.ramp.default holds, never more, so its rampSets is at most that ramp's length.
+function shortCapProblems(parameters) {
+  const sets = parameters[SHORT_CAP_KEY].value?.rampSets;
+  const ramp = parameters[RAMP_KEY].value?.default;
+  if (!Number.isInteger(sets) || !Array.isArray(ramp) || sets <= ramp.length) return [];
+  const where = paramPath(SHORT_CAP_KEY, 'value', 'rampSets');
+  return [
+    problem(
+      SHORT_CAP_KEY,
+      where,
+      'SHORT_CAP_RAMP',
+      `${where} is ${sets}, more than the ${ramp.length} sets of ${RAMP_KEY}.default; at a short cap the routine note ` +
+        'describes a shorter ramp, never a longer one (D-074).',
     ),
   ];
 }

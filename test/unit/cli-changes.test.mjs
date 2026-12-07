@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { changesOf } from '../../engine/commands/recalc-preview.mjs';
-import { renderedRx } from '../../engine/commands/_view.mjs';
+import { exerciseSets, renderedRx } from '../../engine/commands/_view.mjs';
 import { easyWeekOverlay, painOverlay } from '../../engine/progress/overlays.mjs';
 import { DB, RULES, buildVersion } from './store-fake-harness.test.mjs';
 
@@ -299,5 +299,70 @@ describe('changes: every load in the exercise\'s unit (P6-08)', () => {
     const held = rows.find((r) => r.slot !== null);
     assert.match(held.to.ceiling, / kg$/);
     assert.equal(held.to.state, 'PROGRESSING');
+  });
+});
+
+// DESIGN.md 10.1: "a hold or a carry states no RIR" (its injury reserve is said in words, 8.1 change 133), so what the
+// user confirms gives it no effort either: the plan summary, plan-show and a preview row show what its DO line reads
+// (the plank of a strength plan, e2e cli-contract), though its track stores an effort because plan.schema.json needs
+// one. A comparison of what is written reads the reserve phrase instead.
+describe('views: a hold or a carry shows no effort, as its DO line states none (10.1)', () => {
+  const holdSlot = (plan) => managedSlots(plan).find((s) => plan.prescription.tracks[s.trackId].method === 'duration');
+  const weightSlot = (plan) => managedSlots(plan).find((s) => plan.prescription.tracks[s.trackId].templateType === 'weight_reps');
+
+  test('renderedRx and exerciseSets give a hold no effort, and a weight exercise its RIR target', () => {
+    const head = buildVersion();
+    const hold = holdSlot(head);
+    assert.ok(hold, 'the toy plan holds a plank');
+    assert.ok(head.prescription.tracks[hold.trackId].rx.effort, 'its track stores an effort');
+    const view = renderedRx(head, hold, I);
+    assert.deepEqual([view.raw.effort, view.shown.effort, view.shown.durationSec], [null, null, 30]);
+    assert.equal(renderedRx(head, hold, I, { base: true }).shown.effort, null, 'nor the plan\'s own values');
+    assert.equal(exerciseSets(head, hold, I).effort, null, 'the plan summary and plan-show show none');
+    const weight = weightSlot(head);
+    assert.deepEqual(renderedRx(head, weight, I).shown.effort, head.prescription.tracks[weight.trackId].rx.effort);
+    assert.match(exerciseSets(head, weight, I).effort, /^\d+(-\d+)? RIR$/);
+  });
+
+  test('a timed carry shows none either', () => {
+    const head = buildVersion();
+    const slot = holdSlot(head);
+    const track = head.prescription.tracks[slot.trackId];
+    Object.assign(slot, { scheme: 'carry', templateType: 'weight_duration' });
+    Object.assign(track, { method: 'carry', templateType: 'weight_duration', base: { ...track.base, durationSec: 30 } });
+    assert.equal(renderedRx(head, slot, I).shown.effort, null);
+    assert.equal(exerciseSets(head, slot, I).effort, null);
+  });
+
+  test('a preview row of a hold under a pain hold gives no effort, the lighter rendering and the plan\'s own values', () => {
+    const head = buildVersion();
+    const hold = holdSlot(head);
+    const staged = next(head, (p) => {
+      p.prescription.overlays['ov-0001'] = painOverlay({ id: 'ov-0001', tracks: [hold.trackId], region: 'lower_back', appliedIn: 2, appliedAt: AT }, RULES);
+      p.changelog = [{ id: 'c1', kind: 'OVERLAY_ADDED', scope: { overlay: 'ov-0001', tracks: [hold.trackId] }, paths: ['/overlays/ov-0001'], from: null, to: { kind: 'PAIN_REDUCTION' }, reason: { code: 'PAIN_REPORTED', params: { region: 'lower_back' } } }];
+    });
+    const rows = changesOf(staged, head, I).filter((r) => r.slot === hold.key);
+    assert.ok(rows.length > 0, 'the hold changes what the plank\'s routine holds');
+    for (const row of rows) {
+      assert.deepEqual([row.from.effort, row.to.effort, row.base.to.effort], [null, null, null], `${row.kind}: no effort where the DO line states none`);
+      assert.equal(row.to.lighter, true);
+    }
+  });
+
+  test('a hold whose stored effort alone changes is not a routine change; one whose DO line gains the reserve is', () => {
+    const head = buildVersion();
+    const hold = holdSlot(head);
+    const raised = (p) => {
+      const rx = p.prescription.tracks[hold.trackId].rx;
+      rx.effort = { rirMin: rx.effort.rirMin + 1, rirMax: rx.effort.rirMax + 1 };
+    };
+    assert.deepEqual(changesOf(next(head, raised), head, I), [], 'its DO line reads the same, so no row');
+    const reserved = next(head, (p) => {
+      raised(p);
+      managedSlots(p).find((s) => s.key === hold.key).extraRir = RULES.get('effort.injuryExtraRir').add;
+    });
+    const rows = changesOf(reserved, head, I);
+    assert.deepEqual(rows.map((r) => [r.slot, r.reason]), [[hold.key, 'RENDERED']], 'the reserve said in words is a change of what is written');
+    assert.equal(rows[0].to.effort, null);
   });
 });

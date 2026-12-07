@@ -50,6 +50,12 @@ const EPSILON = 1e-9;
 const EPSILON_C = EPSILON * 100;
 // [STR J4]: the target lies past the highest load of a bounded grid (the heaviest dumbbell, the top of a stack).
 const ABOVE_MAXIMUM = 'above_equipment_maximum';
+// D-087: the start rests on a related lift whose ratio no verified claim backs (a confidence reason and a start flag).
+const ESTIMATED_RATIO = 'estimated_ratio';
+// R-06-103: a start one load step below the one steps I to K give, for an exercise that loads a reported region; or at
+// the lightest load the equipment gives, so no step was left to take.
+const LOWERED_FOR_INJURY = 'lowered_for_injury';
+const INJURY_AT_LIGHTEST = 'injury_at_lightest_load';
 const RPE_TOP = 10;
 const KG = 'kg';
 const LB = 'lb';
@@ -92,7 +98,12 @@ export function experienceForLoading(x, R) {
  * `capacity`, `hold`, `carry` or `nominal`; `source` `own_history`, `variant`, `related`, `reported` or null when
  * there is none); its `flags` are the history's (`future_session`, `possible_typo`, `no_usable_weights`,
  * `stale_history`, `all_sets_set_aside`, `logged_below_bar`). For a variant or related source, `basisSet` and
- * `sessionScores` are the source's. `setAside` (sets the typo guard set aside) and `possibleTypos` (the best sets of
+ * `sessionScores` are the source's, and `estimatedRatio` says whether the proxy's ratio is an estimate no verified
+ * claim backs (D-087: handled as a related lift whatever its kind, with the related margin, confidence `low`, the
+ * reason and start flag `estimated_ratio` and always a `calibrate` instruction). The typo guard also sets aside a set
+ * above its load class's plausible load (`startingLoad.limits.maxPlausibleLoadKgByClass`) and, in a session with no
+ * other session of its own, a set far above the template's related lifts (R-07-097, R-07-098; `estimateStrength`).
+ * `setAside` (sets the typo guard set aside) and `possibleTypos` (the best sets of
  * two sessions in dispute; the user answers with `keepSets` naming the real session's set) list the exercise's own
  * sets, also when nothing could be estimated, then a variant or related source's. `needs_input` is returned when the
  * exercise's own sets, or failing any other estimate a source or reported lift, lack body weight or the dumbbell
@@ -102,8 +113,14 @@ export function experienceForLoading(x, R) {
  * `expectedReps`, `fit`, `nextUp`, `experienceUsed`, `experienceNote`, `confidence` (null when there is no estimate),
  * `confidenceReasons`, `flags` (`jump_cap`, `bodyweight_exceeds_target`, `assistance_not_needed`,
  * `assistance_exceeds_equipment`, `rounded_up_to_minimum`, `below_equipment_minimum`, `above_equipment_maximum`,
- * `large_rounding_loss`, `unit_differs_from_account`, `unit_differs_from_history`), `noteInstruction`, `hint` and
- * `reach`. `above_equipment_maximum`: a load, added load or carry whose target lies past the highest load of a bounded
+ * `large_rounding_loss`, `unit_differs_from_account`, `unit_differs_from_history`, `estimated_ratio`,
+ * `lowered_for_injury`, `injury_at_lightest_load`), `noteInstruction`, `hint` and `reach`. `lowered_for_injury`
+ * (R-06-103): a load, added load, assistance or carry whose `database` row's `injuryStress` is 1 or more starts one
+ * grid step below the rounded load (more assistance), with a `margins` entry of kind `injury` (the percent of the
+ * system load the step takes off); `lossPct` and `large_rounding_loss` stay the rounded load's; at the lightest load
+ * the grid gives the start stays, flagged `injury_at_lightest_load`; a start the step moves below the heaviest load is
+ * no longer `above_equipment_maximum`. Capacity, holds and nominal loads have no load to lower.
+ * `above_equipment_maximum`: a load, added load or carry whose target lies past the highest load of a bounded
  * grid by at least its last step starts at that highest load, with confidence `low` (reason `above_equipment_maximum`)
  * and without `large_rounding_loss`, since the equipment, not rounding, set it (review finding P4-01). `reach` is null
  * except on a load or added load held at the highest load of a bounded grid (`nextUp` null, with or without
@@ -116,7 +133,8 @@ export function experienceForLoading(x, R) {
  *   reads as false, the cautious reading); `profile.olderAdult` may be null, and is then derived from `profile.population`;
  *   a `database` row's `addedLoadKit` grids its added load and, without an `added_load` answer, picks the answer whose
  *   unit it takes (DESIGN.md 4.7, [STR J2, J3]; absent or null, the default step grid); its `repClass` and `repsCap`
- *   (absent or null: the compound limit, no own cap) bound `reach`;
+ *   (absent or null: the compound limit, no own cap) bound `reach`; its `injuryStress` (absent: 0) lowers the start a
+ *   step (R-06-103); a proxy's `estimate: true` marks a ratio no verified claim backs (D-087);
  *   `profile.unitByTemplate` holds units the user confirmed per template; the optional `wholeHistory`
  *   (`{lastWorkoutDate, patternLastTrained}`) adds the latest workout of any kind and the movement patterns trained
  *   recently when `workouts` holds only the relevant templates' workouts
@@ -365,6 +383,7 @@ function rowFor(t, ctx) {
       addedLoadKit: null,
       repClass: null,
       repsCap: null,
+      injuryStress: 0,
       confirmedOverride: false,
     };
   }
@@ -376,12 +395,13 @@ function rowFor(t, ctx) {
     loadModel: row.loadModel === 'nominal' ? 'nominal' : 'standard',
     durationKind: typeof row.durationKind === 'string' ? row.durationKind : null,
     aliases: strings(row.aliases),
-    proxies: (Array.isArray(row.proxies) ? row.proxies : []).filter(
-      (p) => isObject(p) && typeof p.templateId === 'string' && (p.kind === 'variant' || p.kind === 'related') && positiveOrNull(p.ratio) !== null,
-    ),
+    proxies: (Array.isArray(row.proxies) ? row.proxies : [])
+      .filter((p) => isObject(p) && typeof p.templateId === 'string' && (p.kind === 'variant' || p.kind === 'related') && positiveOrNull(p.ratio) !== null)
+      .map((p) => ({ templateId: p.templateId, ratio: p.ratio, kind: p.kind, estimate: p.estimate === true })),
     addedLoadKit: typeof row.addedLoadKit === 'string' ? row.addedLoadKit : null,
     repClass: REP_CLASSES.has(row.repClass) ? row.repClass : null,
     repsCap: Number.isInteger(row.repsCap) && row.repsCap >= 1 ? row.repsCap : null,
+    injuryStress: Number.isInteger(row.injuryStress) && row.injuryStress > 0 ? row.injuryStress : 0,
     confirmedOverride: row.confirmedOverride === true,
   };
 }
@@ -400,8 +420,11 @@ function confirmedUnit(t, ctx) {
 // ---------------------------------------------------------------------------------------------------------------
 // Estimates of one template (steps A to G), memoised per call
 
-function ownEstimate(t, mode, ctx, R) {
-  const key = JSON.stringify([t, mode.path, mode.loadKind ?? null, mode.proving ?? null]);
+// `withReferences` (load path only): a session with no other session of its own is also checked against the template's
+// closely related lifts (`referencesOf`); false for an estimate that serves as such a reference, so there is no chain.
+function ownEstimate(t, mode, ctx, R, withReferences = true) {
+  const checked = withReferences && mode.path === 'load';
+  const key = JSON.stringify([t, mode.path, mode.loadKind ?? null, mode.proving ?? null, checked]);
   if (ctx.memo.has(key)) return ctx.memo.get(key);
   const row = rowFor(t, ctx);
   const spec = {
@@ -429,6 +452,8 @@ function ownEstimate(t, mode, ctx, R) {
       olderAdult: ctx.olderAdult,
       keepSets: ctx.keepSets,
       weighted: mode.loadKind === 'added',
+      plausibleMaxKg: plausibleCeiling(t, mode, row, ctx, R),
+      references: checked ? referencesOf(t, row, ctx, R) : [],
     },
     R,
   );
@@ -442,15 +467,51 @@ function ownEstimate(t, mode, ctx, R) {
   return out;
 }
 
-// A template's estimate as a load source of step H: a reps_only template scores as a load set at f x BW(day). The
-// inputs its sets lacked (body weight, the dumbbell convention) go into `blocked`.
-function sourceLoadEstimate(t, ctx, R, blocked) {
+// R-07-097, R-07-098: the heaviest load per implement that a set of the template's load class can plausibly carry
+// (`startingLoad.limits.maxPlausibleLoadKgByClass`; a class the map does not name has no such bound), compared with the
+// system load per implement, or with the typed added load of a weighted template; null on a path or load kind without
+// a load to check (capacity, hold, assistance, a reps_only source).
+function plausibleCeiling(t, mode, row, ctx, R) {
+  if (mode.path !== 'load' && mode.path !== 'carry') return null;
+  if (mode.loadKind !== 'external' && mode.loadKind !== 'added') return null;
+  const byClass = R.get('startingLoad.limits').maxPlausibleLoadKgByClass;
+  return positiveOrNull(ownValue(byClass, loadClassOf(readSideType(ownValue(ctx.templates, t)?.type), row)));
+}
+
+// R-07-097, R-07-098: the closely related lifts that check a session with no other session of its own to compare with,
+// on this template's e1RM scale. Each proxy (variant or related, [STR 2.9]) whose own estimate, made without such a
+// check (no chain), could seed this template's start (status ok, confidence medium or high) gives its guarded sessions,
+// each score times the proxy's ratio.
+function referencesOf(t, row, ctx, R) {
+  const own = templatesOf(t, ctx);
+  const out = [];
+  for (const proxy of row.proxies) {
+    if (own.has(proxy.templateId)) continue;
+    const loadKind = sourceLoadKind(proxy.templateId, ctx);
+    if (loadKind === null) continue;
+    const source = ownEstimate(proxy.templateId, { path: 'load', loadKind }, ctx, R, false);
+    if (source.est.status !== 'ok' || source.est.tier < MEDIUM) continue;
+    for (const z of source.est.sessions) out.push({ day: z.day, score: z.score * proxy.ratio });
+  }
+  return out;
+}
+
+// The load kind a template is scored with as a load source of step H (a reps_only template as a load set at
+// f x BW(day)), or null when it cannot be one (no type, a nominal entry, body weight work without a fraction).
+function sourceLoadKind(t, ctx) {
   const type = readSideType(ownValue(ctx.templates, t)?.type);
   const row = rowFor(t, ctx);
   if (type === null || row.loadModel === 'nominal') return null;
   const loadKind = type === 'reps_only' ? 'bodyweight' : (LOAD_KIND[type] ?? null);
   if (loadKind === null) return null;
-  if (loadKind !== 'external' && row.bodyweightFraction === null) return null;
+  return loadKind !== 'external' && row.bodyweightFraction === null ? null : loadKind;
+}
+
+// A template's estimate as a load source of step H. The inputs its sets lacked (body weight, the dumbbell convention)
+// go into `blocked`.
+function sourceLoadEstimate(t, ctx, R, blocked) {
+  const loadKind = sourceLoadKind(t, ctx);
+  if (loadKind === null) return null;
   const own = ownEstimate(t, { path: 'load', loadKind }, ctx, R);
   if (lacksInput(own)) for (const need of own.collected.needs) blocked.add(need);
   return own.est.status === 'ok' && own.est.tier >= MEDIUM ? own : null;
@@ -467,6 +528,7 @@ function ownCandidate(own) {
     source: 'own_history',
     from: null,
     ratio: null,
+    estimate: false,
     est,
     value: est.value,
     valueAtLast: est.valueAtLast,
@@ -486,7 +548,9 @@ function sourceCandidates(t, kind, ctx, R, blocked, toTarget = (value) => value)
   const margins = R.get('startingLoad.margins');
   const own = templatesOf(t, ctx);
   const out = [];
-  const add = (src, ratio, variant) => {
+  // D-087: a ratio no verified claim backs (`estimate`) is handled as a related one whatever the proxy's kind (the
+  // related margin, confidence low), with the reason `estimated_ratio`; the start always calibrates (`loadStart`).
+  const add = (src, ratio, variantKind, estimate) => {
     if (own.has(src)) return;
     const source = sourceLoadEstimate(src, ctx, R, blocked);
     if (source === null) return;
@@ -496,29 +560,33 @@ function sourceCandidates(t, kind, ctx, R, blocked, toTarget = (value) => value)
       blocked.add('bodyweight');
       return;
     }
+    const variant = variantKind && !estimate;
+    const reasons = [...source.est.confidenceReasons, variantKind ? 'variant_source' : 'related_source'];
+    if (estimate) reasons.push(ESTIMATED_RATIO);
     out.push({
-      source: variant ? 'variant' : 'related',
+      source: variantKind ? 'variant' : 'related',
       from: src,
       ratio,
+      estimate,
       est: source.est,
       value,
       valueAtLast,
       heaviest: source.est.heaviestRecent === null ? null : source.est.heaviestRecent * ratio,
       tier: variant ? Math.min(MEDIUM, source.est.tier) : LOW,
-      reasons: [...source.est.confidenceReasons, variant ? 'variant_source' : 'related_source'],
+      reasons,
       marginKind: variant ? 'variant' : 'related',
       margin: variant ? margins.variant : margins.related,
       sourceFlags: source.flags,
       reported: null,
     });
   };
-  for (const proxy of kind.row.proxies) add(proxy.templateId, proxy.ratio, proxy.kind === 'variant');
+  for (const proxy of kind.row.proxies) add(proxy.templateId, proxy.ratio, proxy.kind === 'variant', proxy.estimate);
   if (kind.row.movementPattern !== null) {
     for (const u of Object.keys(ctx.database).sort()) {
       const row = rowFor(u, ctx);
       if (!row.confirmedOverride || row.movementPattern !== kind.row.movementPattern) continue;
       if (loadClassOf(readSideType(ownValue(ctx.templates, u)?.type), row) !== kind.loadClass) continue;
-      add(u, 1, false);
+      add(u, 1, false, false);
     }
   }
   return out;
@@ -563,6 +631,7 @@ function reportedCandidates(t, kind, mode, ctx, R, blocked) {
       source: 'reported',
       from: null,
       ratio: null,
+      estimate: false,
       est: null,
       value,
       valueAtLast,
@@ -749,6 +818,7 @@ function loadStart(c, info, kind, unitInfo, ctx, R) {
   const tg = loadTarget(c, info, ctx, R);
   const flags = [...unitInfo.flags];
   if (tg.capped) flags.push('jump_cap');
+  if (c.estimate === true) flags.push(ESTIMATED_RATIO);
   const grid = gridOf(kind, unit, ctx, R);
   const bodyPart = kind.loadKind === 'external' ? 0 : kind.row.bodyweightFraction * ctx.bwNow;
   let v = tg.T;
@@ -788,6 +858,10 @@ function loadStart(c, info, kind, unitInfo, ctx, R) {
       if (C === null) flags.push('assistance_exceeds_equipment');
     }
   }
+  const rounded = C;
+  const injury = injuryStep(C, kind, grid);
+  C = injury.C;
+  if (injury.flag !== null) flags.push(injury.flag);
   const field = fieldOf(kind);
   let hint = null;
   if (C !== null && ctx.gymChanged && MACHINE_CLASSES.has(kind.loadClass)) {
@@ -795,8 +869,14 @@ function loadStart(c, info, kind, unitInfo, ctx, R) {
     hint = { kind: 'previous_gym', value, unit, field, text: `about ${value} ${unit} on your previous machine` };
     C = null;
   }
-  const margins = marginsOf(tg.mCal, c);
-  const capped = C !== null && aboveTop;
+  const systemAt = (cValue) => {
+    const kg = cToKg(cValue, unit, R);
+    if (kind.loadKind === 'external') return kg;
+    return kind.loadKind === 'added' ? bodyPart + kg : bodyPart - kg;
+  };
+  const margins = withInjuryMargin(marginsOf(tg.mCal, c), injury, rounded, systemAt);
+  // Held at the highest load only when no injury step moved the start below it.
+  const capped = C !== null && aboveTop && C === rounded;
   if (capped) flags.push(ABOVE_MAXIMUM);
   const { tier, reasons } = cappedConfidence(c.tier, c.reasons, capped);
   const target = { anchorReps: info.start, rir: info.rirT };
@@ -824,15 +904,11 @@ function loadStart(c, info, kind, unitInfo, ctx, R) {
     };
   }
   const routineC = kind.row.implements === 2 && ctx.convention === 'pair_total' ? 2 * C : C;
-  const systemAt = (cValue) => {
-    const kg = cToKg(cValue, unit, R);
-    if (kind.loadKind === 'external') return kg;
-    return kind.loadKind === 'added' ? bodyPart + kg : bodyPart - kg;
-  };
   const S = systemAt(C);
-  const loss = (tg.T - S) / tg.T;
-  // At the top of the grid the loss comes from the equipment's limit, which ABOVE_MAXIMUM names, not from rounding.
-  if (!capped && loss > weekOne.largeRoundingLoss + EPSILON) flags.push('large_rounding_loss');
+  // The rounding loss is the rounded load's (before an injury step, whose own cut `margins` lists). At the top of the
+  // grid the loss comes from the equipment's limit, which ABOVE_MAXIMUM names, not from rounding.
+  const loss = (tg.T - systemAt(rounded)) / tg.T;
+  if (!aboveTop && loss > weekOne.largeRoundingLoss + EPSILON) flags.push('large_rounding_loss');
   const expectedReps = expectedRepsAt(c.value, S, info.rirT, divisor);
   const fit = fitOf(expectedReps, info, weekOne);
   let nextUp = null;
@@ -841,7 +917,7 @@ function loadStart(c, info, kind, unitInfo, ctx, R) {
     if (next !== null) nextUp = { value: fromC(next), expectedReps: expectedRepsAt(c.value, systemAt(next), info.rirT, divisor) };
   }
   const sorted = uniqueSorted(flags);
-  const calibrate = tier < HIGH || fit !== 'in_range' || sorted.includes('rounded_up_to_minimum') || sorted.includes('jump_cap');
+  const calibrate = tier < HIGH || fit !== 'in_range' || c.estimate === true || sorted.includes('rounded_up_to_minimum') || sorted.includes('jump_cap');
   return {
     weightKg: cToKg(routineC, unit, R),
     display: { value: fromC(C), unit, field, routineValue: fromC(routineC) },
@@ -873,6 +949,7 @@ function loadStrength(c, own, kind, unit, ctx, R) {
   if (c.from !== null) {
     block.from = c.from;
     block.ratio = round6(c.ratio);
+    block.estimatedRatio = c.estimate === true;
   }
   Object.assign(block, {
     e1rmKg: round4(c.value),
@@ -960,6 +1037,7 @@ function capacityResult(base, rx, kind, info, ctx, R) {
   if (chosen.from !== null) {
     strength.from = chosen.from;
     strength.ratio = round6(chosen.ratio);
+    strength.estimatedRatio = chosen.estimate === true;
   }
   Object.assign(strength, {
     repCapacity: round4(chosen.value),
@@ -987,8 +1065,8 @@ function capacityResult(base, rx, kind, info, ctx, R) {
       experienceNote: ctx.experience.note,
       confidence: TIER_NAMES[chosen.tier],
       confidenceReasons: chosen.reasons,
-      flags: [],
-      noteInstruction: chosen.tier < HIGH || fit !== 'in_range' ? calibrateInstruction(info, null, null) : null,
+      flags: chosen.estimate === true ? [ESTIMATED_RATIO] : [],
+      noteInstruction: chosen.tier < HIGH || fit !== 'in_range' || chosen.estimate === true ? calibrateInstruction(info, null, null) : null,
       hint: null,
       reach: null,
       repCapacityWeekOne: round4(cW1),
@@ -1106,6 +1184,10 @@ function carryResult(base, rx, kind, info, ctx, R) {
       }
     }
   }
+  const rounded = C;
+  const injury = injuryStep(C, kind, grid);
+  C = injury.C;
+  if (injury.flag !== null) flags.push(injury.flag);
   let hint = null;
   if (C !== null && ctx.gymChanged && MACHINE_CLASSES.has(kind.loadClass)) {
     const value = fromC(C);
@@ -1114,7 +1196,8 @@ function carryResult(base, rx, kind, info, ctx, R) {
   }
   const carryTier = Math.min(MEDIUM, est.tier);
   const carryReasons = carryTier < est.tier ? [...est.confidenceReasons, 'carry'] : [...est.confidenceReasons];
-  const capped = C !== null && aboveTop;
+  // Held at the highest load only when no injury step moved the start below it.
+  const capped = C !== null && aboveTop && C === rounded;
   if (capped) flags.push(ABOVE_MAXIMUM);
   const { tier, reasons } = cappedConfidence(carryTier, carryReasons, capped);
   const routineC = C !== null && kind.row.implements === 2 && ctx.convention === 'pair_total' ? 2 * C : C;
@@ -1140,7 +1223,9 @@ function carryResult(base, rx, kind, info, ctx, R) {
     possibleTypos: est.disputed.map(setOut),
     flags: own.flags,
   };
-  const S = C === null ? null : cToKg(C, unit, R);
+  // The rounding loss is the rounded load's, before an injury step, whose own cut `margins` lists.
+  const S = C === null ? null : cToKg(rounded, unit, R);
+  const systemAt = (cValue) => cToKg(cValue, unit, R);
   return {
     ...base,
     status: 'ok',
@@ -1153,7 +1238,7 @@ function carryResult(base, rx, kind, info, ctx, R) {
       rawDisplay: round4(toUnit(est.value)),
       targetDisplay: round4(toUnit(T)),
       lossPct: S === null ? null : round2(((T - S) / T) * 100),
-      margins: marginsOf(mCal, null),
+      margins: withInjuryMargin(marginsOf(mCal, null), injury, rounded, systemAt),
       expectedReps: null,
       fit: null,
       nextUp: null,
@@ -1324,6 +1409,26 @@ function marginsOf(mCal, c) {
   const out = [{ kind: 'calibration', pct: round2(mCal * 100) }];
   if (c !== null && c.marginKind !== null) out.push({ kind: c.marginKind, pct: round2(c.margin * 100) });
   return out;
+}
+
+// R-06-103 (BRIEF §6 "lower the loads"): an exercise that loads a reported region (`injuryStress` 1 or more, whatever
+// the severity) starts one step of its grid below the rounded load C: a lighter load or added load, or more
+// assistance. Applied after rounding, so the start always lies below the one the same prescription gets without the
+// reported region (on top of the slot's extra RIR at stress `effort.injuryExtraRir.atStress`, which the prescription
+// already carries). At the lightest load the grid gives (its lowest load, no added load, the most assistance) no step
+// is left: the start stays and the flag says so.
+function injuryStep(C, kind, grid) {
+  if (C === null || grid === null || kind.row.injuryStress < 1) return { C, flag: null };
+  const next = kind.loadKind === 'assistance' ? aboveG(grid, C) : belowG(grid, C);
+  return next === null ? { C, flag: INJURY_AT_LIGHTEST } : { C: next, flag: LOWERED_FOR_INJURY };
+}
+
+// The injury step's cut as a margin of kind `injury`: the percent of the rounded load's system load it takes off.
+function withInjuryMargin(margins, injury, rounded, systemAt) {
+  if (injury.flag !== LOWERED_FOR_INJURY) return margins;
+  const before = systemAt(rounded);
+  const pct = before > 0 ? round2(((before - systemAt(injury.C)) / before) * 100) : null;
+  return [...margins, { kind: 'injury', pct }];
 }
 
 function expectedRepsAt(e1rm, S, rirT, divisor) {

@@ -3,24 +3,34 @@ import { backoffLoad, nextStep, scaleTrackLoad } from './decide.mjs';
 
 /**
  * Temporary states as overlays [PRO 2.14]: the rendered prescription is the base plus every overlay that covers the
- * track, composed by the minimum of the set and load factors and the maximum of the added reps in reserve; the base
- * is never changed, so dropping an overlay restores the pre-overlay rendering exactly (E10). Also the overlay records
- * (easy week, pain reduction), their ids, expiry and the build-back load of a pain hold. Pure.
+ * track, composed by the largest number of sets taken off, then the minimum of the set and load factors, and the
+ * maximum of the added reps in reserve; the base is never changed, so dropping an overlay restores the pre-overlay
+ * rendering exactly (E10). Also the overlay records (easy week, the reactive set cut, pain reduction), their ids,
+ * expiry and the build-back load of a pain hold. Pure.
  *
  * @typedef {import('../rules/load.mjs').Rules} Rules
- * @typedef {{id?: string, kind: 'EASY_WEEK' | 'PAIN_REDUCTION', scope: 'plan' | {tracks: string[]}, effects: {setsBp:
- *   number, loadBp: number, rirAdd: number}, expires: {sessions: number, days: number} | null, progress: {sessions:
- *   number}, appliedIn: number, appliedAt: string, reason: {code: string, params: object}}} Overlay
+ * @typedef {{id?: string, kind: 'EASY_WEEK' | 'VOLUME_DOWN' | 'PAIN_REDUCTION', scope: 'plan' | {tracks: string[]},
+ *   effects: {setsBp: number, loadBp: number, rirAdd: number, setsLess?: number}, expires: {sessions: number, days:
+ *   number} | null, progress: {sessions: number}, appliedIn: number, appliedAt: string, reason: {code: string, params:
+ *   object}}} Overlay
  */
 
 const BP_ONE = 10_000;
 const MS_PER_DAY = 86_400_000;
+/**
+ * The overlays that run their course and end by themselves [PRO 2.14]: the easy week and the reactive set cut, each
+ * reversed by the first run after it has expired. A pain reduction has no expiry: the lifter's report ends it.
+ */
+export const TIMED_OVERLAY_KINDS = Object.freeze(['EASY_WEEK', 'VOLUME_DOWN']);
+/** The working sets the reactive set cut takes off each covered track ([PRO 2.13] "SET_COUNT −1"; DESIGN.md 16.4 #28). */
+export const VOLUME_DOWN_SETS_LESS = 1;
 const OVERLAY_ID = /^ov-([0-9]{4,})$/;
 const ID_DIGITS = 4;
 
 /**
  * The rendered prescription of a track: its `rx` with every covering overlay applied [PRO 2.14] (sets =
- * `max(1, ceil(sets × setsBp / 10000))`; load = `scale(L, loadBp, easier)` when a pain reduction covers the track,
+ * `max(1, ceil(max(1, sets − setsLess) × setsBp / 10000))`, `setsLess` the most sets a covering overlay takes off, 0
+ * when none does, and `setsBp` the smallest factor; load = `scale(L, loadBp, easier)` when a pain reduction covers the track,
  * else `scale(L, loadBp, nearest)`; effort `[min(cap, rirMin + rirAdd), min(cap, rirMax + rirAdd)]` with the cap
  * `effort.rirCap` at both ends, where a pain reduction's `rirAdd` counts less the reserve the track owes it
  * (`owedReserve`: a re-fit's injury reserve whose load cut the reduction stands in for), so the same complaint does not
@@ -68,12 +78,13 @@ export function renderTrack(track, overlays, R, ctx = {}) {
   if (base !== null) out.base = base;
   if (list.length === 0) return out;
   const setsBp = Math.min(...list.map((o) => o.effects.setsBp));
+  const setsLess = Math.max(0, ...list.map((o) => (Number.isInteger(o.effects.setsLess) ? o.effects.setsLess : 0)));
   const loadBp = Math.min(...list.map((o) => o.effects.loadBp));
   const owed = owedReserve(track);
   const rirAdd = Math.max(...list.map((o) => (o.kind === 'PAIN_REDUCTION' ? Math.max(0, o.effects.rirAdd - owed) : o.effects.rirAdd)));
   const pain = list.some((o) => o.kind === 'PAIN_REDUCTION');
   const cap = R.get('effort.rirCap');
-  out.sets = scaledSets(rx.sets, setsBp);
+  out.sets = scaledSets(Math.max(1, rx.sets - setsLess), setsBp);
   out.load = rx.load === null ? null : scaleTrackLoad(track, loadBp, pain ? 'easier' : 'nearest', R, { bodyweightC: options.bodyweightC ?? null });
   out.effort = { rirMin: Math.min(cap, rx.effort.rirMin + rirAdd), rirMax: Math.min(cap, rx.effort.rirMax + rirAdd) };
   const lo = Array.isArray(track.base?.repRange) ? track.base.repRange[0] : Array.isArray(rx.repRange) ? rx.repRange[0] : null;
@@ -177,6 +188,33 @@ export function easyWeekOverlay(x, R) {
 }
 
 /**
+ * The reactive set cut on the affected tracks [PRO 2.13] `VOLUME_DOWN`, [PRO 2.14] (BRIEF §9 "propose an easy week or a
+ * reduction, applied as a temporary state that the next run reverses"; Stage 7 audit R-09-071): the easy week's
+ * alternative when a fatigue signal comes within `easyWeek.minGapDays` of one, so it lasts as the easy week it stands
+ * in for does (`easyWeek.expires`: `daysPerWeek` plan sessions performed under it, or that many days) and takes
+ * `VOLUME_DOWN_SETS_LESS` working set off each covered track, at its load and effort; the base keeps its sets.
+ * @param {{id: string, tracks: string[], daysPerWeek: number, appliedIn: number, appliedAt: string, reason: {code:
+ *   string, params?: object}}} x
+ * @param {Rules} R
+ * @returns {Overlay}
+ */
+export function volumeDownOverlay(x, R) {
+  const expires = R.get('easyWeek.expires');
+  const sessions = expires.sessions === 'daysPerWeek' ? x.daysPerWeek : expires.sessions;
+  return {
+    id: x.id,
+    kind: 'VOLUME_DOWN',
+    scope: { tracks: [...x.tracks].sort() },
+    effects: { setsBp: BP_ONE, loadBp: BP_ONE, rirAdd: 0, setsLess: VOLUME_DOWN_SETS_LESS },
+    expires: { sessions: Math.max(1, Math.trunc(sessions)), days: expires.days },
+    progress: { sessions: 0 },
+    appliedIn: x.appliedIn,
+    appliedAt: x.appliedAt,
+    reason: { code: x.reason.code, params: x.reason.params ?? {} },
+  };
+}
+
+/**
  * A pain reduction on the affected tracks [PRO 2.14] (`pain.reduction`): no expiry; it ends only by the user's
  * report ("better" or "gone") or an accepted option. The region stays in the local plan file only (D-012).
  * @param {{id: string, tracks: string[], region: string, appliedIn: number, appliedAt: string}} x
@@ -198,15 +236,16 @@ export function painOverlay(x, R) {
 }
 
 /**
- * An easy week's progress and expiry [PRO 2.14]: plan sessions performed at or after `appliedAt` add to its progress;
- * it has expired once that reaches `expires.sessions` or `expires.days` days have passed since it was applied.
+ * A timed overlay's progress and expiry [PRO 2.14] (`TIMED_OVERLAY_KINDS`: an easy week, the reactive set cut): plan
+ * sessions performed at or after `appliedAt` add to its progress; it has expired once that reaches `expires.sessions`
+ * or `expires.days` days have passed since it was applied. Any other overlay never expires.
  * @param {Overlay} overlay
  * @param {{runAt: string, sessions: number}} x the plan sessions this run adds
  * @returns {{sessions: number, expired: boolean, by: 'sessions' | 'days' | null}}
  */
-export function easyWeekProgress(overlay, x) {
+export function overlayProgress(overlay, x) {
   const sessions = (overlay.progress?.sessions ?? 0) + Math.max(0, x.sessions ?? 0);
-  if (overlay.kind !== 'EASY_WEEK' || !isObject(overlay.expires)) return { sessions, expired: false, by: null };
+  if (!TIMED_OVERLAY_KINDS.includes(overlay.kind) || !isObject(overlay.expires)) return { sessions, expired: false, by: null };
   if (sessions >= overlay.expires.sessions) return { sessions, expired: true, by: 'sessions' };
   const days = (parseInstant(x.runAt) - parseInstant(overlay.appliedAt)) / MS_PER_DAY;
   if (Number.isFinite(days) && days >= overlay.expires.days) return { sessions, expired: true, by: 'days' };

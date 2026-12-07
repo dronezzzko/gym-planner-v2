@@ -136,20 +136,15 @@
           "complaint": "Elbow discomfort when curling against a band",
           "modify": "Use a lighter band, or stand with the feet closer together, for 15 to 25 reps, and let the band back down slowly.",
           "avoid": "A band so strong that the last reps need a jerk to finish.",
-          "why": "Lighter resistance taken close to failure grows small muscles about as well as heavy work, and heavy low-rep sets add joint strain without extra growth.",
+          "why": "Lighter resistance taken close to failure grows small muscles about as well as heavy work, and heavy low-rep sets need more sets for the same growth and add joint stress at volume.",
           "noteText": "Slow return; lighter if it aches.",
           "confidence": "low",
           "sources": [
             "SRC-schoenfeld-2015-load#1",
-            "SRC-nippard-2023-5levels#2"
+            "SRC-schoenfeld-2021-continuum#3"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Nippard",
-              "claim": "SRC-nippard-2023-5levels#2"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": null
         }
       ],
@@ -358,7 +353,7 @@
           "complaint": "Elbow discomfort when pushing down",
           "modify": "Switch to a rope or an angled bar, use a lighter stack for 12 to 20 reps, and stop just short of a hard lockout.",
           "avoid": "Heavy sets under six reps and snapping the elbows straight.",
-          "why": "A rope or an angled grip is the usual change for uncomfortable triceps work, and heavy sets under six reps add joint strain without extra growth.",
+          "why": "A rope or an angled grip is the usual change for uncomfortable triceps work, and heavy low-rep sets need more sets for the same growth and add joint stress at volume.",
           "noteText": "Rope or angled bar, soft lockout.",
           "noteReplaces": [
             "setup",
@@ -367,15 +362,10 @@
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
-            "SRC-nippard-2023-5levels#2"
+            "SRC-schoenfeld-2021-continuum#3"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Nippard",
-              "claim": "SRC-nippard-2023-5levels#2"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": null
         },
         {
@@ -426,7 +416,17 @@
           "confidence": "low",
           "sources": [
             "SRC-maeo-2023#2"
-          ]
+          ],
+          "provenance": "sourced"
+        },
+        {
+          "entryId": "rope_pushdown",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a bar usually moves at least the rope load on the same station; set at the low end so week one calibrates up."
         }
       ],
       "coaching": {
@@ -616,21 +616,16 @@
           "complaint": "Pain at the inner elbow or forearm when curling a straight bar",
           "modify": "Use a lighter load for 12 to 20 reps and ease into the bottom of each rep; if it still hurts, switch to an EZ bar or dumbbells so the forearms can turn to a comfortable angle.",
           "avoid": "Heavy straight-bar curls with the palms forced fully up, and dropping fast into the bottom of each rep.",
-          "why": "An EZ bar instead of a straight bar is the usual change when curls are uncomfortable, and heavy sets under six reps add joint strain without extra growth.",
+          "why": "An EZ bar instead of a straight bar is the usual change when curls are uncomfortable, and heavy low-rep sets need more sets for the same growth and add joint stress at volume.",
           "noteText": "Ease into the bottom, no bounce.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
-            "SRC-nippard-2023-5levels#2",
+            "SRC-schoenfeld-2021-continuum#3",
             "SRC-schoenfeld-2015-load#1"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Nippard",
-              "claim": "SRC-nippard-2023-5levels#2"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": null
         },
         {
@@ -702,7 +697,26 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "ez_bar_curl",
+          "kind": "related",
+          "ratio": 0.95,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a straight bar moves about the EZ-bar load; set at the low end so week one calibrates up."
+        },
+        {
+          "entryId": "dumbbell_curl",
+          "kind": "related",
+          "ratio": 1.6,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a bar carries about twice one dumbbell; set well below that, per dumbbell, so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Stand tall holding the bar at arm's length, palms up, hands about shoulder width; lift it from a rack at hip height or from the floor.",
         "cues": [
@@ -943,7 +957,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "ez_bar_curl",
+          "kind": "related",
+          "ratio": 0.75,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: the preacher angle moves less than a standing curl; set at the low end so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Sit at the preacher bench with your armpits snug against the top of the pad, and take the EZ bar from the hooks with an underhand grip.",
         "cues": [
@@ -1169,7 +1193,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "dumbbell_reverse_curl",
+          "kind": "related",
+          "ratio": 1.6,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a bar carries about twice one dumbbell; set well below that, per dumbbell, so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Stand holding the bar at arm's length with an overhand grip, palms facing back, hands about shoulder width.",
         "cues": [
@@ -1354,20 +1388,15 @@
           "complaint": "Elbow pain during lying triceps extensions",
           "modify": "Use the EZ bar's angled grips and a lighter load for 10 to 15 reps, lower slowly, and switch to rope pushdowns if it still hurts.",
           "avoid": "Heavy sets lowered fast to the forehead and locking out hard at the top.",
-          "why": "An angled grip or a rope is the usual change for uncomfortable triceps work, and heavy sets under six reps add joint strain without extra growth.",
+          "why": "An angled grip or a rope is the usual change for uncomfortable triceps work, and heavy low-rep sets need more sets for the same growth and add joint stress at volume.",
           "noteText": "Angled grips, lower slowly.",
           "confidence": "low",
           "sources": [
             "SRC-bonilla-2022#3",
-            "SRC-nippard-2023-5levels#2"
+            "SRC-schoenfeld-2021-continuum#3"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Nippard",
-              "claim": "SRC-nippard-2023-5levels#2"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": null
         },
         {
@@ -1663,7 +1692,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "dumbbell_wrist_curl",
+          "kind": "related",
+          "ratio": 1.6,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a bar carries about twice one dumbbell; set well below that, per dumbbell, so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Sit on a bench holding the bar with an underhand grip, hands about shoulder width, forearms on your thighs and wrists just past your knees.",
         "cues": [
@@ -2115,20 +2154,15 @@
           "complaint": "Elbow discomfort when curling",
           "modify": "Use a lighter stack for 12 to 20 reps, lower over about two seconds, and try a rope handle so the forearms can turn.",
           "avoid": "Heavy sets under six reps and letting the stack yank the arms straight.",
-          "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the arms about as well.",
+          "why": "Heavy low-rep sets need more sets for the same growth and add joint stress at volume, and lighter loads taken close to failure grow the arms about as well.",
           "noteText": "Slow lowering; lighter if it aches.",
           "confidence": "low",
           "sources": [
-            "SRC-nippard-2023-5levels#2",
+            "SRC-schoenfeld-2021-continuum#3",
             "SRC-schoenfeld-2015-load#1"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Nippard",
-              "claim": "SRC-nippard-2023-5levels#2"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": null
         },
         {
@@ -2413,10 +2447,6 @@
         "progression": "duration",
         "defaults": {
           "hypertrophy": {
-            "repRange": [
-              1,
-              1
-            ],
             "rir": [
               1,
               2
@@ -2424,10 +2454,6 @@
             "restSec": 60
           },
           "strength": {
-            "repRange": [
-              1,
-              1
-            ],
             "rir": [
               1,
               2
@@ -2578,7 +2604,7 @@
           "complaint": "Elbow discomfort when curling",
           "modify": "Use lighter dumbbells for 12 to 20 reps, lower over about two seconds, and turn the palms only as far up as feels comfortable.",
           "avoid": "Heavy sets under six reps and dropping fast into straight arms.",
-          "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the arms about as well.",
+          "why": "Heavy low-rep sets need more sets for the same growth and add joint stress at volume, and lighter loads taken close to failure grow the arms about as well.",
           "noteText": "Turn the palms only partway.",
           "noteReplaces": [
             "setup",
@@ -2586,16 +2612,11 @@
           ],
           "confidence": "low",
           "sources": [
-            "SRC-nippard-2023-5levels#2",
+            "SRC-schoenfeld-2021-continuum#3",
             "SRC-schoenfeld-2015-load#1"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Nippard",
-              "claim": "SRC-nippard-2023-5levels#2"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": null
         },
         {
@@ -2648,7 +2669,35 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "hammer_curl",
+          "kind": "related",
+          "ratio": 0.8,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a palms-up grip usually moves a little less than a neutral grip; set at the low end so week one calibrates up."
+        },
+        {
+          "entryId": "incline_dumbbell_curl",
+          "kind": "related",
+          "ratio": 1.05,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: the standing curl moves more than the incline curl; set at the low end so week one calibrates up."
+        },
+        {
+          "entryId": "barbell_curl",
+          "kind": "related",
+          "ratio": 0.45,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: one dumbbell carries a little under half the bar load; set at the low end, per dumbbell, so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Stand with a dumbbell in each hand, arms straight at your sides, palms facing forward.",
         "cues": [
@@ -2829,20 +2878,15 @@
           "complaint": "Elbow discomfort at lockout",
           "modify": "Use a lighter dumbbell for 15 to 25 reps and straighten the arm smoothly without snapping into lockout.",
           "avoid": "Swinging a heavy dumbbell so the elbow snaps straight.",
-          "why": "Lighter loads taken close to failure grow the triceps about as well as heavy ones, and heavy sets under six reps add joint strain without extra growth.",
+          "why": "Lighter loads taken close to failure grow the triceps about as well as heavy ones, and heavy low-rep sets need more sets for the same growth and add joint stress at volume.",
           "noteText": "Smooth lockout, no snapping.",
           "confidence": "low",
           "sources": [
             "SRC-schoenfeld-2015-load#1",
-            "SRC-nippard-2023-5levels#2"
+            "SRC-schoenfeld-2021-continuum#3"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Nippard",
-              "claim": "SRC-nippard-2023-5levels#2"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": null
         }
       ],
@@ -3081,20 +3125,15 @@
           "complaint": "Elbow discomfort in the deep stretch",
           "modify": "Use a lighter dumbbell for 12 to 20 reps and lower it behind your head slowly.",
           "avoid": "Heavy sets under six reps and dropping the dumbbell into the bottom.",
-          "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the triceps about as well.",
+          "why": "Heavy low-rep sets need more sets for the same growth and add joint stress at volume, and lighter loads taken close to failure grow the triceps about as well.",
           "noteText": "Slow lowering; lighter if it aches.",
           "confidence": "low",
           "sources": [
-            "SRC-nippard-2023-5levels#2",
+            "SRC-schoenfeld-2021-continuum#3",
             "SRC-schoenfeld-2015-load#1"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Nippard",
-              "claim": "SRC-nippard-2023-5levels#2"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": null
         },
         {
@@ -3593,7 +3632,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "barbell_reverse_curl",
+          "kind": "related",
+          "ratio": 0.45,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: one dumbbell carries a little under half the bar load; set at the low end, per dumbbell, so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Stand with a dumbbell in each hand at your sides, palms facing back in an overhand grip.",
         "cues": [
@@ -4071,7 +4120,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "barbell_wrist_curl",
+          "kind": "related",
+          "ratio": 0.4,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: one dumbbell carries a little under half the bar load; set at the low end, per dumbbell, so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Sit with a dumbbell in each hand, forearms resting on your thighs, palms up and wrists just past your knees.",
         "cues": [
@@ -4264,20 +4323,15 @@
           "complaint": "Elbow discomfort when curling",
           "modify": "Use a lighter load for 12 to 20 reps, lower over about two seconds, and switch to hammer curls if the elbow still objects.",
           "avoid": "Heavy sets under six reps and bouncing out of the bottom.",
-          "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the arms about as well.",
+          "why": "Heavy low-rep sets need more sets for the same growth and add joint stress at volume, and lighter loads taken close to failure grow the arms about as well.",
           "noteText": "Slow lowering; lighter if it aches.",
           "confidence": "low",
           "sources": [
-            "SRC-nippard-2023-5levels#2",
+            "SRC-schoenfeld-2021-continuum#3",
             "SRC-schoenfeld-2015-load#1"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Nippard",
-              "claim": "SRC-nippard-2023-5levels#2"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": null
         },
         {
@@ -4340,7 +4394,26 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "barbell_curl",
+          "kind": "related",
+          "ratio": 0.9,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: an angled grip moves about the straight-bar load; set at the low end so week one calibrates up."
+        },
+        {
+          "entryId": "barbell_preacher_curl",
+          "kind": "related",
+          "ratio": 1.05,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a standing curl moves more than the preacher curl; set at the low end so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Stand holding the EZ bar on its angled grips, palms up and turned slightly in, arms straight; pick it up from a rack or from the floor.",
         "cues": [
@@ -4526,20 +4599,15 @@
           "complaint": "Elbow discomfort when curling",
           "modify": "Use lighter dumbbells for 12 to 20 reps and lower over about two seconds without letting them drop.",
           "avoid": "Heavy sets under six reps and swinging the dumbbells up.",
-          "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the arms about as well.",
+          "why": "Heavy low-rep sets need more sets for the same growth and add joint stress at volume, and lighter loads taken close to failure grow the arms about as well.",
           "noteText": "Slow lowering; lighter if it aches.",
           "confidence": "low",
           "sources": [
-            "SRC-nippard-2023-5levels#2",
+            "SRC-schoenfeld-2021-continuum#3",
             "SRC-schoenfeld-2015-load#1"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Nippard",
-              "claim": "SRC-nippard-2023-5levels#2"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": null
         }
       ],
@@ -4559,7 +4627,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "dumbbell_curl",
+          "kind": "related",
+          "ratio": 1,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a neutral grip usually moves at least the palms-up load; set at the low end so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Stand with a dumbbell in each hand at your sides, palms facing your thighs.",
         "cues": [
@@ -4774,20 +4852,15 @@
           "complaint": "Elbow discomfort at the bottom of the curl",
           "modify": "Use lighter dumbbells for 12 to 20 reps and lower slowly into straight arms without letting them drop.",
           "avoid": "Heavy sets under six reps and dropping the dumbbells into the stretched bottom position.",
-          "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the arms about as well.",
+          "why": "Heavy low-rep sets need more sets for the same growth and add joint stress at volume, and lighter loads taken close to failure grow the arms about as well.",
           "noteText": "Slow lowering; lighter if it aches.",
           "confidence": "low",
           "sources": [
-            "SRC-nippard-2023-5levels#2",
+            "SRC-schoenfeld-2021-continuum#3",
             "SRC-schoenfeld-2015-load#1"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Nippard",
-              "claim": "SRC-nippard-2023-5levels#2"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": null
         }
       ],
@@ -4814,7 +4887,17 @@
           ]
         }
       ],
-      "proxies": [],
+      "proxies": [
+        {
+          "entryId": "dumbbell_curl",
+          "kind": "related",
+          "ratio": 0.75,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: the incline curl starts from a deep stretch and moves less; set at the low end so week one calibrates up."
+        }
+      ],
       "coaching": {
         "setup": "Set an adjustable bench to about 45 to 60 degrees, sit back with a dumbbell in each hand and let the arms hang straight down.",
         "cues": [
@@ -5231,21 +5314,16 @@
           "complaint": "Elbow discomfort on the triceps machine",
           "modify": "Use a lighter stack for 12 to 20 reps, move smoothly into lockout without slamming it, and switch to a rope pushdown or a kickback if it still hurts.",
           "avoid": "Heavy sets under six reps and letting the stack slam the arms back.",
-          "why": "Heavy sets under six reps add joint strain without extra growth, lighter loads taken close to failure grow the triceps about as well, and a same-goal exercise is the next step.",
+          "why": "Heavy low-rep sets need more sets for the same growth and add joint stress at volume, lighter loads taken close to failure grow the triceps about as well, and a same-goal exercise is the next step.",
           "noteText": "Smooth lockout, no slamming.",
           "confidence": "low",
           "sources": [
-            "SRC-nippard-2023-5levels#2",
+            "SRC-schoenfeld-2021-continuum#3",
             "SRC-schoenfeld-2015-load#1",
             "SRC-bonilla-2022#3"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Nippard",
-              "claim": "SRC-nippard-2023-5levels#2"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": null
         }
       ],
@@ -5494,20 +5572,15 @@
           "complaint": "Elbow discomfort in the deep stretch",
           "modify": "Use a lighter stack for 12 to 20 reps, lower into the stretch slowly, and stop just short of a hard lockout.",
           "avoid": "Heavy sets under six reps and bouncing out of the stretch.",
-          "why": "Heavy sets under six reps add joint strain without extra growth, and lighter loads taken close to failure grow the triceps about as well.",
+          "why": "Heavy low-rep sets need more sets for the same growth and add joint stress at volume, and lighter loads taken close to failure grow the triceps about as well.",
           "noteText": "Slow stretch; lighter if it aches.",
           "confidence": "low",
           "sources": [
-            "SRC-nippard-2023-5levels#2",
+            "SRC-schoenfeld-2021-continuum#3",
             "SRC-schoenfeld-2015-load#1"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Nippard",
-              "claim": "SRC-nippard-2023-5levels#2"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": null
         }
       ],
@@ -5542,7 +5615,8 @@
           "confidence": "low",
           "sources": [
             "SRC-maeo-2023#2"
-          ]
+          ],
+          "provenance": "sourced"
         },
         {
           "entryId": "bar_pushdown",
@@ -5551,7 +5625,8 @@
           "confidence": "low",
           "sources": [
             "SRC-maeo-2023#2"
-          ]
+          ],
+          "provenance": "sourced"
         }
       ],
       "coaching": {
@@ -5736,21 +5811,16 @@
           "complaint": "Elbow discomfort when pushing down",
           "modify": "Use a lighter stack for 12 to 20 reps, stop just short of a hard lockout, and if it still hurts switch to a kickback or the triceps machine.",
           "avoid": "Heavy sets under six reps and snapping the elbows straight.",
-          "why": "Heavy sets under six reps add joint strain without extra growth, lighter loads taken close to failure grow the triceps about as well, and a same-goal exercise is the next step.",
+          "why": "Heavy low-rep sets need more sets for the same growth and add joint stress at volume, lighter loads taken close to failure grow the triceps about as well, and a same-goal exercise is the next step.",
           "noteText": "No hard lockout, smooth reps.",
           "confidence": "low",
           "sources": [
-            "SRC-nippard-2023-5levels#2",
+            "SRC-schoenfeld-2021-continuum#3",
             "SRC-schoenfeld-2015-load#1",
             "SRC-bonilla-2022#3"
           ],
-          "attributions": [
-            {
-              "expert": "Jeff Nippard",
-              "claim": "SRC-nippard-2023-5levels#2"
-            }
-          ],
-          "basis": "named_expert",
+          "attributions": [],
+          "basis": "general_practice",
           "dissent": null
         }
       ],
@@ -5786,7 +5856,17 @@
           "confidence": "low",
           "sources": [
             "SRC-maeo-2023#2"
-          ]
+          ],
+          "provenance": "sourced"
+        },
+        {
+          "entryId": "bar_pushdown",
+          "kind": "related",
+          "ratio": 0.8,
+          "confidence": "low",
+          "sources": [],
+          "provenance": "estimate",
+          "note": "Unverified estimate: a rope usually moves less than a bar on the same station; set at the low end so week one calibrates up."
         }
       ],
       "coaching": {

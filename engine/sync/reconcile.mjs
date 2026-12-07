@@ -2605,15 +2605,17 @@ function writtenWeights(valueItems) {
 }
 
 // The covering overlays of a head track as they scale what Hevy holds (`renderTrack`, [PRO 2.14]): `sets` when the
-// smallest `setsBp` scales set counts, `load` when the smallest `loadBp` scales loads, with that `loadBp` and the
-// rounding mode the rendering uses (`easier` under a pain reduction, else `nearest`); null when no overlay covers it.
+// smallest `setsBp` scales set counts or an overlay takes sets off (`setsLess`, the reactive set cut `VOLUME_DOWN`),
+// `load` when the smallest `loadBp` scales loads, with that `loadBp` and the rounding mode the rendering uses (`easier`
+// under a pain reduction, else `nearest`); null when no overlay covers it.
 function overlayScale(plan, trackId) {
   const list = Object.values(plan?.prescription?.overlays ?? {}).filter((o) => coversTrack(o, trackId) && isObject(o.effects));
   if (list.length === 0) return null;
   const setsBp = Math.min(...list.map((o) => o.effects.setsBp).filter(Number.isFinite));
   const loadBp = Math.min(...list.map((o) => o.effects.loadBp).filter(Number.isFinite));
+  const setsLess = Math.max(0, ...list.map((o) => o.effects.setsLess).filter(Number.isInteger));
   return {
-    sets: setsBp < BP_ONE,
+    sets: setsBp < BP_ONE || setsLess > 0,
     load: loadBp < BP_ONE,
     loadBp: Math.max(0, Math.min(BP_ONE, loadBp)),
     mode: list.some((o) => o.kind === 'PAIN_REDUCTION') ? 'easier' : 'nearest',

@@ -315,12 +315,17 @@ async function expectV3Clean(id, change, { rules } = {}) {
   expectNoError(await runV3(id, change, { rules }), ['V3']);
 }
 
+// A hold or a carry takes no default rep range (DESIGN.md 6a, V3 REP_RANGE_UNUSED).
+const withoutRepRanges = (e) => {
+  for (const goal of ['hypertrophy', 'strength']) delete e.coaching.defaults[goal].repRange;
+};
 const asDuration = (e) => {
   e.hevy.type = 'duration';
   e.durationKind = 'hold';
   e.durationCapSec = 45;
   e.bodyweightFraction = null;
   e.coaching.progression = 'duration';
+  withoutRepRanges(e);
 };
 const asCarry = (e) => {
   e.hevy.type = 'short_distance_weight';
@@ -328,6 +333,7 @@ const asCarry = (e) => {
   e.liftFamily = null;
   e.distanceCapM = 40;
   e.coaching.progression = 'carry';
+  withoutRepRanges(e);
 };
 
 describe('V3 on the toy database', () => {
@@ -607,6 +613,7 @@ describe('V3: type, load class and smallest step (DESIGN.md 6a)', () => {
       e.durationCapSec = 45;
       e.smallestStep = { kg: 1.25, lb: 2.5, basis: 'the next plate up' };
       e.coaching.progression = 'duration';
+      withoutRepRanges(e);
     });
   });
 
@@ -867,12 +874,14 @@ describe('V3: proxies never involve a nominal entry and join an assisted machine
     }, { mention: ['lat_pulldown_cable', 'station'] });
   });
 
+  // The partners below share the entry's pattern and primary muscle, so only the station rule is under test (a proxy
+  // never crosses patterns, PROXY_PATTERN).
   test('two entries on the assisted machine\'s own station may be proxies of each other', async () => {
     await expectV3Clean('lat_pulldown_cable', (e, byId) => {
       asAssistedMachine(e);
-      asAssistedMachine(byId('cable_row_v'));
-      e.proxies = [proxy('cable_row_v')];
-      byId('cable_row_v').proxies = [proxy('lat_pulldown_cable')];
+      asAssistedMachine(byId('lat_pulldown_band'));
+      e.proxies = [proxy('lat_pulldown_band')];
+      byId('lat_pulldown_band').proxies = [proxy('lat_pulldown_cable')];
     });
   });
 
@@ -883,7 +892,7 @@ describe('V3: proxies never involve a nominal entry and join an assisted machine
       e.bodyweightFraction = 1;
       e.loadModel = 'standard';
       e.smallestStep = { kg: 5, lb: 10, basis: 'one step of assistance' };
-      e.proxies = [proxy('push_up')];
+      e.proxies = [proxy('lat_pulldown_cable')];
     });
   });
 });
@@ -907,5 +916,140 @@ describe('V3: movement tags and cautions', () => {
 
   test('caution ids are unique within the entry', async () => {
     await expectV3('squat_barbell', (e) => { e.cautions[2].id = e.cautions[0].id; }, { mention: [entryOf(BASE, 'squat_barbell').cautions[0].id] });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// BRIEF §3, Nippard's tier criteria (R-03-016; DESIGN.md 6a 'Tier rule', V3 TIER_TOP_NO_LOAD_STEP): a top tier, for
+// either goal, needs an exercise that is simple to progress in small, repeatable load steps.
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('V3: a top tier needs a load step (R-03-016)', () => {
+  test('a top hypertrophy tier on a nominal band entry fails (TIER_TOP_NO_LOAD_STEP)', async () => {
+    await expectV3('lateral_raise_band', (e) => { e.tiers.hypertrophy.tier = 'top'; }, { mention: ['TIER_TOP_NO_LOAD_STEP', 'hypertrophy'] });
+  });
+
+  test('a top strength tier on a standard entry with no load step fails', async () => {
+    await expectV3('push_up', (e) => {
+      assert.equal(e.smallestStep.kg, null, 'test setup: the push-up has no load step');
+      e.tiers.strength.tier = 'top';
+    }, { mention: ['TIER_TOP_NO_LOAD_STEP', 'strength'] });
+  });
+
+  test('the same band entry rated upper passes', async () => {
+    await expectV3Clean('lateral_raise_band', (e) => { e.tiers.hypertrophy.tier = 'upper'; });
+  });
+
+  test('a top tier on an entry with a load step passes', async () => {
+    await expectV3Clean('lateral_raise_dumbbell', (e) => { e.tiers.hypertrophy.tier = 'top'; });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// DESIGN.md 6a `coaching.defaults` (scan finding "unfinished"): a rep range for every entry prescribed in reps, none
+// for a hold or a carry, which no module reads one for.
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('V3: default rep ranges follow the prescription type', () => {
+  test('a duration entry with a default rep range fails (REP_RANGE_UNUSED)', async () => {
+    await expectV3('dead_bug', (e) => {
+      asDuration(e);
+      e.coaching.defaults.hypertrophy.repRange = [1, 1];
+    }, { mention: ['REP_RANGE_UNUSED', 'hypertrophy'] });
+  });
+
+  test('a carry with a default rep range fails (REP_RANGE_UNUSED)', async () => {
+    await expectV3('goblet_squat', (e) => {
+      asCarry(e);
+      e.coaching.defaults.strength.repRange = [6, 10];
+    }, { mention: ['REP_RANGE_UNUSED', 'strength'] });
+  });
+
+  test('a weight_reps entry without a default rep range fails (REP_RANGE_MISSING)', async () => {
+    await expectV3('lateral_raise_dumbbell', (e) => { delete e.coaching.defaults.hypertrophy.repRange; }, { mention: ['REP_RANGE_MISSING', 'hypertrophy'] });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// DESIGN.md 6a `proxies` (D-028, D-087; R-07-110): a proxy stays within the movement pattern and shares a primary
+// muscle; an estimate joins only closely related lifts, at low confidence with a note; a pair in both directions
+// multiplies to at most 1.
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('V3: proxies join closely related lifts (D-028, D-087)', () => {
+  const related = (entryId, ratio, extra = {}) => ({ entryId, kind: 'related', ratio, confidence: 'low', sources: [], ...extra });
+  const estimate = (entryId, ratio, extra = {}) =>
+    related(entryId, ratio, { provenance: 'estimate', note: 'Unverified estimate for the test, set at the low end.', ...extra });
+
+  test('a proxy across movement patterns fails (PROXY_PATTERN)', async () => {
+    await expectV3('bench_press_barbell', (e) => {
+      e.proxies = [{ entryId: 'dumbbell_row', kind: 'variant', ratio: 1, confidence: 'low', sources: [] }];
+    }, { mention: ['PROXY_PATTERN', 'dumbbell_row'] });
+  });
+
+  test('a proxy sharing no primary muscle fails (PROXY_MUSCLES)', async () => {
+    await expectV3('squat_barbell', (e, byId) => {
+      byId('leg_press').muscles = { primary: ['adductors'], secondary: ['quads', 'glutes'], emphasis: [] };
+      e.proxies = [related('leg_press', 1)];
+    }, { mention: ['PROXY_MUSCLES', 'leg_press'] });
+  });
+
+  test('a variant labelled an estimate fails (PROXY_PROVENANCE)', async () => {
+    await expectV3('goblet_squat', (e) => {
+      e.proxies = [{ entryId: 'squat_barbell', kind: 'variant', ratio: 1, confidence: 'low', sources: [], provenance: 'estimate' }];
+    }, { mention: ['PROXY_PROVENANCE', 'squat_barbell'] });
+  });
+
+  test('an estimate between closely related lifts passes (implement change, same muscles, type and side)', async () => {
+    await expectV3Clean('bench_press_barbell', (e) => { e.proxies = [estimate('incline_press_dumbbell', 1.6)]; });
+  });
+
+  test('an estimate above low confidence fails', async () => {
+    await expectV3('bench_press_barbell', (e) => { e.proxies = [estimate('incline_press_dumbbell', 1.6, { confidence: 'moderate' })]; }, { mention: ['PROXY_ESTIMATE', 'low confidence'] });
+  });
+
+  test('an estimate without a note fails', async () => {
+    await expectV3('bench_press_barbell', (e) => {
+      const p = estimate('incline_press_dumbbell', 1.6);
+      delete p.note;
+      e.proxies = [p];
+    }, { mention: ['PROXY_ESTIMATE', 'note'] });
+  });
+
+  test('an estimate across Hevy types fails', async () => {
+    await expectV3('bench_press_barbell', (e) => { e.proxies = [estimate('push_up', 1)]; }, { mention: ['PROXY_ESTIMATE', 'reps_only'] });
+  });
+
+  test('an estimate between a one-sided and a two-sided entry fails', async () => {
+    await expectV3('bench_press_barbell', (e, byId) => {
+      byId('incline_press_dumbbell').unilateral = true;
+      e.proxies = [estimate('incline_press_dumbbell', 1.6)];
+    }, { mention: ['PROXY_ESTIMATE', 'one side'] });
+  });
+
+  test('an estimate between primary muscles that differ fails', async () => {
+    await expectV3('squat_barbell', (e) => { e.proxies = [estimate('leg_press', 1)]; }, { mention: ['PROXY_ESTIMATE', 'primary muscles'] });
+  });
+
+  test('an estimate with a machine of another station fails', async () => {
+    await expectV3('bench_press_barbell', (e) => { e.proxies = [estimate('chest_press_machine', 1)]; }, { mention: ['PROXY_ESTIMATE', 'station'] });
+  });
+
+  test('a sourced related proxy is not held to the estimate rules in V3', async () => {
+    await expectV3Clean('bench_press_barbell', (e) => { e.proxies = [related('chest_press_machine', 1, { provenance: 'sourced', confidence: 'moderate' })]; });
+  });
+
+  test('two proxies whose ratios multiply above 1 fail (PROXY_RATIOS_GENEROUS)', async () => {
+    await expectV3('bench_press_barbell', (e, byId) => {
+      e.proxies = [estimate('incline_press_dumbbell', 2.5)];
+      byId('incline_press_dumbbell').proxies = [estimate('bench_press_barbell', 0.5)];
+    }, { mention: ['PROXY_RATIOS_GENEROUS', '1.25'] });
+  });
+
+  test('two proxies whose ratios multiply to exactly 1 pass', async () => {
+    await expectV3Clean('bench_press_barbell', (e, byId) => {
+      e.proxies = [estimate('incline_press_dumbbell', 2)];
+      byId('incline_press_dumbbell').proxies = [estimate('bench_press_barbell', 0.5)];
+    });
   });
 });

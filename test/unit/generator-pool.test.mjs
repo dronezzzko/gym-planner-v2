@@ -25,6 +25,7 @@ import {
   findingsWith,
   fn,
   generate,
+  generateShipped,
   makeDb,
   makeProfile,
   makeResolution,
@@ -125,6 +126,32 @@ describe('generator.md 6.2: the pool, read through generatePlan', () => {
     assert.deepEqual(paramOf(f[0], 'alternatives'), ['lat_raise_cable', 'lat_raise_db']);
     assert.equal(usedIds(plan).has('ohp_bb'), false);
     assert.equal(plan.status, 'needsDecision');
+  });
+
+  // R-07-063 (Stage 7 audit): on the shipped database every swap of these must-includes shares the tag or the item that
+  // removed it, so the swaps alone left the user no alternative. The list goes on with the pool's other entries for the
+  // same muscles: the same movement first, then the must-include's first primary muscle, each by the selection key.
+  test('shipped database: a removed must-include whose swaps are all removed still gets up to three pool-safe alternatives for its muscles', () => {
+    const cases = [
+      ['barbell_overhead_press', { injuries: [{ region: 'shoulder', severity: 'moderate', tags: ['overhead_press'] }] }, 'injury_pattern'],
+      ['barbell_back_squat', { injuries: [{ region: 'knee', severity: 'moderate', tags: ['deep_knee_flexion'] }] }, 'injury_pattern'],
+      ['barbell_bench_press', { injuries: [{ region: 'shoulder', severity: 'moderate', tags: ['horizontal_press'] }] }, 'injury_pattern'],
+      ['lat_pulldown', { equipment: { location: 'home_gym', items: ['dumbbells', 'flat_bench'] } }, 'equipment'],
+    ];
+    for (const [id, extra, reason] of cases) {
+      const { plan, db } = generateShipped({ ...INTERMEDIATE, mustInclude: [id], ...extra });
+      const f = findingsWith(plan, 'MUST_INCLUDE_UNAVAILABLE', { entryId: id });
+      assert.equal(f.length, 1, id);
+      assert.equal(paramOf(f[0], 'reason'), reason, id);
+      const alternatives = paramOf(f[0], 'alternatives');
+      assert.ok(alternatives.length >= 1 && alternatives.length <= 3, `${id}: ${JSON.stringify(alternatives)}`);
+      const removed = new Set(plan.removed.map((r) => r.entryId));
+      const primaries = db.entries.get(id).muscles.primary;
+      for (const alt of alternatives) {
+        assert.equal(removed.has(alt), false, `${id}: ${alt} is in the pool`);
+        assert.ok(db.entries.get(alt).muscles.primary.some((m) => primaries.includes(m)), `${id}: ${alt} shares a primary muscle`);
+      }
+    }
   });
 });
 

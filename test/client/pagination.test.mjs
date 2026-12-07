@@ -415,6 +415,112 @@ describe('envelopes are read per endpoint (DESIGN 7.2, PLATFORM-FACTS 4.2)', () 
   });
 });
 
+describe('getExerciseHistory sends start_date and end_date as full ISO 8601 date-times (H-RD-5, R-04-025)', () => {
+  const HISTORY_PATH = '/v1/exercise_history/D04AC939';
+
+  async function sent(opts) {
+    const ff = createFixtureFetch({ routes: [{ path: HISTORY_PATH, response: jsonResponse(200, { exercise_history: [] }) }] });
+    assert.deepEqual(await fixtureClient(ff).client.getExerciseHistory('D04AC939', opts), []);
+    assert.equal(ff.calls.length, 1);
+    assert.equal(ff.calls[0].path, HISTORY_PATH);
+    return { query: ff.calls[0].query, search: new URL(ff.calls[0].url).search };
+  }
+
+  test('a calendar day is a UTC day: a start from its first millisecond, an end through its last', async () => {
+    const { query, search } = await sent({ startDate: '2026-10-01', endDate: '2026-10-31' });
+    assert.deepEqual(query, { start_date: '2026-10-01T00:00:00.000Z', end_date: '2026-10-31T23:59:59.999Z' });
+    assert.equal(search, '?start_date=2026-10-01T00%3A00%3A00.000Z&end_date=2026-10-31T23%3A59%3A59.999Z');
+    const days = [
+      ['2028-02-29', '2028-02-29T00:00:00.000Z', '2028-02-29T23:59:59.999Z'],
+      ['2026-12-31', '2026-12-31T00:00:00.000Z', '2026-12-31T23:59:59.999Z'],
+      ['2027-01-01', '2027-01-01T00:00:00.000Z', '2027-01-01T23:59:59.999Z'],
+    ];
+    for (const [day, start, end] of days) {
+      assert.deepEqual((await sent({ startDate: day, endDate: day })).query, { start_date: start, end_date: end }, day);
+    }
+  });
+
+  test('a date-time keeps its instant, sent in UTC with milliseconds: an offset is applied, none means UTC', async () => {
+    const cases = [
+      ['2026-10-01T00:00:00Z', '2026-10-01T00:00:00.000Z'],
+      ['2026-10-01T00:00:00.000Z', '2026-10-01T00:00:00.000Z'],
+      ['2026-10-01T06:30:00+02:00', '2026-10-01T04:30:00.000Z'],
+      ['2026-09-30T22:15:00-05:30', '2026-10-01T03:45:00.000Z'],
+      ['2026-10-01T06:30', '2026-10-01T06:30:00.000Z'],
+      ['2026-10-01T06:30:15.123456Z', '2026-10-01T06:30:15.123Z'],
+      ['2026-10-31T23:59:59Z', '2026-10-31T23:59:59.000Z'],
+    ];
+    for (const [given, expected] of cases) {
+      const { query } = await sent({ startDate: given, endDate: given });
+      assert.deepEqual(query, { start_date: expected, end_date: expected }, given);
+    }
+  });
+
+  test('only the dates given are sent, and without dates the request URL carries no query at all', async () => {
+    for (const opts of [undefined, null, {}, { startDate: null, endDate: null }, { startDate: undefined, endDate: undefined }]) {
+      const { query, search } = await sent(opts);
+      assert.deepEqual(query, {}, JSON.stringify(opts));
+      assert.equal(search, '', JSON.stringify(opts));
+    }
+    assert.deepEqual((await sent({ startDate: '2026-10-01' })).query, { start_date: '2026-10-01T00:00:00.000Z' });
+    assert.deepEqual((await sent({ endDate: '2026-10-31' })).query, { end_date: '2026-10-31T23:59:59.999Z' });
+  });
+
+  test('anything else is a TypeError and nothing is sent', async () => {
+    const values = [
+      '',
+      '   ',
+      'yesterday',
+      '2026-13-01',
+      '2026-02-30',
+      '2026-10-01T24:00:00Z',
+      '01/10/2026',
+      '2026-10-01 garbage',
+      ' 2026-10-01',
+      '9999-12-31T23:30:00-01:00',
+      20261001,
+      true,
+      {},
+    ];
+    for (const value of values) {
+      for (const name of ['startDate', 'endDate']) {
+        const ff = createFixtureFetch({ routes: [{ path: HISTORY_PATH, response: jsonResponse(200, { exercise_history: [] }) }] });
+        await assert.rejects(
+          fixtureClient(ff).client.getExerciseHistory('D04AC939', { [name]: value }),
+          (error) => error instanceof TypeError && error.message.startsWith(`${name} must be`),
+          `${name} ${JSON.stringify(value)}`,
+        );
+        assert.equal(ff.calls.length, 0, `${name} ${JSON.stringify(value)}: nothing sent`);
+      }
+    }
+  });
+
+  test('against the local fake, a range of calendar days includes every workout on its last day', async () => {
+    const fake = await startFakeHevy({ seed: 'user-kg', clock: createFakeClock('2026-11-21T00:00:00Z') });
+    try {
+      const clock = createTestClock(T0);
+      const client = createHevyClient({ key: fake.key, baseUrl: fake.url, testMode: true, fetchImpl: loopbackFetch().fetch, sleep: clock.sleep, now: clock.now });
+      const utcDay = (iso) => new Date(Date.parse(iso)).toISOString().slice(0, 10);
+      const { items: workouts } = await client.listAll('workouts');
+      const workout = workouts.find((w) => Date.parse(w.start_time) % 86_400_000 !== 0 && w.exercises?.length > 0);
+      assert.ok(workout, 'the seed has a workout that starts after midnight UTC');
+      const templateId = workout.exercises[0].exercise_template_id;
+      const day = utcDay(workout.start_time);
+      const all = await client.getExerciseHistory(templateId);
+      const expected = all.filter((entry) => utcDay(entry.workout_start_time) === day);
+      assert.ok(expected.some((entry) => entry.workout_id === workout.id));
+      fake.requests.length = 0;
+      assert.deepEqual(await client.getExerciseHistory(templateId, { startDate: day, endDate: day }), expected);
+      assert.deepEqual(
+        fake.requests.map((r) => [r.method, r.path, r.query]),
+        [['GET', `/v1/exercise_history/${templateId}`, { start_date: `${day}T00:00:00.000Z`, end_date: `${day}T23:59:59.999Z` }]],
+      );
+    } finally {
+      await fake.close();
+    }
+  });
+});
+
 describe('pagination against the local fake (DESIGN 12.1)', () => {
   let fake;
   before(async () => {

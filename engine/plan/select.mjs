@@ -310,9 +310,7 @@ export function injuryModification(entry, injuries, R, ix) {
 export function selectionKey(entry, slot, ctx) {
   const R = ctx.rules;
   const ix = ctx.ix ?? indexTaxonomy(ctx.taxonomy);
-  const factor = R.get('injury.severityFactor');
-  let injury = 0;
-  for (const i of listOf(ctx.injuries)) injury += factor[i.severity] * Math.max(0, stressAt(entry, i.region) - 1);
+  const injury = injuryRank(entry, ctx.injuries, R);
   const adjustments = listOf(entry.adjustments).length;
   const skill = SKILL[entry.skill] ?? 2;
   const stability = LEVEL[entry.stability] ?? 2;
@@ -344,6 +342,30 @@ export function selectionKey(entry, slot, ctx) {
     entry.id,
   ];
 }
+
+/**
+ * Key component 2 of generator.md 2.5, the injury stress of an entry: the sum over the reported injuries of
+ * `injury.severityFactor[severity]` times its stress at the region above 1 (`max(0, stress - 1)`).
+ * @param {object} entry
+ * @param {{region: string, severity: string}[] | undefined} injuries the normalised injuries
+ * @param {Rules} R
+ * @returns {number}
+ */
+export function injuryRank(entry, injuries, R) {
+  const factor = R.get('injury.severityFactor');
+  let injury = 0;
+  for (const i of listOf(injuries)) injury += factor[i.severity] * Math.max(0, stressAt(entry, i.region) - 1);
+  return injury;
+}
+
+/**
+ * Lock kinds whose slot ranks its candidates safety first (generator.md 2.5, R-06-102): a strength main-lift lock is
+ * the engine's choice for a strength goal, so it honours a reported injury like every other slot: its candidates are
+ * ordered by the injury stress (key 2) before the key itself, and the lock decides only among the best-tolerated ones.
+ * A performance-focus lock names the lift the user asked for and keeps the key's order (the pool's injury filter and
+ * the slot's cautions and extra reserve still apply to it).
+ */
+export const SAFETY_FIRST_LOCKS = Object.freeze(new Set(['strengthMain']));
 
 /** The adjustments an entry may list (exercise.schema.json `adjustments`; BRIEF §5: grip, stance, range, handle). */
 const ADJUSTMENT_KINDS = Object.freeze(['grip', 'stance', 'range', 'handle']);
@@ -386,26 +408,48 @@ export function compareKeys(a, b) {
 }
 
 /**
- * The name of the first key component in which `winner` beat `runnerUp` (`only` without a runner-up).
+ * The name of the first key component in which `winner` beat `runnerUp` (`only` without a runner-up). In a slot whose
+ * lock ranks safety first (`SAFETY_FIRST_LOCKS`), a lower injury stress is named before the lock.
  * @param {(number | string)[]} winner
  * @param {(number | string)[] | null} runnerUp
+ * @param {{lock?: {kind: string} | null} | null} [slot]
  * @returns {string}
  */
-export function becauseOf(winner, runnerUp) {
+export function becauseOf(winner, runnerUp, slot = null) {
   if (!Array.isArray(runnerUp)) return 'only';
+  const injuryAt = KEY_NAMES.indexOf('injury');
+  if (safetyFirst(slot) && winner[injuryAt] !== runnerUp[injuryAt]) return 'injury';
   for (let i = 0; i < winner.length; i += 1) if (winner[i] !== runnerUp[i]) return KEY_NAMES[i] ?? 'id';
   return 'id';
 }
 
 /**
- * Candidates ranked by the selection key, best first.
+ * Candidates ranked by the selection key, best first. In a slot whose lock ranks safety first (`SAFETY_FIRST_LOCKS`, a
+ * strength main lift; R-06-102) the candidates that take an external load (`STRENGTH_LOADED_TYPES`: a strength main
+ * lift is loaded heavily, so a bodyweight squat never stands in for one while a loaded variation remains) come first,
+ * each group ordered by its injury stress (key 2) first and by the key after it, so the lock decides only among the
+ * best-tolerated candidates: the lift itself, then another entry of its family, then any other, each at the lowest
+ * injury stress the slot offers.
  * @param {object[]} entries
  * @param {object} slot as `selectionKey`
  * @param {object} ctx as `selectionKey`
  * @returns {{entry: object, key: (number | string)[]}[]}
  */
 export function rankCandidates(entries, slot, ctx) {
-  return entries.map((entry) => ({ entry, key: selectionKey(entry, slot, ctx) })).sort((a, b) => compareKeys(a.key, b.key));
+  const ranked = entries.map((entry) => ({ entry, key: selectionKey(entry, slot, ctx) })).sort((a, b) => compareKeys(a.key, b.key));
+  if (!safetyFirst(slot)) return ranked;
+  const ix = ctx.ix ?? indexTaxonomy(ctx.taxonomy);
+  const injuryAt = KEY_NAMES.indexOf('injury');
+  const unloaded = (e) => (STRENGTH_LOADED_TYPES.has(normType(e.hevy?.type, ix)) ? 0 : 1);
+  // Array.prototype.sort is stable, so equal load and injury stress keep the key's order.
+  return ranked.sort((a, b) => unloaded(a.entry) - unloaded(b.entry) || a.key[injuryAt] - b.key[injuryAt]);
+}
+
+/** Read-side template types that take an external load a strength main lift can progress (D-015; `methodFor`). */
+const STRENGTH_LOADED_TYPES = new Set(['weight_reps', 'bodyweight_weighted']);
+
+function safetyFirst(slot) {
+  return isObject(slot?.lock) && SAFETY_FIRST_LOCKS.has(slot.lock.kind);
 }
 
 /**
@@ -523,7 +567,9 @@ export function isNoHarsher(target, entry) {
  * the swaps nor from the alternatives (D-071; Stage 6 P7-04: the Negative Pull Up's line offered a lifter stopping for
  * pain the full pull-up). A line may name one option or none. Available means passing the pool and not already in the
  * session (the slot's own entry included). A slot outside the database (entry null) has no joint profile to compare,
- * so its alternatives are taken as they come (8.11).
+ * so its alternatives are taken as they come (8.11). Every id it returns is safe to name on a line that does not say
+ * which option a lifter in pain may take; `noteSwapOptions` gives D-088's two options with their roles (option 1 for
+ * a busy or missing station, which may be harsher, and the joint-friendly option 2) for a line that does.
  * @param {object | null} entry the slot's database entry (null names only alternatives)
  * @param {{selfId: string | null, alternatives: string[], sessionEntryIds: Iterable<string>, inPool: (id: string)
  *   => boolean, db?: {entries: Map<string, object>}}} x `db` is required for a database entry
@@ -554,6 +600,50 @@ export function noteSwapIds(entry, x) {
     if (eligible(id) && !chosen.includes(id)) chosen.push(id);
   }
   return chosen;
+}
+
+/**
+ * The two options of BRIEF §8's "SWAP: <option 1> / <joint-friendly option 2>" by D-088 (amending D-038), each with
+ * its role, so a SWAP line can name a swap for a busy or missing station whenever one is available while a lifter
+ * stopping for pain is only ever pointed at a gentle one:
+ * - `second`, the joint-friendly option 2, keeps D-038's rule: available and no harsher than the entry (`isNoHarsher`);
+ *   the entry's first such `joint_friendlier` swap, else its first such swap, else the first such alternative of the
+ *   slot. It is the only option a pain route may take; null when none is no harsher.
+ * - `first`, option 1, is any other available swap: the entry's first `same_stimulus_other_equipment` swap other than
+ *   `second`, else its first other swap, else the slot's first other alternative; it may load a joint more than the
+ *   entry, so it is never a pain swap. Null when nothing else is available, and then a named `second` serves both
+ *   purposes alone.
+ * Available means passing the pool and not already in the session (the slot's own entry included); an exercise the
+ * entry lists only as `harder` is never either option (D-071). With both null the entry has no available swap at all.
+ * A slot outside the database (entry null) has no joint profile: its alternatives are taken as they come (8.11), the
+ * first two as `first` and `second`, a single one as `second`.
+ * @param {object | null} entry the slot's database entry
+ * @param {{selfId: string | null, alternatives: string[], sessionEntryIds: Iterable<string>, inPool: (id: string)
+ *   => boolean, db?: {entries: Map<string, object>}}} x as `noteSwapIds`; `db` is required for a database entry
+ * @returns {{first: string | null, second: string | null}}
+ * @throws {TypeError} for a database entry without `x.db`: the no-harsher test of option 2 is never skipped
+ */
+export function noteSwapOptions(entry, x) {
+  const inSession = new Set([...(x.sessionEntryIds ?? [])].filter((id) => typeof id === 'string'));
+  const usable = (id) => typeof id === 'string' && id !== x.selfId && x.inPool(id) && !inSession.has(id);
+  const alternatives = [...new Set(listOf(x.alternatives).filter(usable))];
+  if (!isObject(entry)) {
+    if (alternatives.length >= 2) return { first: alternatives[0], second: alternatives[1] };
+    return { first: null, second: alternatives[0] ?? null };
+  }
+  const entries = x.db?.entries;
+  if (!(entries instanceof Map)) {
+    throw new TypeError(`noteSwapOptions needs the database (x.db) to test the joint-friendly option of ${entry.id} for being no harsher (D-088, DESIGN.md 10.1).`);
+  }
+  const harderOnly = new Set(listOf(entry.swaps).filter((w) => isObject(w) && listOf(w.reasons).length > 0 && listOf(w.reasons).every((r) => r === HARDER)).map((w) => w.entryId));
+  const available = (id) => usable(id) && !harderOnly.has(id);
+  const gentle = (id) => available(id) && isNoHarsher(entries.get(id), entry);
+  const swaps = listOf(entry.swaps).filter((w) => isObject(w) && available(w.entryId));
+  const gentleSwaps = swaps.filter((w) => gentle(w.entryId));
+  const second = (gentleSwaps.find((w) => listOf(w.reasons).includes(JOINT_FRIENDLIER)) ?? gentleSwaps[0])?.entryId ?? alternatives.find(gentle) ?? null;
+  const others = swaps.filter((w) => w.entryId !== second);
+  const first = (others.find((w) => listOf(w.reasons).includes(SAME_STIMULUS)) ?? others[0])?.entryId ?? alternatives.find((id) => available(id) && id !== second) ?? null;
+  return { first, second };
 }
 
 /**

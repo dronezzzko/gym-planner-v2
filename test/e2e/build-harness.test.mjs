@@ -109,7 +109,9 @@ export function routineNoteText({ planName, noteVersion, fullBody, warmupSets, w
 }
 
 const ROUTINE_PHRASES = readRepoJson('data/notes/en.json').phrases;
-const RAMP = readRepoJson('data/rules.json').parameters['warmup.ramp'].value.default;
+const RULE_VALUES = readRepoJson('data/rules.json').parameters;
+const RAMP = RULE_VALUES['warmup.ramp'].value.default;
+const LOAD_UP_STEPS = RULE_VALUES['progression.loadUpSteps'].value;
 const SHORT_CAP_MIN = 30;
 const UPPER_SIDES = new Set(['push', 'pull']);
 const LOWER_SIDES = new Set(['knee', 'hip']);
@@ -302,6 +304,41 @@ function stepText(stepC, unit, entry) {
   return `${stepC / 100} ${unit}${perDumbbell(entry)}`;
 }
 
+/** A step stated as the range of its sizes (10.1: "add 2-4 kg" on an uneven list). */
+function stepRangeText({ min, max }, unit, entry) {
+  return min === max ? stepText(min, unit, entry) : `${min / 100}-${max / 100} ${unit}${perDumbbell(entry)}`;
+}
+
+/** The grid loads a step up moves over ([PRO 2.2, 4.8]): a linear track's own `linearSteps`, else `progression.loadUpSteps`. */
+function stepsUp(track) {
+  if (track.method !== 'linear') return LOAD_UP_STEPS;
+  if (!Number.isInteger(track.linearSteps)) unsupported('a linear track without linearSteps');
+  return track.linearSteps;
+}
+
+/**
+ * The step a PROGRESS line names while the load is empty (10.1; R-08-012, R-08-013; [PRO 4.8] `next.step`): there is
+ * no next load, but the grid tells what a step up adds from any grid load, over as many grid loads as a step with a
+ * load (`stepsUp`; the whole grid when it holds fewer), `{min, max}` in C: one size on an evenly spaced grid, the
+ * smallest and largest on an uneven list. Null without a grid, the one case where nothing tells the step. The same
+ * size either way, more load or less assistance.
+ */
+export function emptyLoadStep(grid, steps) {
+  if (grid === null || grid === undefined) return null;
+  const list = gridValues(grid);
+  if (list === null) {
+    const count = grid.max === null || grid.max === undefined ? Infinity : Math.floor((grid.max - grid.base) / grid.step) + 1;
+    const span = Math.min(steps, count - 1);
+    if (span < 1) unsupported('an empty load on a grid of one load');
+    return { min: span * grid.step, max: span * grid.step };
+  }
+  const loads = [...new Set(list)];
+  const span = Math.min(steps, loads.length - 1);
+  if (span < 1) unsupported('an empty load on a grid of one load');
+  const sizes = loads.slice(span).map((v, i) => v - loads[i]);
+  return { min: Math.min(...sizes), max: Math.max(...sizes) };
+}
+
 /** The body weight a bodyweight track's effective load reads, in C of the track's unit (the profile's, 6c). */
 function bodyweightOf(plan, track) {
   const kg = plan.profile.bodyweight?.kg;
@@ -389,8 +426,10 @@ function progressLine(track, entry, level, instruction) {
     return fill(short ? NOTE.progressCalibrateShort : NOTE.progressCalibrate, { hi, lo, up: fill(up, { step: text }), down: fill(down, { step: text }) });
   }
   const step = load === null ? null : harderStep(track, entry, load);
+  const emptyStep = load === null && entry.hevy.type !== 'reps_only' ? emptyLoadStep(track.grid, stepsUp(track)) : null;
   let change;
   if (entry.hevy.type === 'reps_only') change = short ? NOTE.changeCeilingShort : NOTE.changeCeiling;
+  else if (emptyStep !== null) change = fill(assisted ? NOTE.changeLess : NOTE.changeAdd, { step: stepRangeText(emptyStep, track.unit, entry) });
   else if (load === null) change = assisted ? NOTE.changeLessSmallest : NOTE.changeSmallest;
   else if (step === null && assisted) change = short ? NOTE.changeLeastAssistanceShort : NOTE.changeLeastAssistance;
   else if (step === null) change = short ? NOTE.changeHeaviestShort : NOTE.changeHeaviest;
@@ -815,6 +854,25 @@ if (isMain) {
     assert.equal(gridBelow(bar, 2000), null);
     assert.equal(gridBelow({ kind: 'linear', base: 0, step: 500, max: null }, 2500), 2000, 'one step less assistance');
     assert.equal(gridBelow(dumbbells, 1200), 1000);
+  });
+
+  test('oracle: an empty load names the step its grid gives, as the 10.1 PROGRESS examples do (R-08-012, R-08-013)', () => {
+    const findWeight = { kind: 'find_working_weight' };
+    const track = (method, grid, unit = 'kg', range = [5, 8]) => ({ method, unit, grid, linearSteps: 1, rx: { load: null, repRange: range }, base: { repRange: range } });
+    const kind = (type, cls, implements_ = 1) => ({ hevy: { type }, implements: implements_, equipment: { class: cls } });
+    const bar = { kind: 'linear', base: 2000, step: 250, max: null };
+    assert.equal(progressLine(track('double', bar), kind('weight_reps', 'barbell'), 0, findWeight), 'PROGRESS: all sets at 8 -> add 2.5 kg, restart at 5.');
+    assert.equal(progressLine(track('linear', bar, 'kg', [5, 5]), kind('weight_reps', 'barbell'), 0, findWeight), 'PROGRESS: all sets at 5 -> add 2.5 kg next time.');
+    const poundDumbbells = { kind: 'list', loads: [1500, 500, 1000, 2000, 2500] };
+    assert.equal(progressLine(track('double', poundDumbbells, 'lb', [8, 12]), kind('weight_reps', 'dumbbell', 2), 2, findWeight), 'PROGRESS: all sets at 12 -> add 5 lb per dumbbell, restart at 8.');
+    const assistance = { kind: 'linear', base: 0, step: 500, max: 4000 };
+    assert.equal(progressLine(track('double', assistance), kind('bodyweight_assisted', 'machine'), 0, findWeight), 'PROGRESS: all sets at 8 -> use 5 kg less assistance, restart at 5.');
+    const kettlebells = { kind: 'list', loads: [400, 600, 800, 1200, 1600, 2000, 2400, 2800, 3200] };
+    assert.equal(progressLine(track('double', kettlebells), kind('weight_reps', 'kettlebell'), 0, findWeight), 'PROGRESS: all sets at 8 -> add 2-4 kg, restart at 5.');
+    assert.deepEqual(emptyLoadStep(kettlebells, 2), { min: 400, max: 800 }, 'a step of two grid loads: 4 to 8 kg');
+    assert.deepEqual(emptyLoadStep({ kind: 'linear', base: 0, step: 250, max: 250 }, 3), { min: 250, max: 250 }, 'a grid with fewer loads than the step spans the whole grid');
+    assert.equal(progressLine(track('double', null), kind('weight_reps', 'machine'), 0, findWeight), 'PROGRESS: all sets at 8 -> add one weight step, restart at 5.', 'no grid: nothing tells the step');
+    assert.throws(() => progressLine(track('double', { kind: 'list', loads: [0] }), kind('bodyweight_weighted', 'none'), 0, findWeight), OracleUnsupported, 'a grid of one load is at its ceiling, not modelled here');
   });
 
   test('oracle: the commercial-gym inventory holds the standard items closed under implies', () => {

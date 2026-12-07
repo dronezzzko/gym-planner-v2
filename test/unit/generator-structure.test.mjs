@@ -9,7 +9,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { KEY_NAMES } from '../../engine/plan/select.mjs';
-import { FIXTURE_ENTRIES, RULES, accepted, entryOf, findingsOf, fn, generate, makeDb, rangeOf, scopeOf, seededShuffle, sessionOf, toyEntry, weeklyOf, workingSetsOf } from './generator-harness.test.mjs';
+import { FIXTURE_ENTRIES, RULES, accepted, entryOf, findingsOf, fn, generate, generateShipped, makeDb, rangeOf, scopeOf, seededShuffle, sessionOf, shippedContext, toyEntry, weeklyOf, workingSetsOf } from './generator-harness.test.mjs';
 
 const BEGINNER_FB = (days, extra = {}) => ({ level: 'beginner', goals: ['mass'], days, planType: 'full_body', cap: 90, ...extra });
 
@@ -421,5 +421,91 @@ describe('a loved exercise steers a rotating slot (Stage 6 P4-05)', () => {
     const plan = generate({ ...base, count: 4, loved: ['curl_db'], acceptedDecisions: [] }).plan;
     assert.equal(plan.sessions.flatMap((s) => s.exercises).some((x) => x.entryId === 'curl_db' && x.slot.type === 'rotation'), false);
     assert.deepEqual(findingsOf(plan, 'LOVED_NOT_USED').map((f) => scopeOf(f).entryId), ['curl_db']);
+  });
+});
+
+// R-06-102 (Stage 7 audit; BRIEF §1 safety first, §6 Injuries): a strength main lift is chosen and filled safety first.
+// Shipped database, intermediate strength: a moderate knee report locks the box squat (knee 1), not the back squat (knee
+// 2); a shoulder report holds the bench slots with a press at the lowest shoulder stress the pool offers; a mild lower
+// back holds the squat and deadlift slots with loaded entries at lower-back stress 1, never a bodyweight squat.
+describe('strength locks honour the injury ranking like every other slot (R-06-102, shipped database)', () => {
+  const S = { level: 'intermediate', goals: ['strength'], cap: 90 };
+  const mains = (plan) => plan.sessions.flatMap((s) => s.exercises.filter((x) => x.slot?.lock === 'strengthMain').map((x) => ({ session: s.key, x, e: shippedContext().db.entries.get(x.entryId) })));
+  const loadedTypes = new Set(['weight_reps', 'bodyweight_weighted']);
+
+  test('a moderate knee report (lunge) locks the squat family\'s best-tolerated main lift: the box squat at knee 1', () => {
+    const { plan } = generateShipped({ ...S, days: 3, planType: 'full_body', injuries: [{ region: 'knee', severity: 'moderate', tags: ['lunge'] }] });
+    const squats = mains(plan).filter((m) => m.e.liftFamily === 'squat');
+    assert.ok(squats.length >= 2);
+    for (const m of squats) assert.deepEqual([m.x.entryId, m.e.joints.knee], ['box_squat', 1], m.session);
+  });
+
+  test('a shoulder report (overhead press) holds every bench slot with a loaded press at the lowest shoulder stress of the pool\'s presses', () => {
+    for (const [planType, days] of [['upper_lower', 4], ['full_body', 3]]) {
+      const out = generateShipped({ ...S, days, planType, injuries: [{ region: 'shoulder', severity: 'moderate', tags: ['overhead_press'] }] });
+      const removed = new Set(out.plan.removed.map((r) => r.entryId));
+      const pool = [...shippedContext().db.entries.values()].filter((e) => e.movementPattern === 'push_horizontal' && !removed.has(e.id) && loadedTypes.has(e.hevy.type));
+      const lowest = Math.min(...pool.map((e) => e.joints.shoulder));
+      const benches = mains(out.plan).filter((m) => m.e.movementPattern === 'push_horizontal');
+      assert.ok(benches.length >= 2, `${planType}: two bench sessions`);
+      for (const m of benches) assert.equal(m.e.joints.shoulder, lowest, `${planType} ${m.session}: ${m.x.entryId}`);
+      assert.ok(benches.every((m) => m.x.entryId !== 'barbell_bench_press'), 'the barbell bench (shoulder 2) gives way');
+    }
+  });
+
+  test('a mild lower back holds the squat and deadlift slots with loaded entries at lower-back stress 1, below every main lift of either family', () => {
+    const { plan } = generateShipped({ ...S, days: 4, planType: 'upper_lower', injuries: [{ region: 'lower_back', severity: 'mild', tags: [] }] });
+    const legs = mains(plan).filter((m) => ['squat', 'single_leg', 'hinge'].includes(m.e.movementPattern));
+    assert.ok(legs.length >= 3);
+    for (const m of legs) {
+      assert.ok(loadedTypes.has(m.e.hevy.type), `${m.session} ${m.x.entryId} is loaded`);
+      assert.ok(m.e.joints.lower_back <= 1, `${m.session} ${m.x.entryId}: lower back ${m.e.joints.lower_back}`);
+    }
+  });
+
+  test('a must-include that is the lock\'s own lift is pinned in the locked slot, so the user\'s exercise is kept (fixture, mild lower back)', () => {
+    const { plan } = generate({ level: 'advanced', goals: ['strength'], planType: 'full_body', days: 4, cap: 75, injuries: [{ region: 'lower_back', severity: 'mild', tags: [] }], mustInclude: ['deadlift_bb'] });
+    const dl = plan.sessions.flatMap((s) => s.exercises).filter((x) => x.entryId === 'deadlift_bb');
+    assert.ok(dl.length >= 1);
+    assert.ok(dl.some((x) => x.slot?.lock === 'strengthMain' && x.slot?.pinned === true));
+    assert.deepEqual(findingsOf(plan, 'MUST_INCLUDE_NO_SLOT'), []);
+  });
+});
+
+// R-06-071 (Stage 7 audit; BRIEF §6 Goals "main-lift specificity"): each main lift is locked in
+// `strength.mainLiftsPerWeek` sessions whenever the split lets it into that many: anchors whose accepted groups hold its
+// pattern in any group, then an extra locked slot in a session that allows it (an upper/lower week has two push anchors
+// for the bench's two sessions and the overhead press's one); MAIN_LIFT_LIMITED when too few sessions allow it.
+describe('strength main lifts are trained in their weekly sessions (R-06-071, shipped database)', () => {
+  const perWeek = () => shippedContext().rules.get('strength.mainLiftsPerWeek');
+  const splits = [['full_body', 1], ['full_body', 2], ['full_body', 3], ['upper_lower', 4], ['balanced', 4], ['balanced', 5], ['balanced', 6], ['push_pull_legs', 3], ['push_pull_legs', 6]];
+  for (const [planType, days] of splits) {
+    test(`${planType} ${days} days: every main lift in min(its sessions a week, the sessions that allow it), each shortfall MAIN_LIFT_LIMITED`, () => {
+      const { plan, db } = generateShipped({ level: 'intermediate', goals: ['strength'], days, planType, cap: 90 });
+      const kinds = shippedContext().rules.get('split.kinds');
+      for (const [family, wanted] of Object.entries(perWeek())) {
+        const sessions = new Set(plan.sessions.filter((s) => s.exercises.some((x) => x.slot?.lock === 'strengthMain' && db.entries.get(x.entryId).liftFamily === family)).map((s) => s.key));
+        const lift = [...db.entries.values()].find((e) => e.liftFamily === family && e.role === 'main');
+        const allowing = plan.sessions.filter((s) => kinds[s.kind].muscles === 'all' || lift.muscles.primary.every((m) => kinds[s.kind].muscles.includes(m))).length;
+        assert.equal(sessions.size, Math.min(wanted, allowing), `${family}: sessions ${[...sessions].join(',')}`);
+        const limited = findingsOf(plan, 'MAIN_LIFT_LIMITED').filter((f) => db.entries.get(scopeOf(f).entryId).liftFamily === family);
+        if (allowing < wanted) {
+          assert.deepEqual(limited.map((f) => [f.severity, f.params.sessions, f.params.wanted]), [['tradeoff', allowing, wanted]], family);
+        } else {
+          assert.deepEqual(limited, [], family);
+        }
+      }
+    });
+  }
+
+  test('an extra main-lift slot is a structural rotation slot locked strengthMain: fixed main sets, never paired', () => {
+    const { plan } = generateShipped({ level: 'intermediate', goals: ['strength'], days: 4, planType: 'upper_lower', cap: 90 });
+    const extras = plan.sessions.flatMap((s) => s.exercises.filter((x) => x.slot?.type === 'rotation' && x.slot?.lock === 'strengthMain'));
+    assert.ok(extras.length >= 1, 'the overhead press takes an extra slot beside a bench session');
+    for (const x of extras) {
+      assert.equal(x.supersetGroup, null);
+      assert.equal(x.workingSets, 4);
+      assert.equal(x.scheme, 'top_backoff');
+    }
   });
 });

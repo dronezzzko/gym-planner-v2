@@ -845,6 +845,8 @@ describe('V8: the reserve phrase of a hold or a carry at stress 2 or more is in 
       e.coaching.progression = 'duration';
       e.smallestStep = { kg: null, lb: null, basis: 'no load: a wall sit progresses by time' };
     }
+    // A hold or a carry takes no default rep range (DESIGN.md 6a, V3 REP_RANGE_UNUSED).
+    if (kind !== 'reps') for (const goal of ['hypertrophy', 'strength']) delete e.coaching.defaults[goal].repRange;
     return e;
   }
 

@@ -37,10 +37,12 @@ the result without writing anything; `rollback-preview` does the same for an und
     for the lighter restart, also after declining the offer earlier) and `APPLY_RULES` (the user asks to apply the
     planner's updated rules or exercise data now, though nothing else is new).
 - The preview gives `kind`, `changes`, `notes`, `proposals`, `questions`, `writes`, `retire`, `warnings`,
-  `validation`, `notesOutdated`, and, once nothing is open, `token` and `command`. Kind `prescription`: routines in
-  Hevy change. Kind `state`: only the local plan records change (processed workouts, decisions); nothing is written to
-  Hevy. Kind `none`: nothing to change, no token, unless `pendingApply` is present: then an interrupted save is open,
-  nothing was recalculated, and the `pending` question comes first (SKILL.md step 3).
+  `validation`, `notesOutdated`, `suggestions` (what the run did not do and why, such as a swap request it could not
+  make: section 6, "Requested swaps"), and, once nothing is open, `token` and `command`. Kind `prescription`: routines
+  in Hevy change. Kind `state`: only the local plan records change (processed workouts, decisions); nothing is written
+  to Hevy. Kind `none`: nothing to change, no token, unless `pendingApply` is present: then an interrupted save is
+  open, nothing was recalculated, and the `pending` question comes first (SKILL.md step 3). A kind `none` preview
+  still carries `suggestions`: when one says a request of the user's changed nothing, tell them why before you stop.
 - Ask open `questions` before `proposals`, together at most 4 per AskUserQuestion call. A re-run can raise new ones (an
   accepted swap can bring a note question); keep going until the preview prints a token or returns kind `none`.
 - While one of the preview's own `questions` stays unanswered there is no token, so nothing is written this run. Tell
@@ -154,6 +156,7 @@ weight steps", not "a finer-stepped variation").
 | `PAIN` | Pain reported where this exercise loads. | `SWAP` (only a swap no harsher on that area), `KEEP_REDUCED` (lighter loads, more reps in reserve), `DROP`, in the engine's order: for sharp, increasing, lingering or worse pain it recommends stopping (swap, else drop), and you state the pain rule. A `SWAP` blocked with `NO_ELIGIBLE_SWAP` means the planner has no gentler exercise to put there: none fits that area and the equipment (this is already the gentlest option), or the one that would is already in that session. |
 | `REENTRY` | A break since the last session. | Restart about N % lighter and build back step by step; accept recommended. |
 | `EASY_WEEK` | Recovery reported poor, performance dropping across exercises, many stalls (reactive), or one is simply due after a stretch of hard training weeks (planned). | A lighter week (fewer sets, slightly lighter loads, more reps in reserve) for one week's sessions, the whole plan (a `STALL`'s own `EASY_WEEK` covers one exercise, below); the run after it returns to the planned loads by itself. Frame it as part of good training. An active easy week can end early with the `END_EASY_WEEK` request. See below. |
+| `VOLUME_DOWN` | The signals of a reactive easy week (`POOR_RECOVERY`, `BROAD_DROP`, `MANY_STALLS`) came soon after an easy week (the plan's, or one on every exercise), so another one is not the answer yet. | `REMOVE_SETS` ("Remove sets", recommended): a temporary set cut, one working set fewer on the exercises the signal touches, at the same weights and effort, for as long as an easy week lasts; the plan's own sets come back by themselves after it. See below. |
 | `RESTRUCTURE_SHORTER` | Recent sessions ran over the time limit. | The engine's layouts in its order, "Supersets" (`SUPERSETS`), "Fewer sets" (`FEWER_SETS`) and "Fewer exercises" (`FEWER_EXERCISES`), each with what it costs and whether it fits at the user's own pace, and, when none fits, the time limit question (`capQuestion`): "let's fit the plan to the time you really have". See below. |
 | `RESTRUCTURE_FEWER_DAYS` | Sessions missed again and again over recent weeks; one block of missed sessions (a holiday, an ill week) never raises it on its own. | A plan for the suggested days a week: "a plan you can keep up beats a perfect one you can't". See below. |
 | `RETURN_TO_LEVEL` | A returning lifter's lighter first block is done and training is going well. | Move back to the normal volume for their level, or stay; the user decides. See below. |
@@ -244,6 +247,15 @@ weight steps", not "a finer-stepped variation").
   back, so a `STALL` can appear beside it: present each as its own choice. When every stalled exercise you can name
   is held only at a limit (an open `PROGRESS_BEYOND` or `COARSE_STEP`), say plainly that a lighter week does not change
   that limit, so the user can weigh it.
+- `VOLUME_DOWN` (a set cut): give its reason from its code as for `EASY_WEEK` above, and say why it is not an easy
+  week: one ended only recently (the preview's `suggestions` also hold `FATIGUE_AFTER_RECENT_EASY_WEEK`). Before the
+  user chooses, describe `REMOVE_SETS` as temporary: one working set fewer on the number of exercises its reason's
+  `tracks` gives (the next preview names each, section 6), the same weights and effort, until each session has been
+  done once with it, about a week; the update after that brings the plan's own sets back by itself. Never present it
+  as a lasting cut of the plan's sets, and never as an easy week (`END_EASY_WEEK` does not end it). Then ask in plain
+  chat, warmly and once, whether anything else is going on (sleep, stress, illness, a busy stretch), since tiredness
+  this soon after an easy week often has a cause outside training; a pain or health change it brings up is a
+  check-in answer (reference/checkin.md), and anything else changes nothing in this run.
 - A new layout's options (`RESTRUCTURE_SHORTER`, `RESTRUCTURE_FEWER_DAYS`, `RETURN_TO_LEVEL`, `PROFILE_RESTRUCTURE`)
   can carry, besides `profile` (the profile change it makes) and `decisions` (the trade-offs accepting it records):
   `volume`, the weekly working sets before and after (`setsBefore`, `setsAfter`) and, for each muscle in `weekly`, its
@@ -436,7 +448,12 @@ Unchanged elsewhere: 9 exercises.
   lower, and "this week" only for an easy week. The row's `base` (`{from, to}`) is the plan's own prescription
   without it, the one that comes back after it. Before the confirmation show both, labelled: the numbers while it
   lasts from `to`, and the ones after the easy week (or once the hold ends) from `base.to`; never present `base` as
-  this week's weights.
+  this week's weights. A set cut (`VOLUME_DOWN`, section 3) is the same kind of temporary state, also marked
+  `lighter: true`: its `OVERLAY_ADDED` rows (`to.kind` `VOLUME_DOWN`, `to.setsLess` the sets it takes off) show
+  `to` with fewer sets at the same weight and effort, and `base.to` with the plan's own sets, which come back when
+  it ends. Its note reads "Easier for now." with "while easier, hold steady: no step up yet.", because the weight
+  stays; tell the user it lasts until each session has been done once with it, about a week, never that it is
+  open-ended.
 - **Building back after pain**: under a pain hold a `base.to` with `buildsBack: true` does not come back at once. Once
   the pain is better, the weight builds back step by step from this week's lighter weight toward that `load`, the
   reps restarting at its `target`; the same holds for the `ceiling` a `PAIN_HOLD` row's `to` gives after a "Better"
@@ -458,10 +475,18 @@ Unchanged elsewhere: 9 exercises.
   changed: read the changed HOW (caution) and DO lines in `notes` for every exercise, so each exercise a new injury or
   answer touches is named, not only those whose numbers changed. Safety swaps: the new exercise, why in general words,
   and the alternatives.
-- Requested swaps: the new exercise and the user's reason; or, with `NO_ELIGIBLE_SWAP`, why none was possible: "no
-  swap that is gentler on that area fits your equipment" (cause `harsher` for the user's pick: "the one you picked
-  loads that area more, so I kept the current exercise"; cause `not_in_database`: "I have no joint data for that
-  exercise, so I can't pick a gentler swap").
+- Requested swaps: every `SWAP` request of the answers file is either a swap in `changes` or a line in the preview's
+  `suggestions`; say which for each, never leaving one out. A swap: the new exercise and the user's reason; when it is
+  not the exercise the user picked, say so: the planner could not use their pick (it does not fit their equipment,
+  injuries or exclusions, it is already in that session, or `SWAP_ENTRY_BLOCKED` names the check it would break) and
+  took the next fitting one. A request that changed nothing has a `NO_ELIGIBLE_SWAP` suggestion (its `name` is the
+  exercise): say that the exercise stays as it is and why, from its `cause`: `no_pool_safe_swap` "no other exercise fits
+  your equipment and injuries there" (for a pain swap: "no swap that is gentler on that area fits your equipment");
+  `harsher` "the one you picked (`entryName`) loads that area more, so I kept the current exercise"; `not_in_database`
+  "I have no joint data for that exercise, so I can't pick a gentler swap"; the code of a plan check: every fitting swap
+  would break it (`TIME_CAP` or `C5`: the session's time, section 3; any other, one of the plan's checks, without
+  guessing which); `slot_not_found`: your request named no exercise of the plan, so fix its `slot` from `plan-show` and
+  preview again. For pain, the pain rule still holds for the exercise that stays.
 - `retire`: the routines to be retired; their title starts "RETIRED - " and the user deletes them in the app.
 - `writes`: which routines get updated, leaving out any session named by `ROUTINE_CHANGED_SINCE_SYNC` or held back by
   `NOTE_AT_CAP` (section 5); flag a permanent create (`permanent: true`).
@@ -480,7 +505,7 @@ Reason wording, by changelog kind (describe any other code from its kind and par
 | `CALIBRATED` | a working weight found from the weight logged (or entered) |
 | `RANGE_CHANGE`, `SETS_CHANGE`, `METHOD_SWITCH`, `SWAP` | from an accepted proposal or a request: name which |
 | `OPTION_APPLIED` | by reason: `PAIN_KEEP_REDUCED`, the lighter setting becomes the plan's own (the temporary hold for that exercise ends; the injury stays in the profile with its cautions); `VALIDATOR_ANSWER` with `to.managed` false, kept as the user has it and no longer managed by the planner; with `to.regions`, the user said it does not bother that area; `RESTORE_ROUTINE_NOTE`, the plan's routine note is back |
-| `OVERLAY_ADDED`, `OVERLAY_REVERSED` | an easy week or pain reduction starts; it ends: by reason `PAIN_BETTER` or `PAIN_GONE`, the hold ends and the weight builds back step by step; `KEEP_REDUCED`, the hold ends because the lighter setting became the plan's own (the injury stays stored and keeps its cautions); an easy week's end, the planned loads return |
+| `OVERLAY_ADDED`, `OVERLAY_REVERSED` | an easy week, a pain reduction or a set cut (`to.kind` `VOLUME_DOWN`: one set fewer at the same weight, about a week) starts; it ends: by reason `PAIN_BETTER` or `PAIN_GONE`, the hold ends and the weight builds back step by step; `KEEP_REDUCED`, the hold ends because the lighter setting became the plan's own (the injury stays stored and keeps its cautions); an easy week's end, the planned loads return; `VOLUME_DOWN_EXPIRED`, the set cut has run its course and the plan's own sets return. Reason `OVERLAY_PROGRESS` only counts the sessions done under an easy week or set cut: nothing to say unless asked |
 | `PAIN_HOLD` | easier where it hurts until the pain is better; the Hevy note says only "Lighter for now." (or "Easier for now." where the weight stays), never why |
 | `REENTRY`, `CEILING_CLEARED` | restarting lighter after a break; back to the weight from before the break |
 | `RESTRUCTURE`, `RETIRED`, `UNRETIRED` | sessions reshaped, retired, or brought back |
@@ -581,7 +606,8 @@ consistency or attendance (SKILL.md rule 10).
 - The next run: any time; every week or two is ideal. While an easy week runs (one starts this run, or `plan-show`
   gives `planState` `EASY_WEEK`): once each session has been done once at the lighter level, about a week; that run
   returns to the planned loads, so waiting longer keeps the user training light. A stall's easy week started this run
-  is timed the same way, and only that exercise returns to its plan.
+  is timed the same way, and only that exercise returns to its plan; so is a set cut (`VOLUME_DOWN`) started this
+  run, after which the plan's own sets return.
 
 ## 9. Rollback
 

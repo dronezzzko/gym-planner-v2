@@ -877,6 +877,65 @@ describe('the other paths [STR 2.3, 2.13; test list item 15; DESIGN 4.6 NoteInst
   });
 });
 
+// R-06-103 (BRIEF §6 "lower the loads"): on the other loaded paths the injury step lowers the added load, adds
+// assistance and lowers a carry, one grid step each; paths without a load (capacity, a hold, a nominal label) keep
+// their start. `injuryStress` is the row's field buildStrengthInput fills from the profile's injuries.
+function withInjury(inp, templateId, stress = 2) {
+  inp.database[templateId].injuryStress = stress;
+  return inp;
+}
+const marginOf = (r, kind) => r.start.margins.find((m) => m.kind === kind)?.pct;
+
+describe('a reported problem area on the other paths [R-06-103; BRIEF §6]', () => {
+  test('E5a weighted: +6.25 -> +5 kg (1.25 kg steps); the injury margin 1.25 / 87.25 of the system load; expected 6', () => {
+    const r = only(withInjury(e5Input(4, 6), '729237D1'));
+    assert.equal(r.start.weightKg, 5);
+    assert.equal(r.start.display.field, 'added');
+    assert.ok(r.start.flags.includes('lowered_for_injury'));
+    near(marginOf(r, 'injury'), 1.43, D2, 'injury margin: (87.25 - 86) / 87.25');
+    near(r.start.lossPct, 0.71, D2, 'the rounding loss stays the rounded +6.25 kg\'s');
+    assert.equal(r.start.expectedReps, 6, 'floor(30 x (111 / 86 - 1) - 2)');
+  });
+
+  test('E5b weighted at body weight: no added load to take off, so injury_at_lightest_load', () => {
+    const r = only(withInjury(e5Input(8, 12), '729237D1'));
+    assert.equal(r.start.weightKg, 0);
+    assert.ok(r.start.flags.includes('injury_at_lightest_load'));
+    assert.ok(!r.start.flags.includes('lowered_for_injury'));
+  });
+
+  test('E6 assisted: 30 -> 35 kg of assistance; the injury margin 5 / 40 of the system load; expected 16 above 6-10', () => {
+    const r = only(withInjury(e6Input(), '2C37EC5E'));
+    assert.deepEqual(display(r), { value: 35, unit: 'kg', field: 'assistance', routineValue: 35 });
+    assert.ok(r.start.flags.includes('lowered_for_injury'));
+    near(marginOf(r, 'injury'), 12.5, D2, 'injury margin: (40 - 35) / 40');
+    assert.equal(r.start.expectedReps, 16, 'floor(30 x (57 / 35 - 1) - 2)');
+    assert.equal(r.start.fit, 'above_range');
+  });
+
+  test('E14 carry: 27.5 -> 25 kg; the injury margin 2.5 / 27.5; the rounding loss stays 28.5 -> 27.5; calibrate by 2.5 kg', () => {
+    const r = only(withInjury(input({ workouts: E14(), rows: ['farmersWalk'], prescriptions: WALK_40() }), '50C613D0'));
+    assert.equal(r.start.weightKg, 25);
+    assert.ok(r.start.flags.includes('lowered_for_injury'));
+    near(marginOf(r, 'injury'), 9.09, D2, 'injury margin');
+    near(r.start.lossPct, 3.51, D2, 'rounding loss (28.5 - 27.5) / 28.5');
+    assertInstruction(r.start.noteInstruction, { kind: 'calibrate', upIfRepsAbove: null, downIfRepsBelow: null, rir: null, step: 2.5, unit: 'kg' });
+  });
+
+  test('no load, no step: capacity (E12), a hold (E13) and a nominal band keep their start', () => {
+    const cases = [
+      [() => input({ workouts: E12(), rows: ['pushUp'], prescriptions: [rx('U1', 'pushUp', 8, 12)] }), '392887AA'],
+      [() => input({ workouts: E13(), rows: ['plank'], prescriptions: PLANK_60() }), 'C6C9B8A0'],
+      [() => bandInput(), 'NOMINALB'],
+    ];
+    for (const [make, t] of cases) {
+      const plain = only(make());
+      const hurt = only(withInjury(make(), t));
+      assert.deepEqual(hurt.start, plain.start, t);
+    }
+  });
+});
+
 describe('properties [STR 6.3; test list item 17]', () => {
   test('order independence: workouts and sets reversed (indexes kept) give byte-identical output', () => {
     for (const make of [e1Input, () => input({ workouts: E16(), rows: ['latPulldown'], prescriptions: [rx('L1', 'latPulldown', 10, 15)] })]) {
@@ -1303,10 +1362,48 @@ describe('buildStrengthInput then startingLoads [DESIGN 4.6; STR 4.1]', () => {
   test("E7 through the database proxy (an entry id) to the bench's template: 47.5 kg, related, low", () => {
     const { built, result } = viaBuilder(ctxFor({ workouts: E1(), prescriptions: [loadRx('A2', 'incline_bench_press_barbell', 8, 10)] }));
     assert.ok(built.workouts.some((w) => w.id === 'w-001'), 'the proxy history is part of the input');
-    assert.deepEqual(built.database['50DFDFAB'].proxies, [{ templateId: '79D0BB3A', ratio: 0.8, kind: 'related' }], 'only kind and ratio travel; confidence is the author\'s record (8.1 change 127)');
+    assert.deepEqual(built.database['50DFDFAB'].proxies, [{ templateId: '79D0BB3A', ratio: 0.8, kind: 'related', estimate: true }],
+      'kind, ratio and whether the ratio is an estimate travel (a related proxy citing no source is one, D-087); confidence is the author\'s record (8.1 change 127)');
     assert.equal(result.strength.source, 'related');
-    assert.equal(result.start.weightKg, 47.5);
+    assert.equal(result.strength.estimatedRatio, true);
+    assert.ok(result.start.flags.includes('estimated_ratio'));
+    assert.equal(result.start.weightKg, 47.5, 'the related margin, as for a sourced ratio');
     assert.equal(result.start.confidence, 'low');
+  });
+
+  test('D-087: a proxy is an estimate when the database labels it so or when a related proxy cites no source; a variant needs no source', () => {
+    const proxiesOf = (proxies) => {
+      const entries = TOY.entries.map((e) => (e.id === 'incline_bench_press_barbell' ? { ...e, proxies } : e));
+      const db = databaseOf(entries);
+      const ctx = { ...ctxFor({ workouts: [], prescriptions: [loadRx('A2', 'incline_bench_press_barbell', 8, 10)] }), db, resolution: resolutionFor(db) };
+      return buildStrengthInput(ctx).database['50DFDFAB'].proxies.map((p) => p.estimate);
+    };
+    const related = { entryId: 'bench_press_barbell', kind: 'related', ratio: 0.8, confidence: 'low' };
+    assert.deepEqual(proxiesOf([{ ...related, sources: ['SRC-x-2020#1'] }]), [false], 'a sourced related ratio (D-028)');
+    assert.deepEqual(proxiesOf([{ ...related, sources: ['SRC-x-2020#1'], provenance: 'estimate' }]), [true], 'labelled an estimate');
+    assert.deepEqual(proxiesOf([{ ...related, sources: [] }]), [true], 'a related ratio with no source');
+    assert.deepEqual(proxiesOf([{ ...related, kind: 'variant', ratio: 1, sources: [] }]), [false], 'a variant ratio is fixed by definition');
+  });
+
+  test("R-06-103: each row carries injuryStress, the entry's highest joint stress at a region the profile reports (0 when none)", () => {
+    const withJoints = TOY.entries.map((e) => (e.id === 'bench_press_barbell' ? { ...e, joints: { shoulder: 2, elbow: 1, wrist: 1, knee: 0 } } : e));
+    const db = databaseOf(withJoints);
+    const stressWith = (regions) => {
+      const profile = profile6c();
+      profile.injuries = regions.map((region) => ({ region, severity: 'moderate', aggravatingTags: [], restrictionTags: [], adviceUnmapped: false, description: '', professionalAdvice: null }));
+      const ctx = { ...ctxFor({ workouts: E1(), profile, prescriptions: [loadRx('A1', 'bench_press_barbell', 8, 12)] }), db, resolution: resolutionFor(db) };
+      const built = buildStrengthInput(ctx);
+      return { stress: built.database['79D0BB3A'].injuryStress, result: startingLoads(built, R)[0] };
+    };
+    assert.equal(stressWith([]).stress, 0);
+    assert.equal(stressWith(['knee']).stress, 0, 'stress 0 at the knee');
+    assert.equal(stressWith(['elbow']).stress, 1);
+    assert.equal(stressWith(['elbow', 'shoulder']).stress, 2, 'the highest of the reported regions');
+    assert.equal(stressWith([]).result.start.weightKg, 70);
+    assert.equal(stressWith(['knee']).result.start.weightKg, 70, 'an unaffected exercise keeps its start');
+    const elbow = stressWith(['elbow']).result;
+    assert.equal(elbow.start.weightKg, 67.5, 'E1 one step lower at a reported elbow');
+    assert.ok(elbow.start.flags.includes('lowered_for_injury'));
   });
 
   test("history under the entry's alias counts: three sessions, 50.6667", () => {

@@ -36,7 +36,7 @@ import { validateJson } from '../util/json-schema.mjs';
 import { inputLabel } from './_context.mjs';
 import { readAccount } from './_hevy.mjs';
 import { LIST_CAPS, capList, warning } from './_output.mjs';
-import { RX_KEYS, renderedRx, shownLoads, slotTrack, swapTarget, trackLoadShower } from './_view.mjs';
+import { RX_KEYS, renderedRx, reserveInWords, shownLoads, slotTrack, swapTarget, trackLoadShower } from './_view.mjs';
 import { PLAN_PHRASEBOOK_FILE } from './plan-generate.mjs';
 import { withDerivedKilograms } from './plan-new.mjs';
 import { readReport, runIdFor } from './recalc-sync.mjs';
@@ -58,8 +58,10 @@ import { readReport, runIdFor } from './recalc-sync.mjs';
  * the answers file as given.
  *
  * `data` is 5.3's preview: `{runId, token?, mode, kind, changes, notes, proposals, questions, writes, retire, warnings,
- * validation, command?, notesOutdated}`, or with an open journal `{runId, kind: "none", pendingApply}` and nothing
- * written. Kind `none` (no token, no run record) when nothing changes; its `proposals` still list a due `REENTRY`.
+ * validation, command?, notesOutdated, suggestions}` (`suggestionsOf`: what the run did not do and why, such as a swap
+ * request with no eligible swap, R-09-042), or with an open journal `{runId, kind: "none", pendingApply}` and nothing
+ * written. Kind `none` (no token, no run record) when nothing changes; its `proposals` still list a due `REENTRY`, and
+ * its `suggestions` say why a request changed nothing.
  * Errors: PLAN_NOT_FOUND, RUN_NOT_FOUND, INPUT_* (the answers or phrasebook), RUN_SUPERSEDED (exit 5: an apply
  * moved the head since the sync), VALIDATION_FAILED (exit 1, `details.findings`), the loaders' and Hevy's codes.
  * @param {{plan: string, run: string, answers: string, phrasebook?: string}} flags
@@ -1201,7 +1203,9 @@ function heldWarnings(findings, staged, I) {
 }
 
 /**
- * The 5.3 preview of a staged run, shared with rollback-preview.
+ * The 5.3 preview of a staged run, shared with rollback-preview: `changes` and `notes` capped at
+ * `LIST_CAPS.findings` (5.1), and for a recalculation (`x.recalc`) `notesOutdated` and the run's `suggestions`
+ * (`suggestionsOf`).
  * @param {object} x
  * @returns {{data: object, warnings: object[], truncated: object}}
  */
@@ -1224,10 +1228,50 @@ export function previewResult(x) {
     warnings,
     validation: { passed: x.result.passed === true, blocking: capList(listOf(x.result.blocking), LIST_CAPS.findings, 'validation.blocking', truncated) },
     ...(token ? { command: applyCommand(staged.planId, staging.preview.runId, token) } : {}),
-    ...(x.recalc ? { notesOutdated: x.notesOutdated ?? 0 } : {}),
+    ...(x.recalc ? { notesOutdated: x.notesOutdated ?? 0, suggestions: suggestionsOf(x.candidate?.suggestions, head, I, truncated) } : {}),
   };
   data.changes = capList(data.changes, LIST_CAPS.findings, 'changes', truncated);
+  data.notes = capList(data.notes, LIST_CAPS.findings, 'notes', truncated);
   return { data, warnings, truncated };
+}
+
+/**
+ * The run's suggestions as recalc-preview prints them (DESIGN.md 5.3 preview `suggestions`; [PRO 4.8] "preview
+ * lines"; R-09-042): what recalculation did not do and why, which the skill tells the user, `{code, params, name?,
+ * entryName?}` each in the run's order, capped at `LIST_CAPS.findings` (`truncated.suggestions`). Among them a swap
+ * request that changed nothing (`NO_ELIGIBLE_SWAP` with its `cause`: `slot_not_found`, `not_in_database`, `harsher`,
+ * `no_pool_safe_swap` or the first validator check that blocked every candidate) and an exercise the user picked that
+ * the validator blocks (`SWAP_ENTRY_BLOCKED` with `blockedBy`), so a request whose candidates all fail is never
+ * dropped in silence. `name` is the Hevy title of the exercise the suggestion is about (the head's exercise at
+ * `params.slot`, else on `params.trackId`), `entryName` that of `params.entryId` (the exercise the user picked); each
+ * is absent when the plan or the database does not name one.
+ * @param {object[] | null | undefined} suggestions `recalculate`'s `suggestions`
+ * @param {object} head the plan the answers refer to
+ * @param {object} I the preview's inputs (`db`, `resolution`)
+ * @param {Record<string, number>} truncated
+ * @returns {object[]}
+ */
+export function suggestionsOf(suggestions, head, I, truncated) {
+  const titleOf = (entryId) => (typeof entryId === 'string' ? entryTitle(I, I.db.entries.get(entryId)) : null);
+  const rows = listOf(suggestions).filter((s) => isObject(s) && typeof s.code === 'string').map((s) => {
+    const params = isObject(s.params) ? structuredClone(s.params) : {};
+    const row = { code: s.code, params };
+    const name = titleOf(slotEntryId(head, params.slot) ?? head?.prescription?.tracks?.[params.trackId]?.entryId);
+    if (typeof name === 'string') row.name = name;
+    const entryName = titleOf(params.entryId);
+    if (typeof entryName === 'string') row.entryName = entryName;
+    return row;
+  });
+  return capList(rows, LIST_CAPS.findings, 'suggestions', truncated);
+}
+
+function slotEntryId(plan, key) {
+  if (typeof key !== 'string') return null;
+  for (const s of activeSessions(plan)) {
+    const slot = listOf(s.slots).find((x) => x?.key === key);
+    if (typeof slot?.entryId === 'string') return slot.entryId;
+  }
+  return null;
 }
 
 // 10.7: a name chosen before a later report is not checked again at recalculation or rollback, and Hevy cannot rename
@@ -1266,6 +1310,7 @@ function pendingResult(head, runId, journal) {
 }
 
 function noneResult(head, runId, candidate, I) {
+  const truncated = {};
   return {
     data: {
       runId,
@@ -1280,7 +1325,9 @@ function noneResult(head, runId, candidate, I) {
       warnings: [],
       validation: null,
       notesOutdated: 0,
+      suggestions: suggestionsOf(candidate.suggestions, head, I, truncated),
     },
+    truncated,
   };
 }
 
@@ -1442,17 +1489,18 @@ function refOf(c, key, pairs) {
 }
 
 // A pair's routine exercise before (its head slot) and after (its staged slot), rendered with their overlays;
-// `changed` compares what is written (the loads in C, the exercise), never the display.
+// `changed` compares what is written (the loads in C, the exercise, and for a hold or a carry, whose view shows no
+// effort, the injury reserve its DO line says in words), never the display.
 function slotChange(staged, head, ref, ctx) {
   const { before, after } = ref;
   const from = renderedRx(head, before, ctx);
   const to = renderedRx(staged, after, ctx);
   if (from === null && to === null) return null;
-  const identity = (slot, view) => (view === null ? null : { entryId: slot.entryId ?? null, templateId: slot.templateId ?? null, rx: view.raw });
+  const identity = (plan, slot, view) => (view === null ? null : { entryId: slot.entryId ?? null, templateId: slot.templateId ?? null, rx: view.raw, reserve: reserveInWords(plan, slot) });
   const out = {
     from: from?.shown ?? null,
     to: to?.shown ?? null,
-    changed: canonicalJson(identity(before, from)) !== canonicalJson(identity(after, to)),
+    changed: canonicalJson(identity(head, before, from)) !== canonicalJson(identity(staged, after, to)),
   };
   if (from?.raw.lighter === true || to?.raw.lighter === true) {
     out.base = { from: renderedRx(head, before, ctx, { base: true })?.shown ?? null, to: renderedRx(staged, after, ctx, { base: true })?.shown ?? null };

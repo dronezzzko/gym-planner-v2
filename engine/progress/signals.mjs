@@ -1,8 +1,9 @@
 import { loggedMinutes } from '../plan/time.mjs';
 import { tolG } from '../load/grid.mjs';
+import { fail } from '../util/errors.mjs';
 import { parseInstant } from '../util/time.mjs';
 import { compareExposures, evaluateExposure, exposureKey, harderLoad } from './decide.mjs';
-import { coversTrack } from './overlays.mjs';
+import { TIMED_OVERLAY_KINDS, coversTrack } from './overlays.mjs';
 
 /**
  * Plan-level signals of [PRO 2.13] (E13): adherence and missed sessions over the window and outside its longest
@@ -227,23 +228,28 @@ function overCap(plan, workouts, timed, R) {
   return over / list.length;
 }
 
-// [PRO 2.13] broadDrop: eligible tracks have a usable exposure in the last `minAgeDays` days and at least 3 earlier
-// usable exposures outside overlays; a track regresses when its latest exposure is BELOW or its e1RM is below
-// `e1rmBp` of the median of its previous 3; one bad day (a single workout) is not a trend.
+// [PRO 2.13] broadDrop: eligible tracks have a usable exposure in the last `minAgeDays` days and at least
+// `previousExposures` (3) earlier usable exposures outside overlays; a track regresses when its latest exposure is BELOW
+// or its e1RM is below `e1rmBp` of the median of those previous exposures; one bad day (a single workout) is not a
+// trend. Every number is the rules file's (`signals.broadDrop`, `signals.window`; R-06-001).
 function broadDrop(evaluations, runAtMs, R) {
   const rules = R.get('signals.broadDrop');
   const recent = R.get('signals.window').minAgeDays;
+  const n = rules.previousExposures;
+  if (!Number.isInteger(n) || n < 1) {
+    fail('RULES_INVALID', `The rules file's signals.broadDrop.previousExposures must be a whole number of exposures, 1 or more, not ${JSON.stringify(n)}.`, { key: 'signals.broadDrop' });
+  }
   let eligible = 0;
   const regressing = [];
   const tracks = [];
   for (const { track, usable } of evaluations) {
     const outside = usable.filter((e) => !e.overlay);
-    if (outside.length < 4) continue;
+    if (outside.length < n + 1) continue;
     const latest = outside.at(-1);
     if (runAtMs - latest.ms > recent * MS_PER_DAY || latest.ms > runAtMs) continue;
     eligible += 1;
-    const previous = outside.slice(-4, -1).map((e) => e.e1rm).filter((v) => v !== null);
-    const median = previous.length === 3 ? [...previous].sort((a, b) => a - b)[1] : null;
+    const previous = outside.slice(-(n + 1), -1).map((e) => e.e1rm).filter((v) => v !== null);
+    const median = previous.length === n ? medianOf(previous) : null;
     const below = latest.cls === 'BELOW';
     const fell = median !== null && latest.e1rm !== null && latest.e1rm * BP_ONE < rules.e1rmBp * median;
     if (below || fell) {
@@ -255,6 +261,13 @@ function broadDrop(evaluations, runAtMs, R) {
   const holds = eligible >= rules.minEligible && regressing.length * BP_ONE >= rules.regressingShareBp * eligible
     && workouts >= rules.minWorkouts;
   return { holds, eligible, regressing: regressing.length, workouts, tracks: tracks.sort() };
+}
+
+// The median of a non-empty list of numbers: the middle value, or the mean of the two middle values of an even count.
+function medianOf(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
 /**
@@ -394,12 +407,13 @@ function evidenceAtDecision(plan, x) {
   return marks.has(exposureKey(x)) || marks.has(x.workoutId);
 }
 
-// An exposure no decision has consumed yet: under an overlay in force now from its `appliedAt`, or under an ended easy
-// week within its days. An ended pain reduction has no recorded end, so it covers only what its decisions marked.
+// An exposure no decision has consumed yet: under an overlay in force now from its `appliedAt`, or under an ended timed
+// overlay (an easy week, the reactive set cut) within its days. An ended pain reduction has no recorded end, so it
+// covers only what its decisions marked.
 function underOverlay(active, ended, trackId, ms) {
   const from = (o) => parseInstant(o.appliedAt);
   if (active.some((o) => coversTrack(o, trackId) && Number.isFinite(from(o)) && ms >= from(o))) return true;
-  return ended.some((o) => coversTrack(o, trackId) && o.kind === 'EASY_WEEK' && o.expires && Number.isFinite(from(o))
+  return ended.some((o) => coversTrack(o, trackId) && TIMED_OVERLAY_KINDS.includes(o.kind) && o.expires && Number.isFinite(from(o))
     && ms >= from(o) && ms <= from(o) + o.expires.days * MS_PER_DAY);
 }
 

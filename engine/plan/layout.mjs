@@ -7,21 +7,20 @@ import { LEVEL, SKILL, listOf } from './select.mjs';
 /**
  * Order and layout G7 of the plan generator (docs/design/generator.md 2.8, 2.10; DESIGN.md 8.5, 8.6), with the
  * session-time model it shares with `engine/plan/time.mjs`: per-slot set times, straight sets, supersets with their
- * round rest, the superset compatibility rule, the order key, ramp sets before the first compound of each region
- * (written, or described by the routine note, D-062), and the final exercises in Hevy's layout (superset numbering,
- * adjacency, rests, keys). The fill estimates sessions many times, so the time model is evaluated here on the slots
- * themselves; every laid-out session is then timed by `time.mjs` and must give the same seconds (a disagreement is
- * GENERATOR_SELF_CHECK). Pure.
+ * round rest, the superset compatibility rule, the order key, ramp sets before the first loaded compound of each region
+ * in the order Hevy shows (written, or described by the routine note, D-062), and the final exercises in Hevy's layout
+ * (superset numbering, adjacency, rests, keys). The fill estimates sessions many times, so the time model is evaluated
+ * here on the slots themselves; every laid-out session is then timed by `time.mjs` and must give the same seconds (a
+ * disagreement is GENERATOR_SELF_CHECK). Pure.
  *
  * @typedef {import('../rules/load.mjs').Rules} Rules
  */
 
 const LOADED_RAMP_TYPES = new Set(['weight_reps', 'bodyweight_weighted']);
-// D-074 (amends D-062; Stage 6 P4F-02): at a session cap of this many minutes or less the routine note describes
-// `SHORT_CAP_RAMP_SETS` ramp set per region instead of `warmup.ramp.default`'s length (2). A lead decision, revisitable;
-// the rules file has no key for it yet (its schema and `RULE_KEYS` are fixed), so the two numbers live here.
-const SHORT_CAP_MAX_MIN = 30;
-const SHORT_CAP_RAMP_SETS = 1;
+// D-074 (amends D-062; Stage 6 P4F-02): the rules key holding the session cap at or below which the routine note
+// describes fewer ramp sets per region, and how many (`{maxCapMin, rampSets}`; Stage 7 R-06-001 moved them here from
+// literals in this module).
+const SHORT_CAP_KEY = 'warmup.shortCap';
 const UPPER = new Set(['push', 'pull']);
 const LOWER = new Set(['knee', 'hip']);
 const CARRY_PACE_KEY = 'time.carrySecPerMetre';
@@ -155,10 +154,16 @@ function transition(slot, P) {
  * A slot done as straight sets: transition + ramp sets + the work of every set + the rests between them.
  * @param {object} slot
  * @param {object} P
+ * @param {Map<object, [number, number][]> | null} [ramps] each slot's ramp on the session's Hevy order (`sessionTime`);
+ *   absent: the slot's own `warmups`
  * @returns {number}
  */
-export function singleTime(slot, P) {
-  return transition(slot, P) + P.warmupSetSec * slot.warmups.length + sum(slotWorks(slot, P)) + Math.max(0, slot.sets - 1) * slot.rest;
+export function singleTime(slot, P, ramps = null) {
+  return transition(slot, P) + P.warmupSetSec * rampCount(slot, ramps) + sum(slotWorks(slot, P)) + Math.max(0, slot.sets - 1) * slot.rest;
+}
+
+function rampCount(slot, ramps) {
+  return ramps === null ? slot.warmups.length : (ramps.get(slot)?.length ?? 0);
 }
 
 /**
@@ -168,16 +173,17 @@ export function singleTime(slot, P) {
  * @param {object} a
  * @param {object} b
  * @param {object} P
+ * @param {Map<object, [number, number][]> | null} [ramps] as `singleTime`
  * @returns {{sec: number, roundRest: number, first: object, last: object}}
  */
-export function pairTime(a, b, P) {
+export function pairTime(a, b, P, ramps = null) {
   const [first, last] = b.sets < a.sets ? [b, a] : [a, b];
   const wa = slotWorks(first, P);
   const wb = slotWorks(last, P);
   const baseA = wa[0] ?? 0;
   const baseB = wb[0] ?? 0;
   const roundRest = snapOn(Math.max(P.minRoundRestSec, first.rest - (baseB + P.changeoverSec), last.rest - (baseA + P.changeoverSec)), P);
-  const sec = transition(first, P) + transition(last, P) + P.warmupSetSec * (first.warmups.length + last.warmups.length)
+  const sec = transition(first, P) + transition(last, P) + P.warmupSetSec * (rampCount(first, ramps) + rampCount(last, ramps))
     + sum(wa) + wa.length * P.changeoverSec + sum(wb) + Math.max(0, wb.length - 1) * roundRest;
   return { sec, roundRest, first, last };
 }
@@ -185,9 +191,12 @@ export function pairTime(a, b, P) {
 /**
  * The estimate of a session with its pairs (generator.md 2.8, DESIGN.md 8.3): the general warm-up, the cool-down when
  * the routine note prescribes one (`routineCooldown` of `G.profile`, at `time.cooldownSec`; D-081), every unpaired
- * slot as straight sets, every pair as a superset, and the ramp sets the routine note describes when the routine writes
- * none (`describedRampSets` on the session's Hevy order, `layoutOrder`, which is the order the validator and every
- * later caller read the plan in; D-062), each at `time.warmupSetSec`. Written ramp sets are in the slots' own times.
+ * slot as straight sets, every pair as a superset, and the ramp sets, all placed on the session's Hevy order
+ * (`layoutOrder`, the order the lifter performs it in and the validator and every later caller read the plan in): the
+ * written ones (`hevyRamps`, before the first loaded compound of each region in that order, R-06-035) in the slots'
+ * own times, or, when the routine writes none, the ones the routine note describes (`describedRampSets`, D-062), each
+ * at `time.warmupSetSec`. A pair's saving does not depend on where the ramp sets fall (they count the same in its
+ * members' straight and paired times), so the pairs priced before this estimate stand.
  * @param {object} G the generator context (`P`, `R`, `ix`, `warmupSets`, `profile`)
  * @param {object} session
  * @param {[object, object][]} pairs
@@ -196,10 +205,12 @@ export function pairTime(a, b, P) {
 export function sessionTime(G, session, pairs) {
   const P = G.P;
   const paired = new Set(pairs.flat());
+  const order = layoutOrder(G, session, pairs);
+  const ramps = hevyRamps(G, order);
   let sec = P.generalWarmupSec + (routineCooldown(G.profile) ? P.cooldownSec() : 0);
-  for (const slot of session.slots) if (!paired.has(slot)) sec += singleTime(slot, P);
-  for (const [a, b] of pairs) sec += pairTime(a, b, P).sec;
-  const described = describedRampSets(G, layoutOrder(G, session, pairs).map((slot) => slot.entry));
+  for (const slot of session.slots) if (!paired.has(slot)) sec += singleTime(slot, P, ramps);
+  for (const [a, b] of pairs) sec += pairTime(a, b, P, ramps).sec;
+  const described = describedRampSets(G, order.map((slot) => slot.entry));
   for (const n of described) sec += P.warmupSetSec * n;
   return sec;
 }
@@ -365,9 +376,11 @@ export function keepsRest(order, a, b, P) {
 
 /**
  * The order key of generator.md 2.10 step 1, `[class, -fatigue, region, -skill, creation order]`: the heavy focus
- * exposure 0, strength main lifts 1, the first exercise whose primary muscles include a focus muscle 0.5 (1.5 when the
- * goals include strength and the session has a strength main lift), anchors and other focus exposures 2, other
- * compounds 3, isolation 4, trunk 5 (4 when abs are a focus muscle); inside a class the more fatiguing exercise first,
+ * exposure 0, the performance focus lift's other exposures and its close variant 0.25 (`perfExposure`: the lift opens
+ * every session it is in, strength main lifts included; Stage 7 R-06-032), strength main lifts 1, the first exercise
+ * whose primary muscles include a focus muscle 0.5 (1.5 when the goals include strength and the session has a strength
+ * main lift: §6's blend puts heavy compounds before a muscle focus), anchors 2, other compounds 3, isolation 4, trunk 5
+ * (4 when abs are a focus muscle); the numbers are `order.classes`'; inside a class the more fatiguing exercise first,
  * then lower-body work (the knee and hip sides) before the rest, then the higher skill, then creation order, which
  * puts a session's knee anchor before its hip, push and pull anchors. §6's "the priority and most demanding lifts go
  * first" reads systemic fatigue and the large lower-body lifts before technique, so a low-skill squat is never
@@ -382,8 +395,9 @@ export function orderedSlots(G, session) {
   const absFocus = G.focusMuscles.includes('abs');
   const base = (slot) => {
     if (slot.lock?.kind === 'perfHeavy') return C.perfHeavy;
+    if (isPerf(G, slot)) return C.perfExposure;
     if (slot.lock?.kind === 'strengthMain') return C.strengthMain;
-    if (slot.type === 'anchor' || isPerf(G, slot)) return C.anchor;
+    if (slot.type === 'anchor') return C.anchor;
     const kind = G.ix.patterns.get(slot.entry.movementPattern)?.kind;
     if (kind === 'isolation') return C.isolation;
     if (kind === 'trunk') return absFocus ? C.trunkWhenAbsFocus : C.trunk;
@@ -412,8 +426,9 @@ export function orderedSlots(G, session) {
  * Ramp sets (DESIGN.md 8.5, generator.md 2.10 step 3) of exercises in the order given: when wanted, before the first
  * loaded compound of each region (upper: push or pull side; lower: knee or hip side), a `weight_reps` or
  * `bodyweight_weighted` entry, an unloaded compound before it taking none; three before a lift of the `strengthMain` category (a strength main or heavy
- * focus lift, a top set, linear at 5 reps; generator.md 2.7), else two (`warmup.ramp`). The generator gives its slots
- * in the order key's order; route-2 edits give an edited session's exercises in session order.
+ * focus lift, a top set, linear at 5 reps; generator.md 2.7), else two (`warmup.ramp`). Callers give the exercises in
+ * the order Hevy shows them (R-06-035): the generator its slots on the session's Hevy order (`hevyRamps`), route-2
+ * edits an edited session's exercises in session order.
  * @param {object} G
  * @param {{entry: object | undefined, strengthMain: boolean}[]} items
  * @returns {[number, number][][]} each item's ramp as [reps, % of the working load], empty for none
@@ -443,20 +458,38 @@ function isEmptyScope(scope) {
 
 /**
  * The ramp sets per region the routine note describes (D-062, amended by D-074): `warmup.ramp.default`'s length (2)
- * before the first loaded compound of each region, or 1 at a session cap of 30 minutes or less, where the described
- * warm-up would otherwise take a large share of the session (Stage 6 P4F-02: 11 of 27 minutes) and the loads rarely
- * reach the 80 % of 1RM above which specific warm-up sets pay (SRC-iversen-2021#15). The routine note states this
+ * before the first loaded compound of each region, or `warmup.shortCap.rampSets` (1) at a session cap of
+ * `warmup.shortCap.maxCapMin` (30) minutes or less, where the described warm-up would otherwise take a large share of
+ * the session (Stage 6 P4F-02: 11 of 27 minutes) and the loads rarely reach the 80 % of 1RM above which specific
+ * warm-up sets pay (SRC-iversen-2021#15); never more than the default ramp's length. The routine note states this
  * number and every session estimate counts it, so the two never disagree; a cap that is not a positive number (none
  * given) takes the full count.
  * @param {Rules} R
  * @param {number | null | undefined} capMin the plan's session cap (`planCapMin`)
  * @returns {number}
- * @throws {import('../util/errors.mjs').EngineError} RULES_INVALID when `warmup.ramp.default` is not a list
+ * @throws {import('../util/errors.mjs').EngineError} RULES_INVALID when `warmup.ramp.default` is not a list, or, for a
+ *   positive cap, when `warmup.shortCap` is not `{maxCapMin, rampSets}` with a positive cap and a whole number of sets
+ *   of 1 or more
  */
 export function describedRampCount(R, capMin) {
   const ramp = R.get('warmup.ramp')?.default;
   if (!Array.isArray(ramp)) fail('RULES_INVALID', 'The rules file\'s warmup.ramp has no default ramp, whose length is the ramp sets the routine note describes.', { key: 'warmup.ramp' });
-  return Number.isFinite(capMin) && capMin > 0 && capMin <= SHORT_CAP_MAX_MIN ? Math.min(SHORT_CAP_RAMP_SETS, ramp.length) : ramp.length;
+  if (!(Number.isFinite(capMin) && capMin > 0)) return ramp.length;
+  const short = shortCapOf(R);
+  return capMin <= short.maxCapMin ? Math.min(short.rampSets, ramp.length) : ramp.length;
+}
+
+function shortCapOf(R) {
+  let value;
+  try {
+    value = R.get(SHORT_CAP_KEY);
+  } catch {
+    value = undefined;
+  }
+  if (!isPlainObject(value) || !(Number.isFinite(value.maxCapMin) && value.maxCapMin > 0) || !(Number.isInteger(value.rampSets) && value.rampSets >= 1)) {
+    fail('RULES_INVALID', `The rules file's ${SHORT_CAP_KEY} must give maxCapMin, a positive session cap in minutes, and rampSets, a whole number of ramp sets of 1 or more (D-074).`, { key: SHORT_CAP_KEY });
+  }
+  return value;
 }
 
 /**
@@ -476,12 +509,12 @@ export function routineCooldown(profile) {
 /**
  * The ramp sets the routine note describes instead of writing them (`profile.warmupSets` not true; DESIGN.md 8.5,
  * D-062 as amended by D-074), one count per exercise of a session in the order given: as many as the note tells the
- * lifter (`describedRampCount`: `warmup.ramp.default`'s length, 2, or 1 at a session cap of 30 minutes or less; the
- * same number before a strength main lift, since the note gives one number), at the places `rampsInOrder` would write
- * ramp sets (the first loaded compound of each region, upper and lower: the first compound of the region whose type is
- * `weight_reps` or `bodyweight_weighted`, an unloaded compound before it taking none), less the ramp sets that exercise
- * writes itself (`written`, a ramp adopted from the app: `max(0, n - written)`), and 0 everywhere when the routine writes
- * its ramp sets (`warmupSets` true), whose sets the plan holds. A missing `warmupSets` (undefined or null) describes
+ * lifter (`describedRampCount`: `warmup.ramp.default`'s length, 2, or `warmup.shortCap`'s 1 at a session cap of 30
+ * minutes or less; the same number before a strength main lift, since the note gives one number), at the places
+ * `rampsInOrder` would write ramp sets (the first loaded compound of each region, upper and lower: the first compound of
+ * the region whose type is `weight_reps` or `bodyweight_weighted`, an unloaded compound before it taking none), less
+ * the ramp sets that exercise writes itself (`written`, a ramp adopted from the app: `max(0, n - written)`), and 0
+ * everywhere when the routine writes its ramp sets (`warmupSets` true), whose sets the plan holds. A missing `warmupSets` (undefined or null) describes
  * them, as the routine note does. Every session estimate counts them like written ramp sets, at `time.warmupSetSec` each
  * (`time.mjs` `describedWarmupSets`): the generator's fill and layout, `evaluatePlan`, the validator's C5,
  * recalculation's re-fit and time gate, and the plan file's minutes, so the estimate holds the warm-up the lifter is
@@ -567,19 +600,31 @@ function rampPlaces(ix, entries) {
 }
 
 /**
- * The ramp sets of a session's slots (`rampsInOrder`) in the order key's order, which does not depend on sets, so the
- * fill times them before the sets are known (generator.md 2.10 step 3).
+ * The ramp sets of a session's slots (`rampsInOrder`) in the order key's order, which does not depend on sets: the
+ * session's Hevy order while it holds no pair (generator.md 2.10 step 3). Every estimate (`sessionTime`) and the final
+ * layout (`layoutSession`) place them again on the Hevy order of the pairs they lay out (`hevyRamps`), where a pair can
+ * bring a loaded compound of a region ahead of the order key's first (R-06-035); a slot's own `warmups` serve the
+ * callers that price one slot alone.
  * @param {object} G
  * @param {object} session
  */
 export function assignWarmups(G, session) {
   for (const slot of session.slots) slot.warmups = [];
   if (!G.warmupSets) return;
-  const order = orderedSlots(G, session);
+  for (const [slot, ramp] of hevyRamps(G, orderedSlots(G, session))) slot.warmups = ramp;
+}
+
+/**
+ * The written ramp sets of a session's slots in the order given (`rampsInOrder`): each slot with its ramp, empty for
+ * none (and for every slot when ramp sets are not written). Given the session's Hevy order (`layoutOrder`), the ramp
+ * goes before the first loaded compound of each region the lifter meets in Hevy (BRIEF §6, R-06-035).
+ * @param {object} G
+ * @param {object[]} order the slots, in order
+ * @returns {Map<object, [number, number][]>}
+ */
+function hevyRamps(G, order) {
   const ramps = rampsInOrder(G, order.map((slot) => ({ entry: slot.entry, strengthMain: slot.rx.category === 'strengthMain' })));
-  order.forEach((slot, i) => {
-    slot.warmups = ramps[i];
-  });
+  return new Map(order.map((slot, i) => [slot, ramps[i]]));
 }
 
 /**
@@ -595,7 +640,7 @@ export function rampSets(ramp) {
 /**
  * A session's slots in their Hevy order (generator.md 2.10 step 2): the order key's order, a pair at the position of
  * its earlier member with the member with fewer sets first (ties: the earlier one). `layoutSession` lays the session
- * out in this order, and the fill places the routine note's described ramp sets on it (`sessionTime`), so the generator
+ * out in this order, and the fill places the ramp sets on it, written or described (`sessionTime`), so the generator
  * times them where every later reader of the plan finds them.
  * @param {object} G
  * @param {object} session
@@ -641,7 +686,8 @@ function layoutSequence(G, session, pairs) {
  * order key's order, a pair at the position of its earlier member with the member with fewer sets first (in an engine
  * pair that is the earlier member, `keepsRest`; only a pair the user forces can lead with a later-ranked one), superset
  * groups 0, 1, ... in order of appearance, the first member at rest 0 and the last at the round rest, keys `<session
- * key><position>`, ramp sets before working sets. The estimate is `time.mjs`'s `sessionSec` of the laid-out session,
+ * key><position>`, ramp sets before working sets, written before the first loaded compound of each region in this
+ * order (`hevyRamps`, R-06-035). The estimate is `time.mjs`'s `sessionSec` of the laid-out session,
  * the ramp sets the routine note describes included (`describedRampSets` on this order, D-062), and so is the
  * cool-down it prescribes (`routineCooldown`, D-081).
  * @param {object} G
@@ -654,10 +700,11 @@ function layoutSequence(G, session, pairs) {
  */
 export function layoutSession(G, session, pairs, P) {
   const sequence = layoutSequence(G, session, pairs).map((item) => ({ ...item, rest: item.pair === null ? item.slot.rest : item.opens ? 0 : pairTime(item.pair[0], item.pair[1], P).roundRest }));
+  const ramps = hevyRamps(G, sequence.map((item) => item.slot));
   let group = -1;
   const exercises = sequence.map((item, i) => {
     if (item.opens) group += 1;
-    return exerciseOf(G, session, item.slot, `${session.key}${i}`, item.pair === null ? null : group, item.rest);
+    return exerciseOf(G, session, item.slot, `${session.key}${i}`, item.pair === null ? null : group, item.rest, ramps.get(item.slot));
   });
   const estimate = sessionTime(G, session, pairs);
   const described = describedRampSets(G, sequence.map((item) => item.slot.entry));
@@ -676,9 +723,10 @@ export function layoutSession(G, session, pairs, P) {
  * @param {string} key
  * @param {number | null} group
  * @param {number} restSeconds
+ * @param {[number, number][]} [warmups] its ramp on the session's Hevy order (`layoutSession`); absent: the slot's own
  * @returns {object}
  */
-export function exerciseOf(G, session, slot, key, group, restSeconds) {
+export function exerciseOf(G, session, slot, key, group, restSeconds, warmups = slot.warmups) {
   const rx = slot.rx;
   const type = normType(slot.entry.hevy?.type, G.ix);
   const range = (r) => (r ? { start: r[0], end: r[1] } : null);
@@ -691,7 +739,7 @@ export function exerciseOf(G, session, slot, key, group, restSeconds) {
     else if (rx.distanceM) set.distanceM = range(rx.distanceM);
     working.push(set);
   }
-  const warm = rampSets(slot.warmups);
+  const warm = rampSets(warmups);
   const slotInfo = { type: slot.type };
   if (slot.anchor) slotInfo.anchor = slot.anchor;
   if (slot.muscle) slotInfo.muscle = slot.muscle;
@@ -706,7 +754,7 @@ export function exerciseOf(G, session, slot, key, group, restSeconds) {
     slot: slotInfo,
     scheme: rx.scheme,
     workingSets: slot.sets,
-    warmupSets: slot.warmups.length,
+    warmupSets: warmups.length,
     repRange: range(rx.repRange),
     rir: rx.rir ? { min: rx.rir[0], max: rx.rir[1] } : null,
     backoff: rx.backoff ? { repRange: range(rx.backoff.repRange), rir: { min: rx.backoff.rir[0], max: rx.backoff.rir[1] } } : null,

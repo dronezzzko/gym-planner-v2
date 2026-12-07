@@ -1,4 +1,5 @@
 import { EngineError, fail } from '../util/errors.mjs';
+import { parseInstant } from '../util/time.mjs';
 import { memoryRequestBudget } from './budget.mjs';
 import {
   COMMAND_DEADLINE_MS,
@@ -37,7 +38,10 @@ import { checkRequestBody } from './payload.mjs';
  * @property {(id: number) => Promise<{status: 'present' | 'deleted', folder: object | null}>} getFolder
  * @property {(id: string) => Promise<object | null>} getTemplate
  * @property {(templateId: string, opts?: {startDate?: string, endDate?: string}) => Promise<object[]>}
- *   getExerciseHistory
+ *   getExerciseHistory each date is `YYYY-MM-DD` (a UTC day: a start from its first millisecond, an end through its
+ *   last) or an ISO 8601 date-time (no offset = UTC); sent as `start_date` and `end_date` in the full UTC form
+ *   `YYYY-MM-DDTHH:MM:SS.mmmZ` (H-RD-5), and no date parameter when neither is given; any other value is a
+ *   `TypeError` and nothing is sent
  * @property {(body: {routine_folder: {title: string}}) => Promise<{id: number | null, raw: any}>} createFolder
  * @property {(body: {routine: object}) => Promise<{id: string | null, raw: any}>} createRoutine
  * @property {(id: string, body: {routine: object}) => Promise<{routine: object | null, raw: any}>} updateRoutine
@@ -52,6 +56,9 @@ const KEY_CHARACTER_PROBLEMS = Object.freeze([
   ['invisible', /[\p{Cc}\p{Cf}]/u],
 ]);
 const DIGITS = /^\d+$/;
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const FULL_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+const MS_PER_DAY = 86_400_000;
 const MAX_ID_CHARS = 256;
 const COPY_DEPTH = 8;
 const WITHHELD_ERROR =
@@ -387,8 +394,8 @@ function openClient(options) {
   async function getExerciseHistory(templateId, opts) {
     const endpoint = ENDPOINTS.exerciseHistory;
     const query = {};
-    if (opts?.startDate !== undefined && opts?.startDate !== null) query.start_date = textParam(opts.startDate, 'startDate');
-    if (opts?.endDate !== undefined && opts?.endDate !== null) query.end_date = textParam(opts.endDate, 'endDate');
+    if (opts?.startDate !== undefined && opts?.startDate !== null) query.start_date = dateTimeParam(opts.startDate, 'startDate', false);
+    if (opts?.endDate !== undefined && opts?.endDate !== null) query.end_date = dateTimeParam(opts.endDate, 'endDate', true);
     const answer = await call(endpoint, { id: templateId, query });
     if (isNotFound(answer, endpoint)) return [];
     if (!isSuccess(answer)) throw failureOf(answer, endpoint);
@@ -623,6 +630,19 @@ function routineIdOf(value) {
 function textParam(value, name) {
   if (typeof value !== 'string' || value.trim() === '') throw new TypeError(`${name} must be a non-empty string`);
   return value;
+}
+
+// H-RD-5: Hevy takes these as full ISO 8601 date-times, and the form checked live is UTC with milliseconds, so every
+// accepted date is sent in exactly that form. A bare calendar day is a UTC day (STR 2.0); as an end it covers the
+// whole day, so a range of days includes its last day.
+function dateTimeParam(value, name, isEnd) {
+  const ms = parseInstant(value);
+  const wholeDay = isEnd && typeof value === 'string' && DATE_ONLY.test(value);
+  const text = Number.isFinite(ms) ? new Date(wholeDay ? ms + MS_PER_DAY - 1 : ms).toISOString() : '';
+  if (!FULL_DATE_TIME.test(text)) {
+    throw new TypeError(`${name} must be a date (YYYY-MM-DD) or an ISO 8601 date-time between the years 0000 and 9999`);
+  }
+  return text;
 }
 
 function functionOption(value, fallback, name) {

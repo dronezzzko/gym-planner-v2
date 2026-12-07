@@ -76,6 +76,7 @@
         "order.classes",
         "warmup.ramp",
         "warmup.minLoad",
+        "warmup.shortCap",
         "time.generalWarmupSec",
         "time.cooldownSec",
         "time.warmupSetSec",
@@ -1401,6 +1402,7 @@
               "type": "object",
               "required": [
                 "perfHeavy",
+                "perfExposure",
                 "focusFirst",
                 "focusAfterStrength",
                 "strengthMain",
@@ -1414,6 +1416,11 @@
               "properties": {
                 "perfHeavy": {
                   "description": "Order class perfHeavy (lower comes first).",
+                  "type": "number",
+                  "minimum": 0
+                },
+                "perfExposure": {
+                  "description": "Order class perfExposure (lower comes first): the performance focus lift's other exposures and its close variant.",
                   "type": "number",
                   "minimum": 0
                 },
@@ -1479,6 +1486,30 @@
             "value": {
               "description": "Value of warmup.minLoad; shape fixed by DESIGN.md 6b.",
               "enum": ["grid_minimum"]
+            }
+          }
+        },
+        "warmup.shortCap": {
+          "description": "Unit: min, ramp sets. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: D-074; the ramp sets per region the routine note describes at a short session cap (layout.mjs describedRampCount).",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of warmup.shortCap (D-074).",
+              "type": "object",
+              "required": ["maxCapMin", "rampSets"],
+              "additionalProperties": false,
+              "properties": {
+                "maxCapMin": {
+                  "description": "The longest session cap, in whole minutes, at which the routine note describes rampSets ramp sets per region instead of warmup.ramp.default's length.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "rampSets": {
+                  "description": "Ramp sets per region described at such a cap; at most warmup.ramp.default's length.",
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
             }
           }
         },
@@ -2360,13 +2391,13 @@
           }
         },
         "signals.broadDrop": {
-          "description": "Unit: tracks, bp. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "description": "Unit: tracks, exposures, bp. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
           "$ref": "#/$defs/recordE",
           "properties": {
             "value": {
               "description": "Value of signals.broadDrop; shape fixed by DESIGN.md 6b.",
               "type": "object",
-              "required": ["minEligible", "regressingShareBp", "e1rmBp", "minWorkouts"],
+              "required": ["minEligible", "regressingShareBp", "e1rmBp", "minWorkouts", "previousExposures"],
               "additionalProperties": false,
               "properties": {
                 "minEligible": { "description": "Eligible tracks needed.", "type": "integer", "minimum": 1 },
@@ -2377,6 +2408,11 @@
                 },
                 "minWorkouts": {
                   "description": "Distinct workouts the regressions come from.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "previousExposures": {
+                  "description": "Earlier usable exposures outside overlays a track needs to be eligible; its latest e1RM is compared with their median.",
                   "type": "integer",
                   "minimum": 1
                 }

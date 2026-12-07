@@ -413,6 +413,35 @@ export function generate(o = {}, ctx = {}) {
   return out;
 }
 
+let shippedCache = null;
+
+/**
+ * The shipped database (data/exercises, read without the release checks the database tests own), the shipped rules
+ * file and a resolution in which every entry is available, with the equipment items its entries require: the context
+ * of the Stage 7 audit's shipped-database cases.
+ * @returns {{db: object, rules: object, resolution: object, items: string[]}}
+ */
+export function shippedContext() {
+  if (shippedCache === null) {
+    const db = loadDatabase({ root: REPO }, TAXONOMY, { verify: false });
+    const items = [...new Set([...db.entries.values()].flatMap((e) => e.equipment.requires.flat()))].filter((i) => i !== 'floor').sort();
+    shippedCache = { db, rules: loadRules({ root: REPO }), resolution: makeResolution(db), items };
+  }
+  return shippedCache;
+}
+
+const shippedRuns = new Map();
+
+/** `generate` on the shipped database and rules in a commercial gym holding every item its entries require (cached). */
+export function generateShipped(o = {}) {
+  const key = typeof o.raw === 'function' ? null : canonical(o);
+  if (key !== null && shippedRuns.has(key)) return shippedRuns.get(key);
+  const c = shippedContext();
+  const out = generate({ equipment: { location: 'commercial_gym', items: c.items, confirmed: c.items }, ...o }, { db: c.db, rules: c.rules, resolution: c.resolution });
+  if (key !== null) shippedRuns.set(key, out);
+  return out;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Reading the baseline plan (generator.md 4.2; DESIGN.md 5.3 and section 9 for findings)
 

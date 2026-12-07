@@ -24,7 +24,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  GRID, R, api, at, clone, deepFreeze, ledgerEntry, makeExposure, makePlan, makeSession, makeSlot, makeTrack, planProblems,
+  GRID, R, api, at, clone, deepFreeze, ledgerEntry, makeExposure, makePlan, makeRules, makeSession, makeSlot, makeTrack, planProblems,
 } from './progress-harness.test.mjs';
 
 const RUN_AT = '2026-11-24T09:00:00Z';
@@ -280,6 +280,43 @@ describe('E13: broad drop', () => {
       ['wl', 3, 'B', [['squat', at(60, 6, 6, 6)]]],
     ]);
     assert.equal(holds(signals(plan, exposures).broadDrop), false);
+  });
+});
+
+// Stage 7 R-06-001: the broad drop's comparison window is the rules file's signals.broadDrop.previousExposures (3 in
+// the 6b defaults), never a literal: a track is eligible with at least that many earlier usable exposures outside
+// overlays, and its latest e1RM is compared with their median.
+describe('E13: broad drop reads its comparison window from the rules file (signals.broadDrop.previousExposures)', () => {
+  const regressions = () => broadDropPlan([
+    ['wu', 3, 'A', [['bench', at(60, 6, 6, 6)], ['press', at(57.5, 9, 9, 9)], ['row', at(60, 10, 10, 10)], ['curl', at(60, 11, 10, 10)]]],
+    ['wl', 2, 'B', [['squat', at(60, 7, 7, 6)]]],
+  ]);
+  const withWindow = (n) => makeRules({ 'signals.broadDrop': { ...R.get('signals.broadDrop'), previousExposures: n } });
+  const signalsWith = (rules, plan, exposures) => api('planSignals')(deepFreeze(clone(plan)), deepFreeze({ runAt: RUN_AT, exposures: clone(exposures) }), rules);
+
+  test('the 6b default compares with the previous 3: five eligible tracks, three regressing, broadDrop', () => {
+    const { plan, exposures } = regressions();
+    const drop = signalsWith(withWindow(3), plan, exposures).broadDrop;
+    assert.deepEqual([drop.holds, drop.eligible, drop.regressing], [true, 5, 3]);
+  });
+
+  test('a window of 4 earlier exposures leaves every track with only 3 ineligible: no broadDrop from the same history', () => {
+    const { plan, exposures } = regressions();
+    const drop = signalsWith(withWindow(4), plan, exposures).broadDrop;
+    assert.deepEqual([drop.holds, drop.eligible, drop.regressing], [false, 0, 0]);
+  });
+
+  test('a window of 2 compares with the median of the last two earlier exposures (their mean): the press at 7666 is still under 95 % of 8200', () => {
+    const { plan, exposures } = regressions();
+    const drop = signalsWith(withWindow(2), plan, exposures).broadDrop;
+    assert.deepEqual([drop.holds, drop.eligible, drop.regressing], [true, 5, 3]);
+  });
+
+  test('a window that is not a whole number of 1 or more fails closed (RULES_INVALID naming signals.broadDrop)', () => {
+    const { plan, exposures } = regressions();
+    for (const n of [0, 2.5, undefined, '3']) {
+      assert.throws(() => signalsWith(withWindow(n), plan, exposures), (e) => e.code === 'RULES_INVALID' && e.details?.key === 'signals.broadDrop', String(n));
+    }
   });
 });
 

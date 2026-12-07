@@ -1426,3 +1426,136 @@ describe('experience for loading inside startingLoads [STR 2.10, 2.14; E4, E17]'
     assert.equal(r.start.weightKg, 67.5);
   });
 });
+
+// R-07-097, R-07-098 (BRIEF §7 "guard against outliers and typos"): a typo (1000 kg, a tenfold jump) never makes the
+// estimate. Beside the lifter's other sessions the cross-session guard sets it aside; a session with no other session
+// of its own to compare with is checked against the exercise's closely related lifts (its proxies, ratio applied,
+// upward only) and against the plausible load of its load class (startingLoad.limits.maxPlausibleLoadKgByClass).
+describe('typos with nothing of their own to compare with [R-07-097, R-07-098; STR 2.6 E2]', () => {
+  const DB_BENCH = () => [
+    workout('db-1', '2026-11-19', [['dbBench', sets('30x10', '30x9', '30x8')]]),
+    workout('db-2', '2026-11-16', [['dbBench', sets('30x10', '30x9', '30x8')]]),
+    workout('db-3', '2026-11-13', [['dbBench', sets('30x10', '30x9', '30x8')]]),
+  ];
+  // Bench from dumbbell bench: each dumbbell session's best is 30 x (1 + 10 / 30) = 40 (falling reps: 0 RIR, effort
+  // evidence; three sessions in 21 days: high), so the related level on the bench's scale is 40 x 2 = 80.
+  function benchWithFlat(benchSessions, proxy = {}) {
+    const inp = input({ workouts: [...benchSessions, ...DB_BENCH()], rows: ['bench', 'dbBench'], prescriptions: BENCH_8_12() });
+    inp.database[ROWS.bench.templateId].proxies = [{ templateId: ROWS.dbBench.templateId, ratio: 2, kind: 'related', ...proxy }];
+    return inp;
+  }
+  const limitsWith = (byClass) => makeRules({ 'startingLoad.limits': { ...R.get('startingLoad.limits'), maxPlausibleLoadKgByClass: byClass } });
+
+  test('a 1000 kg typo set beside real sets is ignored: E1 with 1000 x 8 in its newest session gives E1\'s 100.75', () => {
+    const workouts = E1();
+    workouts[0].exercises[0].sets.push({ index: 5, ...parseSet('1000x8') });
+    const r = only(input({ workouts, rows: ['bench'], prescriptions: BENCH_8_12() }));
+    near(r.strength.e1rmKg, 100.75, D4, 'e1rmKg');
+    assertRefs(r.strength.setAside, [ref('w-001', 5, '2026-11-19', 1000, 8)], 'setAside');
+    assert.ok(flagsOf(r).has('possible_typo'));
+    assert.equal(r.start.weightKg, 70);
+  });
+
+  test('a tenfold slip of a whole session yields the same estimate as without that session (E1 with 11-19 typed x 10)', () => {
+    const slipped = E1();
+    slipped[0] = workout('w-001', '2026-11-19', [['bench', sets('400x10', '600x5', '800x8', '800x7', '800x6')]]);
+    const r = only(input({ workouts: slipped, rows: ['bench'], prescriptions: BENCH_8_12() }));
+    const clean = only(input({ workouts: E1().slice(1), rows: ['bench'], prescriptions: BENCH_8_12() }));
+    near(clean.strength.e1rmKg, 98.1667, D4, 'without the session');
+    near(r.strength.e1rmKg, clean.strength.e1rmKg, D4, 'e1rmKg');
+    assert.equal(r.start.weightKg, clean.start.weightKg);
+    assert.equal(r.strength.setAside.length, 5, 'every set of the slipped session');
+    assert.ok(flagsOf(r).has('possible_typo'));
+  });
+
+  test('a lone 1000 x 1 bench set beside dumbbell bench history is set aside; the start comes from the related lift: 47.5 kg', () => {
+    // 1000 x (1 + 1 / 30) = 1033.33 > 1.6 x 80. Related: 80 x 30 / 40 x 0.95 x 0.85 = 48.45 -> 47.5; expected 18.
+    const r = only(benchWithFlat([workout('t-1', '2026-11-19', [['bench', sets('1000x1')]])]));
+    assertRefs(r.strength.setAside, [ref('t-1', 0, '2026-11-19', 1000, 1)], 'setAside');
+    assert.ok(flagsOf(r).has('possible_typo'));
+    assert.ok(flagsOf(r).has('all_sets_set_aside'));
+    assert.equal(r.status, 'ok');
+    assert.equal(r.strength.source, 'related');
+    near(r.strength.e1rmKg, 80, D4, 'e1rmKg from the related lift');
+    assert.equal(r.start.weightKg, 47.5);
+    assert.equal(r.start.expectedReps, 18);
+    assert.equal(r.start.confidence, 'low');
+  });
+
+  test('a lone session typed ten times too heavy (3 x 800) beside dumbbell bench history is set aside whole', () => {
+    const r = only(benchWithFlat([workout('t-2', '2026-11-19', [['bench', sets('800x8', '800x8', '800x7')]])]));
+    assertRefs(r.strength.setAside, [ref('t-2', 0, '2026-11-19', 800, 8), ref('t-2', 1, '2026-11-19', 800, 8), ref('t-2', 2, '2026-11-19', 800, 7)], 'setAside');
+    assert.equal(r.strength.source, 'related');
+    assert.equal(r.start.weightKg, 47.5);
+  });
+
+  test('the related check is upward only: a lone light session far below the related level is the estimate', () => {
+    // 30 x 8 then 30 x 8: the first has 1 RIR, 30 x (1 + 9 / 30) = 39, below 80 / 2; it stays (a downward test would
+    // replace it with the heavier related estimate).
+    const r = only(benchWithFlat([workout('t-3', '2026-11-19', [['bench', sets('30x8', '30x8', '30x7')]])]));
+    assertRefs(r.strength.setAside, [], 'setAside');
+    assert.equal(r.strength.source, 'own_history');
+    near(r.strength.e1rmKg, 39, D4, 'e1rmKg');
+  });
+
+  test('a related lift checks only a session with no other session of its own: beside its own sessions the guard compares those', () => {
+    // Three sets of 80 x 8 score 80 x (1 + 9 / 30) = 104 (the first set's reps held: 1 RIR); the newest 120 x 8 session
+    // scores 156, within 1.6 x 104 = 166.4 of the lifter's own sessions, so it stays, although it lies above 1.6 x the
+    // related level 80 = 128.
+    const own = (id, date, spec) => workout(id, date, [['bench', sets(spec, spec, spec)]]);
+    const r = only(benchWithFlat([own('o-1', '2026-11-19', '120x8'), own('o-2', '2026-11-15', '80x8'), own('o-3', '2026-11-12', '80x8')]));
+    assertRefs(r.strength.setAside, [], 'the related level never overrides the lifter\'s own sessions');
+    assert.equal(r.strength.source, 'own_history');
+  });
+
+  test('a related lift checks only when it could seed a start itself (medium or high): a lone unconfirmed dumbbell session does not', () => {
+    // One dumbbell session of one set: no effort evidence and one session, so low; it is no reference.
+    const inp = input({ workouts: [workout('t-4', '2026-11-19', [['bench', sets('1000x1')]]), workout('db-9', '2026-11-18', [['dbBench', sets('30x10')]])], rows: ['bench', 'dbBench'], prescriptions: BENCH_8_12() });
+    inp.database[ROWS.bench.templateId].proxies = [{ templateId: ROWS.dbBench.templateId, ratio: 2, kind: 'related' }];
+    const r = only(inp);
+    assertRefs(r.strength.setAside, [], 'setAside');
+    assert.equal(r.strength.source, 'own_history');
+  });
+
+  test('with no related lift, a set above its load class\'s plausible load is set aside: a lone 1000 x 1 bench gives find your working weight', () => {
+    const rules = limitsWith({ barbell: 600 });
+    const r = only(input({ workouts: [workout('t-5', '2026-11-19', [['bench', sets('1000x1')]])], rows: ['bench'], prescriptions: BENCH_8_12() }), rules);
+    assert.equal(r.status, 'no_history');
+    assertRefs(r.strength.setAside, [ref('t-5', 0, '2026-11-19', 1000, 1)], 'setAside');
+    assert.ok(flagsOf(r).has('possible_typo'));
+    assert.ok(flagsOf(r).has('all_sets_set_aside'));
+    assert.equal(r.start.weightKg, null);
+    assertFind(r.start.noteInstruction, 10, 2);
+    const session = only(input({ workouts: [workout('t-6', '2026-11-19', [['bench', sets('800x8', '800x8', '800x7')]])], rows: ['bench'], prescriptions: BENCH_8_12() }), rules);
+    assert.equal(session.status, 'no_history', 'a lone 3 x 800 session likewise');
+    assert.equal(session.strength.setAside.length, 3);
+  });
+
+  test('the plausible load: a set at it is kept, keepSets restores one above it, and a class the map does not name has none', () => {
+    const rules = limitsWith({ barbell: 600 });
+    const lone = (spec, extra = {}) => only(input({ workouts: [workout('t-7', '2026-11-19', [['bench', sets(spec)]])], rows: ['bench'], prescriptions: BENCH_8_12(), ...extra }), rules);
+    assert.equal(lone('600x1').status, 'ok', 'at the bound');
+    assertRefs(lone('600x1').strength.setAside, [], 'at the bound');
+    const kept = lone('1000x1', { overrides: { keepSets: [{ workoutId: 't-7', exerciseIndex: 0, setIndex: 0 }] } });
+    assert.equal(kept.status, 'ok');
+    assertRefs(kept.strength.setAside, [], 'the user confirmed it');
+    const machine = only(input({ workouts: [workout('t-8', '2026-11-19', [['latPulldown', sets('1000x1')]])], rows: ['latPulldown'], prescriptions: [rx('L1', 'latPulldown', 10, 15)] }), rules);
+    assertRefs(machine.strength.setAside, [], 'no bound for the machine class');
+  });
+
+  test('the plausible load is per implement: 120 kg logged as a pair is 60 per dumbbell, kept under 100; 120 per dumbbell is set aside', () => {
+    const rules = limitsWith({ dumbbell: 100 });
+    const at = (convention) => only(input({ workouts: [workout('t-9', '2026-11-19', [['dbBench', sets('120x8', '120x8', '120x7')]])], rows: ['dbBench'], profile: { dumbbellConvention: convention }, prescriptions: [rx('P1', 'dbBench', 8, 12)] }), rules);
+    assertRefs(at('pair_total').strength.setAside, [], 'pair total');
+    assert.equal(at('per_dumbbell').strength.setAside.length, 3, 'per dumbbell');
+  });
+
+  test('on a weighted exercise the typed added load is compared: +300 kg on a pull-up is set aside under an added-load bound of 200', () => {
+    const rules = limitsWith({ added_load: 200 });
+    const r = only(input({ workouts: [workout('t-10', '2026-11-19', [['pullUpWeighted', sets('300x5', '300x5')]])], rows: ['pullUpWeighted'], profile: { bodyweightNowKg: 80 }, prescriptions: [rx('W1', 'pullUpWeighted', 4, 6)] }), rules);
+    assert.equal(r.status, 'no_history');
+    assert.equal(r.strength.setAside.length, 2);
+    const light = only(input({ workouts: [workout('t-11', '2026-11-19', [['pullUpWeighted', sets('20x5', '20x5')]])], rows: ['pullUpWeighted'], profile: { bodyweightNowKg: 80 }, prescriptions: [rx('W1', 'pullUpWeighted', 4, 6)] }), rules);
+    assertRefs(light.strength.setAside, [], 'body weight plus 20 kg is far above 200 kg of system load, but only the typed 20 kg is compared');
+  });
+});

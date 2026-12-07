@@ -71,9 +71,12 @@ Header `API key`, question "How would you like to give the planner your Hevy API
    file.
 3. When they say it is done, run `node engine/cli.mjs connect`.
 
-`doctor`'s `key.problem` (or `connect`'s `details.keyProblem`) `FILE_NO_KEY_LINE` means the file is still the empty
-template: ask them to paste the key after `HEVY_API_KEY=` and save. `FILE_UNREADABLE` means the path exists but cannot be
-read as a file (a folder, or no permission): ask them to check it.
+`doctor`'s `key.problem` (or `connect`'s `details.keyProblem`) `FILE_NO_KEY_LINE` means the file holds no key the
+planner can read, usually because it is still the empty template: ask them to paste the key after `HEVY_API_KEY=` and
+save. If they say the key is already there, ask them to check that it is on that line, not on a line starting with `#`,
+and to save the file again as UTF-8 (in Notepad: File > Save as, Encoding "UTF-8"): the planner reads UTF-8 and UTF-16
+files, and another encoding hides the key. `FILE_UNREADABLE` means the path exists but cannot be read as a file (a
+folder, or no permission): ask them to check it.
 
 ### Environment variable
 

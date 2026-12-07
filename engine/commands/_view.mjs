@@ -21,7 +21,9 @@ export const RX_KEYS = Object.freeze(['load', 'sets', 'repRange', 'target', 'eff
 
 const LOADS = new Set(LOAD_KEYS);
 const WORKING_PARTS = new Set(['top', 'work']);
-const CARRY = 'carry';
+// The schemes whose DO line states no RIR (DESIGN.md 10.1: "a hold or a carry states no RIR"; its injury reserve is
+// said in words), so a view of one shows no effort: what the user is shown is what the routine says.
+const NO_EFFORT_SCHEMES = new Set(['duration', 'carry']);
 
 /**
  * How a load of a slot is shown: `displayLoad` in the track's unit with the field of its template type (`added` for
@@ -69,9 +71,9 @@ export function shownLoads(value, show) {
 
 /**
  * A managed slot's routine exercise in the words of `plan-show` and the plan summary: the working sets as the
- * routine holds them (a top set, or the straight sets), their reps, load and effort, the ramp sets, the back-off sets
- * after a top set (`{sets, reps, load}`: their own reps and their own, lighter load) and `lighter` under an easy week
- * or a pain hold.
+ * routine holds them (a top set, or the straight sets), their reps, load and effort (null for a hold or a carry, whose
+ * note states none), the ramp sets, the back-off sets after a top set (`{sets, reps, load}`: their own reps and their
+ * own, lighter load) and `lighter` under an easy week or a pain hold.
  * @param {object} plan a plan or a draft carrying `prescription` (and `profile`, for the dumbbell convention and the
  *   body weight that the payload uses)
  * @param {object} slot
@@ -84,12 +86,11 @@ export function exerciseSets(plan, slot, ctx) {
   const show = loadShower(planned, profileUnit(plan));
   const working = planned.sets.filter((s) => WORKING_PARTS.has(s.part));
   const backoff = planned.sets.filter((s) => s.part === 'backoff');
-  const carry = plan?.prescription?.tracks?.[slot?.trackId]?.method === CARRY || slot?.scheme === CARRY;
   const out = {
     sets: working.length,
     reps: repsText(working[0]),
     load: show(working[0]?.c),
-    effort: carry ? null : effortText(planned.rendered?.effort),
+    effort: statesNoEffort(plan, slot) ? null : effortText(planned.rendered?.effort),
     warmups: planned.sets.filter((s) => s.part === 'warmup').length,
   };
   if (backoff.length > 0) out.backoff = { sets: backoff.length, reps: repsText(backoff[0]), load: show(backoff[0].c) };
@@ -100,7 +101,8 @@ export function exerciseSets(plan, slot, ctx) {
 /**
  * A managed slot's prescription as its routine renders it (the base plus every covering overlay, [PRO 2.14]), in the
  * track's `rx` form: `load`, `sets` (on a top-set track the top set and its back-off sets, as `rx.sets` counts them),
- * `repRange`, `target`, `effort` `{rirMin, rirMax}`, `topSet` `{repRange, target}` and `backoff` `{sets, repRange,
+ * `repRange`, `target`, `effort` `{rirMin, rirMax}` (the effort its notes' DO line reads, so null for a hold or a
+ * carry, whose DO line states no RIR, 10.1), `topSet` `{repRange, target}` and `backoff` `{sets, repRange,
  * load}` (null without a top set), `durationSec` and `distanceM` for a timed or distance exercise, plus `lighter: true`
  * under an overlay. `shown` has the loads as text, `raw` in
  * C, for comparing two renderings without reading their display. With `base`, the overlays are left out: the plan's
@@ -128,7 +130,7 @@ export function renderedRx(plan, slot, ctx, opts = {}) {
     sets: wholeOrNull(r.sets),
     repRange: rangeOrNull(r.repRange),
     target: wholeOrNull(r.target),
-    effort: isObject(r.effort) ? { rirMin: r.effort.rirMin ?? null, rirMax: r.effort.rirMax ?? null } : null,
+    effort: isObject(r.effort) && !statesNoEffort(source, slot) ? { rirMin: r.effort.rirMin ?? null, rirMax: r.effort.rirMax ?? null } : null,
     topSet: isObject(r.topSet) ? { repRange: rangeOrNull(r.topSet.repRange), target: wholeOrNull(r.topSet.target) } : null,
     backoff: isObject(r.backoff) ? { sets: wholeOrNull(r.backoff.sets), repRange: rangeOrNull(r.backoff.repRange), load: wholeOrNull(r.backoff.load) } : null,
   };
@@ -243,6 +245,22 @@ export function slotTrack(plan, scope, entryId = null) {
   const slot = (Array.isArray(session?.slots) ? session.slots : []).find((x) => x?.key === scope.slot);
   if (typeof entryId === 'string' && slot?.entryId !== entryId) return null;
   return typeof slot?.trackId === 'string' ? (plan.prescription?.tracks?.[slot.trackId] ?? null) : null;
+}
+
+/**
+ * Whether a slot's DO line says the injury reserve in words (10.1, 8.1 change 133): a hold or a carry whose slot
+ * carries `extraRir` above 0. Its view shows no effort, so a comparison of what is written reads this instead.
+ * @param {object} plan
+ * @param {object | null | undefined} slot
+ * @returns {boolean}
+ */
+export function reserveInWords(plan, slot) {
+  return statesNoEffort(plan, slot) && Number.isFinite(slot?.extraRir) && slot.extraRir > 0;
+}
+
+// A hold or a carry: by the slot's scheme or its track's method (the same value in a valid plan, 6c).
+function statesNoEffort(plan, slot) {
+  return NO_EFFORT_SCHEMES.has(slot?.scheme) || NO_EFFORT_SCHEMES.has(plan?.prescription?.tracks?.[slot?.trackId]?.method);
 }
 
 function withoutOverlays(plan) {

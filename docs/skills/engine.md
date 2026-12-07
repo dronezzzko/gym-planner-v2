@@ -103,7 +103,7 @@ section 5's advice, since that key passed through a conversation.
 | --- | --- | --- |
 | `plans-list` | which plans exist | `plans[]` (`planId`, `name`, `version`, `mode`, `lastRunAt`, `sessions`, `verification`, `pendingApply`); a plan whose file cannot be read is `{planId, problem: {code, message}}` |
 | `recalc-sync --plan <id> [--as-of D]` | sync and reconcile; always writes the run folder once finished | `runId`, `mode`, `nothingNew`, `pendingApply`, `workouts`, `routines[]` and `info[]` (both explained in section 5, "Reconcile report"), `repairs`, `questions[]`, `observations`, `verification`, `bodyWeight` (`latestDate`, `trendCovered`), `checkin.ask` (the check-in topics to ask), `checkin.painHolds` (the regions of active pain holds, always asked), `reentryDue` (`tracks`, `gapDays`, `discountPct`, or null); an open save gives `runId` null, `pendingApply` and the `pending` question only |
-| `recalc-preview --plan <id> --run <run> --answers plans/_inbox/answers.json [--phrasebook F]` | recalculate from the answers and preview the diff | preview, plus `notesOutdated` |
+| `recalc-preview --plan <id> --run <run> --answers plans/_inbox/answers.json [--phrasebook F]` | recalculate from the answers and preview the diff | preview, plus `notesOutdated` and `suggestions` (section 5), also on kind `none` |
 | `rollback-preview --plan <id> --to <version> [--scope all\|structure\|loads] [--track <trackId>]` | preview an undo to an earlier version (`--track` only with `--scope loads`) | preview; warnings `NOTE_QUESTION_HELD`, `ROUTINE_DELETED` |
 | `plan-show --plan <id> [--version N] [--handover]` | the plan as the user trains it, in the user's unit | `planId`, `name`, `version`, `headVersion`, `mode`, `planState` (`ACTIVE`, `REENTRY`, or `EASY_WEEK` while a plan-level easy week runs; a stall's easy week on one exercise leaves it as it is and marks only that exercise `lighter`), `verification` (`status`, `routines`), `sessions[]` (`key`, `title`, `kind`, `exercises[]` with `slot`, `entryId`, `templateId`, `trackId`, `name` (the exact Hevy title), `managed`, `sets`, `reps`, `load`, `effort`, `restSec`, `warmups`, `backoff`, `superset`, `lighter`), `proposals[]` (the open ones: `id`, `kind`, `scope`, `slots`, `name`, `reason`, `options[]` with `id`, `validatorOk`, `blockedBy` and `swapTo` as in the preview (section 5), `recommended`); with `--handover` also `folder` (`title`, `inHevy`), `routines[]` (`session`, `title`, `inHevy`), `retired`, `fullBody`, `supersets`, `files` (`plan`, `manualEntry`), `rpe` (`share`, `suggestTracking`) and `breathing` (true when the profile carries the breathing rule: the hand-over's safety point adds its line) |
 | `plan-show --plan <id> --profile` | the stored profile, for the check-in's `profileChanges` (section 6); not with `--version` or `--handover` | `planId`, `version`, `profile` (the head's profile alone: no sessions, runtime or logged sets) |
@@ -135,9 +135,17 @@ Every new preview, and so every new token, needs the user's new explicit confirm
   set: the back-off sets' own `sets`, `reps` and lighter `load`), `restSec`, `superset`, `because`, `alternatives`),
   `weekly` (per muscle `sets`, `floor`, `target`, `ceiling`, `class`), `sides`, `balance`, `findings[]` (`code`,
   `severity`, `scope`, `params`, `accepted`, `decision`), `options[]` (`label`, `change`, `status`, `decisions`,
-  `minutes`, `recommended`), `loads[]` (`slot`, `value`, `basis`, `confidence`, `instruction`, `flags`,
+  `minutes`, `recommended`), `loads[]` (`slot`, `value`, `basis`, `basedOn`, `confidence`, `instruction`, `flags`,
   `setAside`, `possibleTypos`), `needsInput[]` (`need` `bodyweight` or `dumbbell_convention`, `slots`), `translation`
   (`lang`, `missing`), `validation` (`passed`, `blocking`), `draftHash`.
+  - A load's `basis` is the kind of source (`own_history`, `variant`, `related`, `reported`, or the result's status
+    when nothing was estimated, such as `no_history` or `needs_input`); `basedOn`, present when the load rests on a
+    set, says which: `set` (`date`, `load` as text in the plan's unit with `added` or `assistance` for bodyweight
+    exercises, `reps`, `seconds`, `metres`, `rpe`, each only when known), the set the estimate is anchored on as
+    logged, or the lift the user reported; `sessions`, how many sessions the estimate used; and for a `variant` or
+    `related` source `lift` (that lift's exact Hevy title) and `ratio` (the ratio the planner applied, D-028, D-087).
+    Name the set and the lift when you give each starting weight (`.claude/skills/build-plan/reference/building.md`
+    section 12), quoting them as given.
   - A session's `estMin`, an option's `minutes` and `CAP_TOO_SHORT`'s `params.estimatedSec` (in seconds) include the
     5-minute general warm-up and, when the routine note describes the warm-up instead of writing warm-up sets
     (`warmupSets` not true), the light ramp sets the note asks for before the lifts it names, the first loaded compound
@@ -311,6 +319,24 @@ Every new preview, and so every new token, needs the user's new explicit confirm
     nothing is suggested (`plan.md` names no suggestion for it either), and the exercise holds there (D-082). Say
     plainly that it has no next step within the user's equipment, so it stays at that `load` with every set at the
     top, and that heavier weights unlock it (a check-in equipment change); never call it good news.
+  - `suggestions[]` (a recalculation's preview only, kind `none` included): what the run did not do and why, each
+    `{code, params, name?, entryName?}` in the run's order, at most 40 (`truncated.suggestions`); `name` is the exact
+    Hevy title of the exercise it is about and `entryName` that of the exercise the user picked, each absent when
+    nothing names one. A swap request that changed nothing gives `NO_ELIGIBLE_SWAP` with `params.cause`:
+    `slot_not_found` (no exercise of the plan has the request's `slot`: check it in `plan-show` and fix the request),
+    `not_in_database` (the planner has no joint data for the exercise, so it cannot pick a gentler swap), `harsher` (the
+    exercise the user picked loads the painful area more, so the current one stays and no other is put in its place),
+    `no_pool_safe_swap` (no other exercise fits their equipment, injuries and exclusions), or the code of the plan check
+    that every fitting swap would break (`TIME_CAP` or `C5`: the session's time). `SWAP_ENTRY_BLOCKED` (`entryId`,
+    `blockedBy`): the exercise the user picked would break that check, so the planner took the next fitting swap, which
+    `changes` shows, or none, and then a `NO_ELIGIBLE_SWAP` follows. `FATIGUE_AFTER_RECENT_EASY_WEEK` (`reason`) and
+    `PLANNED_EASY_WEEK_DUE` come with the proposal they explain (`VOLUME_DOWN`, `EASY_WEEK`); a
+    `FATIGUE_AFTER_RECENT_EASY_WEEK` without a `VOLUME_DOWN` proposal means no set could come off: say in one line that
+    the planner saw the signs of fatigue and changes nothing for them this run. Codes about an answer the engine could
+    not use (`ANSWER_SUPERSEDED`, `ANSWER_NOT_APPLIED`, `ANSWER_UNKNOWN`, `OPTION_UNKNOWN`, `OPTION_BLOCKED`,
+    `DECLINE_NOT_OFFERED`, `PROPOSAL_NOT_OPEN`, `SESSION_NOT_FOUND`, `ENTERED_WEIGHT_UNREADABLE`): fix the answers file
+    where it holds your mistake and preview again; otherwise say in plain words what did not happen. Any other code is
+    internal evidence, like `observations`: say nothing about it. Never show a code.
   - The document's `warnings` hold, among others, `NOTE_AT_CAP` (a routine held back this run),
     `NOTE_REFRESH_SKIPPED`, `FOLDER_NAME_KEPT` and `ROUTINE_CHANGED_SINCE_SYNC` with `session` (the user changed that
     routine in Hevy after the sync, so this run does not write it and the next run reads the change). There is no

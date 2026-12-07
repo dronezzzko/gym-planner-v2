@@ -78,3 +78,53 @@ describe('the shipped database', () => {
     assert.deepEqual(output.data.errors, []);
   });
 });
+
+describe('the shipped database: evidence rules of BRIEF §3 and the mapping report of §5', () => {
+  const registry = readJsonFile(path.join(REPO, 'data', 'evidence', 'registry.json'));
+  const entries = () => {
+    const paths = realPaths();
+    return [...loadDatabase(paths, loadTaxonomy(paths)).entries.values()];
+  };
+
+  // R-03-021: "An expert's 'never do this exercise' becomes a caution tag with a rationale and a confidence level, not an
+  // automatic ban". The registry words each such view as "Caution, <exercise>: ..."; wherever the database cites one,
+  // a caution cites it too (in its sources or its dissent), so the view is never kept only as a tier's dissent.
+  test('every expert "never do this" claim the database cites is carried by a caution with its rationale and confidence (R-03-021)', () => {
+    const never = registry.sources.filter((s) => s.expert !== null).flatMap((s) => s.claims).filter((c) => /^Caution,/.test(c.claim)).map((c) => c.id);
+    assert.ok(never.length > 0, 'the registry words never-do views as "Caution, ..."');
+    const list = entries();
+    const citedAnywhere = new Set(list.flatMap((e) => [
+      ...['hypertrophy', 'strength'].flatMap((g) => [...e.tiers[g].sources, ...(e.tiers[g].dissent?.sources ?? [])]),
+      ...e.cautions.flatMap((c) => [...c.sources, ...(c.dissent?.sources ?? [])]),
+    ]));
+    const carriers = (id) => list.flatMap((e) => e.cautions.filter((c) => c.sources.includes(id) || (c.dissent?.sources ?? []).includes(id)));
+    const missing = never.filter((id) => citedAnywhere.has(id) && carriers(id).length === 0);
+    assert.deepEqual(missing, [], 'cited only outside cautions');
+    for (const id of never.filter((x) => citedAnywhere.has(x))) {
+      for (const c of carriers(id)) {
+        assert.ok(typeof c.why === 'string' && c.why.length > 0, `${c.id} gives its rationale`);
+        assert.ok(['high', 'moderate', 'low'].includes(c.confidence), `${c.id} gives its confidence`);
+      }
+    }
+  });
+
+  test('db-validate prints the mapping report counts (R-05-067)', () => {
+    const env = { ...process.env, GYM_PLANNER_STATE_DIR: STATE };
+    delete env.HEVY_API_KEY;
+    const child = spawnSync(process.execPath, ['engine/cli.mjs', 'db-validate'], { cwd: REPO, env, encoding: 'utf8', timeout: 120000 });
+    assert.equal(child.status, 0, `exit ${child.status}; stdout: ${child.stdout?.slice(0, 2000)}`);
+    const list = entries();
+    const flagged = list.filter((e) => e.hevy.status === 'unresolved').length;
+    assert.deepEqual(JSON.parse(child.stdout).data.counts.mapping, {
+      mode: 'consistency',
+      catalogFetchedAt: null,
+      catalogTemplates: null,
+      catalogBuiltins: null,
+      resolved: list.filter((e) => e.hevy.status === 'resolved').length,
+      flaggedUnresolved: flagged,
+      matchedById: null,
+      matchedByTitle: null,
+      unresolved: flagged,
+    });
+  });
+});
