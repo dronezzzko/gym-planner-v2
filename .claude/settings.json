@@ -1,0 +1,87 @@
+{
+  "env": {
+    "CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR": "1"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(node engine/cli.mjs doctor *)",
+      "PowerShell(node engine/cli.mjs doctor *)",
+      "Bash(node engine/cli.mjs key-file *)",
+      "PowerShell(node engine/cli.mjs key-file *)",
+      "Bash(node engine/cli.mjs connect *)",
+      "PowerShell(node engine/cli.mjs connect *)",
+      "Bash(node engine/cli.mjs catalog-sync *)",
+      "PowerShell(node engine/cli.mjs catalog-sync *)",
+      "Bash(node engine/cli.mjs history-sync *)",
+      "PowerShell(node engine/cli.mjs history-sync *)",
+      "Bash(node engine/cli.mjs history-summary *)",
+      "PowerShell(node engine/cli.mjs history-summary *)",
+      "Bash(node engine/cli.mjs taxonomy-terms *)",
+      "PowerShell(node engine/cli.mjs taxonomy-terms *)",
+      "Bash(node engine/cli.mjs exercise-search *)",
+      "PowerShell(node engine/cli.mjs exercise-search *)",
+      "Bash(node engine/cli.mjs plan-new *)",
+      "PowerShell(node engine/cli.mjs plan-new *)",
+      "Bash(node engine/cli.mjs plan-generate *)",
+      "PowerShell(node engine/cli.mjs plan-generate *)",
+      "Bash(node engine/cli.mjs plan-evaluate *)",
+      "PowerShell(node engine/cli.mjs plan-evaluate *)",
+      "Bash(node engine/cli.mjs shortlist *)",
+      "PowerShell(node engine/cli.mjs shortlist *)",
+      "Bash(node engine/cli.mjs phrases *)",
+      "PowerShell(node engine/cli.mjs phrases *)",
+      "Bash(node engine/cli.mjs plan-preview *)",
+      "PowerShell(node engine/cli.mjs plan-preview *)",
+      "Bash(node engine/cli.mjs plans-list *)",
+      "PowerShell(node engine/cli.mjs plans-list *)",
+      "Bash(node engine/cli.mjs plan-show *)",
+      "PowerShell(node engine/cli.mjs plan-show *)",
+      "Bash(node engine/cli.mjs versions *)",
+      "PowerShell(node engine/cli.mjs versions *)",
+      "Bash(node engine/cli.mjs recalc-sync *)",
+      "PowerShell(node engine/cli.mjs recalc-sync *)",
+      "Bash(node engine/cli.mjs recalc-preview *)",
+      "PowerShell(node engine/cli.mjs recalc-preview *)",
+      "Bash(node engine/cli.mjs rollback-preview *)",
+      "PowerShell(node engine/cli.mjs rollback-preview *)",
+      "Bash(node engine/cli.mjs export *)",
+      "PowerShell(node engine/cli.mjs export *)",
+      "Bash(node engine/cli.mjs db-validate *)",
+      "PowerShell(node engine/cli.mjs db-validate *)",
+      "Bash(node engine/cli.mjs key-store)",
+      "PowerShell(node engine/cli.mjs key-store)",
+      "Edit(./plans/_inbox/*.json)",
+      "Edit(./.tmp/key-inbox.txt)"
+    ],
+    "ask": [
+      "Bash(node engine/cli.mjs apply *)",
+      "PowerShell(node engine/cli.mjs apply *)",
+      "Bash(node *cli.mjs apply*)",
+      "PowerShell(node *cli.mjs apply*)",
+      "Bash(node *cli.mjs key-store --replace*)",
+      "PowerShell(node *cli.mjs key-store --replace*)"
+    ],
+    "deny": [
+      "Read(./.secrets/**)",
+      "Edit(./.secrets/**)",
+      "Read(./.env)",
+      "Read(./.env.*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/engine/guard/write-gate-hook.mjs"],
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}
