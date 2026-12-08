@@ -460,6 +460,14 @@ of exercise).
 (both below), `ORDER_STRENGTH_LATE` and `ORDER_FOCUS_LATE` (a main lift or the first focus exercise comes after other
 work in that session; name the exercise and what comes before it).
 
+**`FOCUS_LIMITED`** says how the focus gives way to the rest of the plan; explain it in plain words. With scope
+`muscle` (`params.sets` and `params.target`, the focus muscle's weekly sets and its goal): `floors` names muscles that
+would drop below their weekly minimum if the focus got more; `without` is the focus muscle's weekly sets in the plan
+without the focus; `order` names the sessions where the focus exercise does not go first, because putting it first
+would cost the time another muscle's minimum or the focus's own sets need (that session also has `ORDER_FOCUS_LATE`:
+name the exercise there). With scope `entryId` (a lift to get better at, such as the bench press): the plan practises
+it in `params.exposures` sessions instead of `params.wanted`, to keep the time cap or other muscles' minimums.
+
 **`SUPERSET_OUT_OF_ORDER`** (scope `session` and `slots`, the pair; `params.slot` the exercise moved, `params.ahead`
 the bigger lifts it now comes before): to fit the time cap, the planner paired that exercise (an isolation or core
 exercise) with its partner, so it now comes before the bigger lifts in `ahead`. The plan otherwise keeps the big lifts

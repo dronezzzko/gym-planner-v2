@@ -461,7 +461,9 @@ export function keepsRest(order, a, b, P) {
  * puts a session's knee anchor before its hip, push and pull anchors. §6's "the priority and most demanding lifts go
  * first" reads systemic fatigue and the large lower-body lifts before technique, so a low-skill squat is never
  * ordered behind every upper-body anchor of a full-body session for its skill rating alone (Stage 6 P7-03; the earlier
- * demand, 2 x fatigue + skill, did that).
+ * demand, 2 x fatigue + skill, did that). A session the allocation marks `plainOrder` keeps the order of the plan
+ * without the muscle focus: no exercise is promoted and trunk work keeps its own class (allocate.mjs `keptWay`, where
+ * the focus's slot would cost a floor or the focus's own volume of that plan; R-06-047, R-06-048).
  * @param {object} G
  * @param {object} session
  * @returns {object[]} the session's slots in order
@@ -483,7 +485,8 @@ export function orderClasses(G, session) {
 
 function orderRows(G, session) {
   const C = G.R.get('order.classes');
-  const absFocus = G.focusMuscles.includes('abs');
+  const focusMuscles = session.plainOrder === true ? [] : G.focusMuscles;
+  const absFocus = focusMuscles.includes('abs');
   const base = (slot) => {
     if (slot.lock?.kind === 'perfHeavy') return C.perfHeavy;
     if (isPerf(G, slot)) return C.perfExposure;
@@ -501,8 +504,8 @@ function orderRows(G, session) {
     return 0;
   };
   const rows = session.slots.map((slot) => ({ slot, key: keyOf(slot, base(slot)) })).sort(cmp);
-  if (G.focusMuscles.length > 0) {
-    const focus = rows.find((r) => listOf(r.slot.entry.muscles?.primary).some((m) => G.focusMuscles.includes(m)));
+  if (focusMuscles.length > 0) {
+    const focus = rows.find((r) => listOf(r.slot.entry.muscles?.primary).some((m) => focusMuscles.includes(m)));
     if (focus) {
       const hasMain = session.slots.some((s) => s.lock?.kind === 'strengthMain');
       const cls = G.strengthGoal && hasMain ? C.focusAfterStrength : C.focusFirst;

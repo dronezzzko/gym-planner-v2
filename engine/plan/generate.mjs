@@ -157,7 +157,7 @@ export function generatePlan(input, db, rules, taxonomy) {
 function rerun(input, db, rules, taxonomy, patch) {
   const changed = { ...input, profile: { ...structuredClone(input.profile), ...structuredClone(patch) } };
   const { plan, count } = generateCore(changed, db, rules, taxonomy);
-  return { status: plan.status, validation: plan.validation, sessions: plan.sessions, zeroGuard: count.zeroGuard ?? [] };
+  return { status: plan.status, validation: plan.validation, sessions: plan.sessions, weekly: plan.weekly, zeroGuard: count.zeroGuard ?? [] };
 }
 
 function generateCore(input, db, rules, taxonomy) {

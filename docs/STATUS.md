@@ -172,10 +172,9 @@ F-1 to F-7 are done (each checked against the tree on 2026-12-05); F-8 is open.
   the "missing lazily loaded module never passes" test in `test/db/report.test.mjs` runs instead of skipping (F-6b).
 - F-7 done (S3-12): the manifest holds real releases (1.0.0, then 1.1.0 in Stage 7), each with its content hash, and
   194 releasedIds; the 0.1.0 placeholder is gone.
-- F-8 open (R-11-025): no Linux run exists. Run `npm test`, `npm run demo:build` and `npm run demo:recalc` on Linux
-  (PLATFORM-FACTS 5.4) once a Linux machine or container is available; on the build Mac the Docker client has no
-  running daemon and no other container tool is installed. Until then README's Limitations and PLATFORM-FACTS 5.4 list
-  Linux as unverified.
+- F-8 done 2026-12-08 (R-11-025): in a `node:22` container (Debian 12, arm64, Node.js 22.23.5), in a git clone of
+  1ac6987, `npm test` 10445/10445 (0 skipped), `npm run demo:build` 16/16 and `npm run demo:recalc` 6/6, each exit 0
+  (PLATFORM-FACTS 5.4). The other 5.4 local checks ran the same day; only the Windows one (CC-WIN-1) waits.
 
 ## Open items for the owner
 

@@ -308,19 +308,21 @@ describe('a muscle focus adds volume to its muscles and crowds out no floor (R-0
 
   // The lead's rule for R-06-047 (Stage 7 round 2): a focus no longer takes a floor the plan without it meets, so a
   // shortfall outside the focus is often the profile's own. The plan without the focus is priced only when it settles a
-  // decision the focus plan leaves open (options.mjs): here once where the plan without the focus is short of the same
-  // floors, once where a bench focus's heavy exposure, its least practice, still costs a floor at 60 minutes
-  // (FOCUS_LIMITED `takes`). The Stage 7 final round changed the second profile (advanced lean full body 3 days at 75
-  // minutes before): a performance focus now limits its practice to keep the floors of the plan without it, and there
-  // it keeps every one.
-  test('a focus that leaves a muscle outside it below its floor prices the plan without the focus exactly when that plan settles a decision, never recommended (R-06-047)', () => {
+  // decision the focus plan leaves open or meets a floor the focus plan leaves short (options.mjs; D-101, the Stage 7
+  // re-audit's bench focus moved a shortfall from one muscle to another with no option priced): here once where the
+  // plan without the focus is short of the same floors, once where a bench focus's heavy exposure, its least practice,
+  // still costs a floor at 60 minutes (FOCUS_LIMITED `takes`). The Stage 7 final round changed the second profile
+  // (advanced lean full body 3 days at 75 minutes before): a performance focus now limits its practice to keep the
+  // floors of the plan without it, and there it keeps every one.
+  test('a focus that leaves a muscle outside it below its floor prices the plan without the focus exactly when that plan settles a decision or meets a floor the focus plan misses, never recommended (R-06-047)', () => {
     const BENCH = { kind: 'performance', entryId: 'barbell_bench_press' };
     const priced = [];
     for (const o of [{ level: 'beginner', goals: ['mass'], days: 2, planType: 'full_body', cap: 60 }, { level: 'intermediate', goals: ['mass'], days: 4, planType: 'full_body', cap: 60 }]) {
       const { plan } = generateShipped({ ...o, focus: BENCH });
       const plain = generateShipped(o).plan;
       assert.ok(findingsOf(plan, 'VOLUME_BELOW_FLOOR').some((f) => f.params.class === undefined), `${JSON.stringify(o)}: a muscle outside the focus is short`);
-      const settles = plain.validation.blocking.length < plan.validation.blocking.length;
+      const taken = MAJORS.some((m) => weeklyOf(plan, m).sets < weeklyOf(plan, m).floor && weeklyOf(plain, m).sets >= weeklyOf(plain, m).floor);
+      const settles = plain.validation.blocking.length < plan.validation.blocking.length || taken;
       const without = (plan.options ?? []).filter((x) => x.change.focus === null);
       assert.equal(without.length, settles ? 1 : 0, JSON.stringify(o));
       if (settles) {
@@ -344,11 +346,13 @@ describe('a muscle focus adds volume to its muscles and crowds out no floor (R-0
 // §1's order), as properties over a bounded sample of the Stage 7 re-audit's sweep on the shipped database (3 levels x
 // 4 goal sets x 4 caps x 9 splits x the 12 major muscles and the arms): a fixed rotation through every level, goal
 // set, split, cap and focus, plus the profiles the re-audit names. (1) A muscle outside a muscle focus whose floor the
-// plan without the focus meets keeps it; where the focus's own slot at the front of its sessions costs the time, the
-// plan names it in FOCUS_LIMITED `takes`. (2) A focus muscle never ends below its volume without the focus unless
-// FOCUS_LIMITED `without` says so. (3) A floor, or a focus or assistance target, is never left short for want of sets
-// (cause `sets`) while a session that may train the muscle has room for another exercise (the auto count, raised to
-// the structure's smallest count). A FOCUS_LIMITED `floors` list names muscles the plan holds at or above their floor.
+// plan without the focus meets keeps it. (2) A focus muscle never ends below its volume without the focus. Where the
+// focus's own slot at the front of its sessions would cost either, that session keeps the order of the plan without
+// the focus (FOCUS_LIMITED `order`; the Stage 7 re-audit's last round changed rules 1 and 2, which accepted
+// FOCUS_LIMITED `takes` and `without` before; D-101). (3) A floor, or a focus or assistance target, is never left short
+// for want of sets (cause `sets`) while a session that may train the muscle has room for another exercise (the auto
+// count, raised to the structure's smallest count). A FOCUS_LIMITED `floors` list names muscles the plan holds at or
+// above their floor.
 describe('focus and floors over a sample of the shipped database (R-06-047, R-06-048, R-06-010, R-06-009)', () => {
   const LEVELS = ['beginner', 'intermediate', 'advanced'];
   const GOALS = [['mass'], ['lean'], ['strength'], ['mass', 'strength']];
@@ -373,26 +377,24 @@ describe('focus and floors over a sample of the shipped database (R-06-047, R-06
   ];
   const pairs = [...sample, ...named].map(([o, muscles]) => ({ o, muscles, label: `${o.level} ${o.goals.join('+')} ${o.planType} ${o.days} days at ${o.cap} min, ${muscles.join('+')} focus` }));
   const run = ({ o, muscles }) => ({ plain: generateShipped(o).plan, plan: generateShipped({ ...o, focus: { kind: 'muscle', muscles, preferEmphasis: [] } }).plan });
-  const limitedOf = (plan, m) => findingsWith(plan, 'FOCUS_LIMITED', { muscle: m })[0];
 
-  test('rule 1: a muscle outside the focus keeps every floor the plan without the focus meets, or FOCUS_LIMITED takes names it', () => {
+  test('rule 1: a muscle outside the focus keeps every floor the plan without the focus meets', () => {
     for (const p of pairs) {
       const { plain, plan } = run(p);
       for (const m of MAJORS.filter((x) => !p.muscles.includes(x))) {
         const [was, now] = [weeklyOf(plain, m), weeklyOf(plan, m)];
-        if (was.sets < was.floor || now.sets >= now.floor) continue;
-        for (const f of p.muscles) assert.ok(limitedOf(plan, f)?.params.takes?.includes(m), `${p.label}: ${m} ${was.sets} -> ${now.sets} of a floor of ${now.floor}, undisclosed`);
+        if (was.sets < was.floor) continue;
+        assert.ok(now.sets >= now.floor, `${p.label}: ${m} ${was.sets} -> ${now.sets} of a floor of ${now.floor}`);
       }
     }
   });
 
-  test('rule 2: a focus muscle never ends below its volume without the focus, or FOCUS_LIMITED without says so', () => {
+  test('rule 2: a focus muscle never ends below its volume without the focus', () => {
     for (const p of pairs) {
       const { plain, plan } = run(p);
       for (const m of p.muscles) {
         const [was, now] = [weeklyOf(plain, m).sets, weeklyOf(plan, m).sets];
-        if (now >= was) continue;
-        assert.equal(limitedOf(plan, m)?.params.without, was, `${p.label}: ${m} ${was} -> ${now}, undisclosed`);
+        assert.ok(now >= was, `${p.label}: ${m} ${was} -> ${now}`);
       }
     }
   });
@@ -679,4 +681,88 @@ describe('Stage 7 final round: the re-audit\'s generator residuals over samples 
     assert.equal(pairs.length, 1);
     assert.equal(pairs[0].severity, 'tradeoff');
   });
+});
+
+// The Stage 7 re-audit's last focus residuals (R-06-047, R-06-048; D-100, D-101) on the shipped database, one or two
+// profiles of each finding. A muscle focus never leaves a focus muscle below its volume in the plan without the focus
+// (R-06-048 (a) to (d): triceps 10.5 -> 9.5 at 60 minutes, triceps 6 -> 4.5, rear delts 10.5 -> 9.5, calves 10 -> 8)
+// and never takes another major muscle's floor that plan meets (R-06-047 (2): rear delts, quads, calves). Where the
+// focus exercise's freshest slot (generator.md 2.10 step 1) would cost a session the time the plan without the focus
+// filled, that session keeps the order of the plan without the focus and FOCUS_LIMITED `order` names it (2.9, the kept
+// way in the reference's order). Wherever a focus, muscle or performance, leaves a major muscle below a floor the plan
+// without the focus meets, the options price the plan without the focus, never recommended (2.12; R-06-047 (1): the
+// bench focus's rear delts in two full-body sessions at 90 minutes, its chest in push/pull/legs 3 at 75 and 90).
+describe('the re-audit\'s focus residuals: a muscle focus keeps its volume and every floor of the plan without it, and a floor a focus takes prices that plan (R-06-047, R-06-048, shipped database)', () => {
+  const muscle = (...muscles) => ({ kind: 'muscle', muscles, preferEmphasis: [] });
+  const BENCH = { kind: 'performance', entryId: 'barbell_bench_press' };
+  const label = (o, focus) => `${o.level} ${o.goals.join('+')} ${o.planType} ${o.days} days at ${o.cap} min, ${focus.muscles?.join('+') ?? focus.entryId} focus`;
+  const meets = (plan, m) => weeklyOf(plan, m).sets >= weeklyOf(plan, m).floor;
+  // [profile, focus, the re-audit's finding and numbers before this round]
+  const muscleCases = [
+    [{ level: 'intermediate', goals: ['mass'], planType: 'upper_lower', days: 4, cap: 60 }, muscle('triceps'), 'R-06-048 (a), triceps 10.5 -> 9.5, ok -> needsDecision'],
+    [{ level: 'advanced', goals: ['lean'], planType: 'balanced', days: 4, cap: 60 }, muscle('triceps'), 'R-06-048 (a), triceps 10.5 -> 9.5, ok -> needsDecision'],
+    [{ level: 'intermediate', goals: ['strength'], planType: 'full_body', days: 4, cap: 45 }, muscle('triceps'), 'R-06-048 (b), triceps 6 -> 4.5'],
+    [{ level: 'advanced', goals: ['mass', 'strength'], planType: 'full_body', days: 4, cap: 45 }, muscle('biceps', 'triceps'), 'R-06-048 (b), triceps 6 -> 4.5'],
+    [{ level: 'intermediate', goals: ['mass'], planType: 'upper_lower', days: 4, cap: 45 }, muscle('rear_delts'), 'R-06-048 (c), rear delts 10.5 -> 9.5'],
+    [{ level: 'intermediate', goals: ['mass'], planType: 'balanced', days: 6, cap: 45 }, muscle('calves'), 'R-06-048 (d), calves 10 -> 8'],
+    [{ level: 'advanced', goals: ['lean'], planType: 'push_pull_legs', days: 6, cap: 45 }, muscle('calves'), 'R-06-048 (d), calves 10 -> 8'],
+    [{ level: 'intermediate', goals: ['strength'], planType: 'full_body', days: 3, cap: 75 }, muscle('lats'), 'R-06-047 (2), rear delts 10.5 -> 9.5'],
+    [{ level: 'intermediate', goals: ['mass'], planType: 'balanced', days: 5, cap: 45 }, muscle('calves'), 'R-06-047 (2), quads 10 -> 9'],
+    [{ level: 'beginner', goals: ['mass'], planType: 'full_body', days: 2, cap: 60 }, muscle('side_delts'), 'R-06-047 (2), calves 6 -> 5'],
+  ];
+
+  for (const [o, focus, finding] of muscleCases) {
+    test(`${label(o, focus)} (${finding}): each focus muscle ends at least at its volume without the focus, every floor that plan meets is kept, and an ok plan without the focus stays ok`, () => {
+      const plain = generateShipped(o).plan;
+      const { plan } = generateShipped({ ...o, focus });
+      for (const m of focus.muscles) assert.ok(weeklyOf(plan, m).sets >= weeklyOf(plain, m).sets, `${m} ${weeklyOf(plain, m).sets} -> ${weeklyOf(plan, m).sets}`);
+      for (const m of MAJORS.filter((x) => !focus.muscles.includes(x))) {
+        if (meets(plain, m)) assert.ok(meets(plan, m), `${m} ${weeklyOf(plain, m).sets} -> ${weeklyOf(plan, m).sets} of a floor of ${weeklyOf(plan, m).floor}`);
+      }
+      if (plain.status === 'ok') assert.equal(plan.status, 'ok');
+    });
+  }
+
+  // R-06-048 (a): the triceps exercise put first in upper day A broke the pair that let the plan without the focus fit
+  // 60 minutes, and the time came out of the triceps (9.5 sets, below their floor of 10). Day A now keeps the order of
+  // the plan without the focus and says so; every other session with a triceps exercise still opens with it.
+  test('R-06-048 (a): intermediate mass upper/lower 4 days at 60 minutes with a triceps focus keeps the triceps at 10.5 sets; the session that keeps the order without the focus is named, the others open with the focus', () => {
+    const [o, focus] = muscleCases[0];
+    const { plan, db } = generateShipped({ ...o, focus });
+    assert.equal(plan.status, 'ok');
+    assert.equal(weeklyOf(plan, 'triceps').sets, 10.5);
+    const limited = findingsWith(plan, 'FOCUS_LIMITED', { muscle: 'triceps' });
+    assert.equal(limited.length, 1);
+    assert.equal(limited[0].severity, 'tradeoff');
+    const kept = limited[0].params.order;
+    assert.ok(Array.isArray(kept) && kept.length > 0, JSON.stringify(limited[0].params));
+    const triceps = (x) => db.entries.get(x.entryId).muscles.primary.includes('triceps');
+    for (const key of kept) assert.ok(sessionOf(plan, key).exercises.some(triceps), `${key} holds a triceps exercise`);
+    for (const s of plan.sessions.filter((x) => !kept.includes(x.key) && x.exercises.some(triceps))) {
+      const i = s.exercises.findIndex(triceps);
+      const opensPair = i === 1 && s.exercises[0].supersetGroup !== null && s.exercises[0].supersetGroup === s.exercises[1].supersetGroup;
+      assert.ok(i === 0 || opensPair, `session ${s.key}: the first triceps exercise at ${i}`);
+    }
+  });
+
+  // [profile, the re-audit's finding before this round: the floor taken, and no option priced]
+  const benchCases = [
+    [{ level: 'intermediate', goals: ['mass'], planType: 'full_body', days: 2, cap: 90 }, 'rear delts 11.5 -> 7.5, 3 decisions with and without the focus'],
+    [{ level: 'advanced', goals: ['lean'], planType: 'balanced', days: 2, cap: 90 }, 'rear delts 10.5 -> 9.5'],
+    [{ level: 'intermediate', goals: ['mass'], planType: 'push_pull_legs', days: 3, cap: 75 }, 'chest 10 -> 9 for the session cap, ok without the focus'],
+  ];
+  for (const [o, finding] of benchCases) {
+    test(`R-06-047 (1), ${label(o, BENCH)} (${finding}): a floor the plan without the focus meets is taken, and the options price that plan, never recommended, as its re-run gives it`, () => {
+      const plain = generateShipped(o).plan;
+      const { plan } = generateShipped({ ...o, focus: BENCH });
+      const taken = MAJORS.filter((m) => meets(plain, m) && !meets(plan, m));
+      assert.ok(taken.length > 0, 'a floor taken');
+      const without = (plan.options ?? []).filter((x) => x.change.focus === null);
+      assert.equal(without.length, 1, `${taken} taken; options ${(plan.options ?? []).map((x) => x.label)}`);
+      assert.deepEqual(Object.keys(without[0].change), ['focus']);
+      assert.equal(without[0].recommended, false);
+      assert.equal(without[0].status, plain.status);
+      assert.deepEqual(without[0].decisions, plain.validation.blocking);
+    });
+  }
 });

@@ -11,7 +11,7 @@ rest:
   of that plan in Hevy and locally, after showing you every change.
 
 Behind the skills sit an exercise database of 194 exercises mapped to Hevy's exercise library (database version
-1.1.0), a coaching rules file with a cited source or a stated reason for every value, and one engine that does all the
+1.1.1), a coaching rules file with a cited source or a stated reason for every value, and one engine that does all the
 maths, checks and Hevy requests. Nothing is saved to Hevy until you confirm the exact preview.
 
 ## Contents
@@ -33,8 +33,8 @@ maths, checks and Hevy requests. Nothing is saved to Hevy until you confirm the 
 
 ## What you need
 
-- **A computer** with macOS, Linux or Windows. So far the project has been run on macOS only; Linux and Windows are
-  supported by design but not yet verified ([Limitations](#limitations)).
+- **A computer** with macOS, Linux or Windows. So far the project has been run on macOS and, for its tests, on Linux in
+  a container; Windows is supported by design but not yet verified ([Limitations](#limitations)).
 - **Node.js 22 or newer**, installed so that the `node` command works in your terminal (on Windows, in PowerShell and,
   if you use it, in Git Bash). It is the only runtime: there are no packages to install.
 - **Claude Code**, signed in with a Claude Pro, Max, Ultra, Team, Enterprise or Console account (the free claude.ai plan
@@ -172,7 +172,9 @@ The planner reads `HEVY_API_KEY` first and the key file second, so a set variabl
 key out of your command history: on macOS, add the line `export HEVY_API_KEY=` followed by your key to `~/.zshrc` with
 a text editor (on most Linux systems, `~/.bashrc`); on Windows, open Settings, search for "environment variables",
 choose **Edit environment variables for your account** and add `HEVY_API_KEY`. Then close and reopen the terminal and
-start Claude Code again.
+check it: `node engine/cli.mjs doctor` should print a line that begins with `{"ok":true` and shows
+`"key":{"source":"env"` with your masked key, and `node engine/cli.mjs connect` should print a line that begins with
+`{"ok":true`. Then start Claude Code again.
 
 ### Or paste it into the chat
 
@@ -527,15 +529,14 @@ the project does not have: `node engine/cli.mjs db-validate --catalog .cache/hev
   [Hevy's official MCP server](#hevys-official-mcp-server)). Whether a key keeps working after Pro lapses is not
   documented; if it does, Hevy's free limits apply: 4 routines in total, counting the routines already in your
   account, and 7 custom exercises, so a plan that does not fit is saved locally only.
-- **Linux is not verified yet.** The project has been run on macOS only: no Linux machine or container was available
-  while it was built, so neither the test suite nor a dry run has been run on Linux. The engine uses only Node.js
-  built-ins and builds every path with Node's own path functions, and a review for portability found no Linux
-  blocker, but that is not a run. On Linux, `npm test`, `npm run demo:build` and `npm run demo:recalc` are the checks
-  to run first.
+- **Linux is verified in a container only.** On 2026-12-08 the test suite and both dry runs passed on Linux (Debian 12
+  on arm64, Node.js 22, in a `node:22` container: `npm test` 10,445 of 10,445, `npm run demo:build` 16 of 16,
+  `npm run demo:recalc` 6 of 6). The skills themselves have not been run in a Claude Code session on Linux, and Linux
+  on x86-64 has not been run.
 - **Windows is not verified yet.** The commands are written to run unchanged in PowerShell and Git Bash, but the local
-  Windows checks (`docs/PLATFORM-FACTS.md` section 5.4) are pending, including folder paths that contain spaces. Two
-  Claude Code checks are pending too: whether auto mode keeps the project's narrow allow rules (if not, you just see
-  more prompts) and how the rules match other spellings of the same command.
+  Windows checks (`docs/PLATFORM-FACTS.md` section 5.4) are pending, including folder paths that contain spaces. The
+  Claude Code checks ran on macOS on 2026-12-08: in auto mode the project's narrow allow rules stay active and Claude
+  Code still asks before the one command that writes to Hevy, in every spelling tried.
 - **Hevy's API is still experimental**, in Hevy's own words, and Hevy makes no stability promise. If an endpoint changes,
   the planner says so instead of guessing.
 - **Hevy does not record whether a dumbbell weight is per dumbbell or the pair**, so the planner infers it from your

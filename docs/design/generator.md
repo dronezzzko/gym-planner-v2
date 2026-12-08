@@ -54,8 +54,10 @@ placeholders until the evidence registry, built in parallel, supplies cited valu
    at the floor). Sets are added floors first, then the focus muscles to their target, then everyone to their target,
    never above a ceiling, a per-session cap per muscle, or the session's time budget. A focus is judged against the
    same profile without it (a reference allocation): it never takes a floor that plan meets and never leaves its own
-   muscle with less, and is limited and disclosed (`FOCUS_LIMITED`) instead (2.9, R-06-047, R-06-048); a performance
-   focus locks fewer exposures of its lift when its full practice would take such a floor. A floor that only an
+   muscle with less, and is limited and disclosed (`FOCUS_LIMITED`) instead (2.9, R-06-047, R-06-048): a muscle focus
+   keeps the order of that plan in a session where its freshest slot would cost either; a performance focus locks
+   fewer exposures of its lift when its full practice would take such a floor, and the plan without it is priced when
+   it still does. A floor that only an
    exercise beyond the engine-chosen count can serve takes it where the session has the time (2.6, R-06-009). Warm-up sets never count. An
    exercise added after the structure (focus room, opened for volume, agreed-count top-up) must keep every muscle it
    trains within its ceiling; when the structure alone passes a ceiling (seven full-body sessions at two sets give a
@@ -657,26 +659,41 @@ For each mode, on a fresh copy of the structure:
    level right after the half-sets below the reference's floors (so the fullest practice that keeps them wins), then
    the earlier variant placement, then the focus shortfall (ties keep the earlier way and the fuller practice), and the
    modes are chosen on the same rank (step 5): a mode is clean only at level 0. The kept way from the reference's own
-   mode keeps the reference by construction unless the plan's order lengthens a session the reference filled. A
-   limited practice is disclosed by its `FOCUS_LIMITED` {entryId} (`exposures`, `wanted`, and `floors`: the floors the
-   fuller practice would take and this one keeps).
+   mode keeps the reference by construction unless the plan's order lengthens a session the reference filled: the
+   focus exercise put first (2.10 step 1) can break a pair the reference's layout holds (its member with fewer sets
+   must lead, `keepsRest`, and an engine pair keeps the order classes), and the time then comes out of the focus
+   muscle's sets (b) or, through fit-the-minimum, out of a whole exercise, the focus's own or one a floor needs.
+   **The kept way in the reference's order** (R-06-047, R-06-048; D-101): when the chosen plan of a muscle focus still
+   takes a floor the reference meets or leaves a focus muscle below its reference volume (no feasible way of any mode
+   keeps them), the modes are chosen again with one more way: the kept way in which a session that (b) cannot fit
+   within every reference bound keeps the sets it had and the order of the plan without the focus (`plainOrder`: no
+   exercise of it is promoted and trunk keeps its class, 2.10 step 1), so it fits as the reference does. The focus
+   gives up its freshest slot in that session rather than a floor or its own volume (§6 Focus asks for more volume and
+   a better slot, Balance that a focus not crowd out the rest, and §1 puts the cap first), and `FOCUS_LIMITED`
+   {muscle} `order` names the session (the validator's info `ORDER_FOCUS_LATE`, C24, names the exercise). A plan that
+   only deepens a shortfall the reference already has keeps every focus slot. A limited practice is disclosed by its
+   `FOCUS_LIMITED` {entryId} (`exposures`, `wanted`, and `floors`: the floors the fuller practice would take and this
+   one keeps).
    **`FOCUS_LIMITED` {muscle}** (trade-off; 2.11) reports, with the muscle's sets and target, each focus or assistance
    muscle the plan holds below its target where a way that cut a floor would have given it more (`floors`: the
    muscles whose floors it keeps: the focus is limited and disclosed rather than taking the floor), each one kept below
-   its reference volume (`without`), and every one when no way keeps the reference's floors (`takes`: the muscles the
-   plan holds below them; the focus exercise's place at the front of its sessions costs time no other muscle can
-   give). On the shipped database (3 levels × goals mass, lean, strength, mass + strength × caps 45, 60, 75, 90 × 9
-   splits × the 12 major muscles and the arms; 5,616 muscle-focus pairs) a muscle outside the focus loses a floor the
-   plan without the focus meets in 8 pairs (846 before this change; none where that plan is `ok`), every one at 45 to 75
-   minutes where the focus exercise's place costs the time; a focus muscle ends below its volume without the focus in
-   24 (177 before), each with `FOCUS_LIMITED` `without`; a shortfall the plan without the focus already has is deepened
-   in 52 (1,048 before). With a bench performance focus (the Stage 7 re-audit's 480 profiles: 3 levels × the 4 goal
-   sets × full body 2, 3 and 4, upper/lower 4, balanced 3 to 6, push/pull/legs 3 and 6 × caps 45 to 90), a muscle
-   outside the focus whose floor the plan without the focus meets loses it in 50 profiles (88 muscles; 93 profiles and 205 muscles before the
-   practice levels and the reference without the practice), 10 of them where that plan is `ok` (72 before), every one
-   named by `FOCUS_LIMITED` `takes`: the lift's heavy exposure, the least practice the focus keeps, costs the time (biceps
-   a set short at 60 minutes in four-session weeks, rear delts in two full-body sessions at 90), and the option without
-   the focus prices it.
+   its reference volume (`without`), every one when no way keeps the reference's floors (`takes`: the muscles the plan
+   holds below them; the focus exercise's place at the front of its sessions costs time no other muscle can give), and
+   each one trained in a session kept in the reference's order (`order`: those sessions). On the shipped database (3
+   levels × goals mass, lean, strength, mass + strength × caps 45, 60, 75, 90 × 11 splits: full body 2 to 4,
+   upper/lower 4, balanced 2 to 6, push/pull/legs 3 and 6 × the 12 major muscles and the arms; 6,864 muscle-focus
+   pairs, each against the plan generated without the focus) no muscle outside the focus loses a floor the plan
+   without the focus meets (12 pairs before the kept way in the reference's order) and no focus muscle ends below its
+   volume without the focus (32 before, 8 of them `ok` plans whose triceps focus fell below its own floor at 60
+   minutes, now `ok` again); 44 plans keep one session each in the reference's order, and a shortfall the plan without
+   the focus already has is deepened in 147 muscle instances (151 before). With a bench performance focus (the same
+   528 profiles), a muscle whose floor the plan without the focus meets loses it in 70 profiles (108 muscles: 96
+   outside the focus in 58 profiles, all for time, and the bench's own chest a set short for the session's direct-set
+   cap in 12, intermediate and advanced mass and lean push/pull/legs 3 at 60 to 90 minutes; 18 profiles where that
+   plan is `ok`), every one named by `FOCUS_LIMITED` `takes`: the lift's exposures, at the least practice the focus
+   keeps, cost the time (rear delts in two full-body or balanced sessions at 90 minutes) or the cap, and the option
+   without the focus prices every one (2.12; 16 of them had none before: there the plan without the focus left as many
+   decisions, or only the bench's own chest was short).
 2. **Fit the minimum.** While a session at its initial sets does not fit: take one set off its costliest fixed main
    lift above 2 (`MAIN_SETS_REDUCED`, tradeoff: §6's "fewer sets"); else drop one rotation or flex exercise, choosing
    by (reason: volume and count 0, loved 0.5 (a loved rotation slot, 2.4 step 8, Stage 6 P4-05), focus 1, an extra
@@ -798,7 +815,8 @@ step 6 and of this section reproduce 6.10, 6.11 and 6.16 (`DESIGN.md` 16.4 #24).
    lifts 1; the first exercise whose primary muscles include a focus muscle 0.5, or 1.5 when the goals include strength
    and the session has a strength main lift (§6: the focus gets the freshest slot; blends put heavy compounds first);
    anchors and other performance-focus exercises 2; other compounds 3; isolation 4; trunk 5 (4 when abs are the
-   focus).
+   focus). A session that allocation keeps in the order of the plan without a muscle focus (2.9, "the kept way in the
+   reference's order") promotes no exercise and keeps trunk at 5.
 2. **Supersets** (H-APP-8): a pair takes the position of its earlier member; inside it, the member with fewer sets goes
    first; `supersetGroup` is numbered 0, 1, … per session in order of appearance; the first member gets
    `restSeconds: 0` and the last the round rest `R`; members are adjacent; exercises outside pairs get `null` and their
@@ -841,7 +859,7 @@ warm-ups.
 | `PATTERN_WAIVED` | decision (full body, slot not injury-restricted) or tradeoff | 2.4 step 5 |
 | `MUST_INCLUDE_UNAVAILABLE` (scope `{entryId}`), `MUST_INCLUDE_NO_SLOT` (`{entryId}`), `MUST_INCLUDE_OVER_COUNT` (`{session}`), `FOCUS_UNAVAILABLE`, `SPLIT_DOES_NOT_FIT`, `MUSCLE_NOT_SCHEDULED` (`{muscle}`) | decision | 2.2 to 2.6 |
 | `MUSCLE_ZERO` | block | a checked major muscle at zero in a skill-edited plan (`plan-evaluate`), or beside `MUSCLE_NOT_SCHEDULED` for a checked major that a custom layout cannot schedule and nothing else trains (the self-check excuses only that pair, and no decision relaxes it, `DESIGN.md` C7); otherwise the generator's guards never produce it |
-| `SUPERSETS_USED`, `REST_SHORTENED`, `MAIN_SETS_REDUCED`, `MUSCLE_EXCUSED`, `FOCUS_LIMITED` | tradeoff | the plan uses them (`FOCUS_LIMITED` scope `{entryId}`: a performance focus's practice, 2.4 step 3, a decision when no anchor takes the lift, params `{exposures, wanted}` and any of `baseline` and `floors` (allocation locked fewer exposures to keep those floors of the plan without the focus, 2.9); scope `{muscle}`: a focus or assistance muscle held back to keep the plan without the focus, 2.9 "Focus and the plan without it", params `{sets, target}` and any of `floors`, `without`, `takes`) |
+| `SUPERSETS_USED`, `REST_SHORTENED`, `MAIN_SETS_REDUCED`, `MUSCLE_EXCUSED`, `FOCUS_LIMITED` | tradeoff | the plan uses them (`FOCUS_LIMITED` scope `{entryId}`: a performance focus's practice, 2.4 step 3, a decision when no anchor takes the lift, params `{exposures, wanted}` and any of `baseline` and `floors` (allocation locked fewer exposures to keep those floors of the plan without the focus, 2.9); scope `{muscle}`: a focus or assistance muscle held back to keep the plan without the focus, 2.9 "Focus and the plan without it", params `{sets, target}` and any of `floors`, `without`, `takes`, `order`) |
 | `MAIN_LIFT_LIMITED` | tradeoff | a strength main lift's family is locked in fewer sessions than `strength.mainLiftsPerWeek` because too few sessions allow its lift: scope `{entryId}`, params `{sessions, wanted}` (2.4 step 3; R-06-071) |
 | `CARDIO_LIMITED` | tradeoff | high lower-body cardio capped a muscle's goal-anchor position, so its target is lower than the goal alone would set (2.1 step 3) |
 | `INJURY_MODIFIED`, `DISLIKED_USED`, `LOVED_NOT_USED`, `DAYS_CAPPED`, `AUTO_COUNT_RAISED`, `HIGH_SKILL_KEPT`, `FREQUENCY_SCHEDULE_ONCE` | info | shown, nothing to decide |
@@ -861,9 +879,10 @@ accepting one muscle, session, anchor, balance check or must-include relaxes not
 ### 2.12 G9: options
 
 Computed only when the status is not `ok`, each by one re-run with a changed input: allow supersets (when declined);
-the plan without the focus (`{focus: null}`) when a muscle outside the focus is below its floor and that plan leaves
-fewer blocking findings (a shortfall the profile has without the focus too is not the focus's to answer for), never
-recommended, since it drops a stated preference (R-06-047);
+the plan without the focus (`{focus: null}`) when a muscle is below its floor and that plan leaves fewer blocking
+findings or meets a floor this plan leaves short, whatever the count of decisions (the focus took it: a performance
+focus may, its own muscles included, D-101; a shortfall the profile has without the focus too is not the focus's to
+answer for), never recommended, since it drops a stated preference (R-06-047);
 for `COUNT_TOO_SMALL` the smallest count, plus either the four-pattern minimum with the gaps accepted (full body, when
 the request is below four) or keeping the request with the gaps accepted; otherwise one more exercise per session
 alone and with the cap +5 and +10 minutes; and the cap +5, +10 and +15 minutes (on the smallest count when the count
@@ -905,6 +924,8 @@ export function generatePlan(input, db, rules) {           // pure: no clock, no
       if (lexLess(e.score.slice(0, 4), best.score.slice(0, 4))) best = e;
     }
   }
+  if (ref && ctx.focus.kind === 'muscle' && takesOrShort(best, ref)) best = chooseAgain(ref); // 2.9: + the kept way in
+                                                            // the reference's order (a session keeps its plain order)
   relax(best.p);                                            // unpair (out-of-order first), restore rest, while it fits
   const sessions = layout(best.p);                          // G7: order, superset ids, rests, warm-ups, keys
   const findings = deriveFindings(best, ctx);               // G8: from the final plan only
@@ -1729,12 +1750,14 @@ Properties:
     change and drops it when the pair is unpaired or what it was ahead of moves before it.
 50. A focus and the plan without it (R-06-047, R-06-048, R-06-010, R-06-009; 2.9): over a fixed rotation through the
     shipped database's levels, goal sets, splits, caps and muscle foci plus the re-audit's named profiles, a muscle
-    outside the focus keeps every floor the plan without the focus meets (or `FOCUS_LIMITED` `takes` names it), a focus
-    muscle never ends below its volume without the focus (or `FOCUS_LIMITED` `without` says so), no floor or focus
-    target is short for `sets` while a session that may train the muscle has a free slot, and `FOCUS_LIMITED`
-    `floors` names muscles held at their floors; a beginner's push/pull/legs on 3 days at 60 to 90 minutes reaches
-    every floor of 6; the plan without the focus is priced only when it settles a decision; 6.14 adds its
-    `FOCUS_LIMITED` {muscle} for chest and triceps.
+    outside the focus keeps every floor the plan without the focus meets, a focus muscle never ends below its volume
+    without the focus, no floor or focus target is short for `sets` while a session that may train the muscle has a
+    free slot, and `FOCUS_LIMITED` `floors` names muscles held at their floors; on the Stage 7 re-audit's last profiles
+    (R-06-048 (a) to (d), R-06-047 (1) and (2)) the same two rules hold, an `ok` plan without the focus stays `ok`, the
+    session kept in the reference's order is named by `FOCUS_LIMITED` `order` while every other session opens with the
+    focus, and a bench focus that takes a floor prices the plan without it; a beginner's push/pull/legs on 3 days at 60
+    to 90 minutes reaches every floor of 6; the plan without the focus is priced only when it settles a decision or
+    meets a floor the focus plan leaves short; 6.14 adds its `FOCUS_LIMITED` {muscle} for chest and triceps.
 
 ## 8. Alternatives considered
 
@@ -1785,7 +1808,7 @@ Properties:
    does only where no indirect credit already trains the muscle. *Safe default:* θ = 2 half-sets, shared by the
    generator and the validator; requiring direct work would add about one arm or delt exercise per session. This reading
    also means full-body rotation slots need not include arms (R-06-091), so it is returned to the owner as a deviation
-   from the brief's wording (`DESIGN.md` 16.1 question 11, needs the owner).
+   from the brief's wording (`DESIGN.md` 16.1 question 11; the owner kept it, D-138).
 3. **The "Warm Up" carrier exercise** (owner, PLATFORM-FACTS section 2, §8 layout). *Safe default:* not adopted; the
    generator already supports it as a first `duration` item outside count, volume and balance (section 5).
 

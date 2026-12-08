@@ -1,10 +1,11 @@
 /**
  * Options G9 of the plan generator (docs/design/generator.md 2.12): computed only when the status is not `ok`, each
- * by one re-run with a changed input. Allow supersets (when declined); the plan without the focus when a muscle outside
- * the focus is below its floor and that plan settles a decision (never recommended; R-06-047); for `COUNT_TOO_SMALL` the smallest count, the
- * kept request (the four-pattern minimum for a full-body request below it) with the gaps accepted, offered only
- * together with excluding the muscles the kept count would zero, and the cap steps on the smallest count; otherwise
- * one more exercise per session alone and with the first two cap steps, and the cap steps alone. For `CAP_TOO_SHORT`
+ * by one re-run with a changed input. Allow supersets (when declined); the plan without the focus when a muscle is
+ * below its floor and that plan settles a decision or meets a floor this plan leaves short (never recommended;
+ * R-06-047, D-101); for `COUNT_TOO_SMALL` the smallest count, the kept request (the four-pattern minimum for a
+ * full-body request below it) with the gaps accepted, offered only together with excluding the muscles the kept count
+ * would zero, and the cap steps on the smallest count; otherwise one more exercise per session alone and with the
+ * first two cap steps, and the cap steps alone. For `CAP_TOO_SHORT`
  * the cap probes continue in 5-minute steps up to `generator.options.infeasibleCapMaxMin` and report
  * `minimumCapMin`. Each option reports its status, remaining decisions and minutes per session; the recommended
  * option is the `ok` one with the fewest changed inputs, then the smallest cap, among those that keep the focus. Pure.
@@ -32,22 +33,25 @@ export function buildOptions(G, plan, rerun) {
     seen.add(id);
     const applied = withNewCap(G, change);
     const result = rerun(applied);
-    const option = { label, change: applied, status: result.status, decisions: [...result.validation.blocking], minutes: result.sessions.map((s) => minutes(s.estimatedSec)), recommended: false, cap: change.sessionCapMin ?? cap, inputs: Object.keys(change).length, id };
+    const option = { label, change: applied, status: result.status, decisions: [...result.validation.blocking], minutes: result.sessions.map((s) => minutes(s.estimatedSec)), recommended: false, cap: change.sessionCapMin ?? cap, inputs: Object.keys(change).length, id, weekly: result.weekly };
     out.push(option);
     return option;
   };
   if (G.supersets === 'no') add('allow supersets', { supersets: 'if_needed' });
-  // A focus never takes a floor that the plan without it meets (allocate.mjs `allocate`, R-06-047), but a performance
-  // focus's practice exposures are part of the structure and may cost one when the cap cannot hold every floor; the
-  // user may weigh that against the muscles it leaves short (BRIEF §6 Balance and Focus), so the plan without the
-  // focus is priced when a muscle outside the focus is below its floor, and kept only when it settles a decision the
-  // plan leaves open (fewer blocking findings): a shortfall the profile has without the focus too is not the focus's
-  // to answer for. It is never recommended: it drops a stated preference (BRIEF §1 rank 3).
-  if (G.profile.focus && plan.findings.some((f) => f.code === 'VOLUME_BELOW_FLOOR' && !f.accepted && f.params?.class !== 'focus' && f.params?.class !== 'assist')) {
+  // A muscle focus takes no floor that the plan without it meets (allocate.mjs `allocate`, R-06-047), but a performance
+  // focus's practice exposures are part of the structure and may cost one, its own muscles' included, when the time
+  // cap or a session's direct-set cap cannot hold every floor (D-101); the user may weigh that against the muscles it
+  // leaves short (BRIEF §6 Balance and Focus), so the plan without the focus is priced when a muscle is below its
+  // floor, and kept when it settles a decision the plan leaves open (fewer blocking findings) or meets a floor the plan
+  // leaves short (the focus took it, whatever the count of decisions): a shortfall the profile has without the focus
+  // too is not the focus's to answer for. It is never recommended: it drops a stated preference (BRIEF §1 rank 3).
+  const short = plan.findings.filter((f) => f.code === 'VOLUME_BELOW_FLOOR' && !f.accepted);
+  if (G.profile.focus && short.length > 0) {
     const option = add('without the focus', { focus: null });
     if (option !== null) {
       option.keepsFocus = false;
-      if (option.decisions.length >= plan.validation.blocking.length) out.splice(out.indexOf(option), 1);
+      const taken = short.some((f) => meetsFloor(option.weekly, f.scope.muscle));
+      if (option.decisions.length >= plan.validation.blocking.length && !taken) out.splice(out.indexOf(option), 1);
     }
   }
   const tooSmall = plan.findings.find((f) => f.code === 'COUNT_TOO_SMALL');
@@ -85,7 +89,13 @@ export function buildOptions(G, plan, rerun) {
     ok.sort((a, b) => a.inputs - b.inputs || a.cap - b.cap);
     ok[0].recommended = true;
   }
-  return { options: out.map(({ cap: _cap, inputs: _inputs, id: _id, keepsFocus: _keepsFocus, ...o }) => o), minimumCapMin };
+  return { options: out.map(({ cap: _cap, inputs: _inputs, id: _id, keepsFocus: _keepsFocus, weekly: _weekly, ...o }) => o), minimumCapMin };
+}
+
+// Whether a re-run's weekly metrics hold a muscle at or above its floor.
+function meetsFloor(weekly, m) {
+  const w = weekly?.muscles?.[m];
+  return w !== undefined && w.sets >= w.floor;
 }
 
 /**

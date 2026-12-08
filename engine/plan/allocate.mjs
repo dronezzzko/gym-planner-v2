@@ -137,13 +137,16 @@ function zeroedBy(G, sessions, slot) {
  * anyway and never leaves its own muscle with less than it gets without the focus. The ways, in order: the focus room
  * before fit-the-minimum (`first`), the room after the floors (`after`), and the kept way (`keptWay`), which starts
  * from the mode's reference, gives back what it holds above the maintenance targets of the muscles outside the focus,
- * then grows the focus. A mode's plan, and the plan, is the best on `[infeasible, half-sets below the reference's
- * floors, focus half-sets below the reference's volumes, decisions, half-sets below floors]` (`rank`), so a way that
- * keeps the reference always beats one that does not, and among those the earlier variant placement and the smaller
- * focus shortfall win; ties keep the earlier way. Each focus or assistance muscle the plan holds below its target is
- * the trade-off `FOCUS_LIMITED` {muscle} (`focusLimited`) when a way that cut a floor would have given it more (the
- * focus is limited and disclosed rather than taking the floor), or when the plan keeps it below its reference volume
- * (the focus's own slot at the front of its sessions costs time no floor gives).
+ * then grows the focus; for a muscle focus whose every way takes a floor the reference meets or leaves a focus muscle
+ * below its reference volume, the kept way runs again with each session whose focus exercise, put first, costs time
+ * the reference filled laid out in the reference's order (`plainOrder`, `FOCUS_LIMITED` `order`). A mode's plan, and
+ * the plan, is the best on `[infeasible, half-sets below the reference's floors, focus half-sets below the reference's
+ * volumes, decisions, half-sets below floors]` (`rank`), so a way that keeps the reference always beats one that does
+ * not, and among those the earlier variant placement and the smaller focus shortfall win; ties keep the earlier way.
+ * Each focus or assistance muscle the plan holds below its target is the trade-off `FOCUS_LIMITED` {muscle}
+ * (`focusLimited`) when a way that cut a floor would have given it more (the focus is limited and disclosed rather than
+ * taking the floor), or when the plan keeps it below its reference volume (the focus's own slot at the front of its
+ * sessions costs time no floor gives), or when one of its sessions keeps the reference's order.
  * @param {object} G
  * @param {object} structure
  * @param {object} count `countCaps` result
@@ -273,7 +276,9 @@ export function allocate(G, structure, count, judge) {
   // floors, then the earlier variant placement, then the focus shortfall; ties keep the earlier way and the fuller
   // practice. `wider`: the way that cut a floor and left the focus least short, for `FOCUS_LIMITED` {muscle}; `fuller`:
   // the best of the fuller practice levels, whose cut floors a limited practice names (`FOCUS_LIMITED` {entryId}).
-  const runWays = (mode) => {
+  // `plain`: the kept way in the reference's order joins the ways (`keptWay` with `plain`; below).
+  const takesOrShort = (st) => st.breach?.floorHalf > 0 || st.breach?.focusHalf > 0;
+  const runWays = (mode, plain = false) => {
     let st = null;
     let key = null;
     let wider = null;
@@ -303,6 +308,19 @@ export function allocate(G, structure, count, judge) {
           }
         }
       });
+      if (plain && takesOrShort(best)) {
+        level.variantWays.forEach((variant, v) => {
+          const run = keptWay(G, level.practice(mode, variant), reference, true);
+          run.level = i;
+          run.levelStructure = level.structure;
+          const candidate = scored(run);
+          const k = [...candidate.rank.slice(0, 7), v, candidate.score[3]];
+          if (compareKeys(k, bestKey) < 0) {
+            best = candidate;
+            bestKey = k;
+          }
+        });
+      }
       if (st === null || compareKeys(bestKey, key) < 0) {
         st = best;
         key = bestKey;
@@ -314,7 +332,14 @@ export function allocate(G, structure, count, judge) {
     if (st.level > 0) st.structureFindings = practiceLimited(st.levelStructure.findings, fuller, st);
     return st;
   };
-  const best = choose(runWays);
+  // A muscle focus whose chosen plan still takes a floor the reference meets or leaves a focus muscle below its
+  // reference volume (no feasible way of any mode keeps them, then) is chosen again with the kept way in the
+  // reference's order among the ways (R-06-047, R-06-048; D-101): a session whose focus exercise, put first (2.10 step
+  // 1), costs time the reference filled keeps the order of the plan without the focus, so the focus gives up that slot
+  // rather than a floor or its own volume. A plan that only deepens a shortfall the reference has keeps its focus's
+  // slots.
+  let best = choose((mode) => runWays(mode));
+  if (reference !== null && G.perf === null && takesOrShort(best)) best = choose((mode) => runWays(mode, true));
   relax(G, best);
   best.smallestCount = count.mode === 'auto' ? Math.max(count.smallest, best.levelStructure?.kStruct ?? 0, floorRaised(best) ? structuralMax(best) : 0) : count.smallest;
   return best;
@@ -569,14 +594,35 @@ function cloneRun(st) {
 // assistance muscles into the time and the free slots that leaves; the focus shift (`shiftToFocus`) moves to a focus
 // muscle still below its target the sets other exercises can spare; and L2 fills any target still open. No step brings
 // a muscle outside the focus below its target or a focus or assistance muscle below its floor or its volume in the
-// reference the plan keeps (`reference`), so the way from that reference's own mode keeps it by construction.
-function keptWay(G, base, reference) {
+// reference the plan keeps (`reference`), so the way from that reference's own mode keeps it by construction, unless
+// the plan's order (the focus exercise first, 2.10 step 1) costs a session time the reference filled. Such a session
+// gives back time within the reference's bounds (`shedForLayout`), else below the focus's reference volume, and what
+// still does not fit goes to fit-the-minimum. `plain` (a muscle focus whose plan would otherwise take a floor the
+// reference meets or leave a focus muscle below its reference volume, `allocate`; R-06-047, R-06-048): a session that
+// does not fit within the reference's bounds keeps its sets and the order of the plan without the focus (`plainOrder`:
+// its focus exercise is not promoted, layout.mjs `orderedSlots`), so it fits as the reference does and no floor or
+// focus volume pays for the focus's slot; `FOCUS_LIMITED` `order` names it.
+function keptWay(G, base, reference, plain = false) {
   const st = cloneRun(base);
   st.goal = focusGoal(G);
   if (!st.ok) return st;
   for (const session of st.sessions) assignWarmups(G, session);
   trimSurplus(G, st);
-  for (const session of st.sessions) if (!fits(G, st, session)) shedForLayout(G, st, session, reference);
+  for (const session of st.sessions) {
+    if (fits(G, st, session)) continue;
+    if (!plain) {
+      shedForLayout(G, st, session, reference);
+      continue;
+    }
+    const sets = session.slots.map((x) => x.sets);
+    shedForLayout(G, st, session, reference, 0);
+    if (fits(G, st, session)) continue;
+    session.slots.forEach((x, i) => {
+      x.sets = sets[i];
+    });
+    session.plainOrder = true;
+    assignWarmups(G, session);
+  }
   if (!st.sessions.every((s) => fits(G, st, s))) st.ok = fitMinimum(G, st);
   if (!st.ok) return st;
   focusRoom(G, st);
@@ -595,8 +641,9 @@ function keptWay(G, base, reference) {
 // that volume; the larger time
 // saving first, then the later created; each only while every checked muscle stays trained where it was and every
 // passing balance check passes. So the focus's own slot is paid for from the focus before any floor (R-06-047), and
-// the plan says so (`FOCUS_LIMITED` with `without`). What still does not fit goes to fit-the-minimum.
-function shedForLayout(G, st, session, reference) {
+// the plan says so (`FOCUS_LIMITED` with `without`). What still does not fit goes to fit-the-minimum. `maxTier` 0 sheds
+// only within every reference bound (the kept way in the reference's order, `keptWay` with `plain`).
+function shedForLayout(G, st, session, reference, maxTier = 1) {
   const focused = st.goal.focused;
   const before = guardState(G, st);
   const bound = (p, tier) => {
@@ -610,7 +657,7 @@ function shedForLayout(G, st, session, reference) {
     for (const x of session.slots) {
       if (x.fixed || x.sets <= G.setsMin) continue;
       const banded = bandedOf(G, x.entry);
-      const tier = [0, 1].find((t) => banded.every((p) => weeklyHalf(st, p) - weightOf(x.entry, p) >= bound(p, t)));
+      const tier = [0, 1].find((t) => t <= maxTier && banded.every((p) => weeklyHalf(st, p) - weightOf(x.entry, p) >= bound(p, t)));
       if (tier === undefined) continue;
       x.sets -= 1;
       const kept = trainedKept(G, st, before) && balanceKept(G, st, before);
@@ -742,7 +789,9 @@ function breachOf(G, reference, st, practice = reference) {
 // muscles whose floors the plan keeps); kept below its volume without the focus (`without`: that volume); or, when no
 // way could keep the floors the plan without the focus meets, every one (`takes`: the muscles the plan holds below them).
 // The last two come from the focus's own slot at the front of its sessions (the layout puts it first, 2.10 step 1),
-// whose time no muscle outside the focus could give.
+// whose time no muscle outside the focus could give. `order`: the sessions holding an exercise for the muscle that keep
+// the order of the plan without the focus (`keptWay` with `plain`), where that slot would have cost a floor or the
+// focus's own volume.
 function focusLimited(G, st, reference, wider) {
   const takes = st.breach?.floors ?? [];
   for (const m of focusGoal(G).focused) {
@@ -752,7 +801,9 @@ function focusLimited(G, st, reference, wider) {
     if (half < band.target && wider !== null && wider.st !== st && weeklyHalf(wider.st, m) > half) params.floors = [...wider.floors];
     if (half < weeklyHalf(reference, m)) params.without = weeklyHalf(reference, m) / 2;
     if (takes.length > 0) params.takes = [...takes];
-    if (params.floors || params.without !== undefined || params.takes) st.findings.push(finding('FOCUS_LIMITED', 'tradeoff', { muscle: m }, params));
+    const order = st.sessions.filter((s) => s.plainOrder === true && s.slots.some((x) => listOf(x.entry.muscles?.primary).includes(m))).map((s) => s.key);
+    if (order.length > 0) params.order = order;
+    if (params.floors || params.without !== undefined || params.takes || params.order) st.findings.push(finding('FOCUS_LIMITED', 'tradeoff', { muscle: m }, params));
   }
 }
 
