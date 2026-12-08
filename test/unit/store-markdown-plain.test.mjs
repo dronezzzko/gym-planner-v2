@@ -24,6 +24,7 @@ import path from 'node:path';
 
 import { contentHash } from '../../engine/util/canonical.mjs';
 import { loadTaxonomy } from '../../engine/db/load.mjs';
+import { setCeiling } from '../../engine/progress/decide.mjs';
 import { REPO, clone, deepFreeze, fixture, makeRules, store } from './store-harness.test.mjs';
 import { GRID, at, carried, decideContext, makeExposure, makeTrack, proposalOf, runDecide, timed } from './progress-harness.test.mjs';
 
@@ -92,6 +93,12 @@ function planWith(changelog, edit = () => {}) {
   plan.changelog = changelog;
   edit(plan);
   return plan;
+}
+
+// The ceiling a pain hold's end leaves on a track, as recalculate.mjs sets it there (`setCeiling` with `pain`): the
+// pre-hold load, marked as a pain build-back's (D-096 (2)), unless an earlier re-entry's higher ceiling is kept.
+function holdEnded(plan, trackId, ceiling) {
+  setCeiling(plan.prescription.tracks[trackId], ceiling, '2026-11-24T09:00:00Z', { pain: true });
 }
 
 describe('renderPlanMarkdown: the changelog in plain language (DESIGN.md 6c; persona review P1-06)', () => {
@@ -235,6 +242,9 @@ describe('renderPlanMarkdown: the changelog in plain language (DESIGN.md 6c; per
   // Review finding p3-advanced N12 (D-060) changed the expected line: the hold rendered the target at the bottom of the
   // range (8 here) for as long as it lasted, so the base's target from before the hold (10) is no longer told as
   // "target reps 10 -> 8"; the target the build-back starts at is the one the lifter already had.
+  // D-096 (2) changed the pace the line tells: the ceiling the hold's end sets is a pain build-back's (`holdEnded`), so
+  // each session that earns a step up closes about half the remaining gap, where the one-step rule before it read "one
+  // step at a time".
   test('the end of a pain hold builds back from the lighter load the hold rendered toward the ceiling, never a weight cut the better report caused', () => {
     const row = MD.hevyPlan.prescription.tracks[ROW];
     const plank = { load: null, sets: 4, repRange: null, target: null, effort: { rirMin: 1, rirMax: 2 }, topSet: null, backoff: null, durationSec: 35 };
@@ -244,11 +254,11 @@ describe('renderPlanMarkdown: the changelog in plain language (DESIGN.md 6c; per
       item('OVERLAY_REVERSED', { overlay: 'ov-0001', tracks: [ROW, PLANK] }, { kind: 'PAIN_REDUCTION' }, null, better, { auto: false, paths: ['/overlays/ov-0001'] }),
       item('PAIN_HOLD', { trackId: ROW, slots: ['B2'] }, rx(row, { load: 6250, target: 10 }), { ...rx(row, { target: 8 }), ceiling: 6250 }, better, { ...buildBack, paths: [`/tracks/${ROW}/rx`] }),
       item('PAIN_HOLD', { trackId: PLANK, slots: [] }, clone(plank), { ...clone(plank), ceiling: null }, better, { ...buildBack, paths: [`/tracks/${PLANK}/rx`] }),
-    ]);
+    ], (p) => holdEnded(p, ROW, 6250));
     const lines = section(render(plan), 'Changes in this version');
     assert.deepEqual(lines, [
       '- Seated Cable Row - V Grip (Cable) and Plank: the lighter loads for the pain end. Why: you said the pain is better.',
-      '- Seated Cable Row - V Grip (Cable): the pain hold ends: builds back from the lighter 50 kg toward 62.5 kg, one step at a time. Why: you said the pain is better.',
+      '- Seated Cable Row - V Grip (Cable): the pain hold ends: builds back from the lighter 50 kg toward 62.5 kg, each session that earns a step up closing about half the remaining gap, at least one weight step, never past 62.5 kg. Why: you said the pain is better.',
     ]);
     assert.ok(!lines.some((line) => line.includes('62.5 kg -> 50 kg')), 'the base from before the hold is not told as a cut');
   });
@@ -274,13 +284,18 @@ describe('renderPlanMarkdown: the changelog in plain language (DESIGN.md 6c; per
     const plan = planWith([
       item('OVERLAY_REVERSED', { overlay: 'ov-0001', tracks: [ROW] }, { kind: 'PAIN_REDUCTION' }, null, better, { auto: false, paths: ['/overlays/ov-0001'] }),
       item('PAIN_HOLD', { trackId: ROW, slots: ['B2'] }, clone(held), { ...rx(row, { repRange: [8, 13], target: 8 }), ceiling: 6250 }, better, { auto: false, rule: 'progression.pain.buildBack', paths: [`/tracks/${ROW}/rx`] }),
-    ], (p) => { p.prescription.tracks[ROW].rx.repRange = [8, 13]; });
+    ], (p) => {
+      p.prescription.tracks[ROW].rx.repRange = [8, 13];
+      holdEnded(p, ROW, 6250);
+    });
     const reserve = (e) => `${e.rirMin}-${e.rirMax}`;
     const added = R.get('pain.reduction').rirAdd;
     const during = { rirMin: Math.min(R.get('effort.rirCap'), row.rx.effort.rirMin + added), rirMax: Math.min(R.get('effort.rirCap'), row.rx.effort.rirMax + added) };
     assert.ok(added > 0, 'test setup: the pain reduction adds reps in reserve');
     const lines = section(render(plan, { parent }), 'Changes in this version');
-    assert.equal(lines[1], `- Seated Cable Row - V Grip (Cable): the pain hold ends: builds back from the lighter 50 kg toward 62.5 kg, one step at a time; rep range 8-12 -> 8-13, reps in reserve ${reserve(during)} -> ${reserve(row.rx.effort)}. Why: you said the pain is better.`);
+    // D-096 (2) changed the pace from "one step at a time" to the half-gap build-back.
+    const pace = 'each session that earns a step up closing about half the remaining gap, at least one weight step, never past 62.5 kg';
+    assert.equal(lines[1], `- Seated Cable Row - V Grip (Cable): the pain hold ends: builds back from the lighter 50 kg toward 62.5 kg, ${pace}; rep range 8-12 -> 8-13, reps in reserve ${reserve(during)} -> ${reserve(row.rx.effort)}. Why: you said the pain is better.`);
     assert.ok(!lines[1].includes('target reps'), 'the target the hold already showed (the range\'s bottom) is not told as a change');
   });
 
@@ -292,9 +307,48 @@ describe('renderPlanMarkdown: the changelog in plain language (DESIGN.md 6c; per
       squat.rx = { ...squat.rx, repRange: [6, 10], target: 6, topSet: { repRange: [6, 10], target: 6 }, backoff: { sets: 2, repRange: [8, 10], load: 8500 } };
       const from = { ...clone(squat.rx), load: 10000, target: 9, topSet: { repRange: [6, 10], target: 9 }, backoff: { sets: 2, repRange: [8, 10], load: 8500 } };
       p.changelog = [item('PAIN_HOLD', { trackId: SQUAT, slots: ['A0'] }, from, { ...clone(squat.rx), load: 8000, ceiling: 10000 }, better, { auto: false, rule: 'progression.pain.buildBack', paths: [`/tracks/${SQUAT}/rx`] })];
+      holdEnded(p, SQUAT, 10000);
     });
     const [line] = section(render(plan), 'Changes in this version');
-    assert.equal(line, '- Squat (Barbell): the pain hold ends: top set weight builds back from the lighter 80 kg toward 100 kg, one step at a time. Why: you said the pain is gone.');
+    // D-096 (2) changed the pace from "one step at a time" to the half-gap build-back.
+    assert.equal(line, '- Squat (Barbell): the pain hold ends: top set weight builds back from the lighter 80 kg toward 100 kg, each session that earns a step up closing about half the remaining gap, at least one weight step, never past 100 kg. Why: you said the pain is gone.');
+  });
+
+  // D-096 (2), [PRO 2.14, 2.15]: only a pain build-back's ceiling (the mark the hold's end sets) closes half the gap. A
+  // hold that ends under an earlier re-entry's higher ceiling keeps that ceiling with the re-entry rule, and a ceiling
+  // set before D-096 carries no mark: both build back `progression.buildBackSteps` grid steps per step up, so the line
+  // says so, never the half-gap pace the engine will not take.
+  test('a pain hold that ends below a ceiling that is not a pain build-back\'s tells the re-entry pace, not the half-gap one (D-096)', () => {
+    const better = { code: 'PAIN_BETTER', params: { region: 'lower_back' } };
+    assert.equal(R.get('progression.buildBackSteps'), 1, 'test setup: the re-entry build-back takes one grid step');
+    const ended = (ceiling, edit) => {
+      const row = MD.hevyPlan.prescription.tracks[ROW];
+      const plan = planWith([
+        item('PAIN_HOLD', { trackId: ROW, slots: ['B2'] }, rx(row, { load: 6250, target: 10 }), { ...rx(row, { target: 8 }), ceiling }, better, { auto: false, rule: 'progression.pain.buildBack', paths: [`/tracks/${ROW}/rx`] }),
+      ], edit);
+      return section(render(plan), 'Changes in this version');
+    };
+    const underReentry = ended(7000, (p) => {
+      setCeiling(p.prescription.tracks[ROW], 7000, '2026-11-10T09:00:00Z');
+      holdEnded(p, ROW, 6250);
+      assert.equal(p.prescription.tracks[ROW].ceiling, 7000, 'test setup: the re-entry\'s higher ceiling is kept');
+    });
+    assert.deepEqual(underReentry, ['- Seated Cable Row - V Grip (Cable): the pain hold ends: builds back from the lighter 50 kg toward 70 kg, one step at a time. Why: you said the pain is better.']);
+    const beforeD096 = ended(6250, (p) => { p.prescription.tracks[ROW].ceiling = 6250; });
+    assert.deepEqual(beforeD096, ['- Seated Cable Row - V Grip (Cable): the pain hold ends: builds back from the lighter 50 kg toward 62.5 kg, one step at a time. Why: you said the pain is better.']);
+  });
+
+  test('an assisted exercise\'s pain build-back is told in assistance steps, toward the lighter assistance it had before the hold (D-096)', () => {
+    const better = { code: 'PAIN_GONE', params: { region: 'shoulder' } };
+    const plan = planWith([], (p) => {
+      const row = p.prescription.tracks[ROW];
+      row.templateType = 'bodyweight_assisted';
+      row.rx = { ...row.rx, load: 4000 };
+      p.changelog = [item('PAIN_HOLD', { trackId: ROW, slots: ['B2'] }, { ...clone(row.rx), load: 3000 }, { ...clone(row.rx), target: 8, ceiling: 3000 }, better, { auto: false, rule: 'progression.pain.buildBack', paths: [`/tracks/${ROW}/rx`] })];
+      holdEnded(p, ROW, 3000);
+    });
+    const [line] = section(render(plan), 'Changes in this version');
+    assert.equal(line, '- Seated Cable Row - V Grip (Cable): the pain hold ends: assistance builds back from the easier 40 kg toward 30 kg, each session that earns a step up closing about half the remaining gap, at least one assistance step, never past 30 kg. Why: you said the pain is gone.');
   });
 
   test('a re-fit that changed a slot field says which (rest, cautions, extra reserve), from its paths', () => {

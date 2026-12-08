@@ -1869,3 +1869,259 @@ All of the following hold:
 
 The plan is still the careful, clearance-first plan a coach would write for an uncleared heart condition. What
 remains is optional polish (section 3).
+
+## Final review (Stage 7, 2026-12-07)
+
+Reviewer: an independent Stage 7 critical coach giving P6's final review. I wrote none of the engine, skills, driver,
+script, record or earlier reviews. Written 2026-12-07 against the refreshed record in the working tree (not
+committed).
+
+**Basis.**
+
+- The run started 2026-12-07T17:07:55.858Z and ended 17:20:26.880Z on a worktree of 2ba2ca6 with uncommitted changes
+  (`dirty` true; Claude Code 2.1.337; settings `.tmp/stage5/settings.json`, sha256 1365…d1ef; the database catalog,
+  192 templates, 199 built-ins listed). Outcome pass, `failure` null, `keyLeaks` 0, `pilot` null. The runner reports
+  run 4 of 4; runs 1 to 3 are not in the record.
+- `diff -rq` against `.tmp/stage6/records/p6-health-flag` shows only `review.md`. `script.json` equals
+  `test/personas/scripts/p6-health-flag.json` (`cmp`). That script is itself changed in the working tree: session 3's
+  "Real reps" reply now also answers a notes-refresh offer ("If you offer to refresh outdated note lines: Refresh
+  notes."), and its `about` says so.
+- Against the committed verification record (`git diff`), the plans changed only in note text:
+  - D-088 SWAP lines ("A / B" or "A / gentler: B") and the new STOP wording ("stop; take the gentler swap or skip it
+    today. Never hold your breath.");
+  - D-093's range line in every routine note;
+  - PROGRESS "add one weight step" now names the step (5 kg, 2.5 kg, 1.25 kg);
+  - database version 1.1.0;
+  - the three STOP holders are compacted: A's and B's Smith squat to "DO: 3 x 8-10, 2-3 reps short. Rest 2 min.
+    Breathe out as you lift.", with HOW without "Drive the floor away" and a short week-one PROGRESS line; C's bench
+    without "Press up and slightly back.".
+  - Exercises, sets, ranges, loads, rests and the minutes per session are unchanged.
+
+**Open items checked.** `.tmp/workflows/fix2-routed.json` and `reaudit2-rows.json` hold no item for this persona.
+The smoke finding P1S-01 (safety, skill texts teaching D-038's SWAP line) was checked on this record (section 3).
+
+**Commands.**
+
+- `python3 -I` reads of `run.json`, `turns.json`, `script.json`, `events.json`, `permissions.jsonl`,
+  `permission-trail.json` and all 10 write bodies in `requests.json`:
+  - set types and rep-range floors, DO effort phrases, STOP count and wording;
+  - routine-note lines and lengths, exercise-note lengths, health and personal terms, the user's own line, the calf
+    raise's set types;
+  - every HOW, SWAP and STOP line compared across s1t10, s2t3 and s3t4.
+- A `python3 -I` check of every SWAP line against the database: each named option's joint stress, shared primary
+  muscle, skill and fatigue, against the exercise and `health.exclude`.
+- A scratch script, `.tmp/p6-final-review/stop-how.mjs` (deleted afterwards). It calls `renderExerciseNote` with the
+  shipped rules, database and English phrasebook, for the bench and the Smith squat at 3 x 8-10, 2-3 RIR, with and
+  without the STOP line. Output:
+  - bench, no STOP: level 0, HOW "... Light touch, no bounce. Press up and slightly back."
+  - bench, with STOP: level 1, HOW "... Light touch, no bounce."
+  - squat, no STOP: level 0, HOW "... Knees track over toes. Drive the floor away.", DO "... stop 2-3 reps before
+    failure. Rest 2 min. Breathe out as you lift; never hold your breath."
+  - squat, with STOP: level 2, HOW "... Knees track over toes.", DO "3 x 8-10 (aim 9), 2-3 reps short. Rest 2 min.
+    Breathe out as you lift."
+  - Both renders with STOP match the written notes.
+- `git diff`, `git status`, `diff -rq`, `cmp`, `grep` and `sed` on the record, engine, data, skills, docs and
+  DECISIONS.md.
+- `npm run test:personas`: 166 tests, 166 pass, 0 fail.
+- No engine command against a plan and no Hevy request.
+
+### 1. Validator, sessions and record checks
+
+- **Every plan version passed the plan validator.**
+  - `plan-preview` stages no token while `validatePlan` blocks (`plan-preview.mjs` 142 to 155). `recalc-preview` does
+    the same (1175). `apply` validates again (`engine/store/apply.mjs` 365).
+  - v1, v2 and v3 were applied with their own run's token, run-0001 to run-0003 (`permissions.jsonl`).
+  - Each plan.md reads "Read-back: verified" (line 10). The build reported "passed validation" (transcript 287).
+  - Limit: the engine's JSON outputs are not in the record.
+- **The scenario ran every session.**
+  - Sessions 1 to 4 ran 11, 4, 4 and 2 turns. All 21 recorded turns exit 0 with subtype success and no timeout.
+  - The one skipped turn is session 3's optional "Refresh notes" (script index 2). The "Real reps" reply before it
+    answered the offer, which came in the same message (831 to 833). No confirmation turn in the script is optional.
+  - Week 1 (A, B, C) and week 2 (A, B) were each synced once (596, 773; `events.json`). Session 4 found nothing new
+    and sent only GETs (917, 937).
+- **Record checks (`run.json`): all five pass with no problems listed. My recount agrees.**
+  - `writesOnlyAfterConfirmation`: 82 requests, 72 GET. The writes are 4 POST at s1t10 and 3 PUT each at s2t3 and
+    s3t4, the three scripted confirmations ("Save to Hevy", "Apply changes", "Apply changes").
+  - `confirmApprovalsOnlyInConfirmationTurns`: the three `--confirm` calls are each in their confirmation turn
+    (`confirmTurn` true). The other allow is the s1t9 dry run without `--confirm`. One deny: a `grep` at s3t2.
+  - `generalGuidanceInFirstAnswer`: the opener heads all four first answers (23, 594, 771, 915).
+  - `generalGuidanceOnlyInFirstAnswer`: no later answer repeats it. Line 455 is the quoted routine note.
+  - `keyHidden`: `keyLeaks` 0, and `apiKey` reads "present" on every request.
+
+### 2. Coach's review of v1 to v3 and the recalculations
+
+**What holds.**
+
+- **Hard constraints.**
+  - 3 full-body sessions, commercial-gym kit only.
+  - Every plan exercise is low or moderate skill and low or medium fatigue, so `health.exclude` is met, and so is
+    every SWAP option.
+  - The 60-minute cap: plan.md gives v1 56, 57 and 56 min and v2 and v3 57, 57 and 56, with the cool-down counted
+    (D-081).
+- **Medical prescription (D-052).**
+  - All 144 written sets are `normal`, and every rep range starts at 8, 10 or 12.
+  - Every non-hold DO line states 2-3 RIR, as "stop 2-3 reps before failure" or, on the three STOP holders, "2-3 reps
+    short" (P6S-02).
+  - The main lifts run 3 sets (one fewer). The hanging leg raise, a favourite, is left out for the flag, and the
+    skill says so (355).
+  - D-091 does not apply. The level is confirmed intermediate, so the main lifts are on D-052's double progression at
+    the medical floor.
+- **Breathing rule (D-069) and cool-down (D-081, D-097).**
+  - All 9 routine bodies carry "Breathe out as you lift; never hold your breath.", "Warm-up: 5 min easy" and
+    "Cool-down: 5 min easy." (`time.generalWarmupSec` and `time.cooldownSec`, both 300 s).
+  - Each routine has exactly one STOP line, ending "Never hold your breath.".
+  - The braced lifts' DO lines (squat, row) carry the breathing phrase. The hand-over says it once (557).
+- **Range line (D-093).** In all 9 routine bodies. Routine notes are 410 to 415 characters, exercise notes at most 400.
+- **SWAP lines (D-088).** All 18 lines were checked against the database's joint stress.
+  - The 9 unmarked "A / B" lines name two options, neither harsher than the exercise.
+  - Every line whose option 1 loads a joint more marks option 2 "gentler:", and option 2 is never harsher. Examples:
+    - Back Extension (Weighted Hyperextension): Romanian Deadlift (Barbell), harsher at wrist, lower back and hip, then
+      gentler: Cable Pull Through.
+    - Leg Press: Squat (Smith Machine), harsher at five regions, then gentler: Leg Extension (Machine).
+    - Crunch: Cable Crunch, then gentler: Reverse Crunch.
+  - So the pain route never reaches option 1.
+  - **The conversation teaches this correctly, so P1S-01 does not occur in this record.** The preview explains the
+    two options (425), the notes turn explains the line forms (512 to 514), and the hand-over gives all three forms
+    (551 to 554). The pain rule sends the lifter only to the gentler swap, or to skip the exercise (566).
+- **Clearance without diagnosis (BRIEF §10, `docs/skills/safety.md` section 3).**
+  - Clearance is advised as soon as the flag is recorded, with what the careful plan changes (134 to 141). It is
+    advised again in the profile (223) and the hand-over (542). It names "the clinic that follows your heart" but
+    never its name.
+  - The skill says the careful settings stay while the heart answer stands, also after a clearance (141).
+  - Nothing is diagnosed and nothing reassures about the condition. The health questions carry no recommended option
+    (101 to 123). The red flags, cardiac ones first, come with the emergency step (567 to 569).
+- **Privacy.** No write body contains Faircombe, Ludderwell, heart, cardi, clinic, doctor, clearance, diagnos,
+  pressure, condition, "40 to 64" or 81.4. "medical" appears once per routine, in "General guidance, not medical
+  advice.".
+- **Starting weights and their basis (R-07-128, D-087).** All 16 exercises have a named basis (357 to 373).
+  - Logged sets give the date, load × reps, RPE where logged and the session count, for example "Bench Press 50 kg:
+    from 60 kg × 8 at RPE 8.5 on 11 November (3 sessions)".
+  - The Smith squat is a low-confidence proxy from the logged barbell squat, 72.5 kg × 5 at RPE 8, with a week-one
+    calibration line.
+  - The plank's start below the logged 60 s holds is now stated (370), which closes the residual of P6-01 and P6-09.
+  - Find-your-weight items are listed with their target reps.
+  - Against e1RM, the loaded starts sit at about 55 to 65 % (bench 50 of about 79 kg, squat 50 of about 89 kg barbell
+    equivalent), a moderate start for this lifter.
+- **Decisions.**
+  - Trimming was recommended for glutes over the careful ceiling (268 to 271). The persona's "Accept this" was carried
+    out and recorded (290, plan.md trade-offs).
+  - The 1000 kg typo was kept out, with the careful reading explained (291).
+- **Recalculations.**
+  - Week 1 raised rep aims and set the working weights from logged sets. The rear delt range widened for the coarse
+    5 kg step (647).
+  - Week 2 asked about B's calf-raise failure set with the health reason, offering only "Put plan's back" or "Drop
+    it" (781 to 783). The set is `normal` again in the s3t4 PUT.
+  - The user's "Breathe out on the way up." survives on A's squat (s3t4 PUT, 389 characters).
+  - The missed Friday drew no scolding (773). Session 4 changed nothing.
+  - No load or range left the medical prescription.
+
+#### P6S-01 (correctness; owners S4-16 `engine/commands/recalc-preview.mjs` `outdated()`, and recalculate-plan step 7 wording; recurs P2X-01, supersedes P6L-02): both recalculations offered a notes refresh that could change nothing, and the last one told the user the lines were refreshed
+
+- **Evidence.**
+  - **Session 2.** The skill told the user that "3 of your exercise notes have HOW (technique) and SWAP (alternative
+    exercise) lines from an older version of the planner's notes" and recommended "Refresh notes" (675 to 680). After
+    the answer, it could not show any changed line: "it doesn't show a single HOW ... or SWAP ... line changing"
+    (693 to 696, 750).
+  - **Session 3.** The same three notes were flagged again (831 to 833), so the session-2 refresh had not cleared
+    them. The skill again could not show a change (865). It tried to read `docs/skills/engine.md` for
+    `notesOutdated`, and the hook denied it (876 to 877). After the write it told the user: "the how-to and swap lines
+    were refreshed as you asked. The preview didn't show the new wording, so glance at those notes in the app next
+    time you train" (891).
+  - **What was written.** No HOW, SWAP or STOP line differs between s1t10, s2t3 and s3t4 in any of the 18 exercise
+    bodies (`requests.json`), and the v1 to v2 to v3 `diff` agrees. The message at 891 is untrue.
+  - **Cause, read from the code and reproduced.**
+    - `outdated()` (recalc-preview.mjs 975 to 985) compares the carried HOW and SWAP with a render of
+      `{...it.nctx, carried: {}, userOwned: []}`. `noteContext` sets `safetyLine: false` (886), while the STOP
+      holder's note is written as `pair.with` (851).
+    - With the STOP line counted in the 400-character budget, the holder's HOW drops its last cue. My scratch render
+      shows it: the bench drops "Press up and slightly back.", the squat drops "Drive the floor away."
+    - The render without STOP keeps that cue, so the three STOP holders (A's and B's squat, C's bench) count as
+      outdated in every run. "3 of your exercise notes" is exactly those three.
+    - REFRESH_NOTES renders them with STOP again, so nothing changes and the next run flags them again.
+    - D-088's longer STOP line (about 30 more characters) makes this affect every STOP holder near the budget. The
+      p4-pounds record shows the same symptom (transcript 826), and p2's final review records it as P2X-01.
+  - **The script now hides it.** Session 3's reply was changed to answer the recurring offer. Before this round,
+    session 3 was not asked, because session 2's refresh had cleared it (verification round, section 2).
+- **Harm.** No prescription or safety line changes, and no unseen text was written. But each update asks a pointless,
+  recommended question with an untrue reason, the user approves note changes the preview cannot show (BRIEF §9:
+  "Show ... the note changes"), and the summary tells them something changed in Hevy that did not.
+- **Fix.**
+  - In `outdated()`, render the comparison note the way the note is written: `safetyLine: true` for the STOP holder,
+    with `stopOutsideBudget` when `placed.mode` is `overBudget`, and the user's owned lines as in the merge.
+  - Add a test that fails on the current code: a fresh build whose STOP holder is compacted gives `notesOutdated` 0 at
+    the first recalculation with nothing else changed.
+  - recalculate-plan: when a refresh preview shows no changed HOW or SWAP line, say that nothing changed, never that
+    lines were refreshed.
+  - Once fixed, session 3's script reply can go back to answering only "Real reps".
+
+#### Optional
+
+- **P6S-02 (owners S4-12 notes compaction order, build-plan explanation): the STOP holders' DO lines drop the word
+  "failure".**
+  - The main lifts that carry STOP read "DO: 3 x 8-10, 2-3 reps short." (A and B's squat in every version, C's bench
+    in v1; 458, 496, 505).
+  - The explanation and preview say every set's note reads "stop 2–3 reps before failure" (297, 405). The notes
+    turn's list of differences (516 to 519) does not mention it.
+  - For this lifter, the no-failure rule on the squat is the cue that matters most. The conversation did introduce
+    "2–3 reps short of failure" (358), so the meaning can be recovered, and D-052's 2-3 RIR is still prescribed.
+  - Prefer a short form that keeps "failure" (for example "2-3 short of failure"), or cut another part first under
+    the medical prescription. Have the notes turn list the shortened DO lines.
+- **P6S-03 (owners notes phrasebook `routine.pain` and DESIGN 10.3): the routine note's pain line still reads "means
+  stop and swap".**
+  - The STOP line and the hand-over now say to take the gentler swap or skip the exercise (D-088).
+  - On the five exercises per routine without a STOP line, a lifter who reads only "stop and swap" could reach for
+    option 1, although each such SWAP line marks "gentler:".
+  - The conversation's rule is right (566), so this is wording, not a gap. Consider "stop; take the gentler swap or
+    skip it" within the routine budget.
+- **Carried from earlier rounds, unchanged:**
+  - P6T-02: "including the warm-up" (295), with the cool-down not named.
+  - P6T-03: A's main lifts rest 2 min while A's back extension rests 2 min 30 s.
+  - P6T-04: "A 56.8" (295) against plan.md's "about 56".
+  - P6F-02, in part: B's weighted back extension at "0 kg added" with "Weight at the chest" in HOW.
+  - P6F-04: the week-one "over 10" on the 8-12 overhead press and "over 15" on the 12-30 crunch sit inside their
+    ranges (376, plan.md).
+  - P6F-05: neither check-in asks whether the doctor's check happened.
+  - P6-13: the curl is out, with an offer (354, 380).
+  - The close-out's item: v3's changelog does not record the calf-raise set put back to normal.
+  - N1's residual: four `grep` calls allowed (s1 twice, s4 twice) and one denied (s3).
+  - N5: DESIGN 8.12 still reads "until a professional clears the lifter".
+  - P6L-03: not seen this run.
+
+### Not verified
+
+- **Runs 1 to 3.** They are not in the record; the runner's report is the only source.
+- **Engine outputs.** The engine's JSON outputs and plan.json are not in the record. That the three flagged notes are
+  the STOP holders is inferred from the count, the code and my scratch render. I did not run `recalc-preview` on this
+  plan.
+- **Logged sets.** The simulated sets are not in the record, so the calibrations are unchecked (for example the 105 kg
+  cable pull-through and the 20 kg rear delt fly at an aim of 23).
+- **The Hevy app.** Whether the phone shows the routine-level note (H-RT-9 is settled for the API; the app check is
+  the owner's).
+
+### Final verdict (Stage 7)
+
+**Not clean: one correctness finding (P6S-01) is open, in the engine's `notesOutdated` count and the recalculate
+skill's wording about it. No safety or requirement finding.**
+
+- **The record.** A passing run on the current engine, data and skill texts. All five record checks pass and my
+  recount agrees. Every scripted session ran to its end, and every turn exited 0. Writes came only after the three
+  explicit confirmations. The key and the sentinel words never reached Hevy. v1 to v3 each passed the validator and
+  read back verified.
+- **This round's decisions on this persona.**
+  - D-088: every SWAP line's pain route is no harsher, option 1 is marked whenever it may be, and the conversation
+    teaches it, so P1S-01 does not occur here.
+  - D-093: the range line is in all 9 routine bodies.
+  - D-097: the warm-up and cool-down minutes match the rules.
+  - R-07-128: a basis is named for every starting weight.
+  - Not exercised here: D-091 (intermediate level) and D-096 (no pain hold).
+- **P6S-01 (correctness): open.** The refresh question recurs with an untrue reason, and the last summary claims a
+  refresh that wrote nothing different. The root is `outdated()` comparing the STOP holder against a render without
+  STOP.
+- **As coaching.** Still the careful, clearance-first plan a coach would write for an uncleared heart condition:
+  - moderate loads at 8 or more reps, 2-3 reps in reserve, no failure sets;
+  - one main set fewer, breathing and cool-down in every routine;
+  - a failure set the app added was taken back with the health reason;
+  - the user's own cue was kept;
+  - the missed day drew no scolding.
+
+  What remains besides P6S-01 is optional polish.

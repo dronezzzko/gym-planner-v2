@@ -65,6 +65,14 @@
         "hooks": []
       },
       {
+        "tool": "ToolSearch",
+        "decision": {
+          "decision": "accept",
+          "source": "config"
+        },
+        "hooks": []
+      },
+      {
         "tool": "Read",
         "file_path": "<clone>/docs/skills/safety.md",
         "decision": {
@@ -157,7 +165,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan upper-lower-4x --run run-0001 --token eb704d7baee332df",
+        "command": "node engine/cli.mjs apply --plan upper-lower-4x --run run-0001 --token 8ab112a17a331e8a",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -186,7 +194,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan upper-lower-4x --run run-0001 --token eb704d7baee332df --confirm",
+        "command": "node engine/cli.mjs apply --plan upper-lower-4x --run run-0001 --token 8ab112a17a331e8a --confirm",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -205,7 +213,7 @@
       },
       {
         "tool": "Bash",
-        "command": "grep -n -i \"not_readable\" docs/skills/engine.md docs/PLATFORM-FACTS.md",
+        "command": "grep -n -i \"not_readable\\|routineNote\" docs/skills/engine.md docs/PLATFORM-FACTS.md",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -216,16 +224,6 @@
       {
         "tool": "Bash",
         "command": "node engine/cli.mjs plan-show --plan upper-lower-4x --handover",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Bash",
-        "command": "grep -rn -i \"routineNote\\|not.readable\" docs/skills docs/PLATFORM-FACTS.md .claude/skills",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -331,8 +329,19 @@
         "hooks": []
       },
       {
+        "tool": "Write",
+        "file_path": "<clone>/plans/_inbox/profile.json",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "rule",
+          "ruleSource": "cliArg"
+        },
+        "hooks": []
+      },
+      {
         "tool": "Bash",
-        "command": "node engine/cli.mjs plans-list",
+        "command": "node engine/cli.mjs plan-new --profile plans/_inbox/profile.json",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -351,19 +360,8 @@
         "hooks": []
       },
       {
-        "tool": "Write",
-        "file_path": "<clone>/plans/_inbox/profile.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "rule",
-          "ruleSource": "cliArg"
-        },
-        "hooks": []
-      },
-      {
         "tool": "Bash",
-        "command": "node engine/cli.mjs plan-new --profile plans/_inbox/profile.json",
+        "command": "node engine/cli.mjs plans-list",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -444,7 +442,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan upper-lower-4x --run run-0002 --token 264ecf8aa766b993",
+        "command": "node engine/cli.mjs apply --plan upper-lower-4x --run run-0002 --token cab1cac46da76163",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -473,7 +471,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan upper-lower-4x --run run-0002 --token 264ecf8aa766b993 --confirm",
+        "command": "node engine/cli.mjs apply --plan upper-lower-4x --run run-0002 --token cab1cac46da76163 --confirm",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -558,6 +556,16 @@
         "hooks": []
       },
       {
+        "tool": "Read",
+        "file_path": "<clone>/.claude/skills/build-plan/reference/interview.md",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "mode"
+        },
+        "hooks": []
+      },
+      {
         "tool": "Bash",
         "command": "node engine/cli.mjs history-sync",
         "decision": {
@@ -574,16 +582,6 @@
           "decision": "accept",
           "source": "config",
           "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Read",
-        "file_path": "<clone>/.claude/skills/build-plan/reference/interview.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "mode"
         },
         "hooks": []
       },
@@ -615,6 +613,16 @@
           "source": "config",
           "reasonType": "rule",
           "ruleSource": "cliArg"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Read",
+        "file_path": "<clone>/.claude/skills/build-plan/reference/building.md",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "mode"
         },
         "hooks": []
       },
@@ -670,16 +678,6 @@
         "hooks": []
       },
       {
-        "tool": "Read",
-        "file_path": "<clone>/.claude/skills/build-plan/reference/building.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "mode"
-        },
-        "hooks": []
-      },
-      {
         "tool": "Bash",
         "command": "node engine/cli.mjs plan-generate --plan upper-lower-4x-2 --profile plans/_inbox/profile.json",
         "decision": {
@@ -711,7 +709,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan upper-lower-4x-2 --run run-0001 --token c4b035a033d789aa",
+        "command": "node engine/cli.mjs apply --plan upper-lower-4x-2 --run run-0001 --token 258be3ee6bcb9b9b",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -740,7 +738,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan upper-lower-4x-2 --run run-0001 --token c4b035a033d789aa --confirm",
+        "command": "node engine/cli.mjs apply --plan upper-lower-4x-2 --run run-0001 --token 258be3ee6bcb9b9b --confirm",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -768,22 +766,22 @@
         "hooks": []
       },
       {
-        "tool": "Bash",
-        "command": "node engine/cli.mjs plan-show --plan upper-lower-4x-2 --handover",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
         "tool": "Read",
         "file_path": "<clone>/docs/skills/engine.md",
         "decision": {
           "decision": "accept",
           "source": "config",
           "reasonType": "mode"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Bash",
+        "command": "node engine/cli.mjs plan-show --plan upper-lower-4x-2 --handover",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "subcommandResults"
         },
         "hooks": []
       }
@@ -978,7 +976,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan strength-base-4x --run run-0001 --token 2646ec3b0ba9861e",
+        "command": "node engine/cli.mjs apply --plan strength-base-4x --run run-0001 --token 1ef39e174a80e58e",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -1007,7 +1005,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan strength-base-4x --run run-0001 --token 2646ec3b0ba9861e --confirm",
+        "command": "node engine/cli.mjs apply --plan strength-base-4x --run run-0001 --token 1ef39e174a80e58e --confirm",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -1026,7 +1024,7 @@
       },
       {
         "tool": "Bash",
-        "command": "grep -n \"not_readable\" docs/skills/engine.md",
+        "command": "grep -n -i \"not_readable\\|routineNote\" docs/skills/engine.md",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -1041,6 +1039,16 @@
           "decision": "accept",
           "source": "config",
           "reasonType": "subcommandResults"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Read",
+        "file_path": "<clone>/docs/skills/engine.md",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "mode"
         },
         "hooks": []
       }

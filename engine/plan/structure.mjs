@@ -1,7 +1,7 @@
 import { fail } from '../util/errors.mjs';
-import { repClassOf } from '../db/load.mjs';
+import { normType, repClassOf } from '../db/load.mjs';
 import { methodFor } from '../progress/decide.mjs';
-import { SAFETY_FIRST_LOCKS, TIER, becauseOf, compareKeys, creditedPrimaries, creditedSecondaries, groupHolds, hardSetsOf, injuryAdjustability, injuryRank, rankCandidates, isObject, listOf, byCodeUnits } from './select.mjs';
+import { KEY_NAMES, SAFETY_FIRST_LOCKS, TIER, becauseOf, compareKeys, creditedPrimaries, creditedSecondaries, groupHolds, hardSetsOf, injuryAdjustability, injuryRank, rankCandidates, isObject, listOf, byCodeUnits } from './select.mjs';
 import { timedRepRange } from './layout.mjs';
 
 /**
@@ -25,6 +25,20 @@ const PAIRED_PATTERNS = { push: ['push_horizontal', 'push_vertical'], pull: ['pu
 // deadlift avoids a session the squat already loads; a rules value's key order is not part of the rules hash, so it
 // never decides (generator.md 2.0). Other families follow by id.
 const MAIN_LIFT_ORDER = ['squat', 'deadlift', 'bench_press', 'overhead_press'];
+// The positions of the selection-key components `holdCeilings` keeps (select.mjs KEY_NAMES).
+const KEY_AT = Object.freeze({
+  injury: KEY_NAMES.indexOf('injury'),
+  disliked: KEY_NAMES.indexOf('disliked'),
+  trainsMajor: KEY_NAMES.indexOf('trainsMajor'),
+  beginnerSkill: KEY_NAMES.indexOf('beginnerSkill'),
+  beginnerStability: KEY_NAMES.indexOf('beginnerStability'),
+});
+// Read-side types that take an external load (`holdCeilings`: an anchor that takes one keeps one, so a beginner's
+// anchor keeps its linear loading, D-091).
+const LOADED_TYPES = new Set(['weight_reps', 'bodyweight_weighted']);
+// The selection-key components a ceiling swap may not make worse: safety (injury stress), the user's dislike, the
+// anchor's purpose (3b) and, for a beginner or cautious lifter, the simple and stable fit (§6 Experience).
+const KEPT_KEYS = Object.freeze([KEY_AT.injury, KEY_AT.disliked, KEY_AT.trainsMajor, KEY_AT.beginnerSkill, KEY_AT.beginnerStability]);
 
 /**
  * The split of generator.md 2.3: the rules file's `split.table` for the plan type, the schedule's reliability and
@@ -165,16 +179,32 @@ function compareLists(a, b) {
  * main-lift locks, must-includes and pins, anchor selection in priority-major order, then the rotation slots of the
  * coverage, frequency and neglected-area demands placed by `solveRotation`. Every slot is prescribed (G5) at its
  * initial sets.
+ *
+ * Structural ceilings (BRIEF §6 Volume, "beginners start lower, at about 6 to 10"; R-06-009): when the structure at its
+ * initial sets already takes a banded muscle above its ceiling (four full-body sessions each holding a hip-dominant and
+ * a knee-dominant lift give a beginner's glutes 13 sets of a ceiling of 10), it is built a second time with the
+ * anchors that hold the muscle above its ceiling given to entries that train it less (`holdCeilings`), and that
+ * structure is kept when it holds no more exercises in its largest session and passes the ceilings by fewer half-sets.
+ * Its `key`, by which generate.mjs picks the alternation, is `[smallest count, half-sets above ceilings, total count]`.
  * @param {object} G the generator context
  * @param {object} pool `analysePool` result
  * @param {object} split `chooseSplit` result
  * @param {{push: boolean, pull: boolean}} alternation
- * @returns {{sessions: object[], findings: object[], counts: number[], kStruct: number, key: number[],
+ * @param {{exposures?: number}} [opts] `exposures`: at most this many anchors take a performance focus's locks
+ *   (`lockPerformance`; allocate.mjs limits the focus's practice with it, R-06-047)
+ * @returns {{sessions: object[], findings: object[], counts: number[], kStruct: number, excess: number, key: number[],
  *   alternation: {push: boolean, pull: boolean}, exposures: number, uid: number}}
  * @throws {import('../util/errors.mjs').EngineError} INPUT_INVALID for a pin naming an unknown session or an entry
  *   outside the pool (refused with its safety reason)
  */
-export function buildStructure(G, pool, split, alternation) {
+export function buildStructure(G, pool, split, alternation, opts = {}) {
+  const plain = structureOf(G, pool, split, alternation, opts, false);
+  if (plain.excess === 0) return plain;
+  const held = structureOf(G, pool, split, alternation, opts, true);
+  return held.kStruct <= plain.kStruct && held.excess < plain.excess ? held : plain;
+}
+
+function structureOf(G, pool, split, alternation, opts, ceilings) {
   const state = { uid: 0 };
   const findings = [];
   const usage = new Map();
@@ -192,7 +222,7 @@ export function buildStructure(G, pool, split, alternation) {
     }
   }
 
-  const exposures = lockPerformance(G, pool, anchorSpecs, sessions, findings);
+  const exposures = lockPerformance(G, pool, anchorSpecs, sessions, findings, opts.exposures ?? null);
   const shortMains = lockStrength(G, pool, anchorSpecs);
 
   for (const entryId of [...new Set(listOf(G.profile.preferences?.mustInclude))].sort(byCodeUnits)) {
@@ -235,6 +265,7 @@ export function buildStructure(G, pool, split, alternation) {
   }
   placeMainExtras(G, pool, sessions, shortMains, usage, state, findings);
   for (const session of sessions) session.slots.sort((a, b) => a.uid - b.uid);
+  if (ceilings) holdCeilings(G, pool, sessions, anchorSpecs, usage);
 
   const demands = rotationDemands(G, pool, sessions, split, findings);
   const loads = Object.fromEntries(sessions.map((s) => [s.key, s.slots.length]));
@@ -251,9 +282,95 @@ export function buildStructure(G, pool, split, alternation) {
   const counts = sessions.map((s) => s.slots.length);
   const kStruct = counts.length > 0 ? Math.max(...counts) : 0;
   const total = counts.reduce((t, c) => t + c, 0);
+  const excess = ceilingExcess(G, sessions);
   placePerfVariant(G, pool, sessions, kStruct, usage, state);
   placeLoved(G, pool, sessions, kStruct, usage, state);
-  return { sessions, findings, counts, kStruct, key: [kStruct, total], alternation: { ...alternation }, exposures, uid: state.uid, usage };
+  return { sessions, findings, counts, kStruct, excess, key: [kStruct, excess, total], alternation: { ...alternation }, exposures, uid: state.uid, usage };
+}
+
+// The half-sets by which the structure's slots at their initial sets take the banded muscles above their ceilings.
+function ceilingExcess(G, sessions) {
+  let n = 0;
+  for (const m of G.checked) {
+    const ceiling = G.bands.get(m)?.ceiling ?? null;
+    if (ceiling === null) continue;
+    let half = 0;
+    for (const s of sessions) half += sessionHalf(s, m);
+    n += Math.max(0, half - ceiling);
+  }
+  return n;
+}
+
+/**
+ * Structural ceilings (`buildStructure`; BRIEF §6 Volume, §1's order; R-06-009). For each banded muscle the anchors at
+ * their initial sets take above its ceiling (priority order), while it stays above: an anchor that trains it is given
+ * to another candidate of the slot's group that trains it less (a leg press, glutes secondary, for a belt squat, glutes
+ * primary), one swap at a time. Only an anchor the selection key chose may change (no lock, pin, must-include, loved
+ * entry, set override or harder variation for a start held at the maximum), and only for a candidate that is no worse
+ * on safety and the user's preferences (injury stress, dislike), keeps the anchor's purpose (`trainsMajorRank`, Stage 6
+ * FR-01: a hip-dominant lift still trains hamstrings or glutes as a primary muscle), is no less simple or stable for a
+ * beginner or cautious lifter (§6 Experience), takes an external load where the anchor's entry does (a beginner's
+ * anchor keeps its linear loading, D-091: a bodyweight lateral lunge never replaces a dumbbell split squat), takes no
+ * other banded muscle above its ceiling or further above it, and is no start held at the heaviest load. The swap
+ * is chosen by the candidate's selection key in its slot (with the slot's own use left out of the variety count), then
+ * session order; it reads `because` `ceiling`. Where no such swap is left the muscle stays above its ceiling, and the
+ * plan says so (`VOLUME_ABOVE_CEILING`, cause `structure`): four full-body sessions each need a hip-dominant lift, and
+ * every hinge a beginner may do trains the glutes as a primary muscle.
+ */
+function holdCeilings(G, pool, sessions, anchorSpecs, usage) {
+  const halfOf = (m) => sessions.reduce((n, s) => n + sessionHalf(s, m), 0);
+  const ceilingOf = (m) => G.bands.get(m)?.ceiling ?? null;
+  const banded = G.checked.filter((m) => ceilingOf(m) !== null);
+  for (const m of banded) {
+    while (halfOf(m) > ceilingOf(m)) {
+      let best = null;
+      for (const spec of anchorSpecs) {
+        const session = spec.session;
+        const x = session.slots.find((y) => y.uid === spec.uid && y.type === 'anchor');
+        if (x === undefined || x.lock !== null || x.pinned || x.fixed || G.loved.has(x.entry.id) || x.because === 'reach' || G.reach?.has(x.entry.id)) continue;
+        const w = weightOf(x.entry, m);
+        if (w === 0) continue;
+        const group = spec.groups.find((g) => groupHolds(g, x.entry.movementPattern, G.ix));
+        if (group === undefined) continue;
+        const own = usage.get(spec.anchor)?.get(x.entry.id);
+        own?.delete(session.index);
+        const keyCtx = G.keyContext(usage);
+        const slotSpec = { family: spec.anchor, groups: spec.groups, lock: null, strengthTier: false, sessionIndex: session.index, anchor: true };
+        const was = rankCandidates([x.entry], slotSpec, keyCtx)[0].key;
+        const candidates = pool.pool.filter((e) => e.id !== x.entry.id && hardSetsOf(e) && allows(session, e) && !inSession(session, e.id) && groupHolds(group, e.movementPattern, G.ix));
+        for (const { entry: e, key } of rankCandidates(candidates, slotSpec, keyCtx)) {
+          if (weightOf(e, m) >= w || G.reach?.has(e.id)) continue;
+          if (KEPT_KEYS.some((at) => key[at] > was[at])) continue;
+          if (LOADED_TYPES.has(normType(x.entry.hevy?.type, G.ix)) && !LOADED_TYPES.has(normType(e.hevy?.type, G.ix))) continue;
+          const rx = prescribeSlot(G, e, { lock: null, anchor: spec.anchor });
+          const sets = setsOverride(G, session, e) ?? rx.initialSets;
+          const raises = banded.some((p) => {
+            const delta = sets * weightOf(e, p) - x.sets * weightOf(x.entry, p);
+            return delta > 0 && halfOf(p) + delta > ceilingOf(p);
+          });
+          if (raises) continue;
+          const option = { spec, x, e, rx, order: [...key, session.index] };
+          if (best === null || compareKeys(option.order, best.order) < 0) best = option;
+          break;
+        }
+        own?.add(session.index);
+      }
+      if (best === null) break;
+      const { spec, x, e, rx } = best;
+      const session = spec.session;
+      const ranked = rankCandidates(pool.pool.filter((c) => c.id !== e.id && hardSetsOf(c) && allows(session, c) && !inSession(session, c.id) && spec.groups.some((g) => groupHolds(g, c.movementPattern, G.ix))).concat([x.entry]), { family: spec.anchor, groups: spec.groups, lock: null, strengthTier: false, sessionIndex: session.index, anchor: true }, G.keyContext(usage));
+      const alternatives = [x.entry.id, ...ranked.map((r) => r.entry.id).filter((id) => id !== x.entry.id)].slice(0, 3);
+      const slot = makeSlot(G, session, e, rx, { type: 'anchor', anchor: spec.anchor, muscle: null, reason: 'anchor', pinned: false, lock: null }, alternatives, 'ceiling', spec.uid);
+      session.slots[session.slots.indexOf(x)] = slot;
+      usage.get(spec.anchor)?.get(x.entry.id)?.delete(session.index);
+      noteUsage(usage, spec.anchor, e.id, session.index);
+    }
+  }
+}
+
+function setsOverride(G, session, entry) {
+  const o = listOf(G.profile.overrides?.setsDelta).find((d) => d?.session === session.key && d?.entryId === entry.id && Number.isInteger(d?.sets));
+  return o ? Math.min(Math.max(o.sets, 1), G.setsMax) : null;
 }
 
 /**
@@ -362,15 +479,20 @@ export function acceptedGroups(G, anchor, kindIndex, alternation) {
  * into (`baseline`, `strength.mainLiftsPerWeek` capped by the sessions that allow the lift), no exposure beyond that
  * baseline, so the focus would only add sets (BRIEF §6 Focus: "more frequent practice ... not only more sets"; R-06-050).
  * A trade-off, or a decision when the split holds no anchor for the lift at all, since the stated focus would then be
- * dropped (BRIEF §6 Focus, §1 stated preferences).
+ * dropped (BRIEF §6 Focus, §1 stated preferences). `limit` (allocate.mjs, R-06-047): at most that many anchors take the
+ * locks, the first in session order, so the focus's practice costs less time where the full practice would take a
+ * floor the plan without the focus meets; the anchors left over are filled by the selection key, and the finding says
+ * how many exposures the split allowed (`wanted`, at least its count above) and how many the plan holds.
+ * @returns {number} the exposures locked
  */
-function lockPerformance(G, pool, anchorSpecs, sessions, findings) {
+function lockPerformance(G, pool, anchorSpecs, sessions, findings, limit = null) {
   if (!G.perf) return 0;
   const L = G.perf.entry;
   if (!pool.byId.has(L.id)) return 0;
   const holds = (g) => groupHolds(g, L.movementPattern, G.ix);
   const eligible = anchorSpecs.filter((a) => allows(a.session, L) && a.groups.some(holds)).sort((a, b) => a.session.index - b.session.index);
-  eligible.forEach((a, i) => {
+  const locked = limit === null ? eligible : eligible.slice(0, Math.max(1, limit));
+  locked.forEach((a, i) => {
     const at = a.groups.findIndex(holds);
     a.groups = [a.groups[at], ...a.groups.filter((_, j) => j !== at)];
     a.lock = { kind: i === 0 ? 'perfHeavy' : i === 1 ? 'perfVolume' : 'perfVariant', entryId: L.id, family: L.liftFamily ?? null };
@@ -379,12 +501,12 @@ function lockPerformance(G, pool, anchorSpecs, sessions, findings) {
   const perWeek = G.strengthGoal ? G.R.get('strength.mainLiftsPerWeek') : {};
   const family = L.liftFamily ?? null;
   const baseline = family !== null && Object.hasOwn(perWeek, family) && mainLiftOf(G, pool, family) !== null ? Math.min(perWeek[family], sessions.filter((s) => allows(s, L)).length) : 0;
-  if (eligible.length < needed || eligible.length <= baseline) {
-    const params = { exposures: eligible.length, wanted: Math.max(needed, baseline + 1) };
+  if (locked.length < needed || locked.length <= baseline || locked.length < eligible.length) {
+    const params = { exposures: locked.length, wanted: Math.max(needed, baseline + 1, eligible.length > locked.length ? eligible.length : 0) };
     if (baseline > 0) params.baseline = baseline;
-    findings.push(finding('FOCUS_LIMITED', eligible.length === 0 ? 'decision' : 'tradeoff', { entryId: L.id }, params));
+    findings.push(finding('FOCUS_LIMITED', locked.length === 0 ? 'decision' : 'tradeoff', { entryId: L.id }, params));
   }
-  return eligible.length;
+  return locked.length;
 }
 
 /**

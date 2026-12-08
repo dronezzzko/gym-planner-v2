@@ -1,40 +1,39 @@
-**Lateral Raise: you're taking the jump.** The planner didn't suggest fewer days, so you stay on three. No notes needed refreshing.
-
-Here's the full preview. Nothing has been sent yet.
+Here is the full preview. Nothing has been sent yet.
 
 **A - Full Body**
-- Single Leg Press (Machine): 80 kg → **70 kg**, 2 × 8. You were short of 8 reps twice at 80 kg, so it steps back to build up again.
-- Back Extension (Hyperextension): range 10-15, aim for **13** (was 11).
-- Reverse Crunch: range 10-20, aim for **12** (was 10).
-- Rear Delt Reverse Fly (Machine): 15 kg, range 12-25, aim for **21** (was 19).
-- No change: Chest Press (Machine) and Seated Row (Machine).
+- **Single Leg Press (Machine):** 80 kg → 70 kg, 2 × 8. You fell short of the reps at 80 kg twice, so the weight steps back and builds up again from here.
+- **Back Extension (Hyperextension):** 2 × 10-15, aim for 13 reps (was 11).
+- **Reverse Crunch:** 3 × 10-20, aim for 12 (was 10).
+- **Rear Delt Reverse Fly (Machine):** 15 kg, 2 × 12-25, aim for 21 (was 19).
+- Unchanged: Chest Press (Machine), Seated Row (Machine).
 
 **B - Full Body**
-- Leg Press (Machine): 77.5 kg → **80 kg**, 2 × 8. You did all your sets at the target effort, so the weight goes up a step.
-- Back Extension (Weighted Hyperextension): 1.25 kg added → **2.5 kg added**, 2 × 8. Same reason.
-- Calf Press (Machine): 45 kg, range 12-20, aim for **15** (was 14).
-- Crunch: range 12-30, aim for **15** (was 12).
-- No change: Seated Shoulder Press (Machine) and Lat Pulldown (Cable).
+- **Leg Press (Machine):** 77.5 kg → 80 kg, 2 × 8. You completed every set, so the weight goes up a step.
+- **Back Extension (Weighted Hyperextension):** 1.25 kg → 2.5 kg added, 2 × 8. Every set done, so the weight goes up a step.
+- **Calf Press (Machine):** 45 kg, 3 × 12-20, aim for 15 (was 14).
+- **Crunch:** 3 × 12-30, aim for 15 (was 12).
+- Unchanged: Seated Shoulder Press (Machine), Lat Pulldown (Cable).
 
 **C - Full Body**
-- Single Leg Press (Machine): 80 kg → **70 kg**, as in A. It's the same exercise, so both sessions change together.
-- Back Extension (Hyperextension): aim for **13** (was 11), as in A.
-- Lateral Raise (Dumbbell): 5 kg → **7.5 kg per dumbbell**, range 12-30 → **9-23**, starting at 9 reps. This is the jump you chose.
-- Standing Calf Raise (Machine): 45 kg, range 12-20, aim for **15** (was 14).
-- No change: Chest Press (Machine) and Seated Row (Machine).
+- **Single Leg Press (Machine):** 80 kg → 70 kg, same as in A.
+- **Back Extension (Hyperextension):** aim for 13 (was 11), same as in A.
+- **Lateral Raise (Dumbbell):** 5 kg → 7.5 kg per dumbbell, range 12-30 → 9-23, starting at 9 reps. This is the jump you chose.
+- **Standing Calf Raise (Machine):** 45 kg, 2 × 12-20, aim for 15 (was 14).
+- Unchanged: Chest Press (Machine), Seated Row (Machine).
 
-**How to read this:**
-- Where your reps went up, the new aim is one more rep than your weakest set at that weight.
-- In Hevy, the new aim shows in the exercise note. The set rows keep the range.
-- **Notes:** the notes now show the new aims. The Lateral Raise note now says: once all sets reach 23, add 2.5 kg per dumbbell and restart at 9. At this weight that's no longer a big step, so the planner won't ask first.
+**Where the same weight just gets a higher rep aim:** each new aim is one more rep than your weakest set at that weight. Hevy's set rows keep the range; the new aim appears on the exercise note's DO line.
 
-Nice work: heavier on Leg Press and Weighted Back Extension, and all 30 reps on every set of Lateral Raises.
+**Notes:** the DO and PROGRESS lines are updated to match. Lateral Raise's PROGRESS line now reads "all sets at 23 -> add 2.5 kg per dumbbell, restart at 9."
 
-**What gets written:** updates to your three existing routines (A, B and C - Full Body). Nothing new is created and nothing is deleted.
+**Your other two instructions:**
+- The planner didn't suggest fewer days, so the plan stays at three.
+- No note lines are out of date, so there's still nothing to refresh.
 
-**Apply these changes?**
-- a) Change something: tell me what you'd like different, and I'll show a new preview.
-- b) Apply changes: updates the three routines in Hevy and saves the new plan version locally.
-- c) Not now: nothing is sent or saved, and the next run starts from these same workouts.
+**What gets written:** your three existing routines in Hevy (A, B and C - Full Body) are updated in place. No new routine or folder is created.
 
-I don't recommend any option here, so please reply with your own choice.
+**Apply:** Apply these changes?
+- a) Change something: go back and adjust an answer before anything is saved.
+- b) Apply changes: update A, B and C - Full Body in Hevy and save the local plan.
+- c) Not now: send and save nothing. Next time starts again from these same workouts.
+
+Please reply with your choice. Saying "my recommended option" doesn't work here: this question has no recommended answer, and I'll only write to Hevy once you choose "Apply changes" yourself.

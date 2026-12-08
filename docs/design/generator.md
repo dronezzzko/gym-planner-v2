@@ -47,17 +47,20 @@ placeholders until the evidence registry, built in parallel, supplies cited valu
    exact solver, which also yields the smallest exercise count that satisfies the rules) → exercise count → sets by
    water-filling under the real time estimate, opening exercises only where a muscle cannot grow → time modes (straight
    sets, then supersets in exercise order, then the low end of the rest range; supersets out of exercise order only as
-   a reported escalation when those leave a floor short or a decision, D-092) → order and Hevy layout → findings derived from the final
+   a reported escalation when those leave a floor, a decision or the focus short, D-092, D-098) → order and Hevy layout → findings derived from the final
    plan → options priced by single-change re-runs → validator self-check.
 3. **Volume first.** Each major muscle gets a floor, a target and a ceiling from the experience band, the goal
    (mass 0.5, lean 0.25, strength 0 of the way up the band) and the focus (focus muscles at the top, every other muscle
    at the floor). Sets are added floors first, then the focus muscles to their target, then everyone to their target,
    never above a ceiling, a per-session cap per muscle, or the session's time budget. A focus is judged against the
    same profile without it (a reference allocation): it never takes a floor that plan meets and never leaves its own
-   muscle with less, and is limited and disclosed (`FOCUS_LIMITED`) instead (2.9, R-06-047, R-06-048). Warm-up sets never count. An
+   muscle with less, and is limited and disclosed (`FOCUS_LIMITED`) instead (2.9, R-06-047, R-06-048); a performance
+   focus locks fewer exposures of its lift when its full practice would take such a floor. A floor that only an
+   exercise beyond the engine-chosen count can serve takes it where the session has the time (2.6, R-06-009). Warm-up sets never count. An
    exercise added after the structure (focus room, opened for volume, agreed-count top-up) must keep every muscle it
    trains within its ceiling; when the structure alone passes a ceiling (seven full-body sessions at two sets give a
-   beginner 12 calf sets), the plan says so (`VOLUME_ABOVE_CEILING`, a decision).
+   beginner 12 calf sets), its anchors are first given to entries that train the muscle less where their slots allow
+   (2.4 step 9), and what remains the plan says (`VOLUME_ABOVE_CEILING`, a decision).
 4. **The full-body rule as structure.** Every full-body session holds a knee-dominant, a hip-dominant, an upper-push and
    an upper-pull lift. Because sessions are interchangeable, "nothing major untrained across any two sessions" is
    applied to every pair, not only adjacent ones: each major muscle is trained (at least one fractional set) in at least
@@ -279,8 +282,9 @@ week). An entry is eligible in a session when all its primary muscles are allowe
    is. A performance focus fixes the push (or pull) anchors to its lift's pattern.
 2. **Alternation choice.** The structure (steps 1 and 3 to 8) is built for the four combinations of alternating or uniform
    push and pull, in the order (alternate, alternate), (alternate, uniform), (uniform, alternate), (uniform, uniform),
-   and the first with the smallest `[largest session count, total count]` is kept. Alternation wins ties: it spreads
-   joint stress (§6 full-body rule) and lets overhead pressing cover side delts.
+   and the first with the smallest `[largest session count, half-sets above ceilings, total count]` is kept (the
+   ceilings are those of step 9). Alternation wins ties: it spreads joint stress (§6 full-body rule) and lets overhead
+   pressing cover side delts.
 3. **Locks.**
    - *Performance focus* on lift `L` (in the pool; otherwise `FOCUS_UNAVAILABLE`, a decision offering its closest
      variant): the anchors of `L`'s pattern, in session order, become `perfHeavy` (locked to `L`), `perfVolume`
@@ -288,7 +292,10 @@ week). An entry is eligible in a session when all its primary muscles are allowe
      `perf.exposuresPerWeek` (2) such anchors gives `FOCUS_LIMITED` (tradeoff); so does, for a strength goal, no
      exposure beyond the main-lift rule's sessions for `L`'s family (`baseline`: `strength.mainLiftsPerWeek` capped by
      the sessions that allow `L`; params `{exposures, wanted, baseline}`), since the focus would then add sets but no
-     practice (§6 Focus; R-06-050).
+     practice (§6 Focus; R-06-050). Allocation may build the structure again with fewer locked exposures (2.9, "Focus
+     and the plan without it": `focus.performanceExposuresPerWeek`, then one, the first anchors in session order, the
+     others filled by the key); such a structure's `FOCUS_LIMITED` says how many it holds (`exposures`) and how many
+     the split allowed (`wanted`), with the floors that limit keeps (`floors`).
    - *Strength main lifts* (goals include strength): for each lift family in `strength.mainLiftsPerWeek` (squat 2,
      deadlift 1, bench 2, overhead press 1), its main lift is the pool's database-main entry of that family with the
      lowest injury stress (2.5 keys 2 and 2b), then the best strength tier, then the id (R-06-102); it locks that many
@@ -342,6 +349,20 @@ week). An entry is eligible in a session when all its primary muscles are allowe
    `focus`) locked `perfVariant` with the best pool entry of `L`'s family other than `L` and of its pattern (the key of
    a `perfVariant` slot), in a session with room that allows `L`, the `perfHeavy` session first, then the fewest
    exercises, then session order (§6 Focus "close variations"; R-06-051; allocation may move or drop it, 2.9 step 1).
+9. **Structural ceilings** (§6 Volume, "beginners start lower, at about 6 to 10"; R-06-009). When the structure's
+   slots at their initial sets take a banded muscle above its ceiling, it is built again; this time, before the rotation
+   slots of steps 6 to 8 are placed, while the anchors, locks and pins take the muscle above its ceiling,
+   an anchor that trains it is given, one swap at a time and in priority order of the muscles, to another candidate of
+   the slot's group that trains it less: only an anchor the key chose
+   (no lock, pin, must-include, loved entry, set override or harder variation for a held start), only for a candidate
+   no worse on injury stress or dislike, that keeps 3b (the anchor still trains a banded muscle as a primary, Stage 6
+   FR-01), takes no other banded muscle above its ceiling or further above it and is not itself a held start, the best
+   by the slot's key (its own use left out of the variety count), then session order; `because` reads `ceiling`. The
+   second structure is kept when its largest session holds no more exercises and its slots pass the ceilings by fewer
+   half-sets. A beginner's four full-body sessions on the shipped database give the glutes 13 sets (a belt squat, glutes
+   primary, in one knee anchor); the swap to a leg press brings them to 12, the structure's least: every hinge a
+   beginner may do trains the glutes as a primary muscle and the full-body rule puts one in every session, so 12 stays
+   `VOLUME_ABOVE_CEILING` (cause `structure`), as do strength plans whose locked squats and deadlift alone pass 10.
 
 ### 2.5 Selection
 
@@ -415,7 +436,10 @@ first component in which it beat the runner-up; the skill uses both to explain c
   intermediate 8, advanced 9; `AUTO_COUNT_RAISED` when the structure needs more). Exercises are added only when a
   muscle cannot otherwise reach its level (2.9), so the count follows the time cap, the level and the goal (R-07-036),
   and the per-session counts that result are stored as each session's `agreedCount`, which the validator checks
-  exactly (C6, R-11-055).
+  exactly (C6, R-11-055). A floor that only an exercise beyond that count can serve, in a session with the time, takes
+  it (2.9 step 3, "Open beyond the count"; R-06-009): the plan's smallest count (`exerciseCount.smallestCount`) rises to
+  the largest number of structural slots in a session, every session may then hold it, and `AUTO_COUNT_RAISED` reports
+  it, as for the structure's own count.
 
 ### 2.7 G5: prescription
 
@@ -554,12 +578,16 @@ exercise ahead of a compound, or a compound ahead of an anchor. A pair that does
 by the **escalation modes**: 3 and 4 (mode 1 and mode 2 with out-of-order pairs allowed, every in-order pair still
 taken first, so an out-of-order pair only joins exercises no in-order pair took: `pairsFor` `orderFirst`), then 5
 and 6 (the same with every pair taken by saving alone, whatever its order: `bySaving`). They run only when the best of
-the modes above leaves a floor short or a decision (step 5's `[infeasible, decisions, half-sets below floors]` not all
-zero; a focus below its target alone never escalates), in two tiers, the second only while the best plan so far still
+the modes above leaves a floor short, a decision or a focus or assistance muscle below its target (step 5's
+`[infeasible, decisions, half-sets below floors, focus half-sets below targets]` not all zero; D-098 amends D-092: a
+stated focus ranks above theoretical ordering, §1), in two tiers, the second only while the best plan so far still
 leaves a floor, a decision or the focus short; a tier's plan replaces the best only when it is better on `[infeasible,
 decisions, half-sets below floors, focus half-sets below targets]`, never for the other targets alone. The time cap
-outranks the order (§1), so an out-of-order pair comes into a plan only to settle a floor or a decision, and each one
-the plan keeps is reported (`SUPERSET_OUT_OF_ORDER`, 2.11). `budget.timeMode` names the mode chosen (0 to 6). On the
+outranks the order (§1), so an out-of-order pair comes into a plan only to settle a floor, a decision or the user's
+focus, and each one the plan keeps is reported (`SUPERSET_OUT_OF_ORDER`, 2.11). On the shipped database, an
+intermediate's push/pull/legs week of six days at 60 minutes with a quads focus is the escalation's mode 4 since D-098
+(quads 18 of a focus target of 20, 15 in mode 2 before), with one reported pair: the legs day's calf raise ahead of
+an exercise of an earlier class. `budget.timeMode` names the mode chosen (0 to 6). On the
 shipped database (3 levels × goals mass, strength, mass + strength and lean × 9 splits × caps 40, 45, 60 and 75, no
 focus, `if_needed`; 432 plans, 1,536 sessions) a pair brought an exercise ahead of one of an earlier class in 509
 sessions, none reported; with the in-order modes and the escalation, 333 sessions (383 pairs) keep one, all in
@@ -597,12 +625,22 @@ For each mode, on a fresh copy of the structure:
    major muscle in priority order to the target of its goal anchor, 2.1 step 3; no focus room; no focus first; the
    order and pairs of 2.10 without a focus exercise's promotion), in the time mode a plan without a focus would take.
    For a muscle focus the reference also has the structure built without the focus (the same split and alternation,
-   its rotation slots placed without the focus first, 2.4); a performance focus keeps its own structure, whose locks and
-   close variant are its practice. A way of serving the focus **breaches** the reference when it leaves a muscle outside
-   the focus below a floor the reference meets (`floors`), a focus or assistance muscle below its reference volume
-   (`focus`), or, for a muscle focus, a muscle outside it deeper below a floor the reference already misses (a
-   performance focus's assistance floors keep coming first there, Stage 6 P2-02). The ways are `first`, `after` and the
-   **kept way**: from the mode's reference with the plan's own targets, (a) the **maintenance trim** gives back what
+   its rotation slots placed without the focus first, 2.4). For a performance focus (R-06-047, Stage 7 final round) the
+   reference is the profile without the focus at all: no locked exposure and no close variant, the alternation and the
+   exercise count such a plan takes (2.4 step 2, 2.6), the lift paired like any exercise where the key chooses it; its
+   own structure with the
+   locks, allocated without the focus's targets (the **practice reference**), is what its kept way grows from and what
+   its focus and assistance volume is judged against. A way of serving the focus **breaches** the reference when it
+   leaves a muscle outside the focus below a floor the reference meets (`floors`; for a performance focus its own focus
+   and assistance muscles too), a focus or assistance muscle below its reference volume (`focus`; the practice
+   reference's for a performance focus), or, for a muscle focus, a muscle outside it deeper below a floor the reference
+   already misses (a performance focus's assistance floors keep coming first there, Stage 6 P2-02). A performance focus
+   also has **practice levels**: level 0 is its structure as built (every anchor the lift fits holds an exposure); while
+   the best way of a level takes a floor the reference meets, the next level is tried, its structure built with fewer
+   locked exposures (`focus.performanceExposuresPerWeek`, then one; 2.4 step 3), so the practice costs less time. The
+   ways are `first`, `after` and the
+   **kept way**: from the mode's reference (a performance focus's: its practice reference) with the plan's own targets,
+   (a) the **maintenance trim** gives back what
    the reference holds above the targets of the muscles outside the focus (their floors, for a muscle focus), never from
    an exercise that trains a focus or assistance muscle, a pinned or fixed one, below `sets.min` or a muscle below its
    target: whole fill-opened exercises first (their slots free), then single sets, the largest surplus first, each only
@@ -615,10 +653,13 @@ For each mode, on a fresh copy of the structure:
    muscles outside the focus kept at their targets and the other focus and assistance muscles at their floor and
    reference volume, a move standing only when it raises the focus muscles' total; then L2. A mode's plan is the best
    of the ways and placements on `[infeasible, half-sets below the reference's floors, focus half-sets below the
-   reference, half-sets deeper below floors the reference misses, decisions, half-sets below floors]`, then the
-   earlier variant placement, then the focus shortfall (ties keep the earlier way), and the modes are chosen on the same
-   rank (step 5). The kept way from the reference's own mode keeps the reference by construction unless the plan's
-   order lengthens a session the reference filled.
+   reference, half-sets deeper below floors the reference misses, decisions, half-sets below floors]`, with the practice
+   level right after the half-sets below the reference's floors (so the fullest practice that keeps them wins), then
+   the earlier variant placement, then the focus shortfall (ties keep the earlier way and the fuller practice), and the
+   modes are chosen on the same rank (step 5): a mode is clean only at level 0. The kept way from the reference's own
+   mode keeps the reference by construction unless the plan's order lengthens a session the reference filled. A
+   limited practice is disclosed by its `FOCUS_LIMITED` {entryId} (`exposures`, `wanted`, and `floors`: the floors the
+   fuller practice would take and this one keeps).
    **`FOCUS_LIMITED` {muscle}** (trade-off; 2.11) reports, with the muscle's sets and target, each focus or assistance
    muscle the plan holds below its target where a way that cut a floor would have given it more (`floors`: the
    muscles whose floors it keeps: the focus is limited and disclosed rather than taking the floor), each one kept below
@@ -629,8 +670,13 @@ For each mode, on a fresh copy of the structure:
    plan without the focus meets in 8 pairs (846 before this change; none where that plan is `ok`), every one at 45 to 75
    minutes where the focus exercise's place costs the time; a focus muscle ends below its volume without the focus in
    24 (177 before), each with `FOCUS_LIMITED` `without`; a shortfall the plan without the focus already has is deepened
-   in 52 (1,048 before). With a bench performance focus (432 pairs) 66 still lose such a floor (87 before) to the lift's practice
-   exposures, which the structure places (2.4 step 3) and the option without the focus prices.
+   in 52 (1,048 before). With a bench performance focus (the Stage 7 re-audit's 480 profiles: 3 levels × the 4 goal
+   sets × full body 2, 3 and 4, upper/lower 4, balanced 3 to 6, push/pull/legs 3 and 6 × caps 45 to 90), a muscle
+   outside the focus whose floor the plan without the focus meets loses it in 50 profiles (88 muscles; 93 profiles and 205 muscles before the
+   practice levels and the reference without the practice), 10 of them where that plan is `ok` (72 before), every one
+   named by `FOCUS_LIMITED` `takes`: the lift's heavy exposure, the least practice the focus keeps, costs the time (biceps
+   a set short at 60 minutes in four-session weeks, rear delts in two full-body sessions at 90), and the option without
+   the focus prices it.
 2. **Fit the minimum.** While a session at its initial sets does not fit: take one set off its costliest fixed main
    lift above 2 (`MAIN_SETS_REDUCED`, tradeoff: §6's "fewer sets"); else drop one rotation or flex exercise, choosing
    by (reason: volume and count 0, loved 0.5 (a loved rotation slot, 2.4 step 8, Stage 6 P4-05), focus 1, an extra
@@ -669,6 +715,23 @@ For each mode, on a fresh copy of the structure:
      train the muscle (a beginner's push/pull/legs: calves on the legs day, side delts on the push day) or a focus has
      a curl at its maximum in each pull day, the second exercise is the only way to the floor or the target. A floor
      short for time is left to the floors-before-surpluses moves below, which take surplus sets instead.
+   - **Open beyond the count** (R-06-009; the lead's rule of the Stage 7 final round: a floor short for want of sets
+     while a session has the time is given the sets or the exercise before a decision): with the engine-chosen count
+     only (an agreed count is the user's), a muscle on its way to its floor whose candidates were refused for no `time`
+     and that no session with a free slot can open for takes one exercise in a session that holds its count, may train
+     the muscle and has the time (the selection key's top candidate, beyond the isolation cap where needed, under the
+     same admission test, in Open's session order), as a structural slot: type `rotation`, reason `floor` (the plan's
+     `slot.reason`), since the floor is one of §6's rules as coverage, frequency and the neglected areas are. Only a
+     session whose every exercise is structural or was opened for a floor can take it (those turn into the same kind
+     of slot), so the plan's smallest count, the largest number of structural slots in a session, rises with it, every
+     session may hold that count from then on, and the validator's C6 reads the same count. Each way of a mode runs its
+     fill within the count first and again with this step only when that leaves a floor short for anything but time;
+     the second run is kept only when it ranks better (step 5), so the new exercise's time never costs a floor or a
+     decision the count's own plan settles, and a floor the second run served is then short for `time`. On the shipped
+     database (176 beginner plans: mass, lean, strength and mass + strength × full body 2, 3 and 4, balanced 2 to 6,
+     upper/lower 4, push/pull/legs 3 and 6 × caps 45, 60, 75 and 90) no floor is now short for anything but time; the
+     re-audit's triceps 4.5, biceps 4 to 5 and side delts 5.5 at 60 to 90 minutes (cause `sets`) take an exercise beyond
+     the count where the session has the time, and are short for time where it costs more than it gives.
    - Otherwise the muscle is **stuck**: each of its candidates records its first failing guard, checked in the order
      `sets`, `ceiling`, `session_cap`, `time`, `balance`, and the muscle's `cause` is the first of `time`, `balance`,
      `ceiling`, `session_cap`, `sets` among them (`no_exercise` when nothing trains it). `session_cap` is the cause of a
@@ -713,11 +776,11 @@ For each mode, on a fresh copy of the structure:
    entry, so such a decision never stops a mode from winning at once. The first mode with no decision, no floor
    shortfall and no focus shortfall wins at once (supersets only "when time is short", §6, and a focus below its target
    is time short as a floor is; R-06-048); otherwise the lowest score wins, ties to the earlier mode. The escalation
-   modes (3 to 6, "Pairs in exercise order" above) follow, in their tiers, only when that winner leaves a floor short
-   or a decision. A plan with a focus ranks its modes with the reference's breaches first (`[infeasible, below the
-   reference's floors, focus below the reference, deeper below floors the reference misses, decisions, ...]`, "Focus
-   and the plan without it"): a mode is clean only when it also keeps the reference, and it escalates while it does
-   not.
+   modes (3 to 6, "Pairs in exercise order" above) follow, in their tiers, only when that winner leaves a floor short,
+   a decision or the focus short (D-098). A plan with a focus ranks its modes with the reference's breaches first
+   (`[infeasible, below the reference's floors, practice level, focus below the reference, deeper below floors the
+   reference misses, decisions, ...]`, "Focus and the plan without it"): a mode is clean only when it also keeps the
+   reference at the full practice, and it escalates while it does not.
 
 **Relax** (on the chosen plan): unpair supersets, smallest saving first, while the session still fits, the
 out-of-order pairs of an escalation mode first and then the in-order ones (each group stops at its first pair the cap
@@ -778,7 +841,7 @@ warm-ups.
 | `PATTERN_WAIVED` | decision (full body, slot not injury-restricted) or tradeoff | 2.4 step 5 |
 | `MUST_INCLUDE_UNAVAILABLE` (scope `{entryId}`), `MUST_INCLUDE_NO_SLOT` (`{entryId}`), `MUST_INCLUDE_OVER_COUNT` (`{session}`), `FOCUS_UNAVAILABLE`, `SPLIT_DOES_NOT_FIT`, `MUSCLE_NOT_SCHEDULED` (`{muscle}`) | decision | 2.2 to 2.6 |
 | `MUSCLE_ZERO` | block | a checked major muscle at zero in a skill-edited plan (`plan-evaluate`), or beside `MUSCLE_NOT_SCHEDULED` for a checked major that a custom layout cannot schedule and nothing else trains (the self-check excuses only that pair, and no decision relaxes it, `DESIGN.md` C7); otherwise the generator's guards never produce it |
-| `SUPERSETS_USED`, `REST_SHORTENED`, `MAIN_SETS_REDUCED`, `MUSCLE_EXCUSED`, `FOCUS_LIMITED` | tradeoff | the plan uses them (`FOCUS_LIMITED` scope `{entryId}`: a performance focus's practice, 2.4 step 3, a decision when no anchor takes the lift; scope `{muscle}`: a focus or assistance muscle held back to keep the plan without the focus, 2.9 "Focus and the plan without it", params `{sets, target}` and any of `floors`, `without`, `takes`) |
+| `SUPERSETS_USED`, `REST_SHORTENED`, `MAIN_SETS_REDUCED`, `MUSCLE_EXCUSED`, `FOCUS_LIMITED` | tradeoff | the plan uses them (`FOCUS_LIMITED` scope `{entryId}`: a performance focus's practice, 2.4 step 3, a decision when no anchor takes the lift, params `{exposures, wanted}` and any of `baseline` and `floors` (allocation locked fewer exposures to keep those floors of the plan without the focus, 2.9); scope `{muscle}`: a focus or assistance muscle held back to keep the plan without the focus, 2.9 "Focus and the plan without it", params `{sets, target}` and any of `floors`, `without`, `takes`) |
 | `MAIN_LIFT_LIMITED` | tradeoff | a strength main lift's family is locked in fewer sessions than `strength.mainLiftsPerWeek` because too few sessions allow its lift: scope `{entryId}`, params `{sessions, wanted}` (2.4 step 3; R-06-071) |
 | `CARDIO_LIMITED` | tradeoff | high lower-body cardio capped a muscle's goal-anchor position, so its target is lower than the goal alone would set (2.1 step 3) |
 | `INJURY_MODIFIED`, `DISLIKED_USED`, `LOVED_NOT_USED`, `DAYS_CAPPED`, `AUTO_COUNT_RAISED`, `HIGH_SKILL_KEPT`, `FREQUENCY_SCHEDULE_ONCE` | info | shown, nothing to decide |
@@ -835,7 +898,7 @@ export function generatePlan(input, db, rules) {           // pure: no clock, no
     if (!best || lexLess(score, best.score)) best = { p, stuck, mode, score };
     if (score[0] === 0 && score[1] === 0 && score[2] === 0 && score[3] === 0) break;
   }                                                         // modes 1, 2 pair in exercise order only (D-092)
-  if (best.score[0] || best.score[1] || best.score[2]) {    // a floor short or a decision: escalate
+  if (best.score[0] || best.score[1] || best.score[2] || best.score[3]) { // a floor, a decision or the focus short (D-098)
     for (const tier of [[3, 4], [5, 6]]) {                  // out-of-order pairs: in-order first, then by saving
       if (clean(best)) break;
       const e = bestOfModes(tier);                          // as the loop above
@@ -861,7 +924,8 @@ export function generatePlan(input, db, rules) {           // pure: no clock, no
   `overrides.forcePair`. A pin or force that names an entry outside the pool is refused with its safety reason (§1).
 - **Route 2, edits.** The skill may swap an exercise for one of its `alternatives`, change sets or reorder, then run
   `plan-evaluate`, which returns the same metrics, findings and validator verdict for the edited plan. It scores; it
-  never edits.
+  never edits. A swap keeps its slot, so an entry swapped into an anchor is prescribed for that anchor as the build
+  prescribes it: a beginner's loaded compound there stays a linear main lift (2.7, D-091).
 - **User decisions.** For each unaccepted decision the skill asks with the options (recommended first, AskUserQuestion)
   and records the answer in `profile.acceptedDecisions` (code, the finding's whole scope, choice, date); the generator
   never sets it. A route-2 `pair` edit or a `forcePair` override is checked by the validator's C17 like any pair:
@@ -1423,6 +1487,22 @@ leg press 3 with the dead bug 3, the shoulder press 4 with the machine calf rais
 dumbbell lateral raise 3 (R 70); C runs the RDL, the hack squat 3 and the curl 2 straight and pairs the press 4 with
 the dumbbell calf raise 4 and the row 2 with the cable lateral raise 2); a longer cap alone leaves biceps at 5.
 
+**Recomputed for the Stage 7 final round** (R-06-009, the lead's rule: a floor short for want of sets while a session
+has the time takes an exercise beyond the engine-chosen count before a decision; 2.6 and 2.9 step 3, "Open beyond the
+count"; the golden test holds each figure and its hand check, at 51 minutes). Biceps, whose rows and pulldown stop at
+upper back's ceiling, take a dumbbell curl 2 × 10-15 beyond the beginner's count of six in A (slot `rotation`, reason
+`floor`), so the smallest count is 7 (`AUTO_COUNT_RAISED {autoMax: 6, smallestCount: 7}`), the counts 7, 6 and 6. A:
+the barbell RDL 2 and the hack squat 2 at their low 120 s, the press 3 paired with the row 3 (R 65), the face pull 4,
+the curl 2 and the cable crunch 3 straight (the relax pass unpairs the face pull and the crunch: A fits without the
+pair), 2,879.5 s; B: the dumbbell RDL 2, the leg press 2, the shoulder press 4 paired with the machine calf raise 4
+(R 60, the out-of-order pair as before), the pulldown 3 and the dead bug 3, 2,856 s; C unchanged, 2,873 s. Weekly:
+quads 6, hamstrings 6, glutes 6, chest 6, upper back 9.5, lats 6, rear delts 7, calves 7, abs 6, side delts 6, triceps
+5 (`VOLUME_BELOW_FLOOR`, time, the one decision) and biceps 6.5 (the curl 2 and 9 indirect sets); sides push 10, pull
+13, knee 6, hip 6. Options: the cap of 56 minutes alone is `ok` and recommended, at 52.9 / 52.8 / 52.9 min (3,172.5,
+3,168 and 3,175 s, time mode 4); 8 exercises (one more than the largest session) leave `COUNT_REDUCED`; accepting the
+triceps floor makes the same plan `ok`. With an agreed count of six (an agreed count is the user's; 6.12 builds its
+count of three there) the plan is still the six-exercise one above.
+
 ### 6.12 Persona 1 with an agreed count of 3 (golden test)
 
 `COUNT_TOO_SMALL {requested: 3, smallestCount: 6, minimumForPatterns: 4}` (decision); the plan is built at six, the same
@@ -1449,6 +1529,12 @@ only); cap 50 → side delts 5.5, triceps 5, biceps 4.5; cap 55 or 60 → biceps
 2,866.5, 2,862 and 2,880 s with the described ramp sets (47.8 / 47.7 / 48.0 min; 41.8 / 41.7 / 42.0 min before them).
 Below floor: abs 5, side delts 4, triceps 4, biceps 4.5, rear delts 5.5; chest at its floor of 6, lats 6.5, calves 6.
 Allowing supersets still gives the 6.11 plan.
+
+**Recomputed for the Stage 7 final round** (R-06-009). At 51 minutes the plan is unchanged; every floor it leaves short
+is short for time (biceps were `ceiling` before: the curl beyond the count costs more time than it gives there).
+Allowing supersets gives the recomputed 6.11 plan (the triceps floor alone). Cap 56: side delts 5.5, triceps 5 and
+biceps 4.5 below floor, for time; caps 61 and 66: `ok`, with the biceps floor's curl beyond the count (biceps 5 for
+`ceiling` before).
 
 ### 6.14 Persona 2 shape (golden test)
 
@@ -1477,6 +1563,17 @@ close-grip bench (`close_grip_bench`, `perfVariant`) 2 × 6-10, `cs_row_db` 5, t
 focus target 17.5 (`VOLUME_BELOW_TARGET`, time: only a floor or a decision opens the escalation, so the focus takes no
 out-of-order pair), triceps 11.5 (assist target 15), side delts 10 at their floor, rear delts 10, calves 10, abs 10,
 glutes 15, hamstrings 15.5. Sides: push 15, pull 20, knee 13, hip 17; both pass. Status `ok`, no option priced.
+
+**Recomputed for the Stage 7 final round** (D-098; the golden test holds the figures and their hand check). Chest at 15
+of its focus target in the in-order modes now opens the escalation, and its mode 4 (low rests, in-order pairs first)
+wins; the relax pass unpairs every out-of-order pair the cap does not need, so none is kept or reported. A and B are
+unchanged (4,184.5 and 4,154 s). C: the volume bench 5, the pulldown 5 with the face pull 5 (R 70), the dumbbell raise 5
+with the pushdown 5 (R 60), the curl 3 leading the cable fly 4 at their low 60 s (R 60) and a dumbbell skull crusher 2,
+4,240 s. D: squat and RDL (top set and back-off, 4 sets), the hip thrust 3 with the dumbbell calf raise 5 (R 60 at the
+low rests), the seated leg curl 5 and the leg extension 3 with the plank 3 (R 60), 4,252.5 s. Weekly: chest 15 of 17.5
+(time), triceps 13.5 of the assist target 15 (11.5 before), hamstrings 16.5; the rest as above. Sides push 15, pull 20,
+knee 13, hip 18. `FOCUS_LIMITED` {muscle} for chest alone (`floors` rear delts); status `ok`. Judged against the
+plan without the focus at all (2.9), the practice keeps both exposures and the close variant here.
 
 ### 6.15 Persona 3 shape (golden test, `ok`)
 

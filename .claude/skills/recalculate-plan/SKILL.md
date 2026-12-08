@@ -32,8 +32,8 @@ advice."
    for `apply` never replaces the user's answer.
 2. **Command form.** Every engine call is exactly `node engine/cli.mjs <subcommand> [flags]`, run from the repository
    root: never `cd`, chain, pipe, redirect, quote, prefix variables, or put free text or JSON on the command line. Write
-   answers and free text to files in `plans/_inbox/` with the Write tool. Run every command yourself, never asking the
-   user to. Run the engine; never read or edit its source.
+   answers and free text to files in `plans/_inbox/` with the Write tool. Run every command yourself; never ask the user
+   to. Run the engine; never read or edit its source.
 3. **The key.** Never ask for the API key in chat unless the user chooses to paste it; a key pasted unasked counts as
    that choice (store it at once as `docs/skills/api-key.md` says). Never repeat, print, log or store it anywhere except
    through `key-store`; never open, list or search `.secrets/`; show only the masked form the engine prints. When a key
@@ -46,9 +46,9 @@ advice."
 5. **Safety.** The opener (above) gives the disclaimer once. Read `${CLAUDE_PROJECT_DIR}/docs/skills/safety.md` before
    the check-in and follow it for the pain rule, red flags and special populations. Work around pain, never through it;
    never diagnose or prescribe rehab. Plan no diet or supplements: if asked, say in a sentence that this planner does
-   not plan them. After any pain report, name the red flags. When pain is worse, sharp, increasing or lingering, say
-   plainly to stop that exercise and use its swap. A red flag the user describes comes first in your reply, in its
-   group's words (`safety.md` section 6):
+   not plan them. After any pain report, name the red flags. For worse, sharp, increasing or lingering pain, say
+   plainly: stop that exercise; take its gentler swap or skip it. A red flag the user describes comes first in your
+   reply, in its group's words (`safety.md` section 6):
    - Urgent for anyone, pregnant or not (chest pain or pressure, fainting, feeling faint or dizziness, breathlessness
      out of proportion to the effort, palpitations; back pain with numbness around the groin, new bladder or bowel
      problems, or weakness or numbness in both legs): "Stop now. If it is happening now, call your local emergency
@@ -67,7 +67,7 @@ advice."
 8. **After compaction**, invoke this skill again before any write, and read `safety.md` again before a pain or health
    question. The plan folder holds the progress: `plans-list`, `plan-show`, `versions`, and your last answers in
    `plans/_inbox/answers.json`. A fresh `recalc-sync` is always safe (it only reads).
-9. **Questions.** Ask structured questions with AskUserQuestion: 1 to 4 questions per call, 2 to 4 options each, unique
+9. **Questions.** Ask structured questions with AskUserQuestion: 1 to 4 per call, 2 to 4 options each, unique
    question texts, a header of at most 12 characters, option labels of 1 to 5 words without commas, the recommended
    option first with a description that starts "Recommended:". A question that times out can be submitted with its first
    (highlighted) option, so the first option never writes, removes a protection, or reports nothing on a pain or health

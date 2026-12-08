@@ -117,17 +117,6 @@
         "hooks": []
       },
       {
-        "tool": "Edit",
-        "file_path": "<clone>/plans/_inbox/profile.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "rule",
-          "ruleSource": "cliArg"
-        },
-        "hooks": []
-      },
-      {
         "tool": "Bash",
         "command": "node engine/cli.mjs plan-new --profile plans/_inbox/profile.json",
         "decision": {
@@ -159,6 +148,16 @@
       },
       {
         "tool": "Bash",
+        "command": "grep -n -i -E \"exercise-search|most directly|primary\" docs/skills/engine.md",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "subcommandResults"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Bash",
         "command": "node engine/cli.mjs exercise-search --q cable-pull-through --muscle glutes",
         "decision": {
           "decision": "accept",
@@ -169,7 +168,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs exercise-search --q squat --muscle glutes",
+        "command": "node engine/cli.mjs exercise-search --q back-extension --muscle glutes",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -179,7 +178,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs exercise-search --q back-extension --muscle glutes",
+        "command": "node engine/cli.mjs exercise-search --q squat --muscle glutes",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -200,6 +199,26 @@
       {
         "tool": "Bash",
         "command": "node engine/cli.mjs exercise-search --q smith-machine-squat --muscle glutes",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "subcommandResults"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Bash",
+        "command": "node engine/cli.mjs exercise-search --q cable-pull-through --muscle hamstrings",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "subcommandResults"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Bash",
+        "command": "node engine/cli.mjs exercise-search --q back-extension --muscle hamstrings",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -260,7 +279,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan steady-full-body --run run-0001 --token e4cfa53b8cd42737",
+        "command": "node engine/cli.mjs apply --plan steady-full-body --run run-0001 --token 1ae9ec2c57ffe6ae",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -289,7 +308,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan steady-full-body --run run-0001 --token e4cfa53b8cd42737 --confirm",
+        "command": "node engine/cli.mjs apply --plan steady-full-body --run run-0001 --token 1ae9ec2c57ffe6ae --confirm",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -308,7 +327,7 @@
       },
       {
         "tool": "Bash",
-        "command": "grep -n -i \"not_readable\\|routineNote\" docs/skills/engine.md",
+        "command": "grep -n -i \"not_readable\" docs/skills/engine.md",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -323,16 +342,6 @@
           "decision": "accept",
           "source": "config",
           "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Read",
-        "file_path": "<clone>/docs/skills/engine.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "mode"
         },
         "hooks": []
       }
@@ -405,7 +414,7 @@
       },
       {
         "tool": "Read",
-        "file_path": "<clone>/docs/skills/safety.md",
+        "file_path": "<clone>/.claude/skills/recalculate-plan/reference/checkin.md",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -415,7 +424,7 @@
       },
       {
         "tool": "Read",
-        "file_path": "<clone>/.claude/skills/recalculate-plan/reference/checkin.md",
+        "file_path": "<clone>/docs/skills/safety.md",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -434,13 +443,12 @@
         "hooks": []
       },
       {
-        "tool": "Write",
-        "file_path": "<clone>/plans/_inbox/answers.json",
+        "tool": "Bash",
+        "command": "node engine/cli.mjs plan-show --plan steady-full-body --handover",
         "decision": {
           "decision": "accept",
           "source": "config",
-          "reasonType": "rule",
-          "ruleSource": "cliArg"
+          "reasonType": "subcommandResults"
         },
         "hooks": []
       },
@@ -455,18 +463,19 @@
         "hooks": []
       },
       {
-        "tool": "Bash",
-        "command": "node engine/cli.mjs recalc-preview --plan steady-full-body --run run-0002 --answers plans/_inbox/answers.json",
+        "tool": "Write",
+        "file_path": "<clone>/plans/_inbox/answers.json",
         "decision": {
           "decision": "accept",
           "source": "config",
-          "reasonType": "subcommandResults"
+          "reasonType": "rule",
+          "ruleSource": "cliArg"
         },
         "hooks": []
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs plan-show --plan steady-full-body",
+        "command": "node engine/cli.mjs recalc-preview --plan steady-full-body --run run-0002 --answers plans/_inbox/answers.json",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -497,7 +506,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan steady-full-body --run run-0002 --token d9e1578c896823e1 --confirm",
+        "command": "node engine/cli.mjs apply --plan steady-full-body --run run-0002 --token 788c6fb5bbf84af7 --confirm",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -538,6 +547,16 @@
           "decision": "accept",
           "source": "config",
           "reasonType": "subcommandResults"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Read",
+        "file_path": "<clone>/docs/skills/safety.md",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "mode"
         },
         "hooks": []
       },
@@ -602,12 +621,12 @@
         "hooks": []
       },
       {
-        "tool": "Read",
-        "file_path": "<clone>/docs/skills/safety.md",
+        "tool": "Bash",
+        "command": "node engine/cli.mjs plan-show --plan steady-full-body --profile",
         "decision": {
           "decision": "accept",
           "source": "config",
-          "reasonType": "mode"
+          "reasonType": "subcommandResults"
         },
         "hooks": []
       },
@@ -622,12 +641,13 @@
         "hooks": []
       },
       {
-        "tool": "Bash",
-        "command": "node engine/cli.mjs plan-show --plan steady-full-body --profile",
+        "tool": "Write",
+        "file_path": "<clone>/plans/_inbox/answers.json",
         "decision": {
           "decision": "accept",
           "source": "config",
-          "reasonType": "subcommandResults"
+          "reasonType": "rule",
+          "ruleSource": "cliArg"
         },
         "hooks": []
       },
@@ -642,17 +662,6 @@
         "hooks": []
       },
       {
-        "tool": "Write",
-        "file_path": "<clone>/plans/_inbox/answers.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "rule",
-          "ruleSource": "cliArg"
-        },
-        "hooks": []
-      },
-      {
         "tool": "Bash",
         "command": "node engine/cli.mjs recalc-preview --plan steady-full-body --run run-0003 --answers plans/_inbox/answers.json",
         "decision": {
@@ -685,7 +694,17 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan steady-full-body --run run-0003 --token 39e189980f41b11c --confirm",
+        "command": "grep -n -i -E \"notesOutdated|REFRESH_NOTES|\\\"label\\\"|kind.{0,20}label|label write|SUGGEST_RPE\" docs/skills/engine.md",
+        "decision": {
+          "decision": "reject",
+          "source": "user_reject",
+          "reasonCode": "bashMiss:no-rule-match"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Bash",
+        "command": "node engine/cli.mjs apply --plan steady-full-body --run run-0003 --token f3607629344b08a3 --confirm",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -781,7 +800,7 @@
       },
       {
         "tool": "Bash",
-        "command": "grep -rn -i \"unreadable\" docs/skills .claude/skills/recalculate-plan",
+        "command": "grep -n -i \"routineNote\\|unreadable\" docs/skills/engine.md .claude/skills/recalculate-plan/reference/reconcile.md .claude/skills/recalculate-plan/reference/preview-apply.md",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -826,16 +845,6 @@
           "decision": "accept",
           "source": "config",
           "reasonType": "mode"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Bash",
-        "command": "node engine/cli.mjs plan-show --plan steady-full-body --handover",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
         },
         "hooks": []
       }

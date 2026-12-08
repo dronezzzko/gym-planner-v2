@@ -16,7 +16,7 @@ export const DEFAULT_FAKE_KEY = '6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b';
 export const DEFAULT_START = '2026-11-21T00:00:00.000Z';
 export const SEEDS = Object.freeze(['user-kg', 'user-lbs', 'user-not-pro', 'empty']);
 export const DEFAULT_VARIANTS = Object.freeze({
-  folderEnvelope: 'bare',
+  folderEnvelope: 'wrapped',
   routineEnvelope: 'object',
   routineNoteReadable: false,
   fillRangedReps: null,
@@ -694,11 +694,12 @@ export function createFakeState(opts = {}) {
     return false;
   }
 
+  /** A routine POST or PUT stores each exercise note trimmed at both ends, as Hevy does (H-LM-5, live 2026-12-07). */
   function routineFromBody(id, value, createdAt, updatedAt, folderId) {
     const exercises = value.exercises.map((exercise, i) => ({
       index: i,
       title: templateById(exercise.exercise_template_id).title,
-      notes: exercise.notes ?? null,
+      notes: typeof exercise.notes === 'string' ? exercise.notes.trim() : null,
       exercise_template_id: exercise.exercise_template_id,
       superset_id: exercise.superset_id ?? null,
       sets: exercise.sets.map((set, k) => {
@@ -905,6 +906,7 @@ export function createFakeState(opts = {}) {
       const below = folders.findIndex((other) => other.createdMs <= folder.createdMs);
       folders.splice(below === -1 ? folders.length : below, 0, folder);
       const view = folderView(folder, nowMs());
+      // Live (H-RT-2, 2026-12-07): `{routine_folder: folder}`; the variant "bare" gives the documented bare folder.
       return json(201, variants.folderEnvelope === 'wrapped' ? { routine_folder: view } : view);
     },
     getFolder({ id }) {

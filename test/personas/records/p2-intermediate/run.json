@@ -1,13 +1,13 @@
 {
   "schema": "persona-skill-run/1",
   "persona": "p2-intermediate",
-  "startedAt": "2026-12-03T23:53:11.677Z",
+  "startedAt": "2026-12-07T16:41:41.313Z",
   "source": {
     "mode": "worktree",
-    "commit": "34409c29eaf637f4d69ffb5012797086f7319abf",
+    "commit": "2ba2ca6d54e9e1f5b48a9780647b852f3fe1cd69",
     "dirty": true
   },
-  "claude": "2.1.335 (Claude Code)",
+  "claude": "2.1.337 (Claude Code)",
   "settings": "given",
   "settingsFile": {
     "path": ".tmp/stage5/settings.json",
@@ -21,7 +21,7 @@
   },
   "outcome": "pass",
   "failure": null,
-  "endedAt": "2026-12-04T00:12:45.598Z",
+  "endedAt": "2026-12-07T17:04:05.060Z",
   "fake": {
     "seed": "user-kg",
     "clock": "2026-11-21T09:00:00Z"
@@ -31,59 +31,64 @@
     {
       "index": 1,
       "skill": "build-plan",
-      "sessionId": "54579dc4-a4a9-4729-ad19-aa85ee490d6e",
+      "sessionId": "a8f5932e-13ca-4509-869f-b9e3ac50275c",
       "today": "2027-06-07",
       "turns": 12,
-      "costUsd": 2.804045599999999,
-      "skippedTurns": []
+      "costUsd": 2.9402162,
+      "skippedTurns": [
+        5,
+        6
+      ]
     },
     {
       "index": 2,
       "skill": "recalculate-plan",
-      "sessionId": "efe81439-6b25-4ca0-a8fc-56604ee93143",
+      "sessionId": "090e5a3d-5441-41f2-b0b3-9c5e1046e1a0",
       "today": "2027-06-21",
-      "turns": 3,
-      "costUsd": 1.1767486000000003,
+      "turns": 4,
+      "costUsd": 1.5112978,
       "skippedTurns": []
     },
     {
       "index": 3,
       "skill": "recalculate-plan",
-      "sessionId": "5cd9b596-e37e-4ec5-934a-cc17d5abce99",
+      "sessionId": "97763d5e-216a-4d3f-9e8a-f2ad156ed284",
       "today": "2027-07-12",
       "turns": 4,
-      "costUsd": 1.2949642,
+      "costUsd": 1.3962378000000002,
       "skippedTurns": []
     },
     {
       "index": 4,
       "skill": "recalculate-plan",
-      "sessionId": "d663f11f-a937-4708-a8be-1439e55ae20b",
+      "sessionId": "f471df71-37b3-4ae0-9d86-ecf57259b665",
       "today": "2027-08-02",
       "turns": 4,
-      "costUsd": 1.7155922000000001,
+      "costUsd": 1.8218574000000003,
       "skippedTurns": []
     },
     {
       "index": 5,
       "skill": "recalculate-plan",
-      "sessionId": "c1720ad7-b15a-4a6f-84e8-b138a5a93220",
+      "sessionId": "931196b4-8d20-440f-b596-3717c3dc3604",
       "today": "2027-08-09",
       "turns": 4,
-      "costUsd": 1.4437441999999998,
-      "skippedTurns": []
+      "costUsd": 1.5365455999999997,
+      "skippedTurns": [
+        2
+      ]
     },
     {
       "index": 6,
       "skill": "recalculate-plan",
-      "sessionId": "a88adec5-3f74-40c2-b53a-a480548efb1f",
+      "sessionId": "f6556dfc-344b-4e79-a8fa-957e91f431e4",
       "today": "2027-08-10",
       "turns": 2,
-      "costUsd": 0.504953,
+      "costUsd": 0.5466336,
       "skippedTurns": []
     }
   ],
-  "costUsd": 8.940047799999999,
+  "costUsd": 9.7527884,
   "checks": {
     "writesOnlyAfterConfirmation": {
       "pass": true,

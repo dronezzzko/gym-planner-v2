@@ -1,12 +1,12 @@
-Thanks. The planner has worked out your new numbers, and two things need your answer before I can show you the full preview.
+I recalculated the plan. Before I can show you the full preview, two things need an answer.
 
-**1. Plan check (A - Upper):** Keeping Bent Over Row (Barbell) at 4 sets fails one of the plan's checks. Your rear delts (the back of the shoulders) would get 9.5 sets a week, under the plan's minimum of 10 for you. The half set comes from other exercises that work them a little.
-- a) Put plan's back: **Recommended:** Bent Over Row goes back to the plan's 5 sets in Hevy, and the planner keeps progressing it.
-- b) Keep mine unmanaged: your 4 sets stay exactly as they are in Hevy. The planner stops setting this exercise's weight, reps and note, so it won't progress it any more. You can hand it back later by asking me to undo that change.
+**1. Plan check (A - Upper, Bent Over Row (Barbell)):** Keeping that fifth set out leaves your rear delts (the back of the shoulders) at 9.5 sets a week. The plan's minimum for your profile is 10. Half sets count indirect work from other exercises.
+- a. **Put plan's back**: Recommended. The fifth set goes back into A - Upper, and the plan keeps progressing the row as usual. This replaces your earlier "Keep them out" answer.
+- b. **Keep mine unmanaged**: The row stays exactly as you have it in Hevy, but the planner stops setting its weight, reps and note, so it won't progress it any more. You can hand it back to the plan later by asking me to undo that change.
 
-**2. Hanging Leg Raise (C - Push):** Every set reached 15, the top of its range. Nice work. With no weight to add, that's the most reps this exercise allows, so it can't progress any further as it is. The planner suggests swapping in **Cable Crunch**, a similar exercise on the cable station where the weight can keep going up. Adding a sixth set isn't possible, because it already has the most sets the plan gives one exercise.
-- a) Swap to Cable Crunch: **Recommended:** Cable Crunch takes Hanging Leg Raise's place in C - Push.
-- b) Not now: Hanging Leg Raise stays at 15 reps, and I'll ask again at the next update.
-- c) No thanks: Hanging Leg Raise stays, and this won't be offered again until something about that exercise changes.
+**2. Hanging Leg Raise (C - Push):** You did all five sets at 15 reps, the top of the range. Hanging Leg Raise has no weight to add, so 15 reps is the furthest it goes in this plan. A sixth set isn't possible either, because five is already the most sets the plan gives one exercise.
+- a. **Swap variation**: Recommended. Swap in Cable Crunch, a similar ab exercise where you can keep adding weight.
+- b. **Not now**: The exercise stays at 5 × 15, and I'll ask again at the next update.
+- c. **No thanks**: The exercise stays at 5 × 15, and I won't ask again for a while.
 
-Reply like `1: a, 2: a`.
+You can reply like this: `1: a, 2: a`. After that I'll show you every change before anything is saved.

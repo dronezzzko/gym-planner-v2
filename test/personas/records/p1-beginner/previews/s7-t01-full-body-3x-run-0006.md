@@ -1,36 +1,37 @@
-**The preview for Full Body 3x is ready. Nothing has been sent to Hevy yet.** Five lifts go up a weight step, and several exercises get a higher rep goal.
+Here's the preview for **Full Body 3x**. Nothing has been sent to Hevy yet.
+
+On the exercises where all your sets hit 8 reps at the planned effort, the weight goes up a step. That includes heavier weights on your Shoulder Press, Lat Pulldown and Chest Press in A.
 
 **A - Full Body**
-- **Single Leg Press (Machine):** 80 kg → 85 kg, still 2 × 8. Every set reached 8 reps at the planned effort, so it moves up a weight step. The same change applies in C.
-- **Chest Press (Machine):** 40 kg → 45 kg, still 3 × 8. Every set reached 8 reps, so it moves up a weight step.
-- **Back Extension (Hyperextension):** rep goal 14 → 15, range still 10–15.
-- **Rear Delt Reverse Fly (Machine):** stays at 15 kg, rep goal 22 → 23, range still 12–25.
-- No change: Reverse Crunch, Seated Row (Machine).
+- Single Leg Press (Machine): 80 kg → **85 kg**, 2 × 8. All sets reached 8 reps at the planned effort, so it moves up a weight step.
+- Chest Press (Machine): 40 kg → **45 kg**, 3 × 8. Same reason.
+- Back Extension (Hyperextension): aim 14 → **15** reps (range 10-15). The new aim is one more than your weakest set.
+- Rear Delt Reverse Fly (Machine): 15 kg, aim 22 → **23** reps (range 12-25). Same reason.
+- Unchanged: Reverse Crunch, Seated Row (Machine).
 
 **B - Full Body**
-- **Lat Pulldown (Cable):** 40 kg → 45 kg, still 2 × 8. Every set reached 8 reps.
-- **Seated Shoulder Press (Machine):** 20 kg → 25 kg, still 3 × 8. Every set reached 8 reps.
-- **Back Extension (Weighted Hyperextension):** added weight 5 kg → 6.25 kg, still 2 × 8. Every set reached 8 reps.
-- **Calf Press (Machine):** stays at 45 kg, rep goal 16 → 17, range still 12–20.
-- **Crunch:** rep goal 16 → 17, range still 12–30.
-- No change: Leg Press (Machine).
+- Seated Shoulder Press (Machine): 20 kg → **25 kg**, 3 × 8. All sets reached 8 reps at the planned effort.
+- Lat Pulldown (Cable): 40 kg → **45 kg**, 2 × 8. Same reason.
+- Back Extension (Weighted Hyperextension): 5 kg added → **6.25 kg added**, 2 × 8. Same reason.
+- Calf Press (Machine): 45 kg, aim 16 → **17** reps (range 12-20). The new aim is one more than your weakest set at this weight.
+- Crunch: aim 16 → **17** reps (range 12-30). Same reason.
+- Unchanged: Leg Press (Machine).
 
 **C - Full Body**
-- **Single Leg Press (Machine):** 80 kg → 85 kg, still 2 × 8, the same change as in A.
-- **Chest Press (Machine):** 45 kg → 40 kg, still 2 × 8. The reps fell short at 45 kg twice, so the weight steps back to build up again. The plan tracks Chest Press separately in A and C, so A goes up while C steps back.
-- **Back Extension (Hyperextension):** rep goal 14 → 15, range still 10–15.
-- **Lateral Raise (Dumbbell):** stays at 7.5 kg per dumbbell, rep goal 11 → 12, range still 9–23.
-- **Standing Calf Raise (Machine):** stays at 45 kg, rep goal 16 → 17, range still 12–20.
-- No change: Seated Row (Machine).
+- Single Leg Press (Machine): 80 kg → **85 kg**, 2 × 8. This is the same step as in A.
+- Chest Press (Machine): 45 kg → **40 kg**, 2 × 8. Reps were missed twice at 45 kg, so this is a step back to build up again. Session C tracks Chest Press separately from A, which is why A's goes up while this one steps back.
+- Back Extension (Hyperextension): aim 14 → **15** reps (range 10-15). The new aim is one more than your weakest set.
+- Lateral Raise (Dumbbell): 7.5 kg per dumbbell, aim 11 → **12** reps (range 9-23). Same reason.
+- Standing Calf Raise (Machine): 45 kg, aim 16 → **17** reps (range 12-20). Same reason.
+- Unchanged: Seated Row (Machine).
 
-**About the higher rep goals:** your reps went up at these weights. Each new goal is one more than your weakest set at that weight. In Hevy, the new goal appears in the exercise note ("aim for …"). The sets themselves still show the range.
+**About the notes:** In Hevy the sets keep showing the rep range, and the new rep aims appear on each exercise note's DO line, which has been updated to match. Effort stays at "stop 2 reps before failure" everywhere. You said to refresh outdated note lines, but none are outdated, so there's nothing to refresh.
 
-**Note refresh:** you asked me to refresh any outdated note lines, but none are outdated, so there's nothing to refresh.
+**What gets written:** updates to your three existing routines, A - Full Body, B - Full Body and C - Full Body. No new routines or folders are created, so nothing permanent is added. The plics checks all passed and there are no warnings.
 
-**Apply these changes?** This updates your three existing routines in Hevy (A, B and C - Full Body) and saves the new plan version on this computer. Nothing new or permanent is created.
+**Apply:** Apply these changes?
+- a) Change something: go back and adjust an answer, then preview again.
+- b) Apply changes: update the three routines in Hevy and save the new plan version locally.
+- c) Not now: nothing is sent or saved, and the next run starts from these same workouts.
 
-- a) **Change something:** adjust an answer and see a new preview.
-- b) **Apply changes:** update A, B and C - Full Body in Hevy and save the plan here.
-- c) **Not now:** nothing is sent or saved, and the next run starts from these same workouts.
-
-Reply with one of the three options.
+To go ahead, please reply with **"Apply changes"**.

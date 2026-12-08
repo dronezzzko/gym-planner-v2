@@ -1,28 +1,26 @@
 Here's the preview. Nothing has been sent yet.
 
-You hit your rep targets, so six exercises get a higher target at the **same weight**. Each new target is one more than your weakest set at that weight.
-
 **A - Full Body**
-- Bent Over Row (Barbell): 47.5 kg, 3 x 8-11, aim for 9 reps (was 8)
-- Back Extension (Hyperextension): 2 x 10-15, aim for 11 reps (was 10)
-- No change: Squat (Smith Machine), Bench Press (Barbell), Rear Delt Reverse Fly (Machine), Plank
+- **Bent Over Row (Barbell):** 47.5 kg, 3 × 8-11, aim for 9 reps (was 8). Your reps went up at this weight, so the new aim is one more than your weakest set at 47.5 kg.
+- **Back Extension (Hyperextension):** 2 × 10-15, aim for 11 reps (was 10). Same reason: your reps went up.
+- Unchanged: Squat (Smith Machine) (the line you added to its note stays), Bench Press (Barbell), Rear Delt Reverse Fly (Machine) and Plank.
 
 **B - Full Body**
-- Overhead Press (Barbell): 27.5 kg, 3 x 8-12, aim for 10 reps (was 9)
-- Lat Pulldown (Cable): 45 kg, 3 x 8-13, aim for 10 reps (was 9)
-- Standing Calf Raise (Machine): 50 kg, 3 x 12-20, aim for 14 reps (was 13). As you chose, set 3 goes back to a normal plan set instead of a failure set.
-- Crunch: 2 x 12-30, aim for 13 reps (was 12)
-- No change: Squat (Smith Machine), Back Extension (Weighted Hyperextension)
+- **Overhead Press (Barbell):** 27.5 kg, aim for 10 reps (was 9). Your reps went up.
+- **Lat Pulldown (Cable):** 45 kg, aim for 10 reps (was 9). Your reps went up.
+- **Standing Calf Raise (Machine):** 50 kg, aim for 14 reps (was 13). Your reps went up. As you chose, set 3 goes back to a normal working set.
+- **Crunch:** aim for 13 reps (was 12). Your reps went up.
+- Unchanged: Squat (Smith Machine) and Back Extension (Weighted Hyperextension).
 
-**C - Full Body**: no exercise changes. Hevy only gets a label update for this routine.
+**C - Full Body:** the routine is updated too, but none of its exercises or numbers change.
 
-**Where the new targets show in Hevy:** the set rows keep the rep range, and the new target appears in each exercise's note, for example "DO: 3 x 8-12 (aim for 10)". Nothing else in the notes changes.
+Every weight stays the same this time, and you added reps on every exercise listed above. In Hevy, the set rows keep the rep range. The new aim shows on the DO line of each exercise's note.
 
-All three routines are updated in place. Nothing new is created, so there's nothing permanent to worry about. The plan's checks passed.
+**About the note refresh:** you asked me to update the how-to and swap lines. The preview no longer counts any outdated notes, but it doesn't show a single changed HOW or SWAP line, so I can't tell you what those 3 notes will say. Everything else above is clear. If you'd rather not save note changes you can't see, choose "Change something" and I'll switch it to "Keep them".
 
-**8. Apply:** Apply these changes?
-- a. **Change something**: go back and adjust an answer before anything is saved.
-- b. **Apply changes**: update A - Full Body, B - Full Body and C - Full Body in Hevy, and save the local plan.
-- c. **Not now**: nothing is sent or saved. Next time I'll start again from these two workouts.
+**What gets written:** the routines A - Full Body, B - Full Body and C - Full Body in Hevy, plus your local plan. Nothing new or permanent is created.
 
-Reply with `8: a`, `8: b` or `8: c`.
+**Apply these changes?**
+- a) Change something: go back and adjust an answer.
+- b) Apply changes: update the three routines in Hevy and save the local plan.
+- c) Not now: nothing is sent or saved, and next time starts from these same workouts.

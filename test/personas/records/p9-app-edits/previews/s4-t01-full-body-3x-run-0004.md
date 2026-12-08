@@ -1,11 +1,13 @@
-One choice before I show you the full preview.
+Thanks, all recorded. The planner has recalculated everything, and one choice is left for you before I show the full list of changes.
 
-**Lateral Raise (Dumbbell)**, in "C - Full Body": every set reached 30 reps, the top of its 12-30 range, at 5 kg per dumbbell. That's real progress. The next dumbbell up is a big jump at this weight, so the planner asks before taking it.
+**Lateral Raise (Dumbbell)**, in C - Full Body: you reached the top of the range, 30 reps, on every set at 5 kg per dumbbell. That's real progress. The next dumbbell up is a big jump for this exercise:
 
-- **The jump:** from your next session, 7.5 kg per dumbbell with a new range of 9-23, starting at 9 reps. The range moves down because you'll manage fewer reps with the heavier dumbbell, and its top leaves room to add reps before the next big step. If your reps drop below the range for a few sessions in a row, the planner brings the weight back down.
-- The other usual fixes don't work here. No similar exercise fits, or the one that would is already in that session. An extra set would push the session past the time the planner plans for it.
+- a. **Take the jump** (recommended): Go to 7.5 kg per dumbbell from your next session C. The range becomes 9-23 and you restart at 9 reps, then build the reps up again. If your reps fall below 9 in sessions in a row, the planner brings the weight back down.
+- b. **Not now**: Stay at 5 kg per dumbbell for now. I'll ask again at the next update.
+- c. **No thanks**: Stay at 5 kg per dumbbell. I won't ask again until this exercise's weight changes.
 
-**Lateral raise:** What should happen next?
-- a) **Take the jump**: Recommended: 7.5 kg per dumbbell, range 9-23, starting at 9 reps.
-- b) **Not now**: stays at 5 kg for now, and I'll ask again next update.
-- c) **No thanks**: stays at 5 kg with your reps at the top of the range. I won't ask again until this exercise's weight changes.
+Two other options aren't possible right now:
+- **A similar exercise with smaller weight steps:** none fits, or the one that would is already in that session.
+- **An extra set:** it would push session C past the time the planner plans for it.
+
+Reply a, b or c.

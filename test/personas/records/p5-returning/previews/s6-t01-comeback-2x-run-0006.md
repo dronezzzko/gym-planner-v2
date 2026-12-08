@@ -1,11 +1,17 @@
-Almost there. Most of your lifts go up this time, with heavier weights or more reps in both sessions. I'll show you the full list next. First, there's one choice to make and one thing to explain.
+I have the new numbers. Most exercises step up this time: the bench press, row, overhead press, single leg press, back extensions, calf raises and rear delt fly all go heavier, and curls, lateral raises and pulldowns get higher rep targets. The plank gets longer too. Before I show you the full preview, two things need your answer and one needs none.
 
-**1. Leg Press (Machine)** in A - Full Body: the plan has it at 102.5 kg for 8-10 reps, and it hasn't moved in four sessions over 21 days. That's a normal plateau. The planner suggests swapping in a similar exercise. A new rep range (97.5 kg for 10-15) or a fourth set would take session A past the time the planner allows for it, so those two aren't possible right now.
-- a. **Swap variation**: Recommended. Squat (Smith Machine) replaces Leg Press in A - Full Body. The next preview shows its starting weight before anything is saved.
-- b. **Easy week**: one lighter week for the Leg Press only, then back to its plan. That means fewer sets, a lighter weight and more reps in reserve (RIR: how many more reps you could still have done). Everything else carries on as planned.
-- c. **Not now**: the plan stays as it is, and I'll ask again at the next update.
-- d. **No thanks**: Leg Press stays as it is, and the planner won't ask again for a few more sessions of it.
+**1. Leg Press (Machine), session A.** The plan has it at 102.5 kg for 3 sets of 8-10. It hasn't moved on in 4 sessions over 21 days, which is a normal plateau. The planner suggests swapping it for a similar exercise to get things moving again.
+  a. Swap variation (Recommended): Squat (Smith Machine) replaces the leg press in session A. It uses a Smith machine (a barbell fixed on rails), so tell me if your gym doesn't have one. The next preview shows its numbers before anything is saved.
+  b. Easy week: one lighter week for the leg press only, with fewer sets, more reps in reserve (how many more reps you could still do) and a lighter weight. After that week it goes back to its plan. Every other exercise carries on as planned.
+  c. Not now: the plan stays as it is, and I'll ask again at the next update.
+  d. No thanks: the leg press stays as it is, and the planner won't ask again for a few more sessions of it.
 
-**Hanging Leg Raise** in A - Full Body: every set has reached 15 reps, the most the plan's range goes to for this exercise. That's real progress. The next steps would be swapping to Cable Crunch or adding a third set, but both would take session A past the time the planner allows for it. So for now it stays where its note says: 2 sets of 15, without progressing. Only a longer session limit (now 60 minutes) could make room. That's your call, so just say if you want to change it. There's nothing to answer here otherwise.
+  A new rep range or a fourth set would take session A past the time the planner allows for it, so those aren't options right now.
 
-Reply with a, b, c or d for the Leg Press.
+**2. Exercise notes.** One exercise's note has HOW and SWAP lines (technique cues and swap suggestions) from older planner text. Should I refresh them?
+  a. Refresh notes: update them to the current wording.
+  b. Keep them: leave that note's HOW and SWAP lines as they are.
+
+**For your information (no answer needed): Hanging Leg Raise** has reached 15 reps, the most this exercise allows in the plan. Its two possible next steps were swapping to Cable Crunch or adding a third set. Both would take session A past the time the planner allows for it. For now it stays at 2 sets with every set at 15. A longer session limit would open those options; you can tell me about one in any check-in.
+
+Reply like this: `1: a, 2: a`.

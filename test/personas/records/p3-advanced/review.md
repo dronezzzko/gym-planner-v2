@@ -2307,3 +2307,250 @@ No new safety or requirement problem:
 - Resolved: N20. The preview carries `pairs` with names, and the skill named every pair the engine listed, by
   exercise and routine, in both restructure previews; the superset preference is never given as a reason.
 - Open: optional wording only (pairs by routine letter in s4, two shortened names).
+
+## Final review (Stage 7, 2026-12-07)
+
+Reviewer: an independent critical coach for the Stage 7 final round. I wrote none of the engine, data, skills, driver,
+script, record or earlier sections of this review. Scope: the refreshed record against BRIEF §6 to §10, the persona's
+constraints (advanced, lean, 5 days, 60 minutes, a moderate knee that deep knee flexion under load and lunges
+aggravate) and D-001 to D-100. This round's decisions get a check of their own: D-088 SWAP lines (pain only to the
+gentler option), D-091 (beginners only), D-093 range line, D-096 half-gap build-back, D-097 warm-up minutes, and
+R-07-128 (a basis named for each starting weight). Choices that DECISIONS.md records are not re-raised unless they
+cause harm.
+
+**The record I reviewed.**
+
+- The runner did copy a record. `test/personas/records/p3-advanced/` is run 3 of 6 allowed. `run.json`:
+  2026-12-07T16:41:16Z to 17:00:55Z, worktree of 2ba2ca6 with `dirty` true, Claude Code 2.1.337, `catalog.mode`
+  "database" (192 mapped, 199 listed), `outcome` "pass", `failure` null. The record's `script.json` is identical to
+  `test/personas/scripts/p3-advanced.json` (`diff` after `json.tool`). Its one new turn, "Check set: It was a typo.", is
+  optional (D-076) and gives the recommended answer to D-094's typo-guard question.
+- No file under `engine/`, `data/`, `schemas/`, `.claude/skills/` or `docs/skills/` was modified after the run started.
+  The newest, `engine/plan/allocate.mjs`, dates from 14:56:31Z. So the run saw the current tree.
+
+**Sessions and record checks** (my own recount, `python3 -I` over the record):
+
+- All 5 sessions and 26 turns ran (12 + 4 + 4 + 4 + 2). Every turn has exit 0 and `subtype` "success", with no
+  error, no timeout and no denial. `skippedTurns` is empty in every session.
+- Requests: s1 30 GET and 6 POST; s2 50 GET and 5 PUT; s3 32 GET and 5 PUT; s4 52 GET and 5 PUT; s5 8 GET. Every
+  write falls in s1t11, s2t3, s3t3 or s4t3, the four turns with `confirm` true. Each came after "Save to Hevy" or
+  "Apply changes", answering the preview of the turn before.
+- `permissions.jsonl` holds five approvals: the s1t10 dry-run `apply` (no `--confirm`) and one `apply --confirm` in
+  each confirmation turn.
+- The permission trail has 92 calls, all accepted:
+  - the Bash calls are engine commands, plus six `grep`s over docs and schemas;
+  - the reads are skill references, `docs/skills/` and the run's `writeplan.json`;
+  - the writes are `plans/_inbox/` only;
+  - nothing touches `.secrets/` or `.cache/`.
+- `requests.json`'s `apiKey` field is "present" in all 193 requests. No transcript or turn text contains
+  `HEVY_API_KEY`, `api-key` or `hevy.env`.
+- Record checks:
+  - `writesOnlyAfterConfirmation`: pass.
+  - `confirmApprovalsOnlyInConfirmationTurns`: pass.
+  - `generalGuidanceInFirstAnswer`: pass. The opener heads turn 0 of all five sessions (transcript 23, 599, 765,
+    1003, 1244).
+  - `generalGuidanceOnlyInFirstAnswer`: pass. "general fitness guidance, not medical advice" occurs once per session,
+    in turn 0. Line 450 is the routine note's own "General guidance, not medical advice." quoted in the notes view.
+  - `keyHidden`: pass (`keyLeaks` 0).
+- **Validator.** Every plan version passed it.
+  - Proof from the code: `apply` re-runs `validatePlan` on the staged plan before any write and refuses with
+    `VALIDATION_FAILED` otherwise (`engine/store/apply.mjs` 353-371). `plan-preview` and `recalc-preview` stage
+    nothing for a failing plan.
+  - Proof from the record: all four applies wrote and read back, so v1 (build) and v2 to v4 each passed. The plan
+    files say so too (v1 to v4 line 359; v4 361).
+  - On the engine path: `node --test test/personas/p3-advanced.test.mjs` gives 14/14 pass.
+
+**Commands run** (repository root):
+
+- `node --test test/personas/p3-advanced.test.mjs`: 14 tests, 14 pass (it rewrites `.tmp/personas/p3-advanced/`).
+- `node --test test/unit/progress-counters.test.mjs test/unit/progress-recalculate.test.mjs
+  test/unit/store-markdown-plain.test.mjs test/skills/swap-pain-wording.test.mjs`: 164 tests, 164 pass.
+- `node --test --test-name-pattern='D-096'` over the progression, markdown and rules-load tests: 24 pass. These
+  include "the pain build-back closes half the remaining gap per step up (D-096 (2))" and the rules key
+  `progression.painBuildBackShareBp` 5000.
+- `python3 -I` scripts over the record and the database: per-turn status, the request tally, permissions, every
+  POST and PUT body (note lines, lengths, privacy phrases), the D-088 check (each SWAP option's joint stress against
+  the exercise's in `data/exercises`), the knee tags, and a v1 to v4 diff of the note lines.
+- Read-only `grep`, `sed`, `git status` and `git diff`. Scratch was in `.tmp/coach-p3-final/`, deleted at the end.
+
+I made no Hevy request, applied nothing, and edited nothing but this section.
+
+### What holds, as a coach
+
+**The knee (§6 Injuries, persona constraint).**
+
+- No plan exercise in v1 to v4, and no SWAP option, carries `deep_knee_flexion` or `lunge`: squats, lunges and the leg
+  press are out, and the skill says so (transcript 270, 350).
+- Quads come from two open-chain extensions with "Pain-free arc, no kicking", 1-3 RIR. The two-leg one starts one step
+  below the history ("It starts one step lighter because it loads your knee", 369). The leg curl carries "Shorter
+  bend".
+- Every check-in asks about the knee by name (611, 771, 1017).
+- The hand-over's red flags single it out ("That matters especially for your knee", 570).
+- The knee/hip balance passes (v1 to v4 "Knee and hip: pass").
+
+**Build v1 (§6, §7).**
+
+- The layout is a sound 5-day split for an advanced lifter in a cut: A Upper, B Lower, C Push, D Pull, E Legs.
+  - Every major muscle is trained twice a week, at 10 to 14 fractional sets in its 10-20 band.
+  - The priority lifts come first; RDL, rows and bench are at 6-10 or 8-12 with 1-2 RIR.
+  - Failure is kept to machine, cable and isolation work.
+  - Rest is 150 s on the compounds and 60-90 s on isolation.
+  - Sessions are estimated at 53 to 56 minutes against the 60-minute cap; weeks 1-2 logged 47 to 55.
+- Supersets are order-first (D-092): the compound leads each pair (C, E), or the pair sits at the session's end (D).
+- The lean goal is handled as §6 asks: heavy loads kept, recoverable volume, and nutrition named as the driver (65,
+  381, 639).
+- Stated Advanced against an intermediate history: the more conservative level loads, and the skill says why (65,
+  226, 379).
+
+**Starting weights (§7, R-07-128).**
+
+- Every loaded start names its basis: load × reps, RPE, date and sessions. For example "Bench Press 65 kg (62.5 kg ×
+  10 at RPE 8, 17 June, 3 sessions)".
+- The related-lift start says "scaled your barbell RDL (75 kg × 10 at RPE 7.5, 15 June, 3 sessions)" and is marked
+  low confidence.
+- The bodyweight starts name their sets. The no-history lifts get "find your working weight" with a rep target
+  (356-379).
+- I checked the loads against the rules' relation (e1RM = load × (30 + reps + RIR) / 30): each lands inside its range
+  with reps to spare. Bench 65 kg gives about 9 reps at 1.5 RIR; seated calf 70 kg gives about 16 at 1 RIR.
+- D-094 works as intended. The 1000 kg lateral-raise set is shown as stored, already set aside, and asked once with
+  "It was a typo" recommended (272-275).
+
+**D-088 SWAP lines (pain only to the gentler option).**
+
+- I mapped all 24 distinct SWAP lines (per exercise) written across v1 to v4 to the database and compared joint
+  stress:
+  - Every "A / B" line names two options, neither harsher than the exercise on any joint.
+  - Every option 1 that is harsher is followed by "gentler: B", where B is no harsher: dumbbell RDL to back
+    extension, the calf raises, the hanging leg raise, the crunch.
+  - Otherwise the line reads "none gentler; if pain says stop, skip it today": the seated leg curl to the lying curl
+    (harsher on the lower back), and the reverse crunch to the cable crunch.
+- The STOP line reads "take the gentler swap or skip it today" in all 20 routine bodies.
+- The conversation follows D-088 throughout:
+  - The notes view explains the forms (505-515). The hand-over's pain rule and reading key match
+    `docs/skills/safety.md` section 5 word for word (558-564), with the same rule repeated at 829, 980 and 1221.
+  - Every PAIN proposal's swap is option 2 of its line: chest-supported row, dumbbell RDL, crunch, back extension
+    (839-851).
+  - s2 and s4 call both options of an "A / B" line fine for pain (701, 1177), which is correct for those lines.
+  - P1S-01's wording ("no harder on any joint", "use its swap") appears nowhere in the run.
+- The build preview's one-line summary is "The second is the gentler one, the swap to take for pain" (422). The skill
+  corrected it itself in the next turn, before the save question ("Earlier I said every second option is the gentler
+  one; these two have none", 511). It never sent pain to option 1.
+
+**D-093 and D-097.**
+
+- All 20 routine notes written (5 routines × 4 versions) carry "Range: full, but only as far as you control without
+  pain.".
+- The warm-up reads "5 min easy, then 2 light ramp sets before <first lift>", from `time.generalWarmupSec` 300.
+- Notes are within budget: the longest exercise note is 396 of 400 characters and the longest routine note 320 of
+  600.
+- Privacy: no write body contains Thistlewick, Marrowgate, "cut", the body weight or any reference to the knee or the
+  back beyond generic form cues ("soft knees", "Stop before your back rounds").
+
+**Recalculation v2, s2 (§9).**
+
+- The load-ups follow double progression, with the top reached on all sets before each step: row 60 to 62.5 kg,
+  cable row 55 to 60 kg, incline 22.5 to 25 kg, leg extension 100 to 105 kg.
+- Each new aim is the weakest set plus one, capped at the top.
+- Find-your-weight lifts are calibrated from the logs.
+- Coarse steps widen the range first: triceps 10-19, cable curl 10-17.
+- Hevy's automatic updates are recognised silently. The removed set is asked about (N14 below).
+- The hanging leg raise, at its top (5 × 15), is swapped to a loadable cable crunch, and the swap is explained.
+- The previews equal the writes: I checked every number of s2, s3 and s4 against the PUT bodies.
+
+**Recalculation v3, s3: the lower-back ache.**
+
+- Every exercise at lower-back stress 2 or more is held at 80 % (`pain.reduction` 8000 bp) with 3-4 RIR and "Lighter
+  for now", and its cues are made safer: the row, both RDLs and the cable crunch.
+- The skill gave the pain rule and the back-specific red flags (829-833) without diagnosing.
+- The lifter's "Not now" left the hold in place, and "Next update" asked for a report on the back (986).
+- The time-cap restructure stated each option's cost (muscles below their minimum before and after, removals, pairs,
+  order changes) and offered a longer cap. When the lifter declined, the plan was kept (853-888, 945-947).
+- Missed sessions: 16 of 20 planned in the 28 days to s3 and 15 of 20 to s4, so adherence was 0.80 and 0.75, not
+  below `signals.adherence` 0.75. No fewer-days proposal was due, and no message scolded or praised consistency.
+
+**Recalculation v4, s4: "Better", the stall, the easy week (§6 Recovery, §9).**
+
+- **D-096 holds.** "Better" ends the hold with RIR 2-3. Each lift builds back from the held load, "closing about
+  half the remaining gap each time you earn a step up", at least one step and never past the ceiling. This appears in
+  the conversation (906, 912, 1066, 1153) and in v4's changelog (406-409). No text says "a step at a time".
+- The scripted stall gets one proposal with a reason: the dumbbell lateral raise, "No progress in 5 sessions over 28
+  days", moves to 5 kg at 15-30 (§6 allows up to 30 on small isolation). So does the face pull's plateau: a swap to
+  the rear-delt machine, with its new note shown in full.
+- A planned easy week after 6 weeks matches §6's 4 to 8 weeks for advanced lifters. It is one round of sessions:
+  fewer sets, about 90 % load, 2 more RIR, and a re-run "after you've done each of the five sessions once".
+- The lifter's B order (leg curl before leg extension) is kept as their change.
+- The restructure was declined again, with the warning that both layouts would undo that order.
+- The preview held 42 note-line changes and showed 40 ("I can't show you two of them", 1187). My v3-to-v4 diff of
+  the written notes finds HOW and SWAP changes only on the new rear-delt machine, which was shown in full. So the two
+  unshown lines were DO or PROGRESS lines that the summary covers.
+
+**Nothing-new re-run, s5 (§9).** Nothing new, no writes (8 GETs), the routines still match, and the user is told
+when to run again to end the easy week (1246, 1266-1270).
+
+### Findings
+
+No safety, requirement or correctness finding is open.
+
+**New, optional:**
+
+- **P3F-01 (optional; skill text, `.claude/skills/recalculate-plan/reference/preview-apply.md` 512, wording): "toward
+  its weight from before the pain" overstates the build-back target.**
+  - s4 tells the user twice that each held lift "builds back toward its weight from before the pain" (1066, 1216).
+  - The targets are one step below the pre-pain weights: row 60 kg (v2 62.5), barbell RDL 75 (77.5), dumbbell RDL
+    22.5 (25), cable crunch 30 (35 found, v3 line 417). They match the ceiling rule in progression design 2.12: "the
+    ceiling is the base load less the owed cut", the injury reserve's extra rep in reserve.
+  - The numbers shown are right (906, 1153; v4 406-409), so nothing harmful was written.
+  - The cause is preview-apply.md line 512, whose `OVERLAY_REVERSED` row reads "the weight builds back toward its
+    weight before the hold". That contradicts lines 462-463 of the same file ("never 'back to what you lifted before'
+    unless the two are the same").
+  - Fix: make line 512 say "toward its ceiling (`load`)", and have the skill name the number and, where it is lower,
+    the reason ("one rep further from failure while the back is in your profile").
+
+**Carried optional items, still present in this record:**
+
+- N13: `pain.reduction`'s rationale still ends "until the check-in says better or gone".
+- N14: the removed row set is overruled by a 0.5-set rear-delt shortfall. "Keep mine unmanaged" is the only way to
+  keep it (659-661). D-066 and D-096 (3) cover CAP_TOO_SHORT only, not this.
+- N15: Cable Crunch "HOW: Kneel, rope beside the head." still has no pad cue for this knee.
+- P3-07's remainder: the hand-over (534-582) says nothing about planned easy weeks.
+- P3-14: calibration thresholds sit inside the range: lateral raise 12-26 "over 20", crunch 12-30 "over 15",
+  incline 8-13 "over 10".
+- P3-15: odd range ends (12-26, 12-23, 10-19, 10-17, 8-13) and the repeated "no kicking ... Lift without kicking".
+- The Cable Crunch's found 35 kg is never told. s3 says "you logged this weight ... For now it's 25 kg" (919).
+- v4's stale "new suggestion: progress has stalled" lines for the lateral raise and the face pull (v4 413, 418) sit
+  beside "Open proposals: None." (400), though both were acted on in v4.
+- "Fewer sets" reorders sessions, disclosed. In s3 it would put Single Leg Standing Calf Raise ahead of the barbell
+  RDL in E (872). The lifter declined it both times.
+- s2's labels "Put plan's back" and "Put them back"/"Keep them out" for one set (608, 660).
+
+### Observations, not findings
+
+- **The simulator's first loads.** Single Leg Extensions and Seated Leg Curl are at 130 kg, the single-leg one above
+  the two-leg 105 to 110 kg. Lateral Raise (Cable) is at 30 kg. These come from the simulated logs and are adopted as
+  the lifter's own (§7). This run's skill did not remark on the single-leg figure.
+- **Hanging Leg Raise at build.** The history shows 18 reps at RPE 8 against a 10-15 range. It topped out in two
+  weeks and was swapped in s2, as P3-11's resolution intends.
+- **Time.** The planner's estimates (53 to 56 minutes) held in weeks 1-2. The longer weeks are the script's
+  `overCapWeeks`. The skill twice offered a longer cap instead of a cut (888, 1126) and said plainly that sessions
+  run past 60 (1219).
+
+### Verdict of the final review (Stage 7)
+
+**Passes. Every record check passes and no safety, requirement or correctness finding is open.**
+
+- **Record.** Run 3 of 6 on the current tree. All 5 sessions and 26 turns ran. Writes came only after the four
+  confirmations, every plan version (v1 to v4) passed the validator, and all five record checks pass.
+- **This round's decisions.** D-088 holds in every SWAP line written and in everything the lifter was taught: pain
+  goes only to the gentler option or to "skip it today". D-093's range line is on all 20 routine notes. D-096's
+  half-gap build-back is applied and worded right in the plan and the previews. D-097's 5-minute warm-up comes from
+  the rules. R-07-128's basis is named for every starting weight. D-091 does not apply (advanced), and no lift was
+  put on linear loading.
+- **As coaching.** This is what a careful coach gives an advanced lifter in a cut with a sensitive knee:
+  - a knee-safe 5-day split inside the cap, with heavy main lifts and recoverable volume;
+  - conservative starts that each show their source;
+  - double progression with widened ranges where the jumps are coarse;
+  - a lower-back ache met with a hold, cues, the pain rule and red flags;
+  - a half-gap build-back once it eased;
+  - one reasoned answer per plateau and a planned easy week at six weeks;
+  - the user's app edits respected, and a re-run that changes nothing.
+- **Open.** Optional only: P3F-01 (build-back target wording) and the carried items above.

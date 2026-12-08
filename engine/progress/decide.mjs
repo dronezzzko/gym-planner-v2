@@ -99,12 +99,10 @@ const RANGE_NOT_HELD_MARK = 'RANGE_NOT_HELD';
 // The block of a stall's EASY_WEEK while an easy week is in force or ended within `easyWeek.minGapDays` [PRO 2.12].
 const RECENT_EASY_WEEK = 'RECENT_EASY_WEEK';
 // The mark of a ceiling that a pain hold's end set at the pre-hold load [PRO 2.14] (D-096 (2)): below it each step up
-// closes `PAIN_BUILD_BACK_SHARE_BP` of the remaining gap instead of `progression.buildBackSteps` grid steps. Kept with
-// the other marks, since the track shape has no field for it, with the ceiling it was set for (`load`): a ceiling that
-// anything else set or moved since is not a pain build-back's.
+// closes `progression.painBuildBackShareBp` of the remaining gap instead of `progression.buildBackSteps` grid steps.
+// Kept with the other marks, since the track shape has no field for it, with the ceiling it was set for (`load`): a
+// ceiling that anything else set or moved since is not a pain build-back's.
 const PAIN_BUILD_BACK_MARK = 'PAIN_BUILD_BACK';
-// D-096 (2), the owner's answer to D-065: half the remaining gap to the pre-hold load per pain-free step up.
-const PAIN_BUILD_BACK_SHARE_BP = 5000;
 const RPE_SUGGEST_AFTER = 2;
 const SNOOZE_BY_LOAD = new Set(['COARSE_STEP', 'PROGRESS_BEYOND', 'AT_MINIMUM_LOAD']);
 const GOAL_STRENGTH = 'strength';
@@ -1569,9 +1567,10 @@ function clearStaleCeiling(track, env, out) {
  * Sets a track's ceiling [PRO 2.14, 2.15]: the higher of its existing ceiling and `load`, so a second break or hold
  * never lowers the pre-gap load the build-back aims at, and records `at` as when it was set (its age counts from
  * there). The ceiling a pain hold's end sets (`opts.pain`) is a pain build-back's (D-096 (2): each step up below it
- * closes half the remaining gap, `loadUpTo`) when it is that hold's pre-hold load or an earlier hold's; one an earlier
- * re-entry set above it keeps the re-entry rule. A re-entry's ceiling (no `opts.pain`) always takes the re-entry rule,
- * one step at a time, the slower of the two (§1 safety first). Changes the track in place.
+ * closes `progression.painBuildBackShareBp` of the remaining gap, half by default, `loadUpTo`) when it is that
+ * hold's pre-hold load or an earlier hold's; one an earlier re-entry set above it keeps the re-entry rule. A
+ * re-entry's ceiling (no `opts.pain`) always takes the re-entry rule, `progression.buildBackSteps` grid steps at a
+ * time (one by default, the slower of the two; §1 safety first). Changes the track in place.
  * @param {object} track
  * @param {number} load in C
  * @param {string} at
@@ -1984,8 +1983,8 @@ function topAt(env, load) {
 }
 
 // LOAD_UP by `steps` grid loads; while below a ceiling the build-back moves `progression.buildBackSteps`, capped at
-// the ceiling and never less than one step [PRO 2.14, 2.15]; below a pain build-back's ceiling it closes half the
-// remaining gap instead (`painStepUp`, D-096 (2)).
+// the ceiling and never less than one step [PRO 2.14, 2.15]; below a pain build-back's ceiling it closes
+// `progression.painBuildBackShareBp` of the remaining gap instead (`painStepUp`, D-096 (2): half).
 function loadUpTo(from, steps, env) {
   const { track, R } = env;
   if (from === null || env.grid === null) return null;
@@ -2008,16 +2007,18 @@ function loadUpTo(from, steps, env) {
   return to;
 }
 
-// D-096 (2), [PRO 2.14]: a step up below a pain build-back's ceiling `C` from `A` closes half the remaining gap: the grid
-// load at or below `A + (C - A) / 2` in the easier direction (down for loads and added loads, up for assistance), at
-// least one grid step, never above `C`. A ceiling off the grid (only a changed grid leaves one) caps at the grid load on
-// its easier side; with none between `A` and it, the one step is taken, as the re-entry build-back takes it. Null when
-// no harder grid load exists.
+// D-096 (2), [PRO 2.14]: a step up below a pain build-back's ceiling `C` from `A` closes the share
+// `progression.painBuildBackShareBp` (`s` bp; the owner's 5000, half) of the remaining gap: the grid load at or below
+// `A + (C - A) × s / 10000` in the easier direction (down for loads and added loads, up for assistance), at least one
+// grid step, never above `C` (10000 goes straight back to `C`). A ceiling off the grid (only a changed grid leaves one)
+// caps at the grid load on its easier side; with none between `A` and it, the one step is taken, as the re-entry
+// build-back takes it. Null when no harder grid load exists.
 function painStepUp(from, ceiling, env) {
   const step = harderG(from, env.lctx);
   if (step === null) return null;
-  const half = snapEasier(from + ((ceiling - from) * PAIN_BUILD_BACK_SHARE_BP) / BP_ONE, env);
-  let to = half !== null && harderBy(half, from, 0, env.assisted) ? half : step;
+  const share = env.R.get('progression.painBuildBackShareBp');
+  const part = snapEasier(from + ((ceiling - from) * share) / BP_ONE, env);
+  let to = part !== null && harderBy(part, from, 0, env.assisted) ? part : step;
   if (harderBy(to, ceiling, 0, env.assisted)) {
     const capped = snapEasier(ceiling, env);
     to = capped !== null && harderBy(capped, from, 0, env.assisted) ? capped : step;

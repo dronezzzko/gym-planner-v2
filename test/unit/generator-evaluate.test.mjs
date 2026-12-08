@@ -62,8 +62,10 @@ describe('evaluatePlan on the generator\'s own output (generator.md 4.3)', () =>
     assert.deepEqual(report.validation.blocking, []);
   });
 
+  // The Stage 7 final round (R-06-009) gives persona 1's engine-chosen count a curl beyond it in A; an agreed count of
+  // 6, which that rule leaves alone, keeps the six-exercise layout of 6.11 as generator-golden recomputed it before.
   test('ignores the plan\'s own numbers: corrupted weekly sets and session times are recomputed', () => {
-    const out = generate(P1);
+    const out = generate({ ...P1, count: 6 });
     const plan = structuredClone(out.plan);
     (plan.weekly.muscles?.chest ?? plan.weekly.chest).sets = 99;
     for (const s of plan.sessions) s.estimatedSec = 1;
@@ -147,6 +149,23 @@ describe('applyEdits (DESIGN.md 4.11, 5.4)', () => {
     assert.equal(a.exercises.some((x) => x.entryId === 'hack_squat'), false);
   });
 
+  // D-091 at build time (generator.md 2.7, 6.8): the swap keeps the slot, so the beginner's knee anchor stays a main
+  // lift on a linear track: the leg press there is linear 8 (fixed), RIR 2-3, rest 150, as the build prescribes a leg
+  // press anchor; the same entry in a rotation slot would be double 8-12. A rotation slot's swap stays double.
+  test('a beginner\'s anchor swapped for another compound stays a linear main lift (D-091); a rotation slot\'s swap stays double', () => {
+    const out = generate(P1);
+    const a1 = sessionOf(out.plan, 'A').exercises[1];
+    assert.deepEqual([a1.entryId, a1.slot?.type, a1.slot?.anchor, a1.scheme], ['hack_squat', 'anchor', 'knee', 'linear']);
+    const edited = fn('applyEdits')(structuredClone(out.plan), editsDoc(out.plan, [{ op: 'swap', slot: a1.key, entryId: 'leg_press' }]), ctxOf(out));
+    const x = sessionOf(edited, 'A').exercises.find((y) => y.key === a1.key);
+    assert.deepEqual([x.entryId, x.scheme, rangeOf(x.repRange), rangeOf(x.rir), x.restDefault], ['leg_press', 'linear', [8, 8], [2, 3], 150]);
+    const rotation = sessionOf(out.plan, 'A').exercises.find((y) => y.slot?.type === 'rotation' && y.entryId === 'face_pull');
+    assert.deepEqual([rotation?.slot.muscle, rotation?.alternatives[0]], ['rear_delts', 'rear_fly_db']);
+    const swapped = fn('applyEdits')(structuredClone(out.plan), editsDoc(out.plan, [{ op: 'swap', slot: rotation.key, entryId: 'rear_fly_db' }]), ctxOf(out));
+    const y = sessionOf(swapped, 'A').exercises.find((z) => z.key === rotation.key);
+    assert.deepEqual([y.entryId, y.scheme], ['rear_fly_db', 'double']);
+  });
+
   test('a set change and a move are applied; the moved exercise keeps its key (keys are never renumbered)', () => {
     const out = generate({ ...P1, supersets: 'no' });
     const a = sessionOf(out.plan, 'A');
@@ -194,7 +213,10 @@ describe('applyEdits: unpair and move split a pair by the split rule (DESIGN.md 
   const editsDoc = (edits) => ({ schema: 'edits/1', planId: 'test-plan', draftHash: `sha256:${'0'.repeat(64)}`, edits });
   const ctxOf = (out) => ({ input: out.input, profile: out.profile, db: out.db, rules: out.rules, taxonomy: out.taxonomy, resolution: out.resolution });
   const apply = (out, plan, edits) => fn('applyEdits')(structuredClone(plan), editsDoc(edits), ctxOf(out));
-  const P1_OK = { ...P1, acceptedDecisions: ['biceps', 'side_delts', 'triceps'].map((muscle) => accepted('VOLUME_BELOW_FLOOR', { muscle })) };
+  // An agreed count of 6 (the Stage 7 final round's floor beyond the engine-chosen count, R-06-009, leaves an agreed
+  // count alone) keeps the six-exercise layout of 6.11 these edits read, whose pairs are A's press with the row and the
+  // face pull with the cable crunch.
+  const P1_OK = { ...P1, count: 6, acceptedDecisions: ['biceps', 'side_delts', 'triceps'].map((muscle) => accepted('VOLUME_BELOW_FLOOR', { muscle })) };
   const rows = (s) => s.exercises.map((x) => [x.key, x.entryId, x.restSeconds, x.supersetGroup]);
 
   // D-091 changed the pair's members and times (8-12 double and a round rest of 60 before): the press and the row are

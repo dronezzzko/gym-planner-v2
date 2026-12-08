@@ -5,29 +5,36 @@ import { compareKeys, creditedPrimaries, creditedSecondaries, hardSetsOf, listOf
 /**
  * Exercise count G4 and allocation G6 of the plan generator (docs/design/generator.md 2.6, 2.9): the agreed or
  * engine-chosen count per session, then for each time mode (straight sets; supersets in exercise order; supersets in
- * exercise order and the low end of every rest range; and, only while those leave a floor short or a decision,
- * superset modes with out-of-order pairs allowed, D-092) on a fresh copy of the structure: focus room (before
- * fit-the-minimum, after the floors, or from the reference of the plan without the focus), the fit-the-minimum ladder
+ * exercise order and the low end of every rest range; and, only while those leave a floor short, a decision or a focus
+ * below its target, superset modes with out-of-order pairs allowed, D-092, D-098) on a fresh copy of the structure:
+ * focus room (before fit-the-minimum, after the floors, or from the reference of the plan without the focus), the
+ * fit-the-minimum ladder
  * (fewer main sets, fewer exercises, never a zeroed major muscle),
  * water-filling L0 (floors), LB (balance repair), L1 (the targets of the focus muscles and of a performance focus's
  * assistance muscles) and L2 (every target) with the sets, ceiling, per-session,
  * time and balance guards, one more isolation exercise beyond the per-session cap where a floor or a focus target has
- * no other way, and the admission test for every exercise added after the structure, the agreed-count top-up, the
+ * no other way, an exercise beyond the engine-chosen count where a floor has no other way and the session has the time
+ * (R-06-009), and the admission test for every exercise added after the structure, the agreed-count top-up, the
  * score (for a focus, against the plan without it: R-06-047, R-06-048), and the relax pass on the chosen plan. Pure.
  */
 
 const DROPPABLE = new Set(['rotation', 'focus', 'volume', 'count']);
 const STRUCTURAL_TYPES = new Set(['anchor', 'rotation']);
+const SMALLEST_TYPES = new Set(['anchor', 'rotation', 'pinned']);
 // generator.md 2.9 step 2's drop order by slot reason. A `loved` rotation slot (structure.mjs `placeLoved`, Stage 6
 // P4-05) is a stated preference: it goes after the volume and count slots the fill opened, before the slots BRIEF §6's
 // rules ask for (focus room, frequency, full-body coverage, neglected areas). An extra main-lift slot (`strength`,
 // structure.mjs `placeMainExtras`, R-06-071) goes after the focus room and before the whole-body rules' slots.
-const DROP_RANK = { volume: 0, count: 0, loved: 0.5, focus: 1, strength: 1.5, frequency: 2, coverage: 3, neglected: 4 };
+const DROP_RANK = { volume: 0, count: 0, floor: 0, loved: 0.5, focus: 1, strength: 1.5, frequency: 2, coverage: 3, neglected: 4 };
 const CAUSE_ORDER = ['time', 'balance', 'ceiling', 'session_cap', 'sets'];
+// The causes of a floor that an exercise beyond the engine-chosen count could serve (`openBeyondCount`): its exercises
+// at their maximum sets or held by another muscle's ceiling, with no free slot for a direct one.
+const SLOT_CAUSES = new Set(['sets', 'ceiling']);
 const SIDES = ['push', 'pull', 'knee', 'hip'];
 const CHECKS = { pushPull: ['push', 'pull', 'pushOverPull', 'pullOverPush'], kneeHip: ['knee', 'hip', 'kneeOverHip', 'hipOverKnee'] };
-// D-092 (R-06-031): the escalation time modes, in two tiers run in turn only while the modes before them leave a floor
-// short or a decision, each with supersets that may move a later member ahead of an exercise of an earlier order class,
+// D-092 (R-06-031) and D-098: the escalation time modes, in two tiers run in turn only while the modes before them leave
+// a floor short, a decision or a focus below its target, each with supersets that may move a later member ahead of an
+// exercise of an earlier order class,
 // at default rests and at the low end of every rest range: out-of-order pairs only for exercises no in-order pair takes
 // (3, 4), then pairs by saving alone, whatever the order (5, 6). `PAIRING` is each superset mode's `pairsFor` rule.
 const ESCALATIONS = [[3, 4], [5, 6]];
@@ -106,14 +113,15 @@ function zeroedBy(G, sessions, slot) {
  * the next modes too (§6: supersets "when time is short"; R-06-048, R-06-010): the user's stated focus is worth the
  * time-saving levers that every floor already is. The superset modes pair in exercise order (`pairsFor`,
  * `keepsClassOrder`: no pair brings an exercise ahead of one of an earlier order class; D-092, R-06-031). Only when
- * the best of them leaves a floor short or a decision (infeasible, decisions or floor shortfall) do the escalation
+ * the best of them leaves a floor short, a decision or a focus or assistance muscle below its target (infeasible,
+ * decisions, floor or focus shortfall; D-098 amends D-092 so a stated focus opens it as a floor does) do the escalation
  * modes run (`ESCALATIONS`), in two tiers, the next only while the best plan so far still leaves a floor, a decision or
  * the focus short as the modes above read it: out-of-order pairs only for exercises no in-order pair takes, then pairs
  * by saving alone, each tier at default and at low rests and picked within itself as above. A tier's plan replaces
  * the best only when it is better on `[infeasible, decisions, half-sets below floors, focus half-sets below targets]`,
  * never for the other targets alone: §1 ranks the time cap above the order, so out-of-order pairs come into a plan only
- * where the in-order ones leave it short of a floor or a decision, and then only where they buy the plan a floor, a
- * decision or the user's focus; each one it keeps is the trade-off `SUPERSET_OUT_OF_ORDER`. The chosen plan is
+ * where the in-order ones leave it short of a floor, a decision or the focus, and then only where they buy the plan a
+ * floor, a decision or the user's focus; each one it keeps is the trade-off `SUPERSET_OUT_OF_ORDER`. The chosen plan is
  * relaxed: pairs the cap does not need are unpaired (out-of-order pairs before in-order ones, each smallest saving
  * first), then default rests restored (largest restoration first) while each session still fits. The "Fewer sets"
  * restructure (`trimsSets`) pairs only the forced pairs and runs the plan's own rest mode first (`trimModes`), and the
@@ -152,27 +160,46 @@ export function allocate(G, structure, count, judge) {
   // else taking the place of the lift on its volume exposure (`swapVolume`: the same family in the same sessions, no
   // time added), else left out when even that cannot be placed; a later placement wins only when the earlier costs the
   // reference, a decision or a floor.
-  const focusing = G.focusMuscles.length > 0 && !G.holdVolume && !trim;
-  const orders = focusing ? ['first', 'after', 'kept'] : ['first'];
-  const hasVariant = structure.sessions.some((s) => s.slots.some(isVariant)) && !G.holdVolume && !trim;
-  const variantWays = !hasVariant ? ['add'] : swapVolume(G, cloneState(structure)) ? ['add', 'swap'] : ['add', 'none'];
-  // A state's score (step 5) and rank: `[infeasible, half-sets the plan holds below the reference's floors, focus
-  // half-sets below the reference volumes, decisions, ...]` (`breachOf`; both breaches 0 without a reference). The
-  // reference (`plain`) is laid out and scored as the plan without the focus: no focus shortfall, its own targets'.
+  const perf = G.perf !== null && G.pool.byId.has(G.perf.entry.id) && !G.holdVolume && !trim;
+  const focusing = (G.focusMuscles.length > 0 && !G.holdVolume && !trim) || perf;
+  const orders = focusing && G.focusMuscles.length + G.assistMuscles.length > 0 ? ['first', 'after', 'kept'] : ['first'];
+  // A state's score (step 5) and rank: `[infeasible, half-sets the plan holds below the reference's floors, the
+  // practice level, focus half-sets below the reference volumes, half-sets deeper below floors the reference misses,
+  // decisions, ...]` (`breachOf`; the breaches and the level 0 without a reference). A reference (`plain`) is laid out
+  // and scored as the plan it stands for (`layout`: the context it was allocated in): no focus shortfall, its own
+  // targets'.
   let reference = null;
-  const scored = (st, plain = false) => {
-    const layout = plain ? withoutFocus(G) : G;
+  const scored = (st, plain = false, layout = G) => {
     st.pairs = st.sessions.map((s) => pairsFor(layout, s, st.supersets, G.P, st.pairing));
     const j = judge(st);
     st.score = [st.ok ? 0 : 1, j.decisions, j.floor, plain ? 0 : (j.focus ?? 0), plain ? targetShortfall(st) : j.target];
-    st.breach = reference === null || plain ? null : breachOf(G, reference, st);
-    st.rank = [st.score[0], st.breach?.floorHalf ?? 0, st.breach?.focusHalf ?? 0, st.breach?.deeperHalf ?? 0, ...st.score.slice(1)];
+    st.breach = reference === null || plain ? null : breachOf(G, reference, st, st.practice ?? reference);
+    st.rank = [st.score[0], st.breach?.floorHalf ?? 0, plain ? 0 : (st.level ?? 0), st.breach?.focusHalf ?? 0, st.breach?.deeperHalf ?? 0, ...st.score.slice(1)];
     return st;
   };
-  const clean = (st) => st.rank[0] === 0 && st.rank[1] === 0 && st.rank[2] === 0 && st.rank[3] === 0 && (trim || (st.score[1] === 0 && st.score[2] === 0 && st.score[3] === 0));
+  const clean = (st) => st.rank.slice(0, 5).every((n) => n === 0) && (trim || (st.score[1] === 0 && st.score[2] === 0 && st.score[3] === 0));
+  // A floor beyond the engine-chosen count (`openBeyondCount`, R-06-009): a way's fill runs within the count first, and
+  // again with the raise only when that leaves a floor short for anything but time; the raise is kept only when it
+  // ranks better, so an exercise beyond the count never costs a floor or a decision the count's own plan settles (the
+  // time a new exercise takes can leave floors short that more sets of the exercises held would have met).
+  // A floor the raise served, or could not serve for time, is then short for time: beyond the count it needs time that
+  // other floors and decisions need, or that the session does not have.
+  const bestOfRaise = (make) => {
+    const within = make(false);
+    if (count.mode !== 'auto' || !within.ok || !floorShortBeyondTime(G, within)) return within;
+    const raised = make(true);
+    if (compareKeys(raised.rank, within.rank) < 0) return raised;
+    for (const m of within.goal.order) {
+      const half = weeklyHalf(within, m);
+      if (half >= G.bands.get(m).floor || !SLOT_CAUSES.has(within.causes.get(m))) continue;
+      if (weeklyHalf(raised, m) > half || raised.causes.get(m) === 'time') within.causes.set(m, 'time');
+    }
+    return within;
+  };
   // The modes in turn (`run(mode)`: the mode's plan): the first clean one wins, else the lowest rank; the escalation
-  // tiers follow while the best leaves a floor short, a decision or the reference unkept, and replace it only when
-  // better on the rank up to the focus shortfall.
+  // tiers follow while the best leaves a floor short, a decision, the reference unkept, the practice limited or a focus
+  // or assistance muscle below its target (D-098: a stated focus opens the escalation as a floor does), and replace it
+  // only when better on the rank up to the focus shortfall.
   const choose = (run) => {
     const bestOf = (list) => {
       let best = null;
@@ -184,60 +211,153 @@ export function allocate(G, structure, count, judge) {
       return best;
     };
     let best = bestOf(modes);
-    const escalates = !trim && G.supersets !== 'no' && compareKeys(best.rank.slice(0, 6), [0, 0, 0, 0, 0, 0]) > 0;
+    const escalates = !trim && G.supersets !== 'no' && compareKeys(best.rank.slice(0, 8), [0, 0, 0, 0, 0, 0, 0, 0]) > 0;
     for (const tier of escalates ? ESCALATIONS : []) {
       if (clean(best)) break;
       const escalated = bestOf(tier);
-      if (compareKeys(escalated.rank.slice(0, 7), best.rank.slice(0, 7)) < 0) best = escalated;
+      if (compareKeys(escalated.rank.slice(0, 8), best.rank.slice(0, 8)) < 0) best = escalated;
     }
     return best;
   };
-  // A muscle focus's reference has the structure of the profile without the focus (the same split and alternation,
-  // its rotation slots placed without the focus first). A performance focus's keeps the plan's own structure, whose
-  // locks and close variant are the focus's practice (structure.mjs `lockPerformance`, `placePerfVariant`): its
-  // muscles' volume is judged against the same practice, which `FOCUS_LIMITED` {entryId} already reports when the
-  // split limits it. Each mode's reference, of each variant placement, is kept for that mode's kept way.
-  const plainStructure = focusing && G.perf === null ? buildStructure(withoutFocus(G), G.pool, chooseSplit(G), structure.alternation) : structure;
-  const references = new Map();
-  const referenceOf = (mode, variant = 'add') => {
-    const key = `${mode} ${variant}`;
-    if (!references.has(key)) references.set(key, scored(runMode(withoutFocus(G), plainStructure, count, mode, 'reference', variant), true));
-    return references.get(key);
+  // The practice levels of a performance focus (R-06-047; BRIEF §6 Focus and Balance, §1's order): level 0 is the
+  // structure as built, every anchor the lift fits holding an exposure; each further level locks fewer anchors
+  // (`focus.performanceExposuresPerWeek`, then one), the rest filled by the selection key, so the practice costs less
+  // time. A level is tried only while the levels before it take a floor the plan without the focus meets. A muscle
+  // focus has the one level. Each level keeps its own variant placements and, for its kept way, the reference
+  // allocated in its own structure without the focus's targets (`practice`, `withoutFocus`).
+  const levels = [];
+  const limits = perf ? [G.R.get('focus.performanceExposuresPerWeek'), 1].filter((k, i, list) => k < structure.exposures && list.indexOf(k) === i) : [];
+  const levelAt = (i) => {
+    if (levels[i] === undefined) {
+      const own = i === 0 ? structure : buildStructure(G, G.pool, chooseSplit(G), structure.alternation, { exposures: limits[i - 1] });
+      const hasVariant = own.sessions.some((s) => s.slots.some(isVariant)) && !G.holdVolume && !trim;
+      const variantWays = !hasVariant ? ['add'] : swapVolume(G, cloneState(own)) ? ['add', 'swap'] : ['add', 'none'];
+      // A muscle focus's practice reference has the structure of the profile without the focus (the same split and
+      // alternation, its rotation slots placed without the focus first); a performance focus's keeps the level's own
+      // structure, whose locks and close variant are the focus's practice (structure.mjs `lockPerformance`,
+      // `placePerfVariant`).
+      const plainStructure = i === 0 && focusing && G.perf === null ? buildStructure(withoutFocus(G), G.pool, chooseSplit(G), structure.alternation) : own;
+      const memo = new Map();
+      const practice = (mode, variant = 'add') => {
+        const key = `${mode} ${variant}`;
+        if (!memo.has(key)) memo.set(key, bestOfRaise((raise) => scored(runMode(withoutFocus(G), plainStructure, count, mode, 'reference', variant, raise), true, withoutFocus(G))));
+        return memo.get(key);
+      };
+      levels[i] = { structure: own, variantWays, practice };
+    }
+    return levels[i];
   };
   if (focusing) {
-    reference = choose((mode) => {
-      let best = null;
-      for (const variant of variantWays) {
-        const st = referenceOf(mode, variant);
-        if (best === null || compareKeys(st.score.slice(0, 3), best.score.slice(0, 3)) < 0) best = st;
-      }
-      return best;
-    });
+    // The reference: the profile without the focus, in the mode such a plan takes. For a muscle focus it is the
+    // practice reference of level 0 (the structure without the focus); for a performance focus it is built without the
+    // focus at all (`withoutPerformance`: no locked exposures, no close variant, the alternation and the exercise count
+    // such a plan takes), so the lift's practice is judged too, as R-06-047 asks.
+    if (perf) {
+      const bare = withoutPerformance(G);
+      const bareStructure = plainBase(bare);
+      const bareCount = countCaps(bare, bareStructure);
+      reference = choose((mode) => bestOfRaise((raise) => scored(runMode(bare, bareStructure, bareCount, mode, 'reference', 'add', raise), true, bare)));
+    } else {
+      const own = levelAt(0);
+      reference = choose((mode) => {
+        let best = null;
+        for (const variant of own.variantWays) {
+          const st = own.practice(mode, variant);
+          if (best === null || compareKeys(st.score.slice(0, 3), best.score.slice(0, 3)) < 0) best = st;
+        }
+        return best;
+      });
+    }
   }
-  // A mode's plan: of every way and variant placement, the best on the rank up to the half-sets below floors, then the
-  // earlier variant placement, then the focus shortfall; ties keep the earlier way. `wider`: the way that cut a floor
-  // and left the focus least short, for `FOCUS_LIMITED`.
+  // A mode's plan: of every practice level, way and variant placement, the best on the rank up to the half-sets below
+  // floors, then the earlier variant placement, then the focus shortfall; ties keep the earlier way and the fuller
+  // practice. `wider`: the way that cut a floor and left the focus least short, for `FOCUS_LIMITED` {muscle}; `fuller`:
+  // the best of the fuller practice levels, whose cut floors a limited practice names (`FOCUS_LIMITED` {entryId}).
   const runWays = (mode) => {
     let st = null;
     let key = null;
     let wider = null;
-    variantWays.forEach((variant, v) => {
-      for (const order of orders) {
-        const candidate = scored(order === 'kept' ? keptWay(G, referenceOf(mode, variant), reference) : runMode(G, structure, count, mode, order, variant));
-        if (candidate.breach !== null && candidate.breach.floors.length > 0 && (wider === null || candidate.score[3] < wider.st.score[3])) wider = { st: candidate, floors: candidate.breach.floors };
-        const k = [...candidate.rank.slice(0, 6), v, candidate.score[3]];
-        if (st === null || compareKeys(k, key) < 0) {
-          st = candidate;
-          key = k;
+    let fuller = null;
+    for (let i = 0; i <= limits.length; i += 1) {
+      const level = levelAt(i);
+      let best = null;
+      let bestKey = null;
+      level.variantWays.forEach((variant, v) => {
+        for (const order of orders) {
+          const make = (raise) => {
+            const run = order === 'kept' ? keptWay(G, level.practice(mode, variant), reference) : runMode(G, level.structure, count, mode, order, variant, raise);
+            run.level = i;
+            run.levelStructure = level.structure;
+            // A performance focus's own muscles are judged against its practice without the focus's targets (the same
+            // level, mode and variant placement): the lift's exposures and close variant are what the user asked for,
+            // and R-06-047 asks only that they take no floor the plan without the focus meets.
+            if (perf && orders.length > 1) run.practice = level.practice(mode, variant);
+            return scored(run);
+          };
+          const candidate = order === 'kept' ? make(false) : bestOfRaise(make);
+          if (candidate.breach !== null && candidate.breach.floors.length > 0 && (wider === null || candidate.score[3] < wider.st.score[3])) wider = { st: candidate, floors: candidate.breach.floors };
+          const k = [...candidate.rank.slice(0, 7), v, candidate.score[3]];
+          if (best === null || compareKeys(k, bestKey) < 0) {
+            best = candidate;
+            bestKey = k;
+          }
         }
+      });
+      if (st === null || compareKeys(bestKey, key) < 0) {
+        st = best;
+        key = bestKey;
       }
-    });
+      if (!(best.breach?.floorHalf > 0)) break;
+      fuller ??= best;
+    }
     if (reference !== null) focusLimited(G, st, reference, wider);
+    if (st.level > 0) st.structureFindings = practiceLimited(st.levelStructure.findings, fuller, st);
     return st;
   };
   const best = choose(runWays);
   relax(G, best);
+  best.smallestCount = count.mode === 'auto' ? Math.max(count.smallest, best.levelStructure?.kStruct ?? 0, floorRaised(best) ? structuralMax(best) : 0) : count.smallest;
   return best;
+}
+
+// Whether a state leaves a muscle below its floor for a cause other than time (the fill's record of its last refusal).
+function floorShortBeyondTime(G, st) {
+  return st.goal.order.some((m) => weeklyHalf(st, m) < G.bands.get(m).floor && st.causes.get(m) !== 'time');
+}
+
+// The structure findings of a limited practice (`allocate`): the level's own, with the floors the fuller practice
+// would have taken below the reference added to its `FOCUS_LIMITED` {entryId} (`floors`: the muscles whose floors the
+// plan keeps by locking fewer exposures).
+function practiceLimited(findings, fuller, st) {
+  const lost = new Set(st.breach?.floors ?? []);
+  const floors = (fuller?.breach?.floors ?? []).filter((m) => !lost.has(m));
+  return findings.map((f) => (f.code === 'FOCUS_LIMITED' && f.scope.entryId !== undefined && floors.length > 0 ? { ...f, scope: { ...f.scope }, params: { ...f.params, floors: [...floors] } } : f));
+}
+
+const BARE = new WeakMap();
+
+// The generator context of the profile without a performance focus (`allocate`'s reference for one): no focus or
+// assistance muscle and no lift, so the structure holds no locked exposure or close variant, the push and pull anchors
+// alternate as a plan without the focus picks them, and the lift, where the selection key chooses it, pairs as any
+// exercise does (layout.mjs `isPerf`).
+function withoutPerformance(G) {
+  if (!BARE.has(G)) {
+    const bare = Object.create(withoutFocus(G));
+    bare.perf = null;
+    BARE.set(G, bare);
+  }
+  return BARE.get(G);
+}
+
+// The structure generate.mjs would build for a context: the first of the four push and pull alternations with the
+// smallest key (generator.md 2.4 step 2).
+function plainBase(ctx) {
+  let base = null;
+  for (const [push, pull] of [[true, true], [true, false], [false, true], [false, false]]) {
+    const built = buildStructure(ctx, ctx.pool, chooseSplit(ctx), { push, pull });
+    if (base === null || compareKeys(built.key, base.key) < 0) base = built;
+  }
+  return base;
 }
 
 // The "Fewer sets" restructure (D-083; Stage 6 finding p3-advanced/closeout/N17; generator input `restructure.trimSets`,
@@ -271,8 +391,9 @@ function trimModes(G, structure, count) {
 // refilling the time; only fit-the-minimum still drops what the cap needs. `order`: `first` makes the focus room
 // before fit-the-minimum, `after` once the floors are placed (`fill`), `reference` allocates the structure as the
 // profile without the focus would be (`plainGoal`; `allocate`).
-function runMode(G, structure, count, mode, order = 'first', variant = 'add') {
+function runMode(G, structure, count, mode, order = 'first', variant = 'add', raise = false) {
   const st = startMode(G, structure, count, mode);
+  st.raise = raise;
   if (order === 'reference') st.goal = plainGoal(G);
   if (variant === 'swap') swapVolume(G, st);
   if (variant === 'none') {
@@ -585,8 +706,12 @@ function trimSurplus(G, st) {
 // the focus and assistance muscles end below their reference volumes (`focusHalf`); and, for a muscle focus, the
 // half-sets by which it deepens a shortfall the reference has below a floor (`deeperHalf`); null when it keeps all
 // three. A performance focus's assistance floors come first where the cap cannot hold every floor the reference misses
-// (`fill`, Stage 6 P2-02: the shortfall lands outside the focus lift's helpers), so that deepening is not counted.
-function breachOf(G, reference, st) {
+// (`fill`, Stage 6 P2-02: the shortfall lands outside the focus lift's helpers), so that deepening is not counted. A
+// performance focus is judged against the plan without its practice (`withoutPerformance`), so a floor of its own
+// focus or assistance muscles that this plan meets and the way does not is a floor taken too (the lift's exposures
+// can cost the time its helpers' floors need), counted in `floors`; their volume (`focusHalf`) is judged against the
+// practice without the focus's targets (`practice`).
+function breachOf(G, reference, st, practice = reference) {
   const focused = focusGoal(G).focused;
   const floors = [];
   let floorHalf = 0;
@@ -597,7 +722,11 @@ function breachOf(G, reference, st) {
     const now = weeklyHalf(st, m);
     const floor = G.bands.get(m).floor;
     if (focused.includes(m)) {
-      focusHalf += Math.max(0, was - now);
+      focusHalf += Math.max(0, weeklyHalf(practice, m) - now);
+      if (G.perf !== null && was >= floor && now < floor) {
+        floors.push(m);
+        floorHalf += floor - now;
+      }
     } else if (was >= floor && now < floor) {
       floors.push(m);
       floorHalf += floor - now;
@@ -755,7 +884,7 @@ function admission(G, st, session, entry, kind, balanceGuard = false) {
   return t > G.fitSec ? 'time' : null;
 }
 
-function addAdmitted(G, st, session, m, kind, reasons, balanceGuard = false) {
+function addAdmitted(G, st, session, m, kind, reasons, balanceGuard = false, type = kind) {
   let tried = false;
   const choice = chooseMuscle(G, G.pool, session, m, st.usage, (entry) => {
     if (tried) return false;
@@ -765,7 +894,7 @@ function addAdmitted(G, st, session, m, kind, reasons, balanceGuard = false) {
     return r === null;
   });
   if (choice === null) return null;
-  const slot = addSlot(G, session, choice, { type: kind, muscle: m, reason: kind }, st.usage, st.uid);
+  const slot = addSlot(G, session, choice, { type, muscle: m, reason: kind }, st.usage, st.uid);
   slot.rest = st.lowRest ? slot.rx.restLow : slot.rx.restDefault;
   assignWarmups(G, session);
   return slot;
@@ -775,8 +904,17 @@ function positions(G, session) {
   return new Map(orderedSlots(G, session).map((x, i) => [x, i]));
 }
 
+// A session has a free slot below its count: the agreed or engine-chosen count of `countCaps`, or, once a floor took an
+// exercise beyond the engine-chosen count (`openBeyondCount`), the plan's smallest count that raise made, which every
+// session may hold as it may hold the structure's (generator.md 2.6).
 function hasFreeSlot(st, session) {
-  return session.slots.length < st.caps[session.index];
+  const cap = floorRaised(st) ? Math.max(st.caps[session.index], structuralMax(st)) : st.caps[session.index];
+  return session.slots.length < cap;
+}
+
+// Whether a floor holds an exercise beyond the engine-chosen count (`openBeyondCount`).
+function floorRaised(st) {
+  return !st.exact && st.sessions.some((s) => s.slots.some((x) => x.reason === 'floor'));
 }
 
 // Focus room (generator.md 2.9 step 1), made before fit-the-minimum, once every floor is placed (L0 and LB) and before
@@ -1125,7 +1263,10 @@ function act(G, st, m, guard, open, floor = false, focusLevel = false) {
       .filter((s) => hasFreeSlot(st, s) && muscleCandidates(G, G.pool, s, m).length > 0)
       .sort((a, b) => sessionHalf(a, m) - sessionHalf(b, m) || a.slots.length - b.slots.length || a.index - b.index);
     for (const session of order) {
-      if (addAdmitted(G, st, session, m, 'volume', reasons, guard)) {
+      const slot = addAdmitted(G, st, session, m, 'volume', reasons, guard);
+      if (slot) {
+        // An exercise opened on the way to a floor (`openBeyondCount` reads it).
+        if (floor) slot.forFloor = true;
         st.causes.delete(m);
         return true;
       }
@@ -1144,7 +1285,13 @@ function act(G, st, m, guard, open, floor = false, focusLevel = false) {
   // for time takes surplus sets after L2, `reclaim`), or the target of a focus or assistance muscle, takes one more
   // isolation exercise for the muscle in a session with a free slot (`openBeyondCap`) before its cause is recorded.
   const focused = focusLevel && st.goal.focused.includes(m);
-  if (open && ((floor && !reasons.has('time')) || focused) && openBeyondCap(G, st, m, reasons, guard)) {
+  if (open && ((floor && !reasons.has('time')) || focused) && openBeyondCap(G, st, m, reasons, guard, floor)) {
+    st.causes.delete(m);
+    return true;
+  }
+  // A floor that still has no way for want of a free slot while a session that may train the muscle has the time
+  // takes one exercise beyond the engine-chosen count there (`openBeyondCount`) before its cause is recorded.
+  if (open && floor && st.raise === true && !reasons.has('time') && openBeyondCount(G, st, m, reasons)) {
     st.causes.delete(m);
     return true;
   }
@@ -1167,15 +1314,61 @@ function act(G, st, m, guard, open, floor = false, focusLevel = false) {
 // L1, the balance guard). Spreading is the cap's purpose, so an exercise beyond it comes only where nothing else can
 // serve the muscle: a shortfall with time and a free slot left is a gap of the generator, not a trade-off for the user.
 // Sessions are tried as Open tries them (the least of the muscle, the fewest exercises, the index).
-function openBeyondCap(G, st, m, reasons, balanceGuard) {
+function openBeyondCap(G, st, m, reasons, balanceGuard, forFloor = false) {
   const wide = beyondIsolationCap(G);
   const order = st.sessions
     .filter((s) => hasFreeSlot(st, s) && muscleCandidates(wide, G.pool, s, m).length > 0)
     .sort((a, b) => sessionHalf(a, m) - sessionHalf(b, m) || a.slots.length - b.slots.length || a.index - b.index);
   for (const session of order) {
-    if (addAdmitted(wide, st, session, m, 'volume', reasons, balanceGuard)) return true;
+    const slot = addAdmitted(wide, st, session, m, 'volume', reasons, balanceGuard);
+    if (slot) {
+      if (forFloor) slot.forFloor = true;
+      return true;
+    }
   }
   return false;
+}
+
+// Open beyond the count (generator.md 2.6 and 2.9 step 3; BRIEF §6 Volume with §1's order; R-06-009, the lead's
+// rule of Stage 7: a floor short for want of sets while a session has the time is a gap of the generator, given the
+// sets or the exercise before a decision). With the engine-chosen count ("you decide"; never an agreed count, which is
+// the user's), a muscle below its floor that no exercise can grow for, and that no session with a free slot can open
+// for, takes one exercise in a session that holds its count, may train the muscle and has the time: the selection
+// key's top candidate (beyond the isolation cap where the session already holds one), under Open's admission test, in
+// Open's session order. The exercise is a structural slot (type `rotation`, reason `floor`): the floor is one of §6's
+// rules, as coverage, frequency and the neglected areas are, so the plan's smallest count rises with it, by one, to the
+// largest number of structural slots in a session (`smallestCount`, `AUTO_COUNT_RAISED`; validator C6 reads the count
+// the same way), and every session may then hold that count (`hasFreeSlot`), as it may hold the structure's. Only a
+// session whose every exercise is structural or was opened for a floor can take it; those opened for a floor become
+// structural slots of the same kind (`rotation`, `floor`), so no session ever holds more than that count.
+function openBeyondCount(G, st, m, reasons) {
+  if (st.exact) return false;
+  const wide = beyondIsolationCap(G);
+  const floorOnly = (s) => s.slots.every((x) => SMALLEST_TYPES.has(x.type) || x.forFloor === true);
+  const order = st.sessions
+    .filter((s) => !hasFreeSlot(st, s) && floorOnly(s) && muscleCandidates(wide, G.pool, s, m).length > 0)
+    .sort((a, b) => sessionHalf(a, m) - sessionHalf(b, m) || a.slots.length - b.slots.length || a.index - b.index);
+  for (const session of order) {
+    const slot = addAdmitted(wide, st, session, m, 'floor', reasons, false, 'rotation');
+    if (slot) {
+      for (const x of session.slots) {
+        if (x.forFloor !== true || SMALLEST_TYPES.has(x.type)) continue;
+        x.type = 'rotation';
+        x.reason = 'floor';
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+// The slots of a session that count in the plan's smallest count (validator C6: anchor, rotation and pinned).
+function structuralCount(session) {
+  return session.slots.filter((x) => SMALLEST_TYPES.has(x.type)).length;
+}
+
+function structuralMax(st) {
+  return Math.max(0, ...st.sessions.map(structuralCount));
 }
 
 const WIDE = new WeakMap();

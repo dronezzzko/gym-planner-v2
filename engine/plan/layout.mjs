@@ -307,7 +307,7 @@ function isPerf(G, slot) {
  * The pairs of a session for its time estimate (generator.md 2.9): the pairs the user forces, then, when supersets are
  * allowed, compatible pairs that keep every set's rest (`keepsRest`) and the order classes (`keepsClassOrder`, D-092),
  * taken greedily, largest saving first (ties by the sorted id pair), while a pair saves time. The escalation time
- * modes of 2.9, run only when the in-order modes leave a floor short or a decision, also make pairs that move a later
+ * modes of 2.9, run only when the in-order modes leave a floor, a decision or a focus short (D-092, D-098), also make pairs that move a later
  * member ahead of an exercise of an earlier order class: `orderFirst` (modes 3 and 4) takes every in-order pair first,
  * so an out-of-order pair only joins exercises that no in-order pair took; `bySaving` (modes 5 and 6) takes all of
  * them by saving alone. `outOfOrderPairs` reports each out-of-order pair the layout keeps (`SUPERSET_OUT_OF_ORDER`).
@@ -835,6 +835,9 @@ export function exerciseOf(G, session, slot, key, group, restSeconds, warmups = 
   const slotInfo = { type: slot.type };
   if (slot.anchor) slotInfo.anchor = slot.anchor;
   if (slot.muscle) slotInfo.muscle = slot.muscle;
+  // A floor's exercise beyond the engine-chosen count (allocate.mjs `openBeyondCount`) is a rotation slot the fill
+  // placed, not the solver: the plan says why it is there.
+  if (slot.reason === 'floor') slotInfo.reason = 'floor';
   if (slot.lock) slotInfo.lock = slot.lock.kind;
   if (slot.pinned) slotInfo.pinned = true;
   return {

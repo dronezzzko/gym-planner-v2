@@ -1056,7 +1056,7 @@ function routineExercises(shape, sessionKey) {
 }
 
 async function savePlan(fake, plan, shape = plan) {
-  const folder = await postJson(fake, '/v1/routine_folders', { routine_folder: { title: plan.hevy.folderTitle } });
+  const { routine_folder: folder } = await postJson(fake, '/v1/routine_folders', { routine_folder: { title: plan.hevy.folderTitle } });
   plan.hevy.folderId = folder.id;
   for (const session of plan.prescription.sessions) {
     if (session.status === 'retired') continue;

@@ -30,9 +30,9 @@ Exercise notes, as written to Hevy:
 ```text
 DO: 2 x 8-10 per side, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.
 HOW: Rear foot on bench, laces down. Back knee straight down. Weight on the front foot.
-PROGRESS: all sets at 10 -> add one weight step, restart at 8.
+PROGRESS: all sets at 10 -> add 5 lb per dumbbell, restart at 8.
 SWAP: Reverse Lunge / Split Squat (Dumbbell)
-STOP: sharp, rising or lingering pain -> stop and swap.
+STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.
 ```
 
 **Dumbbell Row**
@@ -49,8 +49,8 @@ SWAP: Chest Supported Incline Row (Dumbbell)
 ```text
 DO: 2 x 8-10, stop 1-2 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 9 reps with 2 left.
 HOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close. Stop at a big stretch.
-PROGRESS: all sets at 10 -> add one weight step, restart at 8.
-SWAP: Single Leg Glute Bridge
+PROGRESS: all sets at 10 -> add 5 lb per dumbbell, restart at 8.
+SWAP: Single Leg Romanian Deadlift (Dumbbell) / gentler: Single Leg Glute Bridge
 ```
 
 **Incline Bench Press (Dumbbell)**
@@ -59,7 +59,7 @@ SWAP: Single Leg Glute Bridge
 DO: 2 x 8-15, stop 1-2 reps before failure. Rest 2 min 30 s.
 HOW: Bench at 30-45 degrees, blades back. Lower toward the upper chest. Slow, controlled stretch. Press up and together.
 PROGRESS: week 1 = calibration: set 1 over 10 -> keep it, add reps; under 8 -> drop 5 lb per dumbbell.
-SWAP: Floor Press (Dumbbell) / Bench Press (Dumbbell)
+SWAP: Bench Press (Dumbbell) / Floor Press (Dumbbell)
 ```
 
 Routine note:
@@ -67,6 +67,7 @@ Routine note:
 ```text
 Home Dumbbell 3x v1.
 Warm-up: 5 min easy, then 1 light ramp set before Bulgarian Split Squat (Dumbbell) and before Dumbbell Row.
+Range: full, but only as far as you control without pain.
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -90,7 +91,7 @@ DO: 2 x 8-15, stop 1-2 reps before failure. Rest 2 min 30 s.
 HOW: Dumbbell at the chest, toes out. Sit between the heels. Chest up, weight close. Drive through whole foot.
 PROGRESS: week 1 = calibration: set 1 over 10 -> keep it, add reps; under 8 -> drop 5 lb.
 SWAP: Squat (Bodyweight) / Split Squat (Dumbbell)
-STOP: sharp, rising or lingering pain -> stop and swap.
+STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.
 ```
 
 **Shoulder Press (Dumbbell)**
@@ -99,7 +100,7 @@ STOP: sharp, rising or lingering pain -> stop and swap.
 DO: 2 x 8-14, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner.
 HOW: Bench upright, back on the pad. Press up and slightly in. Back and head on the pad. Elbows a little forward.
 PROGRESS: week 1 = calibration: set 1 over 10 -> add 5 lb per dumbbell; under 8 -> drop 5 lb per dumbbell.
-SWAP: none as gentle here; if pain says stop, skip it today.
+SWAP: Overhead Press (Dumbbell) / none gentler; if pain says stop, skip it today.
 ```
 
 **Single Leg Romanian Deadlift (Dumbbell)**
@@ -107,8 +108,8 @@ SWAP: none as gentle here; if pain says stop, skip it today.
 ```text
 DO: 2 x 8-10 per side, stop 1-2 reps before failure. Rest 1 min 35 s. Start light: find a weight for about 9 reps with 2 left.
 HOW: One leg, weight in the other hand. Hinge at the standing hip. Hips square to the floor. Stop at a big stretch.
-PROGRESS: all sets at 10 -> add one weight step, restart at 8.
-SWAP: Glute Bridge / Single Leg Hip Thrust (Dumbbell)
+PROGRESS: all sets at 10 -> add 5 lb, restart at 8.
+SWAP: Single Leg Hip Thrust (Dumbbell) / Glute Bridge
 ```
 
 **Chest Supported Incline Row (Dumbbell)**
@@ -116,8 +117,8 @@ SWAP: Glute Bridge / Single Leg Hip Thrust (Dumbbell)
 ```text
 DO: 2 x 8-10, stop 1-2 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 9 reps with 2 left.
 HOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.
-PROGRESS: all sets at 10 -> add one weight step, restart at 8.
-SWAP: none as gentle here; if pain says stop, skip it today.
+PROGRESS: all sets at 10 -> add 5 lb per dumbbell, restart at 8.
+SWAP: Dumbbell Row / none gentler; if pain says stop, skip it today.
 ```
 
 Routine note:
@@ -125,6 +126,7 @@ Routine note:
 ```text
 Home Dumbbell 3x v1.
 Warm-up: 5 min easy, then 1 light ramp set before Goblet Squat and before Shoulder Press (Dumbbell).
+Range: full, but only as far as you control without pain.
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -144,11 +146,11 @@ Exercise notes, as written to Hevy:
 **Romanian Deadlift (Dumbbell)**
 
 ```text
-DO: 2 x 8-10, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 2 left.
+DO: 2 x 8-10, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.
 HOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close.
-PROGRESS: all sets at 10 -> add one weight step, restart at 8.
-SWAP: Single Leg Glute Bridge / Glute Bridge
-STOP: sharp, rising or lingering pain -> stop and swap.
+PROGRESS: all sets at 10 -> add 5 lb per dumbbell, restart at 8.
+SWAP: Single Leg Romanian Deadlift (Dumbbell) / gentler: Single Leg Glute Bridge
+STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.
 ```
 
 **Bench Press (Dumbbell)**
@@ -157,7 +159,7 @@ STOP: sharp, rising or lingering pain -> stop and swap.
 DO: 2 x 8-15, stop 1-2 reps before failure. Rest 1 min 35 s.
 HOW: Feet planted, shoulder blades back. Elbows slightly tucked. Slow, controlled stretch. Press up and together.
 PROGRESS: week 1 = calibration: set 1 over 10 -> keep it, add reps; under 8 -> drop 5 lb per dumbbell.
-SWAP: Floor Press (Dumbbell) / Incline Push Ups
+SWAP: Push Up / gentler: Floor Press (Dumbbell)
 ```
 
 **Lateral Lunge**
@@ -166,7 +168,7 @@ SWAP: Floor Press (Dumbbell) / Incline Push Ups
 DO: 2 x 8-15 per side, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner.
 HOW: Feet together, hands at the chest. Step wide, sit back. Other leg straight. Push back to the start.
 PROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.
-SWAP: Wall Sit / Squat (Bodyweight)
+SWAP: Goblet Squat / gentler: Wall Sit
 ```
 
 **Dumbbell Row**
@@ -183,6 +185,7 @@ Routine note:
 ```text
 Home Dumbbell 3x v1.
 Warm-up: 5 min easy, then 1 light ramp set before Romanian Deadlift (Dumbbell) and before Bench Press (Dumbbell).
+Range: full, but only as far as you control without pain.
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -263,4 +266,4 @@ To undo a change, run recalculate-plan and ask it to roll back to an earlier ver
 
 ## Basis
 
-Every rating, caution and coaching rule here rests on general evidence-based practice unless the rules file or the exercise database names a verified expert claim for it (rules version 1.0.0, database version 1.0.0).
+Every rating, caution and coaching rule here rests on general evidence-based practice unless the rules file or the exercise database names a verified expert claim for it (rules version 1.0.0, database version 1.1.0).

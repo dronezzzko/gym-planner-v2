@@ -308,12 +308,15 @@ describe('a muscle focus adds volume to its muscles and crowds out no floor (R-0
 
   // The lead's rule for R-06-047 (Stage 7 round 2): a focus no longer takes a floor the plan without it meets, so a
   // shortfall outside the focus is often the profile's own. The plan without the focus is priced only when it settles a
-  // decision the focus plan leaves open (options.mjs): here once where a bench focus's practice costs floors, once where
-  // the plan without the focus is short of the same floors.
+  // decision the focus plan leaves open (options.mjs): here once where the plan without the focus is short of the same
+  // floors, once where a bench focus's heavy exposure, its least practice, still costs a floor at 60 minutes
+  // (FOCUS_LIMITED `takes`). The Stage 7 final round changed the second profile (advanced lean full body 3 days at 75
+  // minutes before): a performance focus now limits its practice to keep the floors of the plan without it, and there
+  // it keeps every one.
   test('a focus that leaves a muscle outside it below its floor prices the plan without the focus exactly when that plan settles a decision, never recommended (R-06-047)', () => {
     const BENCH = { kind: 'performance', entryId: 'barbell_bench_press' };
     const priced = [];
-    for (const o of [{ level: 'beginner', goals: ['mass'], days: 2, planType: 'full_body', cap: 60 }, { level: 'advanced', goals: ['lean'], days: 3, planType: 'full_body', cap: 75 }]) {
+    for (const o of [{ level: 'beginner', goals: ['mass'], days: 2, planType: 'full_body', cap: 60 }, { level: 'intermediate', goals: ['mass'], days: 4, planType: 'full_body', cap: 60 }]) {
       const { plan } = generateShipped({ ...o, focus: BENCH });
       const plain = generateShipped(o).plan;
       assert.ok(findingsOf(plan, 'VOLUME_BELOW_FLOOR').some((f) => f.params.class === undefined), `${JSON.stringify(o)}: a muscle outside the focus is short`);
@@ -465,8 +468,13 @@ describe('a performance focus means more practice and close variations (R-06-050
           assert.equal(limited[0].severity, 'tradeoff');
         }
         if (goals.includes('strength') && limited.length > 0 && limited[0].params.exposures >= 2) assert.ok(limited[0].params.baseline >= 2, JSON.stringify(limited[0].params));
+        // R-06-047 (Stage 7 final round) changed the last assertion, which asked for a close variant in every profile:
+        // time allows one only where it takes no floor the plan without the focus meets; otherwise the practice is
+        // limited and its FOCUS_LIMITED names the floors it keeps (`floors`).
         const variants = out.plan.sessions.flatMap((s) => s.exercises).filter((x) => x.entryId !== 'barbell_bench_press' && out.db.entries.get(x.entryId).liftFamily === 'bench_press');
-        assert.ok(variants.length >= 1, `a close variant: ${out.plan.sessions.map((s) => s.exercises.map((x) => x.entryId).join(',')).join(' | ')}`);
+        const keptFloors = limited[0]?.params.floors ?? [];
+        assert.ok(variants.length >= 1 || keptFloors.length > 0, `a close variant: ${out.plan.sessions.map((s) => s.exercises.map((x) => x.entryId).join(',')).join(' | ')}`);
+        for (const m of keptFloors) assert.ok(weeklyOf(out.plan, m).sets >= weeklyOf(out.plan, m).floor, `${m}: a floor the limited practice keeps`);
       });
     }
   }
@@ -527,5 +535,148 @@ describe('the beginner band: met when the cap holds it, a priced decision when i
     assert.ok(short.length > 0);
     for (const f of short) assert.deepEqual([f.severity, f.params.cause], ['decision', 'time'], scopeOf(f).muscle);
     for (const s of plan.sessions) assert.ok(s.estimatedSec <= plan.budget.budgetSec, s.key);
+  });
+});
+
+// The Stage 7 re-audit's generator residuals (R-06-047, R-06-009, R-06-010) and D-098, as properties over bounded
+// samples of the shipped database (seconds to run; the full sweeps are in docs/design/generator.md 2.4 and 2.9).
+describe('Stage 7 final round: the re-audit\'s generator residuals over samples of the shipped database (R-06-047, R-06-009, R-06-010, D-098)', () => {
+  const BENCH = { kind: 'performance', entryId: 'barbell_bench_press' };
+  const limitedOf = (plan) => findingsOf(plan, 'FOCUS_LIMITED');
+
+  // R-06-047 (1): a bench focus takes no floor the plan without the focus meets: it locks fewer exposures of the lift
+  // (FOCUS_LIMITED {entryId} with the floors that keeps), and where even its heavy exposure costs one, FOCUS_LIMITED
+  // {muscle} `takes` names it. The sample holds the re-audit's two examples (full body 4 and upper/lower 4 at 60 minutes,
+  // whose plans without the focus are ok) and profiles where the focus's practice was limited or still takes a floor.
+  const benchSample = [
+    { level: 'intermediate', goals: ['mass'], planType: 'full_body', days: 4, cap: 60 },
+    { level: 'intermediate', goals: ['mass'], planType: 'upper_lower', days: 4, cap: 60 },
+    { level: 'intermediate', goals: ['lean'], planType: 'full_body', days: 3, cap: 75 },
+    { level: 'beginner', goals: ['strength'], planType: 'full_body', days: 2, cap: 75 },
+    { level: 'advanced', goals: ['mass'], planType: 'balanced', days: 5, cap: 45 },
+  ];
+  const label = (o) => `${o.level} ${o.goals.join('+')} ${o.planType} ${o.days} days at ${o.cap} min`;
+
+  test('R-06-047: a bench focus keeps every floor the plan without the focus meets, or FOCUS_LIMITED takes names it; a limited practice names the floors it keeps', () => {
+    for (const o of benchSample) {
+      const plain = generateShipped(o).plan;
+      const { plan } = generateShipped({ ...o, focus: BENCH });
+      const takes = new Set(limitedOf(plan).flatMap((f) => f.params.takes ?? []));
+      for (const m of MAJORS) {
+        const [was, now] = [weeklyOf(plain, m), weeklyOf(plan, m)];
+        if (was.sets < was.floor || now.sets >= now.floor) continue;
+        assert.ok(takes.has(m), `${label(o)}: ${m} ${was.sets} -> ${now.sets} of a floor of ${now.floor}, undisclosed`);
+      }
+      for (const f of limitedOf(plan).filter((x) => scopeOf(x).entryId !== undefined && x.params.floors)) {
+        assert.ok(f.params.exposures < f.params.wanted && f.params.exposures >= 1, `${label(o)}: ${JSON.stringify(f.params)}`);
+        for (const m of f.params.floors) assert.ok(weeklyOf(plan, m).sets >= weeklyOf(plan, m).floor, `${label(o)}: ${m} is a floor the limit keeps`);
+      }
+      assert.ok(plan.sessions.some((s) => s.exercises.some((x) => x.entryId === 'barbell_bench_press' && x.slot?.lock === 'perfHeavy')), `${label(o)}: the lift keeps its heavy exposure`);
+    }
+  });
+
+  test('R-06-047, the re-audit\'s example: intermediate mass full body 4 days at 60 minutes keeps side delts, abs and rear delts at their floors by locking the bench in two sessions of four', () => {
+    const o = benchSample[0];
+    const plain = generateShipped(o).plan;
+    const { plan } = generateShipped({ ...o, focus: BENCH });
+    assert.equal(plain.status, 'ok');
+    for (const m of ['side_delts', 'abs', 'rear_delts', 'calves']) assert.ok(weeklyOf(plan, m).sets >= weeklyOf(plan, m).floor, `${m}: ${weeklyOf(plan, m).sets}`);
+    const practice = findingsWith(plan, 'FOCUS_LIMITED', { entryId: 'barbell_bench_press' });
+    assert.deepEqual(practice.map((f) => [f.severity, f.params.exposures, f.params.wanted]), [['tradeoff', 2, 4]]);
+    assert.ok(practice[0].params.floors.includes('side_delts'), JSON.stringify(practice[0].params));
+    // The heavy exposure still costs biceps one set at 60 minutes: disclosed, and the plan without the focus priced.
+    assert.ok(findingsOf(plan, 'FOCUS_LIMITED').some((f) => f.params.takes?.includes('biceps')));
+    assert.ok((plan.options ?? []).some((x) => x.change.focus === null && x.status === 'ok' && x.recommended === false));
+  });
+
+  // R-06-009 (2): the lead's rule of the Stage 7 final round: a beginner's floor short for want of sets while a session
+  // has the time is given the sets or an exercise beyond the engine-chosen count before a decision, so every floor a
+  // beginner's plan leaves short is short for time; the count it raises is the plan's smallest count, reported, and
+  // read by the validator as the plan's own (no COUNT_REDUCED).
+  test('R-06-009: beginner full body 2 and 3, balanced 2 and 3 and push/pull/legs 3 at 60 to 90 minutes leave a floor short only for time, and a raised count is reported and valid', () => {
+    const autoMax = shippedContext().rules.get('generator.countAutoMax').beginner;
+    for (const goals of [['strength'], ['mass', 'strength'], ['mass'], ['lean']]) {
+      for (const [planType, days] of [['full_body', 2], ['full_body', 3], ['balanced', 2], ['balanced', 3], ['push_pull_legs', 3]]) {
+        for (const cap of [60, 75, 90]) {
+          const o = { level: 'beginner', goals, planType, days, cap };
+          const { plan } = generateShipped(o);
+          for (const f of findingsOf(plan, 'VOLUME_BELOW_FLOOR')) assert.equal(f.params.cause, 'time', `${label(o)}: ${scopeOf(f).muscle} ${f.params.sets}`);
+          const counts = plan.sessions.map((s) => s.exercises.length);
+          assert.ok(Math.max(...counts) <= Math.max(autoMax, plan.exerciseCount.smallestCount), `${label(o)}: ${counts}`);
+          if (Math.max(...counts) > autoMax) assert.equal(findingsWith(plan, 'AUTO_COUNT_RAISED').length, 1, label(o));
+          assert.equal(plan.validation.blocking.some((k) => k.startsWith('COUNT_')), false, `${label(o)}: ${plan.validation.blocking}`);
+        }
+      }
+    }
+  });
+
+  // The first floor beyond the count is a structural slot (rotation, reason floor) in a session of structural slots
+  // only; it raises the plan's smallest count to 7, which every session may then hold, so the other two floors open
+  // their exercise in the other sessions as Open does.
+  test('R-06-009: the re-audit\'s beginner strength full body 3 days at 75 minutes reaches every arm and shoulder floor with a seventh exercise in each session', () => {
+    const { plan } = generateShipped({ level: 'beginner', goals: ['strength'], planType: 'full_body', days: 3, cap: 75 });
+    for (const m of ['triceps', 'biceps', 'side_delts']) assert.ok(weeklyOf(plan, m).sets >= 6, `${m}: ${weeklyOf(plan, m).sets}`);
+    const floors = plan.sessions.flatMap((s) => s.exercises.filter((x) => x.slot?.reason === 'floor').map((x) => [s.key, x.slot.type, x.slot.muscle]));
+    assert.equal(floors.length, 1);
+    assert.equal(floors[0][1], 'rotation');
+    assert.deepEqual(plan.sessions.map((s) => s.exercises.length), [7, 7, 7]);
+    assert.deepEqual(findingsWith(plan, 'AUTO_COUNT_RAISED').map((f) => f.params), [{ autoMax: 6, smallestCount: 7 }]);
+    for (const s of plan.sessions) assert.ok(s.estimatedSec <= plan.budget.budgetSec, s.key);
+  });
+
+  // R-06-009 (3): a beginner's glutes are kept within the band where the structure allows. Four full-body sessions each
+  // need a hip-dominant lift, and every hinge a beginner may do trains the glutes as a primary muscle (Stage 6 FR-01
+  // keeps it so), so the least the structure gives is 4 x 2 x 1 + 4 x 2 x 1/2 = 12 sets: the knee anchors are glute
+  // secondary (the belt squat, glutes primary, gave 13 before), and 12 stays a disclosed decision.
+  test('R-06-009: a beginner\'s full body 4 holds the glutes at the structure\'s least of 12, every knee anchor glute-secondary and every hip anchor a glute or hamstring lift', () => {
+    for (const goals of [['mass'], ['lean']]) {
+      for (const cap of [45, 60, 75, 90]) {
+        const o = { level: 'beginner', goals, planType: 'full_body', days: 4, cap };
+        const { plan, db } = generateShipped(o);
+        assert.equal(weeklyOf(plan, 'glutes').sets, 12, label(o));
+        assert.deepEqual(findingsWith(plan, 'VOLUME_ABOVE_CEILING', { muscle: 'glutes' }).map((f) => [f.params.sets, f.params.cause]), [[12, 'structure']], label(o));
+        for (const s of plan.sessions) {
+          const knee = db.entries.get(s.exercises.find((x) => x.slot?.anchor === 'knee').entryId);
+          const hip = db.entries.get(s.exercises.find((x) => x.slot?.anchor === 'hip').entryId);
+          assert.ok(!knee.muscles.primary.includes('glutes') && knee.muscles.secondary.includes('glutes'), `${label(o)} ${s.key}: ${knee.id}`);
+          assert.ok(hip.muscles.primary.some((m) => ['glutes', 'hamstrings'].includes(m)), `${label(o)} ${s.key}: ${hip.id}`);
+        }
+        assert.ok(plan.sessions.some((s) => s.exercises.some((x) => x.slot?.anchor === 'knee' && x.because === 'ceiling')), `${label(o)}: an anchor gave way for the ceiling`);
+      }
+    }
+  });
+
+  test('R-06-009: where a beginner\'s glutes stay above their ceiling, no knee anchor the selection chose trains them as a primary muscle (a glute-secondary knee lift is in the pool)', () => {
+    for (const goals of [['strength'], ['mass', 'strength'], ['mass']]) {
+      for (const [planType, days] of [['full_body', 2], ['full_body', 3], ['full_body', 4], ['upper_lower', 4], ['balanced', 5], ['push_pull_legs', 6]]) {
+        const o = { level: 'beginner', goals, planType, days, cap: 60 };
+        const { plan, db } = generateShipped(o);
+        if (findingsWith(plan, 'VOLUME_ABOVE_CEILING', { muscle: 'glutes' }).length === 0) continue;
+        for (const s of plan.sessions) {
+          for (const x of s.exercises.filter((y) => y.slot?.anchor === 'knee' && y.slot.lock === undefined && y.slot.pinned !== true)) {
+            assert.ok(!db.entries.get(x.entryId).muscles.primary.includes('glutes'), `${label(o)} ${s.key}: ${x.entryId}`);
+          }
+        }
+      }
+    }
+  });
+
+  // D-098 (amends D-092): a focus below its target opens the out-of-order escalation as a floor does. An intermediate's
+  // push/pull/legs week of six days at 60 minutes meets every floor in exercise order; its quads focus stood at 15 of 20
+  // in mode 2 before. The escalation's mode 4 gives it 18 with one out-of-order pair, reported; the same profile without
+  // the focus does not escalate.
+  test('D-098: a focus below its target takes the escalation\'s out-of-order pair, reported as SUPERSET_OUT_OF_ORDER; without the focus the plan stays in order', () => {
+    const o = { level: 'intermediate', goals: ['mass'], planType: 'push_pull_legs', days: 6, cap: 60 };
+    const plain = generateShipped(o).plan;
+    const { plan } = generateShipped({ ...o, focus: { kind: 'muscle', muscles: ['quads'], preferEmphasis: [] } });
+    assert.ok(plain.budget.timeMode <= 2, `without the focus: mode ${plain.budget.timeMode}`);
+    assert.deepEqual(findingsOf(plain, 'SUPERSET_OUT_OF_ORDER'), []);
+    assert.equal(plan.budget.timeMode, 4);
+    assert.equal(plan.status, 'ok');
+    assert.deepEqual(findingsOf(plan, 'VOLUME_BELOW_FLOOR'), []);
+    assert.equal(weeklyOf(plan, 'quads').sets, 18);
+    const pairs = findingsOf(plan, 'SUPERSET_OUT_OF_ORDER');
+    assert.equal(pairs.length, 1);
+    assert.equal(pairs[0].severity, 'tradeoff');
   });
 });

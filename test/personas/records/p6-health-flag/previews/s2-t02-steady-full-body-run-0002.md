@@ -1,19 +1,40 @@
-I refreshed the notes and ran the preview again. Nothing has been sent to Hevy yet.
+I previewed it again with the notes refresh. Before you confirm, there's one thing that doesn't match what you asked for:
 
-**What the refresh changed:** one line. In both A and B, the technique (HOW) line on Squat (Smith Machine) gets a new cue at the end:
-> HOW: Stops set, feet slightly forward. Brace, then unhook. Knees track over toes. **Drive the floor away.**
+- **The notes refresh isn't visible.** This preview no longer counts any exercise note as outdated, but it doesn't show a single HOW (technique) or SWAP (alternative exercise) line changing, and it gives no reason. So I can't show you what the refresh changes in those lines, or tell you whether it changes them in Hevy at all. Everything else, the weights, reps and the other note lines, is exactly what's listed below.
+- **"Change something"** can switch you back to "Keep them". The update would then go ahead without the refresh, and those lines would stay as they are.
 
-No swap lines changed.
+**The changes in this preview** (the same weights and reps as the first preview):
 
-The rest of this preview is the same as the last one:
-- **A - Full Body:** Squat and Bench Press stay at 50 kg, aim for 9 (was 8). Rear Delt Reverse Fly is set at 20 kg, with the range going from 12-20 to 12-23, aiming for 23. Plank goes from 30 s to 35 s. Bent Over Row and Back Extension are unchanged.
-- **B - Full Body:** Squat stays at 50 kg and Overhead Press at 27.5 kg, both aiming for 9 (was 8). Weighted Back Extension is set at 0 kg added, aiming for 9. Lat Pulldown stays at 45 kg, aiming for 9 (was 8). Standing Calf Raise stays at 50 kg, aiming for 13 (was 12). Crunch is unchanged.
-- **C - Full Body:** Bench Press stays at 50 kg and Leg Press at 117.5 kg, both aiming for 9 (was 8). Cable Pull Through is set at 105 kg, aiming for 10. Seated Row is set at 50 kg, aiming for 12. Calf Press is set at 65 kg, aiming for 13. Lateral Raise stays at 5 kg per dumbbell, aiming for 13 (was 12).
-- **Notes:** the week-1 calibration lines become your regular progression steps, and the rep aims appear on each DO line.
+**A - Full Body**
+- Squat (Smith Machine): 50 kg × 8-10, aim for 9 (was 8)
+- Bench Press (Barbell): 50 kg × 8-10, aim for 9 (was 8)
+- Rear Delt Reverse Fly (Machine): working weight 20 kg, range 12-20 → 12-23, aim for 23 (was 12)
+- Plank: 30 s → 35 s
+- Unchanged: Bent Over Row (Barbell), Back Extension (Hyperextension)
 
-**What gets written:** your three routines (A, B and C - Full Body) are updated in Hevy, and the new plan version is saved locally. Nothing permanent is created.
+**B - Full Body**
+- Squat (Smith Machine): 50 kg × 8-10, aim for 9 (was 8)
+- Overhead Press (Barbell): 27.5 kg × 8-12, aim for 9 (was 8)
+- Back Extension (Weighted Hyperextension): 0 kg added, 8-12, aim for 9 (was 8)
+- Lat Pulldown (Cable): 45 kg × 8-13, aim for 9 (was 8)
+- Standing Calf Raise (Machine): 50 kg × 12-20, aim for 13 (was 12)
+- Unchanged: Crunch
 
-**Apply these changes?**
-  a) Change something: tell me what to adjust, and I'll preview again.
-  b) Apply changes: update the three routines in Hevy and save the plan locally.
-  c) Not now: nothing is sent or saved, and the next run starts from these same workouts.
+**C - Full Body**
+- Bench Press (Barbell): 50 kg × 8-10, aim for 9 (was 8)
+- Leg Press (Machine): 117.5 kg × 8-12, aim for 9 (was 8)
+- Cable Pull Through: working weight 105 kg, 8-12, aim for 10 (was 8)
+- Seated Row (Machine): working weight 50 kg, 8-12, aim for 12 (was 8)
+- Calf Press (Machine): working weight 65 kg, 12-20, aim for 13 (was 12)
+- Lateral Raise (Dumbbell): 5 kg per dumbbell × 12-30, aim for 13 (was 12)
+
+**Notes:** the DO and PROGRESS lines are updated to match, the same lines as in the first preview.
+
+**What gets written:** your three routines, A, B and C - Full Body, are updated in place in Hevy, and the plan is saved locally. Nothing new is created and nothing is permanent.
+
+**Apply:** Apply these changes?
+- a. Change something: go back and change an answer, for example "Keep them" for the notes.
+- b. Apply changes: update A, B and C - Full Body in Hevy and save the plan locally.
+- c. Not now: send and save nothing. Your workouts stay unprocessed, so the next update starts from them.
+
+Please reply with your choice.

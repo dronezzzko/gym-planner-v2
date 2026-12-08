@@ -1,31 +1,25 @@
-Thanks, I've saved those answers. The planner has recalculated your plan. Before I can show you the final preview, there's one question and one suggestion.
+I've run the recalculation. Before I can show you the final changes, the planner needs three answers from you.
 
-**Five exercises go up to 50 lb.** All their sets reached the top of the range, so these step up to the next weight: Bulgarian Split Squat, Romanian Deadlift (in A and C), Squat, Single Leg Romanian Deadlift and Chest Supported Incline Row. Lateral Lunge gets a higher rep target. I'll show the full list of changes once we've settled the two items below.
+**What the planner found**
+Five exercises reached the top of their rep range on every set, so they move up to 50 lb: Bulgarian Split Squat, both Romanian Deadlifts, Squat, Chest Supported Incline Row and Single Leg Romanian Deadlift. Lateral Lunge gets a higher rep target. I'll show the full list of changes once these questions are answered.
 
-**Two exercises are at your heaviest dumbbells.** You got every set to 15 reps on both. That's the top of the range at the heaviest weight you have:
-- **Incline Bench Press (Dumbbell)**, in A and C: 50 lb per dumbbell
-- **Dumbbell Row**, in A and C: 50 lb
+**Two exercises can't go any further with your current dumbbells**
+- **Incline Bench Press (Dumbbell)**, in A and C: 50 lb per dumbbell, with every set at 15 reps.
+- **Dumbbell Row**, in A and C: 50 lb, with every set at 15 reps.
 
-The planner found no next step for them:
-- **A swap is out.** No similar exercise fits, or the one that would is already in that session.
-- **An extra set is out.** It would run past the time the planner plans for that session.
+Every set at 15 with your heaviest dumbbells is a strong result. The catch is that the planner has no next step for these within your equipment. No similar exercise fits as a swap, and an extra set would take those sessions past the time the planner allows for them. So both exercises stay at 50 lb with every set at 15, and they won't progress for now. Heavier dumbbells would open a next step. A longer session time would allow an extra set. Either one can be reported at any check-in.
 
-So both stay at 50 lb with every set at 15 and won't progress for now. Two changes would open more options, and you'd report either at a future check-in:
-- heavier dumbbells, if you get them
-- a longer session time
+**1. Logged reps.** Several of your Shoulder Press (Dumbbell) sessions in B - Full Body were logged with exactly the numbers Hevy fills in (the grey placeholders), with no RPE (a rating of how hard the set felt). Were those the reps you really did?
+- a) Real reps. Recommended: you really did them, so they count normally.
+- b) Just ticked: you ticked the sets without typing what you did, so those sets are left out.
 
-**1. Logged reps.** Some sets of **Shoulder Press (Dumbbell)** in *B - Full Body* were logged at exactly the numbers Hevy fills in by default. Were those the reps you really did?
-- a. Real reps: recommended. You really did them, so they count normally.
-- b. Just ticked: you only ticked the sets, so they're left out.
+**2. Easy week.** You've trained for about 8 weeks since the plan started, so a planned easy week is due. An easy week is a lighter week to recover, and it's part of good training. For one week of sessions across the whole plan you'd do fewer sets and slightly lighter weights, with more reps in reserve (RIR: how many more reps you could have done). The update after that week returns to the planned loads by itself. It doesn't change the 50 lb limit on the two exercises above.
+- a) Easy week. Recommended: one lighter week for the whole plan, then back to the planned loads.
+- b) Not now: the plan carries on as it is, and I'll ask again at the next update.
+- c) No thanks: not offered again for a few weeks, unless recovery or performance starts to slip.
 
-**2. Easy week.** It's been 8 weeks of hard training since the plan started, so a planned lighter week is due. It covers the whole plan for one week:
-- fewer sets
-- slightly lighter weights
-- more RIR (reps in reserve: how many more reps you could still have done)
+**3. Exercise notes.** Two of your exercise notes have HOW lines (technique cues) and SWAP lines (alternatives) from an older version of the planner's data. Should I refresh them?
+- a) Refresh notes: update those lines to the current version.
+- b) Keep them: leave those lines as they are.
 
-The update after that week puts you back on your planned weights automatically. Regular easy weeks are part of good training: they help you recover so you can keep progressing. It won't change the 50 lb limit above.
-- a. Easy week: recommended. One lighter week, then back to the plan.
-- b. Not now: the plan carries on as it is, and I'll ask again at the next update.
-- c. No thanks: I won't suggest it again for a few weeks, unless things get worse.
-
-Reply like this: `1: a, 2: a`. Nothing has been sent to Hevy yet.
+Reply like this: `1: a, 2: a, 3: a`

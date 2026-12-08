@@ -1,27 +1,51 @@
 Here's the preview. **Nothing has been sent yet.**
 
-## What will be created in Hevy
+## What would be created in Hevy
 
 - **Folder:** Full Body 3x
-- **Routines:** A - Full Body, B - Full Body, C - Full Body. The letters give the order.
+- **Routines:** A - Full Body, B - Full Body, C - Full Body
 
-All four are new and permanent: Hevy's API can't delete them. Only you can, in the Hevy app. Your account is Pro, so the free-account limits don't apply.
+These are permanent: Hevy's API can't delete anything it creates. Only you can, in the Hevy app. Your account is Pro, so there are no routine limits to worry about.
 
 ## What's in each routine
 
-Every exercise starts with an empty weight, meaning you find your working weight in week one. Every set says to stop 2 reps before failure. No warm-up sets are written into the routines.
+Every exercise says "stop 2 reps before failure". There are no written warm-up sets. Every weight is empty for now: "find your working weight", or just body weight for back extensions and crunches.
 
-- **A:** Single Leg Press 2x8 (rest 2 min) · Back Extension 2x10-15 (2 min) · **Chest Press 3x8 paired with Reverse Crunch 3x10-20** (rest 1 min 15 s after each pair) · Seated Row 2x8 (2 min) · Rear Delt Reverse Fly 2x12-20 (1 min)
-- **B:** **Leg Press 2x8 paired with Calf Press 3x12-20** (rest 1 min 10 s after each pair; the third Calf Press set on its own) · Weighted Back Extension 2x8 (2 min 30 s) · **Shoulder Press 3x8 paired with Crunch 3x12-30** (1 min after each pair) · Lat Pulldown 2x8 (2 min)
-- **C:** Single Leg Press 2x8 (2 min) · Back Extension 2x10-15 (2 min) · Chest Press 2x8 (2 min) · **Seated Row 3x8 paired with Lateral Raise 3x12-20** (1 min 10 s after each pair) · Standing Calf Raise 2x12-20 (1 min)
+- **A - Full Body**
+  - Single Leg Press (Machine): 2 × 8, rest 2 min
+  - Back Extension (Hyperextension): 2 × 10-15, rest 2 min
+  - Superset 1: Chest Press (Machine), 3 × 8, rest 0 s, then Reverse Crunch, 3 × 10-20, rest 1 min 15 s
+  - Seated Row (Machine): 2 × 8, rest 2 min
+  - Rear Delt Reverse Fly (Machine): 2 × 12-20, rest 1 min
+- **B - Full Body**
+  - Superset 1: Leg Press (Machine), 2 × 8, rest 0 s, then Calf Press (Machine), 3 × 12-20, rest 1 min 10 s. The third calf set is done alone.
+  - Back Extension (Weighted Hyperextension): 2 × 8, rest 2 min 30 s
+  - Superset 2: Seated Shoulder Press (Machine), 3 × 8, rest 0 s, then Crunch, 3 × 12-30, rest 1 min
+  - Lat Pulldown (Cable): 2 × 8, rest 2 min
+- **C - Full Body**
+  - Single Leg Press (Machine): 2 × 8, rest 2 min
+  - Back Extension (Hyperextension): 2 × 10-15, rest 2 min
+  - Chest Press (Machine): 2 × 8, rest 2 min
+  - Superset 1: Seated Row (Machine), 3 × 8, rest 0 s, then Lateral Raise (Dumbbell), 3 × 12-20, rest 1 min 10 s
+  - Standing Calf Raise (Machine): 2 × 12-20, rest 1 min
 
 ## The notes
 
-- **Each routine note** has the plan name and version, the warm-up (5 minutes easy, then light ramp sets before the lifts the note names), what to do after a missed day, the pain rule, and a line saying this is general fitness guidance.
-- **Each exercise note** has DO (sets, reps, effort, rest), HOW (setup and cues), PROGRESS (when to add weight) and SWAP (one or two exercises that are no harder on any joint). One exercise per routine also carries the STOP line, a short form of the pain rule.
+**Each routine note has:**
+- the plan name and version
+- the warm-up: 5 minutes easy, then light ramp-up sets before named lifts
+- what to do after a missed day
+- the short pain rule
+- a line saying this is general fitness guidance
 
-Nothing personal is in any title or note: no name, no gym, nothing from your answers.
+**Each exercise note has:**
+- **DO:** sets, reps, effort and rest
+- **HOW:** setup and cues
+- **PROGRESS:** when to add weight
+- **SWAP:** up to two exercises. Option 1 is for a busy or missing machine and may be harder on a joint. Option 2 is the gentler one, the one to take for pain.
 
-**Notes: before you decide, would you like to read the exact notes?**
-1. **Show me**: Recommended. Every note exactly as Hevy will show it, with each lift's set layout. Nothing is sent or saved.
+One exercise per routine also carries a **STOP** line for sharp, rising or lingering pain. Every exercise note in this plan names at least one swap.
+
+**Before you decide, would you like to read the exact notes?**
+1. **Show me**: *Recommended:* every note as Hevy will show it, with each lift's set layout. Nothing is sent or saved.
 2. **Not needed**

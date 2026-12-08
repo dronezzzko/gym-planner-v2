@@ -20,7 +20,8 @@ const FIXTURE = JSON.parse(fs.readFileSync(FIXTURE_FILE, 'utf8'));
 const SCHEMA = JSON.parse(fs.readFileSync(SCHEMA_FILE, 'utf8'));
 
 // DESIGN.md 6b "Keys and defaults": every key with its kind letter (E evidence-dependent, G engineering, P platform,
-// B brief).
+// B brief, O owner: a coaching value the project owner decided; R-06-001 moved progression.painBuildBackShareBp,
+// D-096 (2), and progression.volumeDownSetsLess, DESIGN.md 16.4 #28, out of the engine's code).
 const SECTION_6B = `
 premise.loadManagement E
 volume.bands E
@@ -129,6 +130,8 @@ progression.tickedAskAfter G
 progression.skip G
 progression.calibrationAskAfterRuns G
 progression.buildBackSteps E
+progression.painBuildBackShareBp O
+progression.volumeDownSetsLess E
 progression.proposals G
 signals.window G
 signals.broadDrop E
@@ -182,7 +185,7 @@ versions.retirePrefix P
 
 const KEYS_6B = SECTION_6B.map(([key]) => key);
 const LETTER = Object.fromEntries(SECTION_6B);
-const KINDS_OF_LETTER = { E: ['evidence', 'heuristic'], G: ['engineering'], P: ['platform'], B: ['brief'] };
+const KINDS_OF_LETTER = { E: ['evidence', 'heuristic'], G: ['engineering'], P: ['platform'], B: ['brief'], O: ['owner'] };
 const RECORD_FIELDS = ['value', 'unit', 'kind', 'rationale', 'sources', 'confidence', 'brief', 'facts', 'dissent'];
 
 const VERIFIED = 'SRC-fixture-2026#1';
@@ -407,12 +410,14 @@ function expectNoProblems(raw, registry = syntheticRegistry()) {
 const param = (raw, key) => raw.parameters[key];
 
 describe('RULE_KEYS', () => {
-  // Stage 7 R-06-001 added warmup.shortCap (D-074's short-cap ramp, out of layout.mjs) after warmup.minLoad.
-  test('is exactly the 153 keys of DESIGN.md 6b, in its order', () => {
-    assert.equal(KEYS_6B.length, 153);
+  // Stage 7 R-06-001 added warmup.shortCap (D-074's short-cap ramp, out of layout.mjs) after warmup.minLoad, and
+  // progression.painBuildBackShareBp (decide.mjs's PAIN_BUILD_BACK_SHARE_BP) and progression.volumeDownSetsLess
+  // (overlays.mjs's VOLUME_DOWN_SETS_LESS) after progression.buildBackSteps.
+  test('is exactly the 155 keys of DESIGN.md 6b, in its order', () => {
+    assert.equal(KEYS_6B.length, 155);
     assert.ok(Array.isArray(RULE_KEYS));
-    assert.equal(RULE_KEYS.length, 153);
-    assert.equal(new Set(RULE_KEYS).size, 153);
+    assert.equal(RULE_KEYS.length, 155);
+    assert.equal(new Set(RULE_KEYS).size, 155);
     for (const key of RULE_KEYS) assert.equal(typeof key, 'string');
     assert.deepEqual([...RULE_KEYS], KEYS_6B);
   });
@@ -426,9 +431,9 @@ describe('RULE_KEYS', () => {
 });
 
 describe('the 6b defaults fixture', () => {
-  test('holds exactly the 6b keys, each a full record of its kind letter: 81 E, 57 G, 8 B, 7 P', () => {
+  test('holds exactly the 6b keys, each a full record of its kind letter: 82 E, 57 G, 8 B, 7 P, 1 O', () => {
     assert.deepEqual(Object.keys(FIXTURE.parameters).sort(), [...KEYS_6B].sort());
-    const counts = { E: 0, G: 0, B: 0, P: 0 };
+    const counts = { E: 0, G: 0, B: 0, P: 0, O: 0 };
     for (const [key, letter] of SECTION_6B) {
       const record = FIXTURE.parameters[key];
       assert.deepEqual(Object.keys(record).sort(), [...RECORD_FIELDS].sort(), key);
@@ -436,7 +441,7 @@ describe('the 6b defaults fixture', () => {
       assert.equal(SCHEMA.properties.parameters.properties[key].$ref, `#/$defs/record${letter}`, key);
       counts[letter] += 1;
     }
-    assert.deepEqual(counts, { E: 81, G: 57, B: 8, P: 7 });
+    assert.deepEqual(counts, { E: 82, G: 57, B: 8, P: 7, O: 1 });
   });
 
   test('the keys 6b added or changed carry its units', () => {
@@ -450,6 +455,8 @@ describe('the 6b defaults fixture', () => {
       'progression.topSet': 'exposures, steps',
       'volume.sessionDirectCap': 'direct sets / muscle / session',
       'startingLoad.gapKnots': 'days, fraction',
+      'progression.painBuildBackShareBp': 'bp of the remaining gap',
+      'progression.volumeDownSetsLess': 'working sets / covered track',
     };
     for (const [key, unit] of Object.entries(units)) assert.equal(FIXTURE.parameters[key].unit, unit, key);
   });
@@ -469,6 +476,22 @@ describe('the 6b defaults fixture', () => {
     for (const key of KEYS_6B.filter((k) => LETTER[k] === 'E' && !heuristic.includes(k))) {
       assert.equal(FIXTURE.parameters[key].kind, 'evidence', key);
     }
+  });
+});
+
+// R-06-001: the two coaching values that lived in engine code are now rules keys of the shipped file, so tuning them
+// needs no code. The build-back share is the owner's answer to D-065 (D-096 (2): half the remaining gap); the set cut
+// is [PRO 2.13]'s "SET_COUNT −1" (DESIGN.md 16.4 #28). "@" is no longer banned: the gate-5 live check (2026-12-07)
+// sent "3x8 @ RPE 8" in an exercise note and read it back intact (PLATFORM-FACTS H-LM-5).
+describe('the shipped data/rules.json (R-06-001)', () => {
+  test('holds the pain build-back share as the owner\'s 5000 bp naming D-096, the one-set cut, and bans no character', () => {
+    const rules = loadRules(pathsFor(REPO));
+    const share = rules.meta('progression.painBuildBackShareBp');
+    assert.deepEqual([share.value, share.kind], [5000, 'owner']);
+    assert.match(share.rationale, /\bD-096\b/);
+    assert.ok(share.sources.length > 0 && share.confidence !== null, 'a coaching rule cites sources and records a confidence');
+    assert.equal(rules.get('progression.volumeDownSetsLess'), 1);
+    assert.deepEqual(rules.get('notes.forbiddenChars'), []);
   });
 });
 
@@ -535,6 +558,8 @@ describe('loadRules on the 6b defaults', () => {
       'signals.broadDrop': { minEligible: 3, regressingShareBp: 5000, e1rmBp: 9500, minWorkouts: 2, previousExposures: 3 },
       'easyWeek.expires': { sessions: 'daysPerWeek', days: 7 },
       'reentry.ceilingMaxDays': 28,
+      'progression.painBuildBackShareBp': 5000,
+      'progression.volumeDownSetsLess': 1,
       'startingLoad.typoRatio': 2,
       'startingLoad.unitSlipRatio': 1.6,
       'startingLoad.gapKnots': [[21, 0], [56, 0.1], [182, 0.2], [365, 0.3]],
@@ -833,6 +858,31 @@ const INVALID = [
   ['a platform key marked brief', 'rest.grid', (r) => {
     Object.assign(param(r, 'rest.grid'), { kind: 'brief', brief: '§6 Rest' });
   }, ['kind']],
+  // O: the owner's decision (R-06-001, D-096 (2)) is its own kind, and no other letter's key may claim it.
+  ['an owner key marked evidence', 'progression.painBuildBackShareBp', (r) => {
+    param(r, 'progression.painBuildBackShareBp').kind = 'evidence';
+  }, ['kind']],
+  ['an evidence-dependent key marked owner', 'volume.bands', (r) => {
+    Object.assign(param(r, 'volume.bands'), { kind: 'owner', rationale: 'The owner chose it (D-096).' });
+  }, ['kind']],
+
+  // The two values R-06-001 moved out of the engine's code: a pain build-back share closes some of the gap and never
+  // passes the pre-hold load ([PRO 2.14], D-096 (2)); a set cut takes at least one set off ([PRO 2.13]).
+  ['a pain build-back share of 0 bp', 'progression.painBuildBackShareBp', (r) => {
+    param(r, 'progression.painBuildBackShareBp').value = 0;
+  }],
+  ['a pain build-back share above 10,000 bp', 'progression.painBuildBackShareBp', (r) => {
+    param(r, 'progression.painBuildBackShareBp').value = 10001;
+  }],
+  ['a pain build-back share that is not a whole number of bp', 'progression.painBuildBackShareBp', (r) => {
+    param(r, 'progression.painBuildBackShareBp').value = 2500.5;
+  }],
+  ['a set cut of no set', 'progression.volumeDownSetsLess', (r) => {
+    param(r, 'progression.volumeDownSetsLess').value = 0;
+  }],
+  ['a set cut of half a set', 'progression.volumeDownSetsLess', (r) => {
+    param(r, 'progression.volumeDownSetsLess').value = 0.5;
+  }],
   ['an unknown kind', 'sets.min', (r) => {
     param(r, 'sets.min').kind = 'opinion';
   }, ['kind']],
@@ -1608,6 +1658,18 @@ describe('loadRules: valid edge values load', () => {
     ['exactly three gap knots', (r) => {
       param(r, 'startingLoad.gapKnots').value = [[21, 0], [56, 0.1], [182, 0.2]];
     }, (rules) => assert.deepEqual(rules.get('startingLoad.gapKnots'), [[21, 0], [56, 0.1], [182, 0.2]])],
+    ['a pain build-back share of 1 bp (the one-step minimum carries it)', (r) => {
+      param(r, 'progression.painBuildBackShareBp').value = 1;
+    }, (rules) => assert.equal(rules.get('progression.painBuildBackShareBp'), 1)],
+    ['a pain build-back share of 10,000 bp (straight back, D-065 option (c))', (r) => {
+      param(r, 'progression.painBuildBackShareBp').value = 10000;
+    }, (rules) => assert.equal(rules.get('progression.painBuildBackShareBp'), 10000)],
+    ['a set cut of 2 sets', (r) => {
+      param(r, 'progression.volumeDownSetsLess').value = 2;
+    }, (rules) => assert.equal(rules.get('progression.volumeDownSetsLess'), 2)],
+    ['no forbidden character (the gate-5 live check found none that breaks a note)', (r) => {
+      param(r, 'notes.forbiddenChars').value = [];
+    }, (rules) => assert.deepEqual(rules.get('notes.forbiddenChars'), [])],
     ['a forbidden character and a markup marker that no rules text uses', (r) => {
       param(r, 'notes.forbiddenChars').value = ['@', '~'];
       param(r, 'notes.markupMarkers').value = ['**', '__', '#', '`', '~~'];
@@ -1725,6 +1787,43 @@ describe('the rules-file check of sources, confidence and rationale (R-06-002, D
     expectRejectedByRulesCheck(withChange((r) => {
       param(r, 'fullBody.minExercises').confidence = null;
     }), 'fullBody.minExercises', ['confidence']);
+  });
+
+  // Kind owner (R-06-001): a coaching value the owner decided (BRIEF §2) is still a coaching rule, so it cites sources
+  // and records a confidence (D-019, R-03-010), and its rationale names the decision that set it.
+  test('an owner key whose rationale names no decision', () => {
+    expectRejectedByRulesCheck(withChange((r) => {
+      param(r, 'progression.painBuildBackShareBp').rationale = 'Half the remaining gap per pain-free step up, as the owner chose.';
+    }), 'progression.painBuildBackShareBp', ['rationale', 'D-096', 'DECISIONS.md']);
+  });
+
+  test('an owner key whose rationale names a decision in other words passes ("D-065 option (b), confirmed by D-096")', () => {
+    const rationale = 'Half the remaining gap: D-065 option (b), confirmed by D-096.';
+    const raw = withChange((r) => {
+      param(r, 'progression.painBuildBackShareBp').rationale = rationale;
+    });
+    assert.equal(load(raw).meta('progression.painBuildBackShareBp').rationale, rationale);
+    expectNoProblems(raw);
+  });
+
+  test('an owner key that cites no source (D-019: an owner\'s value is a coaching rule)', () => {
+    expectRejectedByRulesCheck(withChange((r) => {
+      param(r, 'progression.painBuildBackShareBp').sources = [];
+    }), 'progression.painBuildBackShareBp', [SOURCES]);
+  });
+
+  test('an owner key without a confidence (R-03-010)', () => {
+    expectRejectedByRulesCheck(withChange((r) => {
+      param(r, 'progression.painBuildBackShareBp').confidence = null;
+    }), 'progression.painBuildBackShareBp', ['confidence']);
+  });
+
+  test('an owner key may cite an unverified claim, as a heuristic does: its value is the owner\'s, not the claim\'s', () => {
+    const raw = withChange((r) => {
+      param(r, 'progression.painBuildBackShareBp').sources = [UNVERIFIED];
+    });
+    assert.deepEqual(load(raw).meta('progression.painBuildBackShareBp').sources, [UNVERIFIED]);
+    expectNoProblems(raw);
   });
 });
 

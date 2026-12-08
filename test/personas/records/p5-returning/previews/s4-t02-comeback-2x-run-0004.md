@@ -1,38 +1,39 @@
-Here is the updated preview. A few things first:
-- **Fewer days:** the planner didn't suggest fewer days this time, so there was nothing to decline. Your plan stays at 2 days a week.
-- **Back extension in A - Full Body:** swapped to the weighted version, which was the planner's suggestion.
-- **Hanging Leg Raise:** the planner's suggestion (a swap) won't fit in the session's time, so there was no option to pick. It stays at 15 reps on every set, as I explained before.
-- **Notes:** I asked for the refresh, but your notes were already current. The only note change beyond the new numbers is the new exercise's note.
+Two quick notes on your answers. This update didn't include a fewer-days suggestion, so there was nothing to decline there, and your plan stays at 2 days a week. Hanging Leg Raise had no option that fits, so it stays as it is and the planner asks again next time.
 
-Bench, row, overhead press, both leg presses, lat pulldown and the weighted back extension all go heavier. Great progress.
+Here's what this update would write. You got heavier weights on all your presses and on the row, leg presses and pulldown, and more reps on everything else. A note on where things show up: Hevy's set rows only show the rep range, so a new rep aim ("aim for 19") goes in the exercise note's DO line.
 
 **A - Full Body**
-- Leg Press (Machine): 100 kg → 102.5 kg, restarting at 8 reps (aim was 10). Every set reached the top of the range, so the weight goes up and the reps go back to the bottom of the range.
-- Lateral Raise (Dumbbell): 5 kg per dumbbell, aim 14 → 19 reps (range 12-30). Your reps went up at this weight, so the new aim is one more than your weakest set.
-- Bench Press (Barbell): 45 kg → 47.5 kg, restarting at 6 reps (aim was 9). Every set reached the top.
-- Bent Over Row (Barbell): 42.5 kg → 45 kg, restarting at 6 reps (aim was 8). Every set reached the top.
-- Back Extension (Hyperextension) → **Back Extension (Weighted Hyperextension)**, your choice. It was 3 x 10-15 with no weight (aim 13). Now it's 3 x 8-10 with 0 kg added, starting at 8 reps, and you still go straight to the superset partner.
-  - The first week is a calibration week. If your first set goes over 10 reps, the next update adds 1.25 kg. Under 8, it moves you to an easier option. This is a separate track from B's version.
-  - Note: "HOW: Weight at the chest, pad below hips. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch." / "SWAP: Cable Pull Through / Glute Bridge"
-- Bicep Curl (Dumbbell): 7.5 kg per dumbbell, aim 12 → 16 reps (range 10-24). Your reps went up at this weight.
-- Standing Calf Raise (Machine): 45 kg, aim 14 → 18 reps (range 12-20). Your reps went up at this weight.
-- Hanging Leg Raise: aim 13 → 15 reps, the top of its 10-15 range. It stays there for now.
+- Leg Press (Machine): 100 kg → 102.5 kg, restart at 8 reps (range 8-10). All sets reached the top of the range, so the weight goes up one step.
+- Lateral Raise (Dumbbell): 5 kg per dumbbell, aim for 19 reps (was 14). Same weight, more reps. The new aim is one more than your weakest set at this weight.
+- Bench Press (Barbell): 45 kg → 47.5 kg, restart at 6 reps (was aiming for 9; range 6-10). All sets reached the top.
+- Bent Over Row (Barbell): 42.5 kg → 45 kg, restart at 6 reps (was aiming for 8; range 6-10). All sets reached the top.
+- Back Extension (Hyperextension) → **Back Extension (Weighted Hyperextension)**, the swap you chose. Every set reached 15, the most reps the bodyweight version allows.
+  - The new exercise is 3 × 8-10, starting with no added weight.
+  - The first week finds your weight: if your first set goes past 10 reps, add 1.25 kg. The next update uses your first set's reps to set the weight from there.
+  - It stays in a superset with Bicep Curl. A superset means doing the two exercises back to back.
+  - New HOW line: "Weight at the chest, pad below hips. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch."
+  - New SWAP line: "Romanian Deadlift (Barbell) / gentler: Cable Pull Through". If something hurts, use only **Cable Pull Through**. Romanian Deadlift is only for a busy station.
+- Bicep Curl (Dumbbell): 7.5 kg per dumbbell, aim for 16 reps (was 12). Same weight, more reps.
+- Standing Calf Raise (Machine): 45 kg, aim for 18 reps (was 14). Same weight, more reps.
+- Hanging Leg Raise: aim for 15 reps (was 13), range 10-15. All sets reached the top, and it stays there for now, as explained above.
 
 **B - Full Body**
-- Bench Press (Barbell): 45 kg → 47.5 kg, restarting at 6 reps (aim was 9). Every set reached the top.
-- Single Leg Press (Machine): 110 kg → 115 kg, still starting at 8 reps. Every set reached the top.
-- Back Extension (Weighted Hyperextension): 1.25 kg → 2.5 kg added, still starting at 8 reps. Every set reached the top.
-- Lat Pulldown (Cable): 35 kg → 40 kg, range 8-14 → 8-13, restarting at 8 reps (aim was 11). At the heavier weight, the next 5 kg step is a smaller jump, so the top of the range comes down one rep.
-- Plank: 4 x 35 s → 4 x 40 s. Every hold reached 35 s.
-- Overhead Press (Barbell): 25 kg → 27.5 kg, restarting at 6 reps (aim was 9). Every set reached the top.
-- Calf Press (Machine): 65 kg, aim 16 → 19 reps (range 12-20). Your reps went up at this weight.
-- Rear Delt Reverse Fly (Machine): 25 kg, aim 14 → 17 reps (range 12-21). Your reps went up at this weight.
+- Bench Press (Barbell): 45 kg → 47.5 kg, restart at 6 reps (was aiming for 9). All sets reached the top.
+- Single Leg Press (Machine): 110 kg → 115 kg, start at 8 reps (range 8-10). All sets reached the top.
+- Back Extension (Weighted Hyperextension): 1.25 kg added → 2.5 kg added, start at 8 reps (range 8-10). All sets reached the top.
+- Lat Pulldown (Cable): 35 kg → 40 kg, restart at 8 reps (was aiming for 11). The range also changes from 8-14 to 8-13, because the top of the range moves with the weight. At 40 kg the next 5 kg step is a smaller jump than it was at 35 kg, so less room is needed before it. Its PROGRESS line now reads: "all sets at 13 → add 5 kg, restart at 8."
+- Plank: 4 × 35 s → 4 × 40 s. All sets reached 35 s.
+- Overhead Press (Barbell): 25 kg → 27.5 kg, restart at 6 reps (was aiming for 9). All sets reached the top.
+- Calf Press (Machine): 65 kg, aim for 19 reps (was 16). Same weight, more reps.
+- Rear Delt Reverse Fly (Machine): 25 kg, aim for 17 reps (was 14). Same weight, more reps.
 
-In Hevy, the set rows keep each rep range. The new rep aim shows on each exercise note's DO line, and the DO and PROGRESS lines are updated to match. Rest times and effort stay the same.
+**Notes:** the DO and PROGRESS lines are updated to match. All notes are now up to date. The only new HOW and SWAP lines are on the swapped-in Back Extension.
 
-**What gets written:** updates to **A - Full Body** and **B - Full Body** in Hevy, plus your local plan. Nothing new is created, so nothing permanent.
+**What gets written:** the two existing routines, A - Full Body and B - Full Body, are updated in Hevy. Nothing new is created, and no folder is added.
 
-**7. Apply:** Apply these changes?
-- a) Change something: go back and adjust an answer, then preview again.
-- b) Apply changes: update both routines in Hevy and save the local plan. Claude Code may also ask you to approve the command.
-- c) Not now: nothing is sent or saved. These workouts are used again next time.
+1. Apply: Apply these changes?
+   a. Change something: go back and adjust an answer before anything is written.
+   b. Apply changes: update A - Full Body and B - Full Body in Hevy and save the plan locally.
+   c. Not now: nothing is sent or saved, and the next update starts from these same workouts.
+
+Please type your answer, for example "Apply changes".

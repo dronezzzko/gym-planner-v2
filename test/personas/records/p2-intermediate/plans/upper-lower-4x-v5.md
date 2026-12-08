@@ -18,16 +18,16 @@ Plan type: upper lower.
 
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Bench Press (Barbell) | 1 x 3-5 + 3 x 5 | 3 (top set) | 77.5 kg / 70 kg | 2-3 RIR | 3 min | - |
-| 2 | Seated Cable Row - Bar Grip | 5 x 8-12 | 10 | 55 kg | 1-2 RIR | 2 min | - |
-| 3 | Chest Press (Machine) | 2 x 8-12 | 11 | 55 kg | 1-2 RIR | off | pair 1 |
-| 4 | Bicep Curl (Dumbbell) | 4 x 10-18 | 13 | 12.5 kg each | 0-2 RIR | 1 min | pair 1 |
-| 5 | Lateral Raise (Dumbbell) | 3 x 12-23 | 17 | 10 kg each | 0-2 RIR | off | pair 2 |
-| 6 | Reverse Crunch | 3 x 10-20 | 13 | bodyweight | 1-2 RIR | 1 min | pair 2 |
+| 1 | Bench Press (Barbell) | 1 x 3-5 + 3 x 5 | 3 (top set) | 75 kg / 67.5 kg | 2-3 RIR | 3 min | - |
+| 2 | Seated Cable Row - Bar Grip | 5 x 8-13 | 11 | 40 kg | 1-2 RIR | off | pair 1 |
+| 3 | Lateral Raise (Dumbbell) | 5 x 12-23 | 17 | 10 kg each | 0-2 RIR | 1 min 10 s | pair 1 |
+| 4 | Chest Press (Machine) | 4 x 8-12 | 10 | 55 kg | 1-2 RIR | off | pair 2 |
+| 5 | Reverse Crunch | 4 x 10-20 | 13 | bodyweight | 1-2 RIR | 1 min 15 s | pair 2 |
+| 6 | Triceps Rope Pushdown | 2 x 10-17 | 10 | 30 kg | 0-2 RIR | 1 min | - |
 
 Ramp sets before the working sets:
 
-- Bench Press (Barbell): 8 at 37.5 kg, 5 at 52.5 kg, 3 at 65 kg
+- Bench Press (Barbell): 8 at 37.5 kg, 5 at 52.5 kg, 3 at 62.5 kg
 
 Exercise notes, as written to Hevy:
 
@@ -35,56 +35,56 @@ Exercise notes, as written to Hevy:
 
 ```text
 DO: 1 x 3-5 top set, then 3 x 5 lighter, stop 2-3 reps before failure. Rest 3 min.
-HOW: Moderate grip, slow lowering. Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.
+HOW: Moderate grip, slow lowering. Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce.
 PROGRESS: top set at 5 with 2+ left -> add 2.5 kg.
 SWAP: Bench Press (Dumbbell) / Floor Press (Dumbbell)
-STOP: sharp, rising or lingering pain -> stop and swap.
+STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.
 Grip one finger wider.
 ```
 
 **Seated Cable Row - Bar Grip**
 
 ```text
-DO: 5 x 8-12 (aim for 10), stop 1-2 reps before failure. Rest 2 min.
+DO: 5 x 8-13 (aim for 11), stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner.
 HOW: Elbows only to torso line. Bar on low pulley, sit tall. Torso nearly still. Slow reach forward.
-PROGRESS: all sets at 12 -> add 5 kg, restart at 8.
-SWAP: Seated Row (Machine) / Seated Cable Row - V Grip (Cable)
-```
-
-**Chest Press (Machine)**
-
-```text
-DO: 2 x 8-12 (aim for 11), stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner.
-HOW: Start with a stretch you control. Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.
-PROGRESS: all sets at 12 -> add 5 kg, restart at 8.
-SWAP: Floor Press (Dumbbell) / Cable Fly Crossovers
-```
-
-**Bicep Curl (Dumbbell)**
-
-```text
-DO: 4 x 10-18 (aim for 13), last set to failure. Rest 1 min.
-HOW: Dumbbells at sides, palms forward. Elbows pinned at sides. Turn palms up as you curl. Lower in 2 seconds.
-PROGRESS: all sets at 18 -> add 2.5 kg per dumbbell, restart at 10.
-SWAP: Bicep Curl (Cable) / Hammer Curl (Dumbbell)
+PROGRESS: all sets at 13 -> add 5 kg, restart at 8.
+SWAP: Chest Supported Incline Row (Dumbbell) / Seated Row (Machine)
 ```
 
 **Lateral Raise (Dumbbell)**
 
 ```text
-DO: 3 x 12-23 (aim for 17), last set to failure. Rest 0 s, go straight to the superset partner.
+DO: 5 x 12-23 (aim for 17), last set to failure. Rest 1 min 10 s.
 HOW: Thumbs up, arms a bit forward. Dumbbells at sides, elbows soft. Lead with the elbows. Lower slowly.
 PROGRESS: all sets at 23 -> add 2.5 kg per dumbbell, restart at 12.
-SWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)
+SWAP: Single Arm Lateral Raise (Cable) / Lateral Raise (Cable)
+```
+
+**Chest Press (Machine)**
+
+```text
+DO: 4 x 8-12 (aim for 10), stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner.
+HOW: Start with a stretch you control. Handles at mid-chest, back on pad. Shoulders down as you press. Slow return to the stretch.
+PROGRESS: all sets at 12 -> add 5 kg, restart at 8.
+SWAP: Bench Press (Dumbbell) / gentler: Floor Press (Dumbbell)
 ```
 
 **Reverse Crunch**
 
 ```text
-DO: 3 x 10-20 (aim for 13), stop 1-2 reps before failure. Rest 1 min.
+DO: 4 x 10-20 (aim for 13), stop 1-2 reps before failure. Rest 1 min 15 s.
 HOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.
 PROGRESS: all sets at 20 -> stay there; recalculate-plan looks for a next step.
-SWAP: none as gentle here; if pain says stop, skip it today.
+SWAP: Cable Crunch / none gentler; if pain says stop, skip it today.
+```
+
+**Triceps Rope Pushdown**
+
+```text
+DO: 2 x 10-17, last set to failure. Rest 1 min.
+HOW: High pulley, rope, slight lean. Elbows pinned at sides. Spread rope at the bottom. Rise past parallel.
+PROGRESS: all sets at 17 -> add 5 kg, restart at 10.
+SWAP: Triceps Extension (Dumbbell) / gentler: Triceps Kickback (Dumbbell)
 ```
 
 Routine note:
@@ -92,6 +92,7 @@ Routine note:
 ```text
 Upper Lower 4x v5.
 Warm-up: 5 min easy; ramp sets are in the routine.
+Range: full, but only as far as you control without pain.
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -101,14 +102,14 @@ General guidance, not medical advice.
 
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Squat (Barbell) | 1 x 3-5 + 3 x 5-6 | 4 (top set) | 85 kg / 77.5 kg | 1-2 RIR | 3 min | - |
+| 1 | Squat (Barbell) | 1 x 3-5 + 3 x 5-6 | 4 (top set) | 82.5 kg / 75 kg | 1-2 RIR | 3 min | - |
 | 2 | Deadlift (Barbell) | 1 x 3-5 + 3 x 5 | 3 (top set) | 95 kg / 85 kg | 1-2 RIR | 3 min | - |
 | 3 | Single Leg Standing Calf Raise (Dumbbell) | 4 x 12-20 | 12 | 20 kg | 0-2 RIR | 1 min | - |
 | 4 | Crunch | 4 x 12-30 | 15 | bodyweight | 1-2 RIR | 1 min | - |
 
 Ramp sets before the working sets:
 
-- Squat (Barbell): 8 at 42.5 kg, 5 at 57.5 kg, 3 at 70 kg
+- Squat (Barbell): 8 at 40 kg, 5 at 57.5 kg, 3 at 70 kg
 
 Exercise notes, as written to Hevy:
 
@@ -116,10 +117,10 @@ Exercise notes, as written to Hevy:
 
 ```text
 DO: 1 x 3-5 (aim for 4) top set, then 3 x 5-6 lighter, stop 1-2 reps before failure. Rest 3 min.
-HOW: Wider grip on the bar. Bar on upper back, safeties set. Brace before each rep. Knees track over toes. Drive up through midfoot.
+HOW: Wider grip on the bar. Bar on upper back, safeties set. Brace before each rep. Knees track over toes.
 PROGRESS: top set at 5 with 1+ left -> add 2.5 kg.
-SWAP: Leg Press (Machine) / Box Squat (Barbell)
-STOP: sharp, rising or lingering pain -> stop and swap.
+SWAP: Squat (Smith Machine) / Leg Press (Machine)
+STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.
 ```
 
 **Deadlift (Barbell)**
@@ -128,7 +129,7 @@ STOP: sharp, rising or lingering pain -> stop and swap.
 DO: 1 x 3-5 top set, then 3 x 5 lighter, stop 1-2 reps before failure. Rest 3 min.
 HOW: Bar over mid-foot, back flat. Push the floor away. Bar stays on the legs. Hips and chest rise together.
 PROGRESS: top set at 5 with 1+ left -> add 2.5 kg.
-SWAP: Romanian Deadlift (Dumbbell) / Cable Pull Through
+SWAP: Cable Pull Through / Romanian Deadlift (Dumbbell)
 ```
 
 **Single Leg Standing Calf Raise (Dumbbell)**
@@ -137,7 +138,7 @@ SWAP: Romanian Deadlift (Dumbbell) / Cable Pull Through
 DO: 4 x 12-20 per side, last set to failure. Rest 1 min.
 HOW: Dumbbell in one hand, other on a wall. Rise high onto the big toe. Heel below the step. Dumbbell stays still.
 PROGRESS: all sets at 20 -> add 2.5 kg, restart at 12.
-SWAP: Single Leg Standing Calf Raise / Standing Calf Raise
+SWAP: Standing Calf Raise (Machine) / gentler: Single Leg Standing Calf Raise
 ```
 
 **Crunch**
@@ -146,7 +147,7 @@ SWAP: Single Leg Standing Calf Raise / Standing Calf Raise
 DO: 4 x 12-30 (aim for 15), stop 1-2 reps before failure. Rest 1 min.
 HOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.
 PROGRESS: all sets at 30 -> stay there; recalculate-plan looks for a next step.
-SWAP: Reverse Crunch
+SWAP: Cable Crunch / gentler: Reverse Crunch
 ```
 
 Routine note:
@@ -154,6 +155,7 @@ Routine note:
 ```text
 Upper Lower 4x v5.
 Warm-up: 5 min easy; ramp sets are in the routine.
+Range: full, but only as far as you control without pain.
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -163,26 +165,26 @@ General guidance, not medical advice.
 
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Bench Press (Barbell) | 4 x 6-10 | 6 | 70 kg | 2-3 RIR | 2 min | - |
+| 1 | Bench Press - Close Grip (Barbell) | 4 x 6-10 | 9 | 50 kg | 1-2 RIR | 2 min | - |
 | 2 | Lat Pulldown (Cable) | 5 x 8-12 | 11 | 55 kg | 2-3 RIR | 2 min | - |
 | 3 | Face Pull | 5 x 12-21 | 16 | 25 kg | 0-2 RIR | off | pair 1 |
-| 4 | Triceps Rope Pushdown | 5 x 10-17 | 10 | 30 kg | 0-2 RIR | 1 min | pair 1 |
-| 5 | Lateral Raise (Cable) | 4 x 12-21 | 16 | 25 kg | 0-2 RIR | 1 min | - |
+| 4 | Lateral Raise (Cable) | 5 x 12-21 | 15 | 25 kg | 0-2 RIR | 1 min | pair 1 |
+| 5 | Bicep Curl (Dumbbell) | 4 x 10-18 | 14 | 12.5 kg each | 0-2 RIR | 1 min | - |
 
 Ramp sets before the working sets:
 
-- Bench Press (Barbell): 8 at 35 kg, 5 at 47.5 kg
+- Bench Press - Close Grip (Barbell): 8 at 25 kg, 5 at 35 kg
 
 Exercise notes, as written to Hevy:
 
-**Bench Press (Barbell)**
+**Bench Press - Close Grip (Barbell)**
 
 ```text
-DO: 4 x 6-10, stop 2-3 reps before failure. Rest 2 min.
-HOW: Moderate grip, slow lowering. Safeties set, shoulder blades pinched. Lower to the lower chest. Light touch, no bounce. Press up and slightly back.
+DO: 4 x 6-10 (aim for 9), stop 1-2 reps before failure. Rest 2 min.
+HOW: Soft touch, no bounce. Hands shoulder width, safeties set. Elbows tucked. Lower to the lower chest. Light touch, then press.
 PROGRESS: all sets at 10 -> add 2.5 kg, restart at 6.
-SWAP: Bench Press (Dumbbell) / Chest Press (Machine)
-STOP: sharp, rising or lingering pain -> stop and swap.
+SWAP: Chest Press (Machine) / Floor Press (Dumbbell)
+STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.
 ```
 
 **Lat Pulldown (Cable)**
@@ -200,25 +202,25 @@ SWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown
 DO: 5 x 12-21 (aim for 16), last set to failure. Rest 0 s, go straight to the superset partner.
 HOW: Pause, comfortable range. Rope above head height, underhand. Pull toward the nose. Elbows below shoulders.
 PROGRESS: all sets at 21 -> add 5 kg, restart at 12.
-SWAP: Rear Delt Reverse Fly (Machine) / Chest Supported Reverse Fly (Dumbbell)
-```
-
-**Triceps Rope Pushdown**
-
-```text
-DO: 5 x 10-17, last set to failure. Rest 1 min.
-HOW: High pulley, rope, slight lean. Elbows pinned at sides. Spread rope at the bottom. Rise past parallel.
-PROGRESS: all sets at 17 -> add 5 kg, restart at 10.
-SWAP: Triceps Kickback (Dumbbell)
+SWAP: Chest Supported Reverse Fly (Dumbbell) / Rear Delt Reverse Fly (Machine)
 ```
 
 **Lateral Raise (Cable)**
 
 ```text
-DO: 4 x 12-21 (aim for 16), last set to failure. Rest 1 min.
+DO: 5 x 12-21 (aim for 15), last set to failure. Rest 1 min.
 HOW: Thumbs up, arms a bit forward. Same weight each stack, cables cross. Fixed elbow bend. Slow return, hands cross.
 PROGRESS: all sets at 21 -> add 5 kg, restart at 12.
-SWAP: Lateral Raise (Dumbbell) / Single Arm Lateral Raise (Cable)
+SWAP: Single Arm Lateral Raise (Cable) / Lateral Raise (Dumbbell)
+```
+
+**Bicep Curl (Dumbbell)**
+
+```text
+DO: 4 x 10-18 (aim for 14), last set to failure. Rest 1 min.
+HOW: Dumbbells at sides, palms forward. Elbows pinned at sides. Turn palms up as you curl. Lower in 2 seconds.
+PROGRESS: all sets at 18 -> add 2.5 kg per dumbbell, restart at 10.
+SWAP: Bicep Curl (Cable) / Hammer Curl (Dumbbell)
 ```
 
 Routine note:
@@ -226,6 +228,7 @@ Routine note:
 ```text
 Upper Lower 4x v5.
 Warm-up: 5 min easy; ramp sets are in the routine.
+Range: full, but only as far as you control without pain.
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -235,15 +238,15 @@ General guidance, not medical advice.
 
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Squat (Barbell) | 1 x 3-5 + 3 x 5-6 | 4 (top set) | 85 kg / 77.5 kg | 1-2 RIR | 3 min | - |
+| 1 | Squat (Barbell) | 1 x 3-5 + 3 x 5-6 | 4 (top set) | 82.5 kg / 75 kg | 1-2 RIR | 3 min | - |
 | 2 | Romanian Deadlift (Barbell) | 5 x 6-10 | 10 | 85 kg | 1-2 RIR | 2 min | - |
-| 3 | Lying Leg Curl (Machine) | 2 x 10-15 | 10 | 45 kg | 0-2 RIR | 1 min 30 s | - |
+| 3 | Lying Leg Curl (Machine) | 3 x 10-15 | 10 | 45 kg | 0-2 RIR | 1 min | - |
 | 4 | Calf Press (Machine) | 5 x 12-20 | 15 | 67.5 kg | 0-2 RIR | 1 min | - |
-| 5 | Crunch (Weighted) | 3 x 10-15 | 13 | 0 kg added | 1-2 RIR | 1 min | - |
+| 5 | Crunch (Weighted) | 2 x 10-15 | 13 | 0 kg added | 1-2 RIR | 1 min | - |
 
 Ramp sets before the working sets:
 
-- Squat (Barbell): 8 at 42.5 kg, 5 at 57.5 kg, 3 at 70 kg
+- Squat (Barbell): 8 at 40 kg, 5 at 57.5 kg, 3 at 70 kg
 
 Exercise notes, as written to Hevy:
 
@@ -251,10 +254,10 @@ Exercise notes, as written to Hevy:
 
 ```text
 DO: 1 x 3-5 (aim for 4) top set, then 3 x 5-6 lighter, stop 1-2 reps before failure. Rest 3 min.
-HOW: Wider grip on the bar. Bar on upper back, safeties set. Brace before each rep. Knees track over toes. Drive up through midfoot.
+HOW: Wider grip on the bar. Bar on upper back, safeties set. Brace before each rep. Knees track over toes.
 PROGRESS: top set at 5 with 1+ left -> add 2.5 kg.
-SWAP: Leg Press (Machine) / Box Squat (Barbell)
-STOP: sharp, rising or lingering pain -> stop and swap.
+SWAP: Squat (Smith Machine) / Leg Press (Machine)
+STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.
 ```
 
 **Romanian Deadlift (Barbell)**
@@ -263,16 +266,16 @@ STOP: sharp, rising or lingering pain -> stop and swap.
 DO: 5 x 6-10 (aim for 10), stop 1-2 reps before failure. Rest 2 min.
 HOW: Soft knees, bar against the thighs. Push the hips back. Back flat, bar close. Stop at a big stretch.
 PROGRESS: all sets at 10 -> add 2.5 kg, restart at 6.
-SWAP: Romanian Deadlift (Dumbbell) / Back Extension (Hyperextension)
+SWAP: Back Extension (Hyperextension) / Romanian Deadlift (Dumbbell)
 ```
 
 **Lying Leg Curl (Machine)**
 
 ```text
-DO: 2 x 10-15, last set to failure. Rest 1 min 30 s.
+DO: 3 x 10-15, last set to failure. Rest 1 min.
 HOW: Knees off the pad, roller at heels. Curl without lifting hips. Pause near full bend. Lower slowly.
 PROGRESS: all sets at 15 -> add 5 kg, restart at 10.
-SWAP: Seated Leg Curl (Machine)
+SWAP: Nordic Hamstrings Curls / gentler: Seated Leg Curl (Machine)
 ```
 
 **Calf Press (Machine)**
@@ -281,16 +284,16 @@ SWAP: Seated Leg Curl (Machine)
 DO: 5 x 12-20 (aim for 15), last set to failure. Rest 1 min.
 HOW: Balls of feet on edge, safeties set. Press through big toes. Lower into a deep stretch. Pause at the bottom.
 PROGRESS: all sets at 20 -> add 2.5 kg, restart at 12.
-SWAP: Standing Calf Raise / Seated Calf Raise
+SWAP: Standing Calf Raise (Smith) / gentler: Seated Calf Raise
 ```
 
 **Crunch (Weighted)**
 
 ```text
-DO: 3 x 10-15 (aim for 13), stop 1-2 reps before failure. Rest 1 min.
+DO: 2 x 10-15 (aim for 13), stop 1-2 reps before failure. Rest 1 min.
 HOW: On back, weight held on the chest. Curl shoulder blades up. Weight stays on chest. Lower slowly.
 PROGRESS: all sets at 15 -> add 1.25 kg, restart at 10.
-SWAP: Crunch / Reverse Crunch
+SWAP: Cable Crunch / gentler: Crunch
 ```
 
 Routine note:
@@ -298,6 +301,7 @@ Routine note:
 ```text
 Upper Lower 4x v5.
 Warm-up: 5 min easy; ramp sets are in the routine.
+Range: full, but only as far as you control without pain.
 Missed a day? Do the next session in order.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -307,19 +311,20 @@ General guidance, not medical advice.
 
 - Bench Press (Barbell): rated upper for hypertrophy (general evidence-based practice), top for strength (named expert: Layne Norton); caution: Moderate grip, slow lowering. (named expert: Jeff Cavaliere, Jeff Nippard)
 - Seated Cable Row - Bar Grip: rated upper for hypertrophy (named expert: Jeff Nippard), middle for strength (general evidence-based practice); caution: Elbows only to torso line. (named expert: Jeff Nippard)
-- Chest Press (Machine): rated upper for hypertrophy (named expert: Jeff Nippard), middle for strength (general evidence-based practice); caution: Start with a stretch you control. (named expert: Jeff Nippard)
-- Bicep Curl (Dumbbell): rated upper for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 - Lateral Raise (Dumbbell): rated top for hypertrophy (named expert: Jeff Nippard), lower for strength (general evidence-based practice); caution: Thumbs up, arms a bit forward. (named expert: Jeff Nippard)
+- Chest Press (Machine): rated upper for hypertrophy (named expert: Jeff Nippard), middle for strength (general evidence-based practice); caution: Start with a stretch you control. (named expert: Jeff Nippard)
 - Reverse Crunch: rated middle for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
+- Triceps Rope Pushdown: rated upper for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 - Squat (Barbell): rated upper for hypertrophy (general evidence-based practice), top for strength (named expert: Layne Norton); caution: Wider grip on the bar. (named expert: Layne Norton)
 - Deadlift (Barbell): rated middle for hypertrophy (general evidence-based practice), top for strength (named expert: Layne Norton)
 - Single Leg Standing Calf Raise (Dumbbell): rated top for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 - Crunch: rated middle for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
+- Bench Press - Close Grip (Barbell): rated middle for hypertrophy (general evidence-based practice), middle for strength (general evidence-based practice); caution: Soft touch, no bounce. (named expert: Jeff Cavaliere)
 - Lat Pulldown (Cable): rated upper for hypertrophy (named expert: Jeff Nippard), middle for strength (general evidence-based practice); caution: Never behind the neck, modest grip. (named expert: Jeff Nippard)
 - Face Pull: rated middle for hypertrophy (named expert: Jeff Cavaliere), lower for strength (general evidence-based practice); caution: Pause, comfortable range. (named expert: Jeff Cavaliere)
-- Triceps Rope Pushdown: rated upper for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 - Lateral Raise (Cable): rated top for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice); caution: Thumbs up, arms a bit forward. (named expert: Jeff Nippard)
-- Romanian Deadlift (Barbell): rated top for hypertrophy (named expert: Jeff Cavaliere), middle for strength (general evidence-based practice)
+- Bicep Curl (Dumbbell): rated upper for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
+- Romanian Deadlift (Barbell): rated upper for hypertrophy (general evidence-based practice), middle for strength (general evidence-based practice)
 - Lying Leg Curl (Machine): rated upper for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
 - Calf Press (Machine): rated top for hypertrophy (named expert: Jeff Nippard), lower for strength (general evidence-based practice)
 - Crunch (Weighted): rated middle for hypertrophy (general evidence-based practice), lower for strength (general evidence-based practice)
@@ -330,21 +335,21 @@ Fractional sets a week (a direct set counts 1, an indirect one its share) agains
 
 | Muscle | Sets a week | Direct sets | Floor | Ceiling |
 | --- | --- | --- | --- | --- |
-| Chest | 10 | 10 | 10 | 20 |
-| Front delts | 5 | 0 | - | - |
-| Side delts | 7 | 7 | 10 | 20 |
+| Chest | 12 | 12 | 10 | 20 |
+| Front delts | 6 | 0 | - | - |
+| Side delts | 10 | 10 | 10 | 20 |
 | Rear delts | 7.5 | 5 | 10 | 20 |
 | Lats | 10 | 10 | 10 | 20 |
 | Upper back | 10 | 5 | 10 | 20 |
 | Biceps (elbow flexors) | 9 | 4 | 10 | 20 |
-| Triceps | 10 | 5 | 10 | 20 |
+| Triceps | 10 | 6 | 10 | 20 |
 | Forearms and grip | 2 | 0 | - | - |
 | Abs (abdominal wall) | 10 | 10 | 10 | 20 |
 | Spinal erectors | 4.5 | 0 | - | - |
 | Glutes | 17 | 17 | 10 | 20 |
 | Hip adductors | 8.5 | 0 | - | - |
 | Quadriceps | 10 | 8 | 10 | 20 |
-| Hamstrings | 11 | 11 | 10 | 20 |
+| Hamstrings | 12 | 12 | 10 | 20 |
 | Calves | 9 | 9 | 10 | 20 |
 
 ## Balance
@@ -356,14 +361,13 @@ Push and pull: pass. Knee and hip: pass.
 - A - Upper: about 57 min
 - B - Lower: about 57 min
 - C - Upper: about 57 min
-- D - Lower: about 57 min
+- D - Lower: about 56 min
 
 ## Trade-offs and accepted decisions
 
 - Biceps (elbow flexors): fewer sets a week than the usual minimum for your profile; you accepted this on 2027-06-07.
 - Calves: fewer sets a week than the usual minimum for your profile; you accepted this on 2027-06-07.
 - Rear delts: fewer sets a week than the usual minimum for your profile; you accepted this on 2027-06-07.
-- Side delts: fewer sets a week than the usual minimum for your profile; you accepted this on 2027-06-07.
 
 ## Open proposals
 
@@ -371,7 +375,7 @@ None.
 
 ## Changes in this version
 
-- Squat (Barbell): top set weight 87.5 kg -> 85 kg, back-off weight 80 kg -> 77.5 kg. Why: set from the effort you logged on the top set.
+- Squat (Barbell): top set weight 85 kg -> 82.5 kg, back-off weight 77.5 kg -> 75 kg. Why: set from the effort you logged on the top set.
 - All sessions: the easy week is over: the planned weights and sets return. Why: its sessions are done.
 
 ## How to roll back
@@ -380,4 +384,4 @@ To undo a change, run recalculate-plan and ask it to roll back to an earlier ver
 
 ## Basis
 
-Every rating, caution and coaching rule here rests on general evidence-based practice unless the rules file or the exercise database names a verified expert claim for it (rules version 1.0.0, database version 1.0.0).
+Every rating, caution and coaching rule here rests on general evidence-based practice unless the rules file or the exercise database names a verified expert claim for it (rules version 1.0.0, database version 1.1.0).

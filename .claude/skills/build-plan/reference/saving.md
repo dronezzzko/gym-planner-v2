@@ -85,8 +85,10 @@ Show, compactly and in this order:
    `conservative.reasons` with `pregnancy`, `recent_surgery`, `minor` or `older_beginner`), and a 5-minute easy
    cool-down when its `health.flag` is true), without quoting it as exact, and the exercise notes' lines: DO (sets,
    reps, effort, rest; with a medical reason a braced lift's DO also says to breathe out as you lift), HOW (setup and
-   cues), PROGRESS (the next step), SWAP (one or two exercises no harsher on any joint, or none), and the STOP line on
-   one exercise per routine (with a medical reason it also says never to hold the breath).
+   cues), PROGRESS (the next step), SWAP (up to two exercises: option 1 for a busy or missing station, which may be
+   harder on a joint, and option 2, the gentler one, marked "gentler:" when option 1 may be harsher, and then the only
+   one for pain; `docs/skills/safety.md` section 5 gives every form), and the STOP line on one exercise per routine
+   ("take the gentler swap or skip it today"; with a medical reason it also says never to hold the breath).
    Name each exercise whose SWAP line names none (its `SWAP_NONE` finding, `building.md` section 11). Never describe a
    SWAP line from `alternatives`.
 4. **Permanence**: every write marked `permanent` creates something Hevy's API cannot delete; only the user can,
@@ -257,14 +259,17 @@ cover every point:
 1. **Where it is.** In Hevy's Workout tab, under Routines: the folder (the plan name) with one routine per session;
    the letters in the titles give the order. In local-only mode: `plans/<id>/hevy-entry.md`.
 2. **How to run a session.** Start the routine; each exercise's note shows DO (sets, reps, effort, rest), HOW (setup
-   and cues), PROGRESS (when to add weight) and SWAP (one or two exercises no harsher on any joint, or none; when the
-   build had `SWAP_NONE` findings, say how many notes name none); one exercise per routine carries the STOP line (the
-   pain rule). Log the weight and reps of every set (an empty weight: find your working weight as the DO line says);
-   the rest timer runs by itself. Supersets: do the pair back to back, with no rest after the first exercise (its note
-   says "Rest 0 s, go straight to the superset partner", or just "Rest 0 s") and the rest after the second; Hevy's Smart Superset Scrolling jumps to the partner. When one
-   exercise of a pair has more sets, do its extra sets on their own after the last pair, resting as its timer says.
-   Full body: if a day is missed, just do the next session; splits: do the sessions in order. Notes are read on the
-   phone: Hevy's watch apps do not show them yet.
+   and cues), PROGRESS (when to add weight) and SWAP: option 1 for a busy or missing station, which may be harder on a
+   joint, and option 2, the gentler one, the one to take for pain. Explain the forms as `docs/skills/safety.md` section
+   5 does: "A / B" (either is fine for pain), "A / gentler: B" (only B for pain), "A / none gentler; if pain says stop,
+   skip it today." (A only for a busy station; skip it if it hurts), and, when the build had `SWAP_NONE` findings, how
+   many notes name none. One exercise per routine carries the STOP line (the pain rule: "stop; take the gentler swap or
+   skip it today"). Log the weight and reps of every set (an empty weight: find your working weight as the DO line
+   says); the rest timer runs by itself. Supersets: do the pair back to back, with no rest after the first exercise (its
+   note says "Rest 0 s, go straight to the superset partner", or just "Rest 0 s") and the rest after the second; Hevy's
+   Smart Superset Scrolling jumps to the partner. When one exercise of a pair has more sets, do its extra sets on their
+   own after the last pair, resting as its timer says. Full body: if a day is missed, just do the next session; splits:
+   do the sessions in order. Notes are read on the phone: Hevy's watch apps do not show them yet.
 3. **How progression works**, in the active voice, so the user knows who does what: when an exercise meets its
    PROGRESS line (for double progression, every set at the top of the rep range at the target effort), the user takes
    that step at the next session of that exercise: they use the new weight, log it in Hevy as usual, and start again
@@ -276,9 +281,10 @@ cover every point:
 4. **When to run `recalculate-plan`.** Any time; every week or two is ideal. It reads the new workouts and updates
    weights, targets and notes, and changes nothing in Hevy without the user's confirmation.
 5. **Safety.** The pain rule in the words of `docs/skills/safety.md` section 5, every sentence of it, so the user
-   knows what to do when a note names no swap or the swap hurts too, and its red flags (section 6). Never name an
-   exercise of your own as the one to use for pain. When `plan-show` gives `breathing: true`, add one line: breathe
-   out as you lift and never hold your breath, also on braced lifts; the routine note, the exercise note with the
+   knows which swap is the one for pain and what to do when a note names no gentler swap or that swap hurts too, and
+   its red flags (section 6). Never name an exercise of your own as the one to use for pain, and never option 1 of a
+   line marked "gentler:" or "none gentler". When `plan-show` gives `breathing: true`, add one line: breathe out as
+   you lift and never hold your breath, also on braced lifts; the routine note, the exercise note with the
    STOP line and the notes of braced lifts say so too. The general-guidance line was said once already; do not repeat
    disclaimers.
 6. **RPE tracking.** When `rpe.suggestTracking` is true: suggest turning it on (Profile > Settings > Workouts > RPE

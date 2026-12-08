@@ -97,10 +97,11 @@ timestamps, byte for byte.
 
 ## What it reproduces
 
-Status: **live** (confirmed by a live read, 2026-11-20), **documented** (OpenAPI or portal), **third-party**
-(reported by others, not seen by us), **assumed** (our choice where nothing is known). Ids are PLATFORM-FACTS rows;
-"fixture A*n*" is assumption *n* of `test/fixtures/hevy/README.md`. A test that relies on an assumed behaviour
-should say so; the live check (PLATFORM-FACTS section 5.1) can flip any of them.
+Status: **live** (confirmed by a live read, 2026-11-20, or by the gate-5 live check's API part, 2026-12-07,
+summarised in PLATFORM-FACTS section 5.1), **documented** (OpenAPI or portal), **third-party** (reported by others,
+not seen by us), **assumed** (our choice where nothing is known). Ids are PLATFORM-FACTS rows; "fixture A*n*" is
+assumption *n* of `test/fixtures/hevy/README.md`. A test that relies on an assumed behaviour should say so; the live
+check's remaining items (PLATFORM-FACTS section 5.1) can flip any of them.
 
 | Behaviour | Status |
 | --- | --- |
@@ -121,13 +122,14 @@ should say so; the live check (PLATFORM-FACTS section 5.1) can flip any of them.
 | A folder deleted in the app: 404 `{"error": "Routine folder not found"}` (the documented 404 description) | assumed (DESIGN 12.1, H-RT-8) |
 | Events feed: one event per workout holding its latest state; `{type: "updated", workout}`, or only `{type: "deleted", id, deleted_at}` for a deleted workout; newest first by event time (`updated_at` or `deleted_at`); `since` (default `1970-01-01T00:00:00Z`) compared with the event time, inclusive; `since` is read as an ISO 8601 date or date-time, one without `Z` or an offset as UTC; anything else gets 400 `{"error": "since must be a valid date"}` | documented shapes (H-RD-4); semantics fixture A2 and A3; inclusive, the UTC reading and the 400 assumed |
 | Exercise history: one entry per set (warm-ups included) of every live workout using the template, newest workout first, sets in order; `start_date` and `end_date` compared with `workout_start_time`, both inclusive, each read like `since` (an ISO 8601 date or date-time, no zone meaning UTC); an unknown template gives an empty list; any other date gets 400 `{"error": "Invalid request parameters or date format"}` | live fields (H-RD-5); order and filter fixture A5; the rest assumed |
-| `POST /v1/routine_folders`: 201 with the bare folder, `index` 0, every other folder one place down; `title` must be a string | documented (H-RT-2) |
-| `POST /v1/routines`: 201 `{routine}` with ids, `index` on exercises and sets, exercise `title` from the template, `rep_range` only on ranged sets (last key) | documented (H-RT-3); key order as live GETs |
-| The routine-level `notes` is stored (see `snapshot()`) but not returned by any read or write response | H-RT-9 safe default (pending live check); variant `routineNoteReadable` |
+| `POST /v1/routine_folders`: 201 with the folder wrapped as `{routine_folder: folder}`, `index` 0, every other folder one place down; `title` must be a string | live (H-RT-2, 2026-12-07: wrapped, `id` a number, `index` 0, the title echoed); the folder's other keys and the shift documented; variant `folderEnvelope: "bare"` gives the documented bare folder |
+| `POST /v1/routines`: 201 `{routine}` with ids, `index` on exercises and sets, exercise `title` from the template, `rep_range` only on ranged sets (last key) | live (H-RT-3, H-RT-5, 2026-12-07: `{routine}` an object; the routine, exercise and set keys and every sent value as read back) |
+| The routine-level `notes` is stored (see `snapshot()`) but not returned by any read or write response | live (H-RT-9, 2026-12-07: neither the POST answer nor a GET carries it); variant `routineNoteReadable` |
+| A routine POST or PUT stores each exercise note trimmed at both ends (JavaScript's `trim()`), so every answer, read and `snapshot()` shows it trimmed; inside the note, line breaks, tabs, non-Latin text, emoji and `@` are kept; a null or omitted note is null. Notes edited through `control` (`appEdit`, `logWorkout`) are stored as given | live for PUT (H-LM-5, 5.1 item 7, 2026-12-07: two spaces at each end trimmed, the inner line breaks and tab kept); POST trimming the same way, whitespace other than spaces, and a note of only whitespace stored as `""` assumed; the app's own saves are unchecked (5.1 item 8) |
 | `POST` without `folder_id`: 400 `{"error": "Invalid routine folder id: undefined"}`; a `folder_id` that is not a live folder: the same with the number | third-party (H-RT-3); the second assumed |
-| `PUT /v1/routines/{id}` replaces the routine: omitted exercise fields become null, an omitted routine `notes` clears the stored note; an omitted `folder_id` keeps the folder; `created_at` kept, `updated_at` moves | third-party (H-RT-7), assumed until live check 5.1 item 6; keeping the folder assumed |
+| `PUT /v1/routines/{id}` replaces the routine: omitted exercise fields become null, an omitted routine `notes` clears the stored note; an omitted `folder_id` keeps the folder; `created_at` kept, `updated_at` moves | live (H-RT-7, 5.1 item 6, 2026-12-07: 200 `{routine}`, the same id, the content as sent, removed exercises and sets gone, omitted exercise `notes` and `rest_seconds` cleared to null, a later `updated_at`, the folder kept without `folder_id`); clearing the routine-level note cannot be read back (H-RT-9); `created_at` kept assumed |
 | PUT `folder_id`: omitted or equal to the routine's current folder id keeps the routine there, also when that folder was deleted in the app (`deleteFolder`); `null` moves it to My Routines; any other id that is not a live folder gets 400 `{"error": "Invalid routine folder id: <id>"}` and writes nothing | assumed (DESIGN 7.4 sends the plan's `folder_id` on every PUT; `docs/design/reconciliation-and-sync.md` treats a deleted plan folder as information that matters only for a recreation) |
-| Request validation, strict at every level, the first problem reported as 400 `{"error": "..."}`: unknown key `Unrecognized key(s) in object: '<key>'`; `rep_range: null` `Expected object, received null`; a non-number where a number belongs `Expected number, received nan` | third-party (H-RT-7, PLATFORM-FACTS 4.2) |
+| Request validation, strict at every level, the first problem reported as 400 `{"error": "..."}`: unknown key `Unrecognized key(s) in object: '<key>'`; `rep_range: null` `Expected object, received null`; a non-number where a number belongs `Expected number, received nan` | third-party (H-RT-7, PLATFORM-FACTS 4.2); `rep_range: null` live (5.1 item 6c, 2026-12-07: 400 JSON with that error, nothing written) |
 | Other validation texts in the same style: `Required`, `Expected string, received <type>`, `Expected number, received null` (a null `rep_range` bound on POST, `notes: null` on POST), `Expected integer, received float` (`reps`, `superset_id`, `rest_seconds`, `distance_meters`, `duration_seconds`), `Invalid enum value. Expected ..., received '<x>'` (set `type`, template enums) | assumed |
 | A template id not in the account's catalog: 400 `{"error": "Invalid exercise template id: <id>"}` | assumed |
 | More than 150 sets in a routine: 400 `{"error": "A routine can have at most 150 sets"}` | assumed (H-LM-3: the limit is documented, the API's answer is not) |
@@ -144,9 +146,9 @@ should say so; the live check (PLATFORM-FACTS section 5.1) can flip any of them.
 
 | Variant | Default | Other values | Effect |
 | --- | --- | --- | --- |
-| `folderEnvelope` | `"bare"` | `"wrapped"` | folder POST answers `{routine_folder: folder}` (third-party, H-RT-2) |
+| `folderEnvelope` | `"wrapped"` | `"bare"` | `"wrapped"`: folder POST answers `{routine_folder: folder}`, as Hevy does (live, H-RT-2); `"bare"`: the bare folder, the 201 openapi.json documents, for tests of the client's envelope handling |
 | `routineEnvelope` | `"object"` | `"array"`, `"empty"` | routine POST and PUT answer `{routine: [routine]}`, or an empty body with the same status (third-party, H-RT-3, H-RT-7) |
-| `routineNoteReadable` | `false` | `true` | routines carry `notes` (after `folder_id`) in every response (H-RT-9's open question) |
+| `routineNoteReadable` | `false` | `true` | routines carry `notes` (after `folder_id`) in every response (not what Hevy does: H-RT-9 is settled live; kept for tests of a readable routine-level note) |
 | `fillRangedReps` | `null` | `"start"` | a written ranged set with `reps` null stores `reps` = the range start (live: ranged sets with numeric `reps`, H-RT-9, [SYN E19]) |
 | `dropOneSet` | `false` | `true` | a written routine loses the last set of its first exercise with sets, so the read-back differs from the request (13.3 `verification`) |
 | `keepUpdatedAt` | `false` | `true` | a PUT leaves `updated_at` unchanged (13.3 `verification`, R-09-090) |

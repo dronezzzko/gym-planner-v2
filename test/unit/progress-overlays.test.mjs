@@ -227,6 +227,24 @@ describe('the reactive set cut (VOLUME_DOWN) rendered on the base', () => {
     });
   });
 
+  // R-06-001: the size of the cut is the rules file's progression.volumeDownSetsLess (1 by default), not a number in the
+  // engine's code. At 2 a 5-set bench renders 3 sets at its load and effort, a 3-set one 1 (never fewer than one), and
+  // the base keeps its sets.
+  test('the cut comes from the rules file (progression.volumeDownSetsLess): at 2 the overlay takes two sets off, 5 -> 3 and 3 -> 1', () => {
+    const rules = makeRules({ 'progression.volumeDownSetsLess': 2 });
+    const o = api('volumeDownOverlay')({
+      id: 'ov-0007', tracks: [BENCH.trackId], daysPerWeek: 3, appliedIn: 9, appliedAt: '2026-11-21T10:00:00Z',
+      reason: { code: 'VOLUME_DOWN_REMOVE_SETS', params: {} },
+    }, rules);
+    assert.deepEqual(o.effects, { setsBp: 10000, loadBp: 10000, rirAdd: 0, setsLess: 2 });
+    assert.deepEqual(schemaProblems('overlay', o), []);
+    const withSets = (sets) => ({ ...BENCH, rx: { ...BENCH.rx, sets }, base: { ...BENCH.base, sets } });
+    assert.deepEqual(view(render(withSets(5), [o], rules)), {
+      load: 6250, sets: 3, repRange: [8, 12], target: 8, effort: { rirMin: 1, rirMax: 2 },
+    });
+    assert.equal(render(withSets(3), [o], rules).sets, 1);
+  });
+
   test('plan.schema.json holds it, active and ended: kind VOLUME_DOWN and an effects.setsLess of 0 or more, never negative or fractional', () => {
     const o = api('volumeDownOverlay')({
       id: 'ov-0007', tracks: ['tr-79D0BB3A-1'], daysPerWeek: 3, appliedIn: 9, appliedAt: '2026-11-21T10:00:00Z',

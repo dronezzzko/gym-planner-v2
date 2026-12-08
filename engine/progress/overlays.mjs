@@ -22,7 +22,13 @@ const MS_PER_DAY = 86_400_000;
  * reversed by the first run after it has expired. A pain reduction has no expiry: the lifter's report ends it.
  */
 export const TIMED_OVERLAY_KINDS = Object.freeze(['EASY_WEEK', 'VOLUME_DOWN']);
-/** The working sets the reactive set cut takes off each covered track ([PRO 2.13] "SET_COUNT −1"; DESIGN.md 16.4 #28). */
+/**
+ * Deprecated: the DESIGN.md 6b default of `progression.volumeDownSetsLess`, the working sets the reactive set cut takes
+ * off each covered track ([PRO 2.13] "SET_COUNT −1"; DESIGN.md 16.4 #28). `volumeDownOverlay` reads the rules key;
+ * this binding stays only for the importers that do not read it yet (engine/progress/recalculate.mjs and
+ * test/skills/requirement-wording.test.mjs, routed under R-06-001), and goes once they read
+ * `R.get('progression.volumeDownSetsLess')`.
+ */
 export const VOLUME_DOWN_SETS_LESS = 1;
 const OVERLAY_ID = /^ov-([0-9]{4,})$/;
 const ID_DIGITS = 4;
@@ -192,7 +198,8 @@ export function easyWeekOverlay(x, R) {
  * reduction, applied as a temporary state that the next run reverses"; Stage 7 audit R-09-071): the easy week's
  * alternative when a fatigue signal comes within `easyWeek.minGapDays` of one, so it lasts as the easy week it stands
  * in for does (`easyWeek.expires`: `daysPerWeek` plan sessions performed under it, or that many days) and takes
- * `VOLUME_DOWN_SETS_LESS` working set off each covered track, at its load and effort; the base keeps its sets.
+ * `progression.volumeDownSetsLess` working sets off each covered track (one by default), at its load and effort; the
+ * base keeps its sets.
  * @param {{id: string, tracks: string[], daysPerWeek: number, appliedIn: number, appliedAt: string, reason: {code:
  *   string, params?: object}}} x
  * @param {Rules} R
@@ -205,7 +212,7 @@ export function volumeDownOverlay(x, R) {
     id: x.id,
     kind: 'VOLUME_DOWN',
     scope: { tracks: [...x.tracks].sort() },
-    effects: { setsBp: BP_ONE, loadBp: BP_ONE, rirAdd: 0, setsLess: VOLUME_DOWN_SETS_LESS },
+    effects: { setsBp: BP_ONE, loadBp: BP_ONE, rirAdd: 0, setsLess: R.get('progression.volumeDownSetsLess') },
     expires: { sessions: Math.max(1, Math.trunc(sessions)), days: expires.days },
     progress: { sessions: 0 },
     appliedIn: x.appliedIn,

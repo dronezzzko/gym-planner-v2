@@ -171,9 +171,11 @@ function generateCore(input, db, rules, taxonomy) {
     if (base === null || compareKeys(structure.key, base.key) < 0) base = structure;
   }
   const count = countCaps(G, base);
-  const structural = [...split.findings, ...base.findings, ...count.findings];
+  // A state's structure findings: the base structure's, or those of the practice level allocation chose for a
+  // performance focus (allocate.mjs `structureFindings`, R-06-047).
+  const structuralOf = (st) => [...split.findings, ...(st.structureFindings ?? base.findings), ...count.findings];
   const judge = (st) => {
-    const draft = planOf(G, input, split, base, count, st, structural);
+    const draft = planOf(G, input, split, base, count, st, structuralOf(st));
     const decisions = draft.findings.filter((f) => (f.severity === 'decision' || f.severity === 'block') && !f.accepted && !FIXED_BEFORE_ALLOCATION.has(f.code) && !(NO_EXERCISE_CODES.has(f.code) && f.params.cause === 'no_exercise')).length;
     let floor = 0;
     let target = 0;
@@ -188,7 +190,7 @@ function generateCore(input, db, rules, taxonomy) {
     return { decisions, floor, focus, target };
   };
   const st = allocate(G, base, count, judge);
-  const plan = planOf(G, input, split, base, count, st, structural);
+  const plan = planOf(G, input, split, base, count, st, structuralOf(st));
   selfCheck(G, plan);
   return { plan, G, count };
 }
@@ -198,12 +200,18 @@ function planOf(G, input, split, base, count, st, structural) {
   const { weekly, report } = metricsOf(G, sessions);
   const shortened = new Set(st.sessions.filter((s) => s.slots.some((x) => x.rest < x.rx.restDefault)).map((s) => s.key));
   const outOfOrder = new Map(st.sessions.map((s, i) => [s.key, outOfOrderPairs(G, s, st.pairs[i])]));
+  // The smallest count: the structure's, raised where allocation gave a floor an exercise beyond the engine-chosen
+  // count (allocate.mjs `openBeyondCount`, `smallestCount`), so `AUTO_COUNT_RAISED` reports the count the plan holds.
+  const smallest = Number.isInteger(st.smallestCount) ? st.smallestCount : count.smallest;
+  const autoMax = G.R.get('generator.countAutoMax')[G.bandLevel];
+  const counted = structural.filter((f) => f.code !== 'AUTO_COUNT_RAISED');
+  if (count.mode === 'auto' && smallest > autoMax) counted.push(finding('AUTO_COUNT_RAISED', 'info', {}, { autoMax, smallestCount: smallest }));
   const findings = deriveFindings(G, {
     mode: 'generate',
     sessions,
     weekly,
     report,
-    structural: [...structural, ...st.findings],
+    structural: [...counted, ...st.findings],
     causes: st.causes,
     infeasible: !st.ok,
     shortened,
@@ -211,7 +219,7 @@ function planOf(G, input, split, base, count, st, structural) {
   });
   const status = statusOf(findings);
   const perSession = Object.fromEntries(sessions.map((s) => [s.key, s.exercises.length]));
-  const exerciseCount = { mode: count.mode, smallestCount: count.smallest, perSession };
+  const exerciseCount = { mode: count.mode, smallestCount: smallest, perSession };
   if (count.requested !== null) exerciseCount.requested = count.requested;
   const templates = {};
   for (const s of sessions) for (const x of s.exercises) templates[x.entryId] = { status: G.resolutionEntries[x.entryId]?.status ?? 'available', templateId: x.templateId };
@@ -278,7 +286,8 @@ export function evaluatePlan(input, plan, db, rules, taxonomy) {
  * position, the member with fewer sets first (ties: the earlier one) with rest 0, the other with the round rest of 2.8
  * from the members' straight-set rests. Every pair that splits (unpair, a moved member, a member paired anew) gives
  * each member the plan's straight-set rest by the split rule (DESIGN.md 6c). A swapped-in exercise keeps a locked
- * slot's lock only within the lock's lift family; otherwise the slot becomes an unlocked anchor (DESIGN.md 4.11). In
+ * slot's lock only within the lock's lift family; otherwise the slot becomes an unlocked anchor (DESIGN.md 4.11); an
+ * anchor slot is prescribed for the anchor it fills, so a beginner's compound swapped into it stays linear (D-091). In
  * every session a swap, move, pair or unpair changes, the ramp sets are placed again by generator.md 2.10 step 3 on
  * the edited session order (DESIGN.md 8.5); a set change leaves them. Keys never change; the edited plan is
  * re-evaluated (times, metrics, findings, status; a session over its budget is `CAP_TOO_SHORT`, so the status is
@@ -340,7 +349,9 @@ function applyOne(G, plan, op) {
     }
     if (session.exercises.some((y) => y !== x && y.entryId === entry.id)) fail('INPUT_INVALID', `Session ${session.key} already holds ${entry.id}.`, { entryId: entry.id, session: session.key });
     const lock = x.slot?.lock && G.db.entries.get(x.entryId)?.liftFamily && entry.liftFamily === G.db.entries.get(x.entryId).liftFamily ? { kind: x.slot.lock, entryId: entry.id, family: entry.liftFamily } : null;
-    const rx = prescribeSlot(G, entry, { lock });
+    // The swap keeps the slot, so an anchor slot stays the session's knee, hip, push or pull anchor: a beginner's
+    // loaded compound swapped into it is a main lift on a linear track (D-091), as the build prescribes it.
+    const rx = prescribeSlot(G, entry, { lock, anchor: x.slot?.type === 'anchor' ? (x.slot.anchor ?? null) : null });
     const sets = Math.min(x.workingSets, G.setsMax);
     const mod = G.pool.mods.get(entry.id);
     const range = (r) => (r ? { start: r[0], end: r[1] } : null);

@@ -493,12 +493,14 @@ describe('fit the minimum and CAP_TOO_SHORT (generator.md 2.9 step 2, 6.16)', ()
 // continuing preference (BRIEF §1 ranks 2 and 3; §6 "the time cap wins unless the user decides otherwise"), so the last
 // rung before CAP_TOO_SHORT drops a pinned exercise outside the anchors, as a decision; the anchors and the
 // must-includes (generator.md 6.7's rows rely on must-includes the ladder cannot drop) stay. Persona 1 with supersets declined
-// is laid out at 60 minutes, then pinned in place: A holds rdl_bb, hack_squat, chest_press_m, cs_row_db (anchors) and
+// is laid out at 56 minutes, then pinned in place: A holds rdl_bb, hack_squat, chest_press_m, cs_row_db (anchors) and
 // face_pull, cable_crunch; B rdl_db, leg_press, ohp_db, lat_pulldown and calf_machine, dead_bug; C the four anchors of A
-// and calf_db, lat_raise_cable.
+// and calf_db, lat_raise_cable. The Stage 7 final round moved the layout from 60 minutes: there the plan now gives the
+// biceps floor a curl beyond the beginner's count and B a lateral raise (R-06-009), and the scenario is about the pins
+// of the six-exercise layout, which 56 minutes keeps.
 describe('fit the minimum drops a pinned exercise outside the anchors before CAP_TOO_SHORT (generator.md 2.9 step 2; Stage 6 p7-local-only)', () => {
   const base = { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', supersets: 'no' };
-  const full = generate({ ...base, cap: 60 }).plan;
+  const full = generate({ ...base, cap: 56 }).plan;
   const pin = full.sessions.flatMap((s) => s.exercises.map((x) => ({ session: s.key, entryId: x.entryId })));
   const pinned = (key) => pin.filter((p) => p.session === key).map((p) => p.entryId).sort();
   const ids = (plan, key) => sessionOf(plan, key).exercises.map((x) => x.entryId).sort();
@@ -506,7 +508,7 @@ describe('fit the minimum drops a pinned exercise outside the anchors before CAP
   const reduced = (plan) => findingsOf(plan, 'COUNT_REDUCED').map((f) => [scopeOf(f).session, f.severity, paramOf(f, 'pinned') ?? null]);
   const without = (list, ...gone) => list.filter((id) => !gone.includes(id));
 
-  test('the pins as laid out at 60 minutes', () => {
+  test('the pins as laid out at 56 minutes', () => {
     assert.deepEqual(['A', 'B', 'C'].map(pinned), [
       ['cable_crunch', 'chest_press_m', 'cs_row_db', 'face_pull', 'hack_squat', 'rdl_bb'],
       ['calf_machine', 'dead_bug', 'lat_pulldown', 'leg_press', 'ohp_db', 'rdl_db'],
@@ -604,7 +606,9 @@ describe('time modes and the relax pass (generator.md 2.9; test list item 32)', 
   // exercise order and then their low rests, leave floors short, so the escalation runs, and its low-rest mode 4 (an
   // out-of-order pair only where no in-order pair takes the exercises) is the plan.
   // D-091 changed which rest the relax pass restores in A (the RDL's before): the hack squat's, 2 x 30 s, the larger
-  // restoration, fits A's 2,880 s budget at 2,866 s, and the barbell RDL's 30 s more would not.
+  // restoration, fit A's 2,880 s budget at 2,866 s, and the barbell RDL's 30 s more would not. R-06-009 (the Stage 7
+  // final round: the biceps floor's curl beyond the count, 225 s, in A) changed it again: A holds 2,879.5 s at the low
+  // rests (6.11), so neither restoration fits and both anchors keep their low 120 s.
   test('persona 1 needs the low rests at 45 min, in the escalation\'s mode 4: the shortened rests sit at the low end of each range (6.11)', () => {
     const { plan } = generate({ ...P1, supersets: 'if_needed' });
     assert.equal(plan.budget.timeMode, 4);
@@ -613,7 +617,8 @@ describe('time modes and the relax pass (generator.md 2.9; test list item 32)', 
     for (const x of shortened) assert.equal(x.restSeconds, x.restLow, `${x.key} ${x.entryId}`);
     const [rdl, hack] = sessionOf(plan, 'A').exercises;
     assert.deepEqual([rdl.entryId, rdl.restSeconds, rdl.restDefault], ['rdl_bb', 120, 150]);
-    assert.deepEqual([hack.entryId, hack.restSeconds, hack.restDefault], ['hack_squat', 150, 150]);
+    assert.deepEqual([hack.entryId, hack.restSeconds, hack.restDefault], ['hack_squat', 120, 150]);
+    assert.equal(sessionOf(plan, 'A').estimatedSec, 2879.5);
   });
 
   test('the cap wins: no session over its budget unless the plan is infeasible', () => {

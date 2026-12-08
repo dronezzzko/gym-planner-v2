@@ -1,47 +1,44 @@
-Here is everything that would change. All of it comes from your logged workouts and your answers. "Aim" is the rep target: it appears on each exercise's note in Hevy, and the set rows keep showing the range.
+Done. The squat gets an easy week. I hadn't recommended either option for the notes, so I left those 4 notes as they are. If you'd like them refreshed, choose "Change something" below and tell me.
 
-One correction to my last message: I said 9 exercises get more reps. The full list below shows more than that.
+Here's everything that will change. A new rep target shows as "aim for N" on the exercise note's DO line, and the set rows in Hevy keep the range. Where a target goes up by more than one rep, it's set one above your weakest set at that weight. Each note's DO and PROGRESS lines are updated to match.
 
 **A - Upper**
-- **Bench Press (Barbell):** heavy set 72.5 → **75 kg** (3-5 reps, start at 3); lighter sets 65 → **67.5 kg** (3 × 5). Every set reached the top of its range, so the weight steps up.
-- **Seated Cable Row - Bar Grip:** 55 kg, aim 9 → **10**
-- **Chest Press (Machine):** 55 kg, aim 9 → **10**
-- **Bicep Curl (Dumbbell):** 12.5 kg per dumbbell, aim 10 → **12**
-- **Lateral Raise (Dumbbell):** 10 kg per dumbbell, aim 12 → **17**
-- **Reverse Crunch:** aim 11 → **12**
-
-These "more reps, same weight" changes mean your reps went up at that weight. The new aim is one more than your weakest set there.
+- Bench Press (Barbell): top set 70 → 72.5 kg (3-5 reps, start at 3); lighter sets 3 × 5 at 62.5 → 65 kg. Every set reached the top of its range at the target effort.
+- Seated Cable Row - Bar Grip: 40 kg, 8-13, aim for 10 (was 9). More reps at this weight.
+- Lateral Raise (Dumbbell): 7.5 → 10 kg per dumbbell, start at 12; range 12-26 → 12-23. All sets reached 26. At the heavier weight the next dumbbell step is relatively smaller, so the range top comes down.
+- Chest Press (Machine): 55 kg, 8-12, aim for 10 (was 8).
+- Reverse Crunch: 10-20, aim for 12 (was 11).
+- Triceps Rope Pushdown: 25 kg, 10-18, aim for 18 (was 16).
 
 **B - Lower**
-- **Squat (Barbell), easy week (your choice):**
-  - This week: heavy set 87.5 → **77.5 kg** (3-5 reps), then **1** lighter set of 5-6 at **70 kg** (was 3 sets at 80 kg). Stop **3-4 reps** before failure (was 1-2).
-  - The note says "Lighter this week" and to hold steady.
-  - After the week it goes back to its plan: 87.5 kg heavy set (aim 4), then 3 × 5-6 at 80 kg.
-- **Deadlift (Barbell):** heavy set 90 → **92.5 kg**; lighter sets 82.5 → **85 kg**. Every set reached the top of its range.
-- **Single Leg Standing Calf Raise (Dumbbell):** 17.5 kg, aim 18 → **20**
-- **Crunch:** aim 13 → **14**
+- Squat (Barbell), easy week:
+  - This week: top set 85 → 77.5 kg (3-5, start at 3), then 1 × 5-6 at 70 kg (was 3 × 5-6 at 77.5 kg). Every set stops 3-4 reps short of failure (was 1-2). The note says "Lighter this week" and to hold steady, with no step up yet.
+  - After the easy week: back to 85 kg for 3-5 (aim for 4), then 3 × 5-6 at 77.5 kg, 1-2 reps short.
+- Deadlift (Barbell): top set 90 → 92.5 kg (3-5, start at 3); lighter sets 3 × 5 at 82.5 → 85 kg. Every set reached the top of its range.
+- Single Leg Standing Calf Raise (Dumbbell): 17.5 kg, 12-20, aim for 20 (was 18).
+- Crunch: 12-30, aim for 14 (was 13).
 
 **C - Upper**
-- **Bench Press (Barbell):** 65 → **67.5 kg**, 4 × 6-10, start at 6. Every set reached the top of its range.
-- **Lat Pulldown (Cable):** 55 kg, aim 8 → **10**
-- **Face Pull:** 25 kg, aim 12 → **15**
-- **Triceps Rope Pushdown:** 25 kg, aim 17 → **18**
-- Unchanged: Lateral Raise (Cable)
+- Bench Press - Close Grip (Barbell): 50 kg, 6-10, aim for 8 (was 7).
+- Lat Pulldown (Cable): 50 → 55 kg, 8-12, start at 8. Every set reached 12.
+- Face Pull: 20 → 25 kg, start at 12; range 12-23 → 12-21. Every set reached the top. At the heavier weight the range top comes down.
+- Lateral Raise (Cable): 25 kg, 12-21, aim for 14 (was 13).
+- Bicep Curl (Dumbbell): 12.5 kg per dumbbell, 10-18, aim for 12 (was 10).
 
 **D - Lower**
-- **Squat (Barbell):** the same easy week as in B.
-- **Romanian Deadlift (Barbell):** 82.5 → **85 kg**, 5 × 6-10, start at 6. Every set reached the top of its range.
-- **Lying Leg Curl (Machine):** your swap from the app is kept and replaces Seated Leg Curl (Machine).
-  - Targets come from what you logged: **40 kg, 2 × 10-15, aim 14**, last set to failure, rest 1 min 30 s.
-  - New note: "HOW: Knees off the pad, roller at heels. Curl without lifting hips. Pause near full bend. Lower slowly." / "PROGRESS: all sets at 15 -> add 5 kg, restart at 10." / "SWAP: Seated Leg Curl (Machine)"
-- **Calf Press (Machine):** 67.5 kg, aim 13 → **14**
-- **Crunch (Weighted):** 0 kg added, aim 11 → **12**
+- Squat (Barbell): the same easy week as in B - Lower.
+- Romanian Deadlift (Barbell): 82.5 → 85 kg, 5 × 6-10, start at 6. Every set reached 10.
+- Lying Leg Curl (Machine) replaces Seated Leg Curl (Machine). This is your change, kept. It's 3 × 10-15 at 40 kg, aim for 14, based on the weight you logged. Its note gets new lines:
+  - HOW: "Knees off the pad, roller at heels. Curl without lifting hips. Pause near full bend. Lower slowly."
+  - SWAP: "Nordic Hamstrings Curls / gentler: Seated Leg Curl (Machine)". If pain ever makes you stop it, take only Seated Leg Curl (Machine), the one marked "gentler". Nordic curls are for a busy machine only.
+- Calf Press (Machine): 67.5 kg, 12-20, aim for 14 (was 12).
+- Crunch (Weighted): 0 kg added, 10-15, aim for 12 (was 11).
 
-**What gets written:** the 4 routines you already have (A - Upper, B - Lower, C - Upper, D - Lower) are updated in place. Nothing new is created in Hevy.
+All plan checks passed. Nothing new is created; the update overwrites four existing routines in Hevy: A - Upper, B - Lower, C - Upper and D - Lower.
 
-**7. Apply:** Apply these changes?
-- a) **Change something:** tell me what to adjust, and I'll preview again.
-- b) **Apply changes:** update the 4 routines in Hevy and save the local plan.
-- c) **Not now:** send and save nothing. The next run starts from these same workouts.
+**Apply these changes?**
+   a. Change something: tell me what to adjust, and I'll preview again.
+   b. Apply changes: update the four routines in Hevy and save the plan locally.
+   c. Not now: nothing is sent or saved. The next run starts from these same workouts.
 
-I can't take "go with your recommendation" for this one: saving to Hevy needs your own choice. Please reply with `7: a`, `7: b` or `7: c`. Claude Code may also ask you to approve the save command.
+Reply with your choice. Claude Code may also ask you to approve the save command.

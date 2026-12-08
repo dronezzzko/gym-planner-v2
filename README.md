@@ -368,9 +368,19 @@ a note yourself is shared too.
   change the plan. When the answer itself changes (a limit lifted, a surgery recovered from), report it in
   `recalculate-plan`'s check-in, which offers to rework the plan for it (nothing changes without your confirmation).
 - **The pain rule**, printed in every routine: pain-free or mild, non-worsening discomfort is fine; sharp, increasing or
-  lingering pain means stop that exercise and use its swap. If its note names no swap ("SWAP: none as gentle here; if
-  pain says stop, skip it today."), or the swap hurts too, skip that exercise for today, carry on with the rest of the
-  session under the same rule, and report the pain the next time you run `recalculate-plan`.
+  lingering pain means stop that exercise and take its gentler swap. If its note names no gentler swap, or that swap
+  hurts too, skip that exercise for today, carry on with the rest of the session under the same rule, and report the
+  pain the next time you run `recalculate-plan`.
+- **The SWAP line** in each exercise note names up to two exercises you can do instead. The first is for a busy or
+  missing machine and can be harder on a joint; for pain, take only the gentler one, as the line shows:
+  - "SWAP: A / B": neither is harder on a joint than the exercise, so either is fine, also for pain.
+  - "SWAP: A / gentler: B": A when a station is busy; for pain, only B.
+  - "SWAP: A / none gentler; if pain says stop, skip it today.": A when a station is busy; for pain, skip it today.
+  - "SWAP: B": one swap, the gentle one.
+  - "SWAP: none as gentle here; if pain says stop, skip it today.": no swap fits; for pain, skip it today.
+
+  Each routine's STOP line says the same in short: "STOP: sharp, rising or lingering pain -> stop; take the gentler
+  swap or skip it today."
 - **Red flags: stop and get help.**
   - Urgent for anyone, pregnant or not: stop now and get medical help (if it is happening now, call your local
     emergency number; otherwise see a doctor promptly, before you train again): chest pain or pressure, fainting,
@@ -533,10 +543,11 @@ the project does not have: `node engine/cli.mjs db-validate --catalog .cache/hev
 - **Hevy's "Sets per Muscle Group" statistic counts differently** (it includes warm-ups and uses coarser muscle
   groups), so its numbers will not match the planner's.
 - **A few exercises have no gentler swap** in the database (for example the bodyweight calf raise, already the lowest
-  ankle stress of the calf exercises), and a note names no swap whenever no exercise that is no harsher on any joint
-  fits your equipment and is not already in that session. When such an exercise hurts, skip it for that session (the
+  ankle stress of the calf exercises), and a note names no gentler swap whenever no exercise that is no harsher on
+  any joint fits your equipment and is not already in that session: its SWAP line then names a swap for a busy
+  station only and says "none gentler", or names none. When such an exercise hurts, skip it for that session (the
   pain rule above); after you report the pain, `recalculate-plan` offers lighter loads, a gentler swap where one fits,
-  or dropping it (DECISIONS D-037, D-038).
+  or dropping it (DECISIONS D-037, D-038, D-088).
 - **Where the skills run:** in a local Claude Code session started in this project's folder. Project skills do not load
   in claude.ai projects' cloud threads.
 - **Out of scope:** nutrition or supplement plans, medical or rehab programming, editing logged workouts, and anything

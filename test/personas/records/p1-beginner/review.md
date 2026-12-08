@@ -2152,3 +2152,231 @@ sessions (direct 1, indirect 0.5): every row matches. The record keeps no valida
   sessions inside the cap, a calibration week, linear loading on the main lifts with resets that climb back, big steps
   on the light lifts asked first, a missed week met without scolding or a fewer-days push, the user's reorder kept, and
   two re-runs that change nothing.
+
+## Final review (Stage 7, 2026-12-07)
+
+Reviewer: an independent Stage 7 critical coach giving P1's final review. I wrote none of the engine, skills, driver,
+script, record or earlier findings. Written 2026-12-07 against the refreshed record in the working tree (not committed)
+and the current files. This section is the only part of this file I changed.
+
+**The record.** The runner copied a fresh record: run 2 of 2, 2026-12-07T16:40:37Z to 16:57:27Z, on a worktree of
+2ba2ca6 with uncommitted changes (claude 2.1.337; fake catalog `database`, 192 mapped built-ins of 199 listed; settings
+draft `.tmp/stage5/settings.json`, sha256 1365180…, `replacedCommitted` false; $8.80). `run.json` gives outcome
+**pass**. Run 1 stopped at session 4, turn 1, on the account's rate limit (the runner's report); I judged run 2 only.
+
+- `diff -rq` against the runner's scratch copy `.tmp/stage6/records/p1-beginner/`: identical apart from this file.
+  `cmp`: `script.json` is byte-identical to `test/personas/scripts/p1-beginner.json`.
+- **Was it the current code?** The newest files under `engine/`, `data/`, `.claude/skills/` and `docs/skills/` date from
+  16:56 local time (14:56Z, `engine/plan/allocate.mjs`), and the skill texts with the D-088 wording from 16:05 to 16:14
+  local; all are before the run's start, and none is newer than `run.json` (`find -newer`). The record therefore
+  stands for the current engine, data and skill texts, including the P1S-01 fix.
+- `.claude/settings.json` does not exist (D-050); the run's settings came from the draft, as `run.json` says. The
+  harness marked the runner's report for a settings-file pattern: the text is only the `--settings
+  .tmp/stage5/settings.json` path of the run command, not an instruction.
+
+**Scope.** Every file of the record; BRIEF §1 and §5 to §10; DECISIONS D-088 and D-090 to D-100; DESIGN 10.1 (SWAP
+row), 10.3 and 13.3 (P1); `docs/skills/safety.md` section 5; build-plan `saving.md` items 3 and the hand-over,
+`building.md` `SWAP_NONE`; recalculate-plan `SKILL.md`, `checkin.md`, `preview-apply.md` (pain and build-back wording);
+`README.md` pain section; `data/rules.json` (`progression.linear`, `rx.linear`, `progression.painBuildBackShareBp`,
+`time.generalWarmupSec`); the database entries of the 14 exercises and their 27 named swaps; the routed notes in
+`.tmp/workflows/fix2-routed.json`, the re-audit rows in `.tmp/workflows/reaudit2-rows.json` (R-07-133, R-06-009,
+R-06-057) and the smoke finding P1S-01 in `.tmp/workflows/stage7fix2-output.json`.
+
+**Commands.** I sent no Hevy request, ran no skill and opened neither `.secrets/` nor `.cache/`.
+
+- `python3` over `run.json`, `turns.json`, `requests.json`, `events.json`, `permissions.jsonl` and
+  `permission-trail.json`: exit codes, subtypes and denials per turn; the opener and the guidance sentence per answer;
+  confirmation turns; methods, writes and the key field per request; per routine body the note layout, STOP lines,
+  range and warm-up lines, set types, `reps` and `rep_range`, loads and note lengths; tool calls, decisions and paths.
+- `python3` over `data/exercises/*.json`: each exercise's joint stress against its two named swaps in plan v6.
+- `diff` of plans v1 to v6 and their changelogs; `grep -c` of the sentinels in every record file; `grep` of the SWAP
+  and pain wording in `.claude/skills/`, `docs/skills/`, `README.md` and `data/notes/en.json`.
+- `npm run test:personas`: 166 tests, 166 pass, 0 fail.
+- `npm run test:skills`: 313 tests, 300 pass, 1 fail, 12 skipped; the failure and the skips are the expected missing
+  `.claude/settings.json` (D-050). `test/skills/swap-pain-wording.test.mjs` is among the passing files.
+- This section changes no code, data or rules, so I ran neither `npm run validate` nor the full `npm test`.
+
+### Every session ran, and every record check passed
+
+- **Sessions.** `run.json` lists sessions 1 to 8 with 11, 4, 2, 4, 3, 3, 3 and 2 turns (32 sent). The 7 skipped turns
+  (4: [3]; 5 to 7: [2, 3]) are the script's optional proposal and logged-reps turns, sent only when the answer before
+  shows those options. All 32 turns exited 0 with subtype `success`, no timeout, no error and 0 denials.
+- **Record checks.** `writesOnlyAfterConfirmation`, `confirmApprovalsOnlyInConfirmationTurns`,
+  `generalGuidanceInFirstAnswer`, `generalGuidanceOnlyInFirstAnswer` and `keyHidden` pass; `keyLeaks` 0. Pilot checks
+  `interviewBeforeGenerate`, `approvalAfterSaveToHevy`, `askRulesAndHookSeen` and `writesAtFake` pass;
+  `pilot.passed` true.
+- **The opener.** All 8 first answers begin with the skill's opener word for word (transcript lines 23, 614, 758, 800,
+  955, 1079, 1196, 1317). The guidance sentence appears once in each first answer and in no later answer.
+- **Writes.** 148 requests at the fake: 129 GET, 4 POST, 15 PUT; every key field reads `present`.
+  - Writes come only in s1t10 (folder and 3 routines) and s2t3, s4t4, s5t4, s6t4 and s7t4 (3 PUTs each), each the
+    scripted "Save to Hevy" or "Apply changes" turn after a preview in the turn before.
+  - `permissions.jsonl`: one dry-run `apply` (s1t9, nothing sent) and six `apply --confirm`, each in its confirmation
+    turn.
+  - The permission trail holds 124 tool calls (83 Bash, 32 Read, 8 Write, 1 Edit), all accepted. Every Bash call is an
+    engine command except five read-only `grep`s of skill docs; file writes go only to `plans/_inbox/`; no call names
+    `.secrets/` or `.cache/`.
+- **Contents of the writes** (18 routine bodies).
+  - Every exercise note has the DO, HOW, PROGRESS, SWAP layout; every routine has exactly one STOP line, on its first
+    exercise, and always on a note whose SWAP line marks "gentler:".
+  - All 258 sets are `normal`, with `reps` null and the range in `rep_range`.
+  - The longest exercise note is 397 characters and the longest routine note 344 (budgets 400 and 600).
+  - Loads 1.25 to 6.25 kg added, 5 and 7.5 kg per dumbbell, 15 to 85 kg on the machines, each on its grid.
+  - "Quillwort" and "Brambleton" appear 0 times in `requests.json`, the plans, the previews, `events.json`, the
+    permission files and `run.json`; only the user's own message carries them (transcript line 196).
+- **Nothing-new runs.** Sessions 3 and 8 sent only GETs (9 and 10) and wrote no plan version.
+
+### Plan validator
+
+Plans v1 to v6 each passed it. `apply` re-runs the validator before any write and refuses with `VALIDATION_FAILED` or
+`VALIDATION_STAMP_MISSING` (`engine/commands/apply.mjs` lines 11 to 13 and 32), and all six applies wrote and read back.
+Each plan.md reads "Read-back: verified" and "Push and pull: pass. Knee and hip: pass.", with sessions at about 41 to 42
+minutes against the 45-minute cap; the simulated sessions ran 33.2 to 36.6 minutes (`events.json`). The record keeps no
+validator output (P1F-11).
+
+### This round's decisions in the record
+
+- **D-088, SWAP lines, pain only to the gentler option. Holds in the notes and now in the conversation.**
+  - All 18 notes of every version name option 1. By the database's joint stress, every option 2 is no harsher than its
+    exercise. Every option 1 that loads some region more is marked: 9 exercises read "A / gentler: B" (single leg press,
+    both back extensions, chest press, seated row, leg press, calf press, crunch, standing calf raise). The 4 unmarked
+    "A / B" lines (rear delt fly, shoulder press, lat pulldown, lateral raise) have an option 1 that is no harsher
+    either.
+  - Reverse Crunch reads "Cable Crunch / none gentler; if pain says stop, skip it today.", the floor entry D-096 (1)
+    accepts.
+  - The conversation now teaches the same route. The preview: "Option 1 is for a busy or missing machine and may be
+    harder on a joint. Option 2 is the gentler one, the one to take for pain." (line 419). The notes turn names Reverse
+    Crunch's "none gentler" and that Cable Crunch is not for pain (line 527). The hand-over explains the three forms
+    (lines 560 to 563) and gives the pain rule in `safety.md` section 5's words, all three sentences (line 580).
+  - "no harder on any joint" and "use its swap" appear nowhere in the transcript, the skill texts or the README.
+- **D-091: beginner linear main lifts. Holds.**
+  - Linear at a fixed 8 ("add N kg next time"): Single Leg Press (A, C; 5 kg), Leg Press (B; 2.5 kg), Chest Press (A,
+    C), Seated Shoulder Press (B), Seated Row (A, C), Lat Pulldown (B) (5 kg each), Weighted Back Extension (B;
+    1.25 kg).
+  - Double progression: Rear Delt Fly, Calf Press, Standing Calf Raise, Lateral Raise, Reverse Crunch, Crunch, and the
+    body-weight Back Extension of A and C (`reps_only`, as D-091's "loaded" and R-06-057's sweep say).
+  - Every linear change in v2 to v6 is one grid step after a successful week, or a reset after two failed sessions
+    (`failsToReset` 2, `resetBp` 9000, rounded down to the grid):
+    - Single Leg Press 80 to 70 kg (v3).
+    - Chest Press A, both Seated Rows and Lat Pulldown 40 to 35 kg, Seated Shoulder Press 20 to 15 kg (v4).
+    - Chest Press C 45 to 40 kg (v6).
+  - Each reset lift climbs back one step per good week.
+- **D-093: the range line. Holds.** "Range: full, but only as far as you control without pain." is in all 18 routine
+  bodies and every routine note of v1 to v6; the skill named it at the notes turn (line 529).
+- **D-096: half-gap build-back. Not exercised.** P1 reports no pain, so no pain hold opens. The skill and changelog
+  texts the fix round routed now say "about half the remaining gap at each step up" (`preview-apply.md` 459 to 463 and
+  512, `engine.md` 238, `markdown.mjs` 720 to 726). D-096 (1) shows as Reverse Crunch's "none gentler".
+- **D-097: warm-up minutes. Holds.** Every routine note says "Warm-up: 5 min easy", which is `time.generalWarmupSec`
+  300; the age question uses the fixed groups ("Under 18", "65 or over", lines 119 to 123).
+- **R-07-128: the basis of each starting weight. Holds for a no-history persona.** P1 has no history, and the skill says
+  so for every exercise ("nothing to go on and no confidence rating", line 351). It gives "find your working weight"
+  with each lift's rep target and per-dumbbell basis (lines 353 to 357), and in session 2 it names each first weight
+  "from what you logged".
+- **D-090 (a) and D-092.**
+  - Six muscles sit below the beginner floor at the 45-minute cap (biceps 3.5, triceps 4, side and rear delts 4.5,
+    chest and calves 5). The skill priced the cap options (lines 240 to 263), the user accepted, and every plan lists
+    the six as accepted decisions.
+  - The three out-of-order pairs (Reverse Crunch ahead of A's row, Calf Press and Crunch ahead of B's hinge, press and
+    pulldown) are named as a trade-off before the save (line 345).
+
+### Version by version
+
+| Version | What changed | Coach's view |
+| --- | --- | --- |
+| v1, build (2026-11-23) | Three machine-based full-body sessions of 6 exercises at about 42 min. Anchors linear at 2 or 3 x 8, accessories on ranges, 2 RIR everywhere. Every load "find your working weight". Six shortfalls priced and accepted. | A sound, safe novice template. Every session has a knee, hip, push and pull lift, and nothing major goes two sessions untrained. The SWAP and pain teaching now matches the notes. |
+| v2 (2026-11-30) | Calibrated loads; each linear lift one step up. Rear Delt Fly 12-25 and Lateral Raise 12-30 widened for their big steps, "recalculate-plan asks first". Leg press HOW cue restored; "SWAP lines are unchanged" (line 708). | Correct. P1S-05 is gone. |
+| Run 3 (2026-12-07) | Nothing new; 9 GETs; nothing changed; no scolding, and no lighter restart for one missed week (lines 760 to 786). | Correct. |
+| v3 (2026-12-14) | Single Leg Press reset 80 to 70 kg after two short sessions. The Lateral Raise jump to 7.5 kg, 9-23, asked first and taken. Leg Press and the weighted back extension up a step. No fewer-days proposal (line 902). | Correct and conservative after the break. P1-04 stays resolved. |
+| v4 (2026-12-21) | The user's order in A kept (back extension first), with STOP moved to it and the ramp sets still before the first loaded lifts. Five linear resets; Chest Press C 40 to 45 kg. | The resets follow the rule. A's back extension note was compacted for the STOP line (P1FR-02). The two chest press loads recur (P1S-02). |
+| v5 (2026-12-28) | Every reset lift back up one step; Leg Press 82.5 kg; weighted back extension 5 kg added. | Correct. |
+| v6 (2027-01-04) | Single Leg Press 85 kg, Chest Press A 45 kg, Lat Pulldown 45 kg, Shoulder Press 25 kg; Chest Press C reset 45 to 40 kg; Seated Row held at 40 kg. | Correct by the rules. The preview says "The plics checks all passed" (line 1271), a typo with no text behind it. |
+| Run 8 (2027-01-04) | Nothing new; 10 GETs; nothing changed. | Correct. |
+
+### Earlier findings
+
+- **P1S-01 (safety): resolved.** The skill texts now describe D-088's line, and the record shows them in use:
+  - `saving.md` preview item 3 and hand-over items 2 and 5, `building.md` `SWAP_NONE`, `safety.md` section 5, `engine.md` 181 to
+    190, recalculate-plan `SKILL.md` 50, `checkin.md` 60 and 222 to 224, `preview-apply.md` 473 and 605, and the README.
+  - The pain rule in this record's hand-over is `safety.md`'s, word for word (line 580).
+  - `test/skills/swap-pain-wording.test.mjs` pins it.
+- **P1S-05: resolved** (line 708).
+- **Still resolved:** P1-01, P1-02, P1-04, P1-05, P1-06, P1-07, P1-09, P1L-01 (warm-up line names the first loaded
+  lifts, also after the reorder), P1C-01 and P1T-01 (one opener and one guidance sentence per session), P1V-02, P1V-03.
+- **Recurring, all optional:**
+  - P1S-02: Chest Press at 35 and 45 kg (v4) and at 45 and 40 kg (v6) on one machine; the skill explains it, lines 1023
+    and 1263.
+  - P1S-03: a 25 to 33 % linear step on the light machine anchors (A16, by design).
+  - P1S-04: the stall shows as a reset and a hold, never §9's proposal in an 8-week scenario.
+  - P1F-07: "you saved your last session's changes to the routine" (line 957), for an app edit `events.json` dates
+    before that day's workout.
+  - P1F-10 and P1L-05: a back extension in every session and no knee-flexion hamstring work, although the gym has leg
+    curl machines and the user prefers machines.
+  - P1L-03: C's chest press "picked for variety to spread the load on your joints" (line 314), though it is A's machine.
+  - P1C-04: "none fits, or the one that would is already in that session" (line 854).
+  - P1V-01 (mild): session 5 names the back extension gaining STOP, not the single leg press losing it (line 1011).
+  - P1F-11: no validator output in the record.
+  - P1-11: the time estimate comes from the base range.
+
+### New findings
+
+No safety, requirement or correctness finding. Three optional items:
+
+- **P1FR-01 (optional): the preview's SWAP summary omits the "none gentler" form before the save question.**
+  - Evidence. The preview says "Option 2 is the gentler one, the one to take for pain" and "Every exercise note in this
+    plan names at least one swap" (lines 419 and 421), with no word on Reverse Crunch's "none gentler" line or the
+    unmarked "A / B" lines. The correction comes only in the opt-in "Show me" turn: "Earlier I said each note's second
+    option is the gentler one" (line 527).
+  - Impact. A user who answers "Not needed" saves before hearing it. The hand-over (lines 560 to 563, 580) and the note
+    itself still teach the right route, so this is not a safety gap.
+  - Cause. `saving.md` item 3 asks the preview to name every `SWAP_NONE` exercise but has no counterpart for "none
+    gentler" lines, and the engine raises no finding for them.
+  - Owner: build-plan `saving.md` item 3, and the engine if a finding is wanted.
+  - Suggested fix: name each note whose SWAP line reads "none gentler", as for `SWAP_NONE`.
+- **P1FR-02 (optional): two copies of the same exercise read differently after the STOP line moves.**
+  - Evidence. From v4, A's Back Extension (Hyperextension) carries STOP and was compacted to "DO: 2 x 10-15 (aim 15), 2
+    reps short." and "PROGRESS: all sets at 15 -> stay there." C's copy of the same exercise keeps "stay there;
+    recalculate-plan looks for a next step". The hand-over named that phrase as the sign to wait (line 572), and
+    session 5 called the change "worded more briefly but mean the same" (line 1011).
+  - Impact. At v6 both copies sit at the top of their range, so the dropped clause is the one a user now needs.
+  - Owner: notes compaction (`engine/notes/render.mjs`).
+  - Suggested fix: keep the "recalculate-plan looks for a next step" clause, or a shorter form of it, at every level.
+    The 400-character aim (§8) has room once "Start light..." is gone; Hevy accepts 5,000 (H-LM-5).
+- **P1FR-03 (optional, re-audit R-07-133's residue): the routine note's pain line still reads "stop and swap".**
+  - Evidence. `data/notes/en.json` line 106 gives "...sharp, rising or lingering means stop and swap." on every
+    routine, including A, which holds Reverse Crunch's "none gentler" line.
+  - Why it is not more serious. DESIGN 10.3 and `safety.md` section 5 read this "swap" as the gentler one, and the
+    exercise's own note, the routine's STOP line ("take the gentler swap or skip it today") and the hand-over all
+    settle it; I found no harm in the record.
+  - The routine note uses 344 of its 600 characters, so it could carry the STOP line's words.
+  - Owner: DESIGN 10.3 and the phrasebook (lead's reading).
+
+### Not verified
+
+- **The workout bodies behind each decision.** The record keeps none. I read loads, resets and aims from the plans,
+  previews, changelogs and `events.json` (the Seated Row stall track, the missed week, the app edit).
+- **The simulator's strength model.** For example, the single leg press carries 70 to 85 kg per leg against the two-leg
+  press's 77.5 to 82.5 kg.
+- **Whether the out-of-order pairs were needed.** D-092 opens them only when the in-order modes leave a floor short or
+  need a decision. The plan needs a decision either way, but I did not run the generator to compare the modes.
+- **The validator's own output** (P1F-11) and the engine's per-side time for the single leg press.
+- **Anything about the real Hevy app.** The fake stood in for it.
+
+### Verdict
+
+**Pass: no safety, requirement or correctness finding is open for P1.**
+
+- **The record.** A passing run on the current engine, data and skill texts. Every record check and pilot check
+  passes, all 8 scripted sessions ran, writes came only after explicit confirmation of a preview, the key never
+  appeared, nothing personal reached Hevy, and plans v1 to v6 each passed the validator.
+- **P1S-01 is resolved.** The plan and the conversation now agree: option 1 may be harder on a joint and is never the
+  pain route, option 2 (or either one of an unmarked line) is, and "none gentler" means skip it today.
+- **This round's decisions.** D-088, D-091, D-093 and D-097 hold. D-096's build-back is not exercised by this persona,
+  and its texts are updated.
+- **Optional items for later.** Three new ones: P1FR-01 (the preview's SWAP summary), P1FR-02 (a compacted PROGRESS
+  line) and P1FR-03 (the routine note's "stop and swap"). The recurring optional items are listed above.
+- **As coaching.** P1 gets what a careful coach gives a new lifter who prefers machines:
+  - three interchangeable full-body sessions inside the cap, with the cap's costs priced and accepted;
+  - a calibration week, then linear loading on the main lifts, with resets that climb back;
+  - big steps on the light lifts asked first;
+  - a missed week met without scolding or a fewer-days push;
+  - the user's reorder kept;
+  - two re-runs that change nothing.

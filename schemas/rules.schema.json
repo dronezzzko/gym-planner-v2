@@ -125,6 +125,8 @@
         "progression.skip",
         "progression.calibrationAskAfterRuns",
         "progression.buildBackSteps",
+        "progression.painBuildBackShareBp",
+        "progression.volumeDownSetsLess",
         "progression.proposals",
         "signals.window",
         "signals.broadDrop",
@@ -2341,6 +2343,29 @@
             }
           }
         },
+        "progression.painBuildBackShareBp": {
+          "description": "Unit: bp of the remaining gap. Kind letter O: owner. Note: below a pain build-back's ceiling (the pre-hold load) each step up closes this share of the remaining gap, at least one grid step, never above the ceiling (D-096 (2), [PRO 2.14]); 10000 goes straight back.",
+          "$ref": "#/$defs/recordO",
+          "properties": {
+            "value": {
+              "description": "Value of progression.painBuildBackShareBp: basis points of the remaining gap, above 0.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            }
+          }
+        },
+        "progression.volumeDownSetsLess": {
+          "description": "Unit: working sets / covered track. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: the reactive set cut, VOLUME_DOWN's overlay effects.setsLess ([PRO 2.13], [PRO 2.14]; DESIGN.md 16.4 #28).",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of progression.volumeDownSetsLess: working sets taken off each covered track, at least 1.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
         "progression.proposals": {
           "description": "Unit: count, days. Kind letter G: engineering.",
           "$ref": "#/$defs/recordG",
@@ -3634,6 +3659,41 @@
           "description": "The brief clause that fixes the value, for example \"§6 Volume\".",
           "type": "string",
           "minLength": 1
+        },
+        "facts": {
+          "description": "PLATFORM-FACTS row ids.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/factId" }
+        },
+        "dissent": { "$ref": "#/$defs/dissent" }
+      }
+    },
+    "recordO": {
+      "description": "Parameter record of an owner key (kind letter O): a coaching value the project owner decided (BRIEF §2), recorded in docs/DECISIONS.md. Like every coaching rule it cites registry sources and records a confidence (D-019); its rationale names the decision, for example D-096 (checked in code).",
+      "type": "object",
+      "required": ["value", "unit", "kind", "rationale", "sources", "confidence", "brief", "facts", "dissent"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "description": "The parameter value. Its shape is fixed per key by the value schema next to the $ref in parameters.<key>.properties.value."
+        },
+        "unit": { "description": "Unit of the value, non-empty.", "type": "string", "minLength": 1 },
+        "kind": { "description": "Decided by the project owner; the rationale names the DECISIONS.md entry.", "const": "owner" },
+        "rationale": { "description": "Why this value, naming the owner's decision, at most 300 characters.", "type": "string", "maxLength": 300 },
+        "sources": {
+          "description": "Registry source or claim ids; each must exist in the registry version named at the top, and evidence parameters cite verified claims (checked in code, checkRuleSources).",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/sourceId" }
+        },
+        "confidence": {
+          "description": "Confidence in the value's evidence; set, as for every coaching rule.",
+          "enum": ["high", "moderate", "low"]
+        },
+        "brief": {
+          "description": "Brief clause, for example \"§6 Injuries\", or null.",
+          "type": ["string", "null"]
         },
         "facts": {
           "description": "PLATFORM-FACTS row ids.",

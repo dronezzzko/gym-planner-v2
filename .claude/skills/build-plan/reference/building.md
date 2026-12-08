@@ -247,7 +247,10 @@ to drop or modify the exercise instead.
 
 Only when the user wants a database exercise their Hevy catalog lacks (`catalog-sync` lists it in `unavailable` with
 reason `not_found`) may the plan create it as a custom exercise in Hevy. Ask first and say plainly: it is created in
-their Hevy account, the API cannot delete it (only the app can), and free accounts are capped at 7 custom exercises.
+their Hevy account with an exercise type, the way Hevy logs its sets (for example weight and reps, reps only, or a
+timed hold), and that type can never be edited afterwards, not even in the app (only deleting the exercise there and
+creating it again changes it); the API cannot delete it (only the app can); and free accounts are capped at 7 custom
+exercises.
 Ask (header `Custom`, no option recommended, since a timed-out dialog can submit the first one: D-051) with `Not now`
 first, then `Create it`. Only on a clear "Create it" add its entry id to `consents.customExercises` and run
 `plan-generate` again; the preview then lists the create. Never add consent on your own, and a timed-out answer adds
@@ -437,19 +440,29 @@ of exercise).
 `FOCUS_LIMITED`, `MUSCLE_EXCUSED` (no safe direct exercise, so the muscle is trained indirectly), `BALANCE_WAIVED`
 (balance relaxed around an injury), `PATTERN_WAIVED`, `CARDIO_LIMITED` (leg volume kept low because of their cardio),
 `FREQUENCY_ONCE`, `FREQUENCY_SCHEDULE_ONCE`, `INJURY_MODIFIED` (an exercise adjusted for an injury), `DISLIKED_USED`,
-`LOVED_NOT_USED`, `DAYS_CAPPED`, `AUTO_COUNT_RAISED`, `HIGH_SKILL_KEPT`, `SWAP_NONE` (below), `ORDER_STRENGTH_LATE`
-and `ORDER_FOCUS_LATE` (a main lift or the first focus exercise comes after other work in that session; name the
-exercise and what comes before it).
+`LOVED_NOT_USED`, `DAYS_CAPPED`, `AUTO_COUNT_RAISED`, `HIGH_SKILL_KEPT`, `SWAP_NONE` and `SUPERSET_OUT_OF_ORDER`
+(both below), `ORDER_STRENGTH_LATE` and `ORDER_FOCUS_LATE` (a main lift or the first focus exercise comes after other
+work in that session; name the exercise and what comes before it).
 
-**`SWAP_NONE`** (scope `session` and `slot`): that exercise's note names no swap. A SWAP line names only exercises that
-pass every check: in the user's Hevy exercise list, possible with their equipment and within their limits, not already
-in that session, and no harder on any joint than the exercise itself, because a swap reached for in pain must never be
-harsher. Say it once for all of them: how many notes name none, which exercises, and what the line means. The engine
-does not say which check ruled out each option, so never name one as the cause ("your setup", "your equipment"), and
-never say the user's gym lacks something; the fact about their Hevy exercise list in section 10 may be added. Explain
-the note's own wording for it the same way: no option passed those checks, which says nothing about their gym. Then
-say what to do if one of those exercises hurts: the pain rule's third sentence (`docs/skills/safety.md` section 5). A
-later recalculation can name one.
+**`SUPERSET_OUT_OF_ORDER`** (scope `session` and `slots`, the pair; `params.slot` the exercise moved, `params.ahead`
+the bigger lifts it now comes before): to fit the time cap, the planner paired that exercise (an isolation or core
+exercise) with its partner, so it now comes before the bigger lifts in `ahead`. The plan otherwise keeps the big lifts
+first; such a pair comes in only when keeping the order would leave a muscle below its weekly minimum, the focus below
+its target or a decision open. Name the exercises by their summary names (the slots' `name` in `sessions`), as for
+`ORDER_STRENGTH_LATE`. A longer session cap, or fewer exercises per session, can remove it (route 1); never suggest
+unpairing it with a route-2 edit, which would take the session over the cap.
+
+**`SWAP_NONE`** (scope `session` and `slot`): that exercise's note names no swap at all. A SWAP line names only
+exercises that pass every check: in the user's Hevy exercise list, possible with their equipment and within their
+limits, not already in that session, and never one the database lists only as a harder variation of it. Option 1,
+for a busy or missing station, may be harder on a joint; only the gentler option is for pain, so a note whose every
+passing exercise is harsher names option 1 and says "none gentler" (`docs/skills/safety.md` section 5), which is not
+`SWAP_NONE`. Say it once for all of them: how many notes name none, which exercises, and what the line means. The
+engine does not say which check ruled out each option, so never name one as the cause ("your setup", "your
+equipment"), and never say the user's gym lacks something; the fact about their Hevy exercise list in section 10 may
+be added. Explain the note's own wording for it the same way: no option passed those checks, which says nothing about
+their gym. Then say what to do if one of those exercises hurts: the pain rule's third sentence
+(`docs/skills/safety.md` section 5). A later recalculation can name one.
 
 **Blocks** (`severity` `block`) are never accepted: `MUSCLE_ZERO` means an edit left a major muscle with no work (undo
 or change the edit); for any other block, say in plain words which session or exercise its `scope` names and change

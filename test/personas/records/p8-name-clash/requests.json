@@ -97,13 +97,13 @@
       "routine": {
         "title": "A - Upper",
         "folder_id": 1000001,
-        "notes": "Upper Lower 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Bench Press (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Bench Press (Dumbbell).\nRange: full, but only as far as you control without pain.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3601968B",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 8-10, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.\nHOW: Feet planted, shoulder blades back. Elbows slightly tucked. Slow, controlled stretch.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Chest Press (Machine) / Floor Press (Dumbbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 5 x 8-10, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.\nHOW: Feet planted, shoulder blades back. Elbows slightly tucked. Slow, controlled stretch.\nPROGRESS: all sets at 10 -> add 2.5 kg per dumbbell, restart at 8.\nSWAP: Bench Press (Barbell) / Chest Press (Machine)\nSTOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -171,7 +171,7 @@
             "exercise_template_id": "914F3A96",
             "superset_id": 0,
             "rest_seconds": 65,
-            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 1 min 5 s. Start light: find a weight for about 9 reps with 2 left.\nHOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Seated Row (Machine)",
+            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 1 min 5 s. Start light: find a weight for about 9 reps with 2 left.\nHOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.\nPROGRESS: all sets at 10 -> add 2.5 kg per dumbbell, restart at 8.\nSWAP: Dumbbell Row / gentler: Seated Row (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -239,7 +239,7 @@
             "exercise_template_id": "422B08F1",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 12-20, last set to failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 16 reps with 2 left.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
+            "notes": "DO: 5 x 12-20, last set to failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 16 reps with 2 left.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12.\nSWAP: Single Arm Lateral Raise (Cable) / Lateral Raise (Cable)",
             "sets": [
               {
                 "type": "normal",
@@ -307,7 +307,7 @@
             "exercise_template_id": "ADA8623C",
             "superset_id": 1,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 10-15, last set to failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: Low pulley, step back, palms up. Elbows at your sides. Lower to straight arms.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: Bicep Curl (Dumbbell) / Hammer Curl (Dumbbell)",
+            "notes": "DO: 5 x 10-15, last set to failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: Low pulley, step back, palms up. Elbows at your sides. Lower to straight arms.\nPROGRESS: all sets at 15 -> add 5 kg, restart at 10.\nSWAP: Bicep Curl (Dumbbell) / Hammer Curl (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -375,7 +375,7 @@
             "exercise_template_id": "B582299E",
             "superset_id": 2,
             "rest_seconds": 0,
-            "notes": "DO: 3 x 12-20, last set to failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 16 reps with 2 left.\nHOW: Chest down on a 30-degree bench. Wide arc to the sides. Fixed elbow bend. Slow lowering.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Rear Delt Reverse Fly (Machine) / Rear Delt Reverse Fly (Cable)",
+            "notes": "DO: 3 x 12-20, last set to failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 16 reps with 2 left.\nHOW: Chest down on a 30-degree bench. Wide arc to the sides. Fixed elbow bend. Slow lowering.\nPROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12.\nSWAP: Rear Delt Reverse Fly (Cable) / Rear Delt Reverse Fly (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -419,7 +419,7 @@
             "exercise_template_id": "B5EFBF9C",
             "superset_id": 2,
             "rest_seconds": 60,
-            "notes": "DO: 4 x 10-15, last set to failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: Face away, rope behind your head. Elbows forward and still. Deep stretch behind head. Ribs down, no arching.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: Triceps Rope Pushdown",
+            "notes": "DO: 4 x 10-15, last set to failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: Face away, rope behind your head. Elbows forward and still. Deep stretch behind head. Ribs down, no arching.\nPROGRESS: all sets at 15 -> add 5 kg, restart at 10.\nSWAP: Triceps Extension (Dumbbell) / gentler: Triceps Rope Pushdown",
             "sets": [
               {
                 "type": "normal",
@@ -475,7 +475,7 @@
             "exercise_template_id": "7952B5CD",
             "superset_id": null,
             "rest_seconds": 60,
-            "notes": "DO: 2 x 10-20, stop 1-2 reps before failure. Rest 1 min.\nHOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: all sets at 20 -> stay there; recalculate-plan looks for a next step.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "notes": "DO: 2 x 10-20, stop 1-2 reps before failure. Rest 1 min.\nHOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: all sets at 20 -> stay there; recalculate-plan looks for a next step.\nSWAP: Cable Crunch / none gentler; if pain says stop, skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -524,13 +524,13 @@
       "routine": {
         "title": "B - Lower",
         "folder_id": 1000001,
-        "notes": "Upper Lower 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Bulgarian Split Squat (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Bulgarian Split Squat (Dumbbell).\nRange: full, but only as far as you control without pain.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "B5D3A742",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 8-10 per side, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.\nHOW: Rear foot on bench, laces down. Back knee straight down. Weight on the front foot.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Single Leg Press (Machine) / Split Squat (Dumbbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 5 x 8-10 per side, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.\nHOW: Rear foot on bench, laces down. Back knee straight down. Weight on the front foot.\nPROGRESS: all sets at 10 -> add 2.5 kg per dumbbell, restart at 8.\nSWAP: Reverse Lunge / Single Leg Press (Machine)\nSTOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -598,7 +598,7 @@
             "exercise_template_id": "DCF3B31B",
             "superset_id": 0,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 12-30, stop 1-2 reps before failure. Rest 1 min.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> stay there; recalculate-plan looks for a next step.\nSWAP: Reverse Crunch",
+            "notes": "DO: 5 x 12-30, stop 1-2 reps before failure. Rest 1 min.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> stay there; recalculate-plan looks for a next step.\nSWAP: Cable Crunch / gentler: Reverse Crunch",
             "sets": [
               {
                 "type": "normal",
@@ -666,7 +666,7 @@
             "exercise_template_id": "72CFFAD5",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 2 left.\nHOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close. Stop at a big stretch.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Back Extension (Hyperextension) / Cable Pull Through",
+            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 2 left.\nHOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close. Stop at a big stretch.\nPROGRESS: all sets at 10 -> add 2.5 kg per dumbbell, restart at 8.\nSWAP: Romanian Deadlift (Barbell) / gentler: Back Extension (Hyperextension)",
             "sets": [
               {
                 "type": "normal",
@@ -734,7 +734,7 @@
             "exercise_template_id": "5DA40761",
             "superset_id": 1,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 12-20 per side, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Dumbbell in one hand, other on a wall. Rise high onto the big toe. Heel below the step. Dumbbell stays still.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Single Leg Standing Calf Raise / Standing Calf Raise",
+            "notes": "DO: 5 x 12-20 per side, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Dumbbell in one hand, other on a wall. Rise high onto the big toe. Heel below the step. Dumbbell stays still.\nPROGRESS: all sets at 20 -> add 2.5 kg, restart at 12.\nSWAP: Standing Calf Raise (Machine) / gentler: Single Leg Standing Calf Raise",
             "sets": [
               {
                 "type": "normal",
@@ -802,7 +802,7 @@
             "exercise_template_id": "11A123F3",
             "superset_id": null,
             "rest_seconds": 90,
-            "notes": "DO: 3 x 10-15, last set to failure. Rest 1 min 30 s. Start light: find a weight for about 12 reps with 2 left.\nHOW: Knees at the pivot, pad at heels. Curl the heels under. Pause near full bend. Lower slowly.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "notes": "DO: 3 x 10-15, last set to failure. Rest 1 min 30 s. Start light: find a weight for about 12 reps with 2 left.\nHOW: Knees at the pivot, pad at heels. Curl the heels under. Pause near full bend. Lower slowly.\nPROGRESS: all sets at 15 -> add 5 kg, restart at 10.\nSWAP: Lying Leg Curl (Machine) / none gentler; if pain says stop, skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -863,13 +863,13 @@
       "routine": {
         "title": "C - Upper",
         "folder_id": 1000001,
-        "notes": "Upper Lower 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Kettlebell Shoulder Press.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Kettlebell Shoulder Press.\nRange: full, but only as far as you control without pain.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "6433CD93",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "DO: 2 x 8-10 per side, stop 1-2 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 9 reps with 2 left.\nHOW: Bell racked, wrist straight. Press up, elbow forward. Forearm under the bell.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Seated Shoulder Press (Machine) / Shoulder Press (Dumbbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 2 x 8-10 per side, 1-2 reps short. Rest 2 min 30 s. Find a weight for 9 reps, 2 left.\nHOW: Bell racked, wrist straight. Press up, elbow forward. Forearm under the bell.\nPROGRESS: all sets at 10 -> add 2-4 kg, restart at 8.\nSWAP: Overhead Press (Dumbbell) / gentler: Seated Shoulder Press (Machine)\nSTOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -901,7 +901,7 @@
             "exercise_template_id": "6A6C31A5",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 2 min. Start light: find a weight for about 9 reps with 2 left.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
+            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 2 min. Start light: find a weight for about 9 reps with 2 left.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 10 -> add 5 kg, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
             "sets": [
               {
                 "type": "normal",
@@ -969,7 +969,7 @@
             "exercise_template_id": "12017185",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 10-15, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 12 reps with 2 left.\nHOW: Palms facing, elbows soft. Wide arc, controlled stretch. Fixed elbow bend.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: Cable Fly Crossovers / Butterfly (Pec Deck)",
+            "notes": "DO: 5 x 10-15, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 12 reps with 2 left.\nHOW: Palms facing, elbows soft. Wide arc, controlled stretch. Fixed elbow bend.\nPROGRESS: all sets at 15 -> add 2.5 kg per dumbbell, restart at 10.\nSWAP: Butterfly (Pec Deck) / Cable Fly Crossovers",
             "sets": [
               {
                 "type": "normal",
@@ -1037,7 +1037,7 @@
             "exercise_template_id": "BE640BA0",
             "superset_id": 0,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Rope above head height, underhand. Pull toward the nose. Thumbs end pointing back. Elbows below shoulders.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Rear Delt Reverse Fly (Machine) / Chest Supported Reverse Fly (Dumbbell)",
+            "notes": "DO: 5 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Rope above head height, underhand. Pull toward the nose. Thumbs end pointing back. Elbows below shoulders.\nPROGRESS: all sets at 20 -> add 5 kg, restart at 12.\nSWAP: Chest Supported Reverse Fly (Dumbbell) / Rear Delt Reverse Fly (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -1105,7 +1105,7 @@
             "exercise_template_id": "3765684D",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "DO: 3 x 10-15, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 12 reps with 2 left.\nHOW: Seated, dumbbell overhead, both hands. Elbows up and in. Slow into the stretch. Ribs down.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: Overhead Triceps Extension (Cable) / Triceps Kickback (Dumbbell)",
+            "notes": "DO: 3 x 10-15, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 12 reps with 2 left.\nHOW: Seated, dumbbell overhead, both hands. Elbows up and in. Slow into the stretch. Ribs down.\nPROGRESS: all sets at 15 -> add 2.5 kg, restart at 10.\nSWAP: Triceps Rope Pushdown / Overhead Triceps Extension (Cable)",
             "sets": [
               {
                 "type": "normal",
@@ -1149,7 +1149,7 @@
             "exercise_template_id": "BE289E45",
             "superset_id": 1,
             "rest_seconds": 60,
-            "notes": "DO: 4 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Same weight each stack, cables cross. Raise to shoulder height. Fixed elbow bend. Slow return, hands cross.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Lateral Raise (Dumbbell) / Single Arm Lateral Raise (Cable)",
+            "notes": "DO: 4 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Same weight each stack, cables cross. Raise to shoulder height. Fixed elbow bend. Slow return, hands cross.\nPROGRESS: all sets at 20 -> add 5 kg, restart at 12.\nSWAP: Single Arm Lateral Raise (Cable) / Lateral Raise (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -1222,81 +1222,13 @@
       "routine": {
         "title": "D - Lower",
         "folder_id": 1000001,
-        "notes": "Upper Lower 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Barbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Single Leg Press (Machine).\nRange: full, but only as far as you control without pain.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
-          {
-            "exercise_template_id": "2B4B7310",
-            "superset_id": null,
-            "rest_seconds": 120,
-            "notes": "DO: 5 x 6-10, stop 1-2 reps before failure. Rest 2 min. Start light: find a weight for about 8 reps with 2 left.\nHOW: Soft knees, bar against the thighs. Push the hips back. Back flat, bar close.\nPROGRESS: all sets at 10 -> add one weight step, restart at 6.\nSWAP: Romanian Deadlift (Dumbbell) / Back Extension (Hyperextension)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 10
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 10
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 10
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 10
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 10
-                }
-              }
-            ]
-          },
           {
             "exercise_template_id": "3FD83744",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 8-10 per side, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 2 left.\nHOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions",
+            "notes": "DO: 5 x 8-10 per side, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.\nHOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad.\nPROGRESS: all sets at 10 -> add 5 kg, restart at 8.\nSWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge\nSTOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -1364,7 +1296,7 @@
             "exercise_template_id": "91237BDD",
             "superset_id": 0,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Balls of feet on edge, safeties set. Press through big toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Standing Calf Raise / Seated Calf Raise",
+            "notes": "DO: 5 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Balls of feet on edge, safeties set. Press through big toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add 2.5 kg, restart at 12.\nSWAP: Standing Calf Raise (Smith) / gentler: Seated Calf Raise",
             "sets": [
               {
                 "type": "normal",
@@ -1429,10 +1361,78 @@
             ]
           },
           {
+            "exercise_template_id": "4F5866F8",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "DO: 5 x 10-15, stop 1-2 reps before failure. Rest 2 min.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.\nSWAP: Romanian Deadlift (Dumbbell) / gentler: Cable Pull Through",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
             "exercise_template_id": "75A4F6C4",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "DO: 4 x 10-15, last set to failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 12 reps with 2 left.\nHOW: Knee at the pivot, pad on shins. Lift without kicking. Squeeze at the top. Lower slowly.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: Wall Sit / Single Leg Extensions",
+            "notes": "DO: 4 x 10-15, last set to failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 12 reps with 2 left.\nHOW: Knee at the pivot, pad on shins. Lift without kicking. Squeeze at the top. Lower slowly.\nPROGRESS: all sets at 15 -> add 5 kg, restart at 10.\nSWAP: Goblet Squat / gentler: Wall Sit",
             "sets": [
               {
                 "type": "normal",
@@ -1488,7 +1488,7 @@
             "exercise_template_id": "D928C232",
             "superset_id": 1,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 10-15, stop 1-2 reps before failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: On back, weight held on the chest. Curl shoulder blades up. Weight stays on chest. Lower slowly.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: Crunch / Reverse Crunch",
+            "notes": "DO: 5 x 10-15, stop 1-2 reps before failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: On back, weight held on the chest. Curl shoulder blades up. Weight stays on chest. Lower slowly.\nPROGRESS: all sets at 15 -> add 1.25 kg, restart at 10.\nSWAP: Cable Crunch / gentler: Crunch",
             "sets": [
               {
                 "type": "normal",
@@ -1675,13 +1675,13 @@
       "routine": {
         "title": "A - Upper",
         "folder_id": 1000001,
-        "notes": "Upper Lower 4x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before Bench Press (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before Bench Press (Dumbbell).\nRange: full, but only as far as you control without pain.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3601968B",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 8-10, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.\nHOW: Feet planted, shoulder blades back. Elbows slightly tucked. Slow, controlled stretch.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Chest Press (Machine) / Floor Press (Dumbbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 5 x 8-10, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.\nHOW: Feet planted, shoulder blades back. Elbows slightly tucked. Slow, controlled stretch.\nPROGRESS: all sets at 10 -> add 2.5 kg per dumbbell, restart at 8.\nSWAP: Bench Press (Barbell) / Chest Press (Machine)\nSTOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -1749,7 +1749,7 @@
             "exercise_template_id": "914F3A96",
             "superset_id": 0,
             "rest_seconds": 65,
-            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 1 min 5 s. Start light: find a weight for about 9 reps with 2 left.\nHOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Seated Row (Machine)",
+            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 1 min 5 s. Start light: find a weight for about 9 reps with 2 left.\nHOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.\nPROGRESS: all sets at 10 -> add 2.5 kg per dumbbell, restart at 8.\nSWAP: Dumbbell Row / gentler: Seated Row (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -1817,7 +1817,7 @@
             "exercise_template_id": "422B08F1",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 12-20, last set to failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 16 reps with 2 left.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
+            "notes": "DO: 5 x 12-20, last set to failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 16 reps with 2 left.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12.\nSWAP: Single Arm Lateral Raise (Cable) / Lateral Raise (Cable)",
             "sets": [
               {
                 "type": "normal",
@@ -1885,7 +1885,7 @@
             "exercise_template_id": "7952B5CD",
             "superset_id": 1,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 10-20, stop 1-2 reps before failure. Rest 1 min.\nHOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: all sets at 20 -> stay there; recalculate-plan looks for a next step.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "notes": "DO: 5 x 10-20, stop 1-2 reps before failure. Rest 1 min.\nHOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: all sets at 20 -> stay there; recalculate-plan looks for a next step.\nSWAP: Cable Crunch / none gentler; if pain says stop, skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -1953,7 +1953,7 @@
             "exercise_template_id": "B582299E",
             "superset_id": null,
             "rest_seconds": 75,
-            "notes": "DO: 3 x 12-20, last set to failure. Rest 1 min 15 s. Start light: find a weight for about 16 reps with 2 left.\nHOW: Chest down on a 30-degree bench. Wide arc to the sides. Fixed elbow bend. Slow lowering.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Rear Delt Reverse Fly (Machine) / Rear Delt Reverse Fly (Cable)",
+            "notes": "DO: 3 x 12-20, last set to failure. Rest 1 min 15 s. Start light: find a weight for about 16 reps with 2 left.\nHOW: Chest down on a 30-degree bench. Wide arc to the sides. Fixed elbow bend. Slow lowering.\nPROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12.\nSWAP: Rear Delt Reverse Fly (Cable) / Rear Delt Reverse Fly (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -2021,82 +2021,14 @@
       "routine": {
         "title": "B - Lower",
         "folder_id": 1000001,
-        "notes": "Upper Lower 4x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before Bulgarian Split Squat (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before Bulgarian Split Squat (Dumbbell).\nRange: full, but only as far as you control without pain.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "B5D3A742",
-            "superset_id": null,
-            "rest_seconds": 120,
-            "notes": "DO: 4 x 8-10 per side, stop 1-2 reps before failure. Rest 2 min. Start light: find a weight for about 9 reps with 2 left.\nHOW: Rear foot on bench, laces down. Back knee straight down. Weight on the front foot.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Single Leg Press (Machine) / Split Squat (Dumbbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 10
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 10
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 10
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 10
-                }
-              }
-            ]
-          },
-          {
-            "exercise_template_id": "72CFFAD5",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 2 left.\nHOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close. Stop at a big stretch.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Back Extension (Hyperextension) / Cable Pull Through",
+            "notes": "DO: 4 x 8-10 per side, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.\nHOW: Rear foot on bench, laces down. Back knee straight down. Weight on the front foot.\nPROGRESS: all sets at 10 -> add 2.5 kg per dumbbell, restart at 8.\nSWAP: Reverse Lunge / Single Leg Press (Machine)\nSTOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 8,
-                  "end": 10
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": null,
@@ -2151,20 +2083,8 @@
             "exercise_template_id": "5DA40761",
             "superset_id": 0,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 12-20 per side, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Dumbbell in one hand, other on a wall. Rise high onto the big toe. Heel below the step. Dumbbell stays still.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Single Leg Standing Calf Raise / Standing Calf Raise",
+            "notes": "DO: 4 x 12-20 per side, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Dumbbell in one hand, other on a wall. Rise high onto the big toe. Heel below the step. Dumbbell stays still.\nPROGRESS: all sets at 20 -> add 2.5 kg, restart at 12.\nSWAP: Standing Calf Raise (Machine) / gentler: Single Leg Standing Calf Raise",
             "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 12,
-                  "end": 20
-                }
-              },
               {
                 "type": "normal",
                 "weight_kg": null,
@@ -2216,11 +2136,91 @@
             ]
           },
           {
+            "exercise_template_id": "72CFFAD5",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 2 min. Start light: find a weight for about 9 reps with 2 left.\nHOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close. Stop at a big stretch.\nPROGRESS: all sets at 10 -> add 2.5 kg per dumbbell, restart at 8.\nSWAP: Romanian Deadlift (Barbell) / gentler: Back Extension (Hyperextension)",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 10
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 10
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 10
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 10
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 8,
+                  "end": 10
+                }
+              }
+            ]
+          },
+          {
             "exercise_template_id": "DCF3B31B",
             "superset_id": null,
             "rest_seconds": 60,
-            "notes": "DO: 2 x 12-30, stop 1-2 reps before failure. Rest 1 min.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> stay there; recalculate-plan looks for a next step.\nSWAP: Reverse Crunch",
+            "notes": "DO: 3 x 12-30, stop 1-2 reps before failure. Rest 1 min.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> stay there; recalculate-plan looks for a next step.\nSWAP: Cable Crunch / gentler: Reverse Crunch",
             "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 30
+                }
+              },
               {
                 "type": "normal",
                 "weight_kg": null,
@@ -2275,13 +2275,13 @@
       "routine": {
         "title": "C - Upper",
         "folder_id": 1000001,
-        "notes": "Upper Lower 4x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before Kettlebell Shoulder Press.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before Kettlebell Shoulder Press.\nRange: full, but only as far as you control without pain.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "6433CD93",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 2 x 8-10 per side, stop 1-2 reps before failure. Rest 2 min. Start light: find a weight for about 9 reps with 2 left.\nHOW: Bell racked, wrist straight. Press up, elbow forward. Forearm under the bell.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Seated Shoulder Press (Machine) / Shoulder Press (Dumbbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 2 x 8-10 per side, 1-2 reps short. Rest 2 min. Find a weight for 9 reps, 2 left.\nHOW: Bell racked, wrist straight. Press up, elbow forward. Forearm under the bell.\nPROGRESS: all sets at 10 -> add 2-4 kg, restart at 8.\nSWAP: Overhead Press (Dumbbell) / gentler: Seated Shoulder Press (Machine)\nSTOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -2313,7 +2313,7 @@
             "exercise_template_id": "6A6C31A5",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 2 min. Start light: find a weight for about 9 reps with 2 left.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
+            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 2 min. Start light: find a weight for about 9 reps with 2 left.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 10 -> add 5 kg, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
             "sets": [
               {
                 "type": "normal",
@@ -2381,7 +2381,7 @@
             "exercise_template_id": "12017185",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 10-15, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 12 reps with 2 left.\nHOW: Palms facing, elbows soft. Wide arc, controlled stretch. Fixed elbow bend.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: Cable Fly Crossovers / Butterfly (Pec Deck)",
+            "notes": "DO: 5 x 10-15, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 12 reps with 2 left.\nHOW: Palms facing, elbows soft. Wide arc, controlled stretch. Fixed elbow bend.\nPROGRESS: all sets at 15 -> add 2.5 kg per dumbbell, restart at 10.\nSWAP: Butterfly (Pec Deck) / Cable Fly Crossovers",
             "sets": [
               {
                 "type": "normal",
@@ -2449,7 +2449,7 @@
             "exercise_template_id": "BE640BA0",
             "superset_id": 0,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Rope above head height, underhand. Pull toward the nose. Thumbs end pointing back. Elbows below shoulders.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Rear Delt Reverse Fly (Machine) / Chest Supported Reverse Fly (Dumbbell)",
+            "notes": "DO: 5 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Rope above head height, underhand. Pull toward the nose. Thumbs end pointing back. Elbows below shoulders.\nPROGRESS: all sets at 20 -> add 5 kg, restart at 12.\nSWAP: Chest Supported Reverse Fly (Dumbbell) / Rear Delt Reverse Fly (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -2517,7 +2517,7 @@
             "exercise_template_id": "3765684D",
             "superset_id": null,
             "rest_seconds": 60,
-            "notes": "DO: 2 x 10-15, stop 1-2 reps before failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: Seated, dumbbell overhead, both hands. Elbows up and in. Slow into the stretch. Ribs down.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: Overhead Triceps Extension (Cable) / Triceps Kickback (Dumbbell)",
+            "notes": "DO: 2 x 10-15, stop 1-2 reps before failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: Seated, dumbbell overhead, both hands. Elbows up and in. Slow into the stretch. Ribs down.\nPROGRESS: all sets at 15 -> add 2.5 kg, restart at 10.\nSWAP: Triceps Rope Pushdown / Overhead Triceps Extension (Cable)",
             "sets": [
               {
                 "type": "normal",
@@ -2573,81 +2573,13 @@
       "routine": {
         "title": "D - Lower",
         "folder_id": 1000001,
-        "notes": "Upper Lower 4x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Barbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x v2.\nWarm-up: 5 min easy, then 2 light ramp sets before Single Leg Press (Machine).\nRange: full, but only as far as you control without pain.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
-          {
-            "exercise_template_id": "2B4B7310",
-            "superset_id": null,
-            "rest_seconds": 120,
-            "notes": "DO: 5 x 6-10, stop 1-2 reps before failure. Rest 2 min. Start light: find a weight for about 8 reps with 2 left.\nHOW: Soft knees, bar against the thighs. Push the hips back. Back flat, bar close.\nPROGRESS: all sets at 10 -> add one weight step, restart at 6.\nSWAP: Romanian Deadlift (Dumbbell) / Back Extension (Hyperextension)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 10
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 10
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 10
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 10
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 10
-                }
-              }
-            ]
-          },
           {
             "exercise_template_id": "3FD83744",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 8-10 per side, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 2 left.\nHOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions",
+            "notes": "DO: 5 x 8-10 per side, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.\nHOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad.\nPROGRESS: all sets at 10 -> add 5 kg, restart at 8.\nSWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge\nSTOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -2714,8 +2646,8 @@
           {
             "exercise_template_id": "91237BDD",
             "superset_id": 0,
-            "rest_seconds": 60,
-            "notes": "DO: 5 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Balls of feet on edge, safeties set. Press through big toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Standing Calf Raise / Seated Calf Raise",
+            "rest_seconds": 70,
+            "notes": "DO: 5 x 12-20, last set to failure. Rest 1 min 10 s. Start light: find a weight for about 16 reps with 2 left.\nHOW: Balls of feet on edge, safeties set. Press through big toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add 2.5 kg, restart at 12.\nSWAP: Standing Calf Raise (Smith) / gentler: Seated Calf Raise",
             "sets": [
               {
                 "type": "normal",
@@ -2780,10 +2712,10 @@
             ]
           },
           {
-            "exercise_template_id": "D928C232",
+            "exercise_template_id": "4F5866F8",
             "superset_id": null,
-            "rest_seconds": 60,
-            "notes": "DO: 3 x 10-15, stop 1-2 reps before failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: On back, weight held on the chest. Curl shoulder blades up. Weight stays on chest. Lower slowly.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: Crunch / Reverse Crunch",
+            "rest_seconds": 120,
+            "notes": "DO: 5 x 10-15, stop 1-2 reps before failure. Rest 2 min.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.\nSWAP: Romanian Deadlift (Dumbbell) / gentler: Cable Pull Through",
             "sets": [
               {
                 "type": "normal",
@@ -2797,6 +2729,62 @@
                   "end": 15
                 }
               },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
+            "exercise_template_id": "D928C232",
+            "superset_id": null,
+            "rest_seconds": 60,
+            "notes": "DO: 2 x 10-15, stop 1-2 reps before failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: On back, weight held on the chest. Curl shoulder blades up. Weight stays on chest. Lower slowly.\nPROGRESS: all sets at 15 -> add 1.25 kg, restart at 10.\nSWAP: Cable Crunch / gentler: Crunch",
+            "sets": [
               {
                 "type": "normal",
                 "weight_kg": null,
@@ -2923,13 +2911,13 @@
       "routine": {
         "title": "A - Upper",
         "folder_id": 1000002,
-        "notes": "Upper Lower 4x (2) v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Bench Press (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x (2) v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Bench Press (Dumbbell).\nRange: full, but only as far as you control without pain.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3601968B",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 8-10, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.\nHOW: Feet planted, shoulder blades back. Elbows slightly tucked. Slow, controlled stretch.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Chest Press (Machine) / Floor Press (Dumbbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 5 x 8-10, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.\nHOW: Feet planted, shoulder blades back. Elbows slightly tucked. Slow, controlled stretch.\nPROGRESS: all sets at 10 -> add 2.5 kg per dumbbell, restart at 8.\nSWAP: Bench Press (Barbell) / Chest Press (Machine)\nSTOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -2997,7 +2985,7 @@
             "exercise_template_id": "914F3A96",
             "superset_id": 0,
             "rest_seconds": 65,
-            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 1 min 5 s. Start light: find a weight for about 9 reps with 2 left.\nHOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Seated Row (Machine)",
+            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 1 min 5 s. Start light: find a weight for about 9 reps with 2 left.\nHOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.\nPROGRESS: all sets at 10 -> add 2.5 kg per dumbbell, restart at 8.\nSWAP: Dumbbell Row / gentler: Seated Row (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -3065,7 +3053,7 @@
             "exercise_template_id": "422B08F1",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 12-20, last set to failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 16 reps with 2 left.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
+            "notes": "DO: 5 x 12-20, last set to failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 16 reps with 2 left.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12.\nSWAP: Single Arm Lateral Raise (Cable) / Lateral Raise (Cable)",
             "sets": [
               {
                 "type": "normal",
@@ -3133,7 +3121,7 @@
             "exercise_template_id": "ADA8623C",
             "superset_id": 1,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 10-15, last set to failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: Low pulley, step back, palms up. Elbows at your sides. Lower to straight arms.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: Bicep Curl (Dumbbell) / Hammer Curl (Dumbbell)",
+            "notes": "DO: 5 x 10-15, last set to failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: Low pulley, step back, palms up. Elbows at your sides. Lower to straight arms.\nPROGRESS: all sets at 15 -> add 5 kg, restart at 10.\nSWAP: Bicep Curl (Dumbbell) / Hammer Curl (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -3201,7 +3189,7 @@
             "exercise_template_id": "B582299E",
             "superset_id": 2,
             "rest_seconds": 0,
-            "notes": "DO: 3 x 12-20, last set to failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 16 reps with 2 left.\nHOW: Chest down on a 30-degree bench. Wide arc to the sides. Fixed elbow bend. Slow lowering.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Rear Delt Reverse Fly (Machine) / Rear Delt Reverse Fly (Cable)",
+            "notes": "DO: 3 x 12-20, last set to failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 16 reps with 2 left.\nHOW: Chest down on a 30-degree bench. Wide arc to the sides. Fixed elbow bend. Slow lowering.\nPROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12.\nSWAP: Rear Delt Reverse Fly (Cable) / Rear Delt Reverse Fly (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -3245,7 +3233,7 @@
             "exercise_template_id": "B5EFBF9C",
             "superset_id": 2,
             "rest_seconds": 60,
-            "notes": "DO: 4 x 10-15, last set to failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: Face away, rope behind your head. Elbows forward and still. Deep stretch behind head. Ribs down, no arching.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: Triceps Rope Pushdown",
+            "notes": "DO: 4 x 10-15, last set to failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: Face away, rope behind your head. Elbows forward and still. Deep stretch behind head. Ribs down, no arching.\nPROGRESS: all sets at 15 -> add 5 kg, restart at 10.\nSWAP: Triceps Extension (Dumbbell) / gentler: Triceps Rope Pushdown",
             "sets": [
               {
                 "type": "normal",
@@ -3301,7 +3289,7 @@
             "exercise_template_id": "7952B5CD",
             "superset_id": null,
             "rest_seconds": 60,
-            "notes": "DO: 2 x 10-20, stop 1-2 reps before failure. Rest 1 min.\nHOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: all sets at 20 -> stay there; recalculate-plan looks for a next step.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "notes": "DO: 2 x 10-20, stop 1-2 reps before failure. Rest 1 min.\nHOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: all sets at 20 -> stay there; recalculate-plan looks for a next step.\nSWAP: Cable Crunch / none gentler; if pain says stop, skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -3350,13 +3338,13 @@
       "routine": {
         "title": "B - Lower",
         "folder_id": 1000002,
-        "notes": "Upper Lower 4x (2) v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Bulgarian Split Squat (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x (2) v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Bulgarian Split Squat (Dumbbell).\nRange: full, but only as far as you control without pain.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "B5D3A742",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 8-10 per side, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.\nHOW: Rear foot on bench, laces down. Back knee straight down. Weight on the front foot.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Single Leg Press (Machine) / Split Squat (Dumbbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 5 x 8-10 per side, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.\nHOW: Rear foot on bench, laces down. Back knee straight down. Weight on the front foot.\nPROGRESS: all sets at 10 -> add 2.5 kg per dumbbell, restart at 8.\nSWAP: Reverse Lunge / Single Leg Press (Machine)\nSTOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -3424,7 +3412,7 @@
             "exercise_template_id": "DCF3B31B",
             "superset_id": 0,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 12-30, stop 1-2 reps before failure. Rest 1 min.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> stay there; recalculate-plan looks for a next step.\nSWAP: Reverse Crunch",
+            "notes": "DO: 5 x 12-30, stop 1-2 reps before failure. Rest 1 min.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> stay there; recalculate-plan looks for a next step.\nSWAP: Cable Crunch / gentler: Reverse Crunch",
             "sets": [
               {
                 "type": "normal",
@@ -3492,7 +3480,7 @@
             "exercise_template_id": "72CFFAD5",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 2 left.\nHOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close. Stop at a big stretch.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Back Extension (Hyperextension) / Cable Pull Through",
+            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 2 left.\nHOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close. Stop at a big stretch.\nPROGRESS: all sets at 10 -> add 2.5 kg per dumbbell, restart at 8.\nSWAP: Romanian Deadlift (Barbell) / gentler: Back Extension (Hyperextension)",
             "sets": [
               {
                 "type": "normal",
@@ -3560,7 +3548,7 @@
             "exercise_template_id": "5DA40761",
             "superset_id": 1,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 12-20 per side, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Dumbbell in one hand, other on a wall. Rise high onto the big toe. Heel below the step. Dumbbell stays still.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Single Leg Standing Calf Raise / Standing Calf Raise",
+            "notes": "DO: 5 x 12-20 per side, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Dumbbell in one hand, other on a wall. Rise high onto the big toe. Heel below the step. Dumbbell stays still.\nPROGRESS: all sets at 20 -> add 2.5 kg, restart at 12.\nSWAP: Standing Calf Raise (Machine) / gentler: Single Leg Standing Calf Raise",
             "sets": [
               {
                 "type": "normal",
@@ -3628,7 +3616,7 @@
             "exercise_template_id": "11A123F3",
             "superset_id": null,
             "rest_seconds": 90,
-            "notes": "DO: 3 x 10-15, last set to failure. Rest 1 min 30 s. Start light: find a weight for about 12 reps with 2 left.\nHOW: Knees at the pivot, pad at heels. Curl the heels under. Pause near full bend. Lower slowly.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "notes": "DO: 3 x 10-15, last set to failure. Rest 1 min 30 s. Start light: find a weight for about 12 reps with 2 left.\nHOW: Knees at the pivot, pad at heels. Curl the heels under. Pause near full bend. Lower slowly.\nPROGRESS: all sets at 15 -> add 5 kg, restart at 10.\nSWAP: Lying Leg Curl (Machine) / none gentler; if pain says stop, skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -3689,13 +3677,13 @@
       "routine": {
         "title": "C - Upper",
         "folder_id": 1000002,
-        "notes": "Upper Lower 4x (2) v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Kettlebell Shoulder Press.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x (2) v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Kettlebell Shoulder Press.\nRange: full, but only as far as you control without pain.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "6433CD93",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "DO: 2 x 8-10 per side, stop 1-2 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 9 reps with 2 left.\nHOW: Bell racked, wrist straight. Press up, elbow forward. Forearm under the bell.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Seated Shoulder Press (Machine) / Shoulder Press (Dumbbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 2 x 8-10 per side, 1-2 reps short. Rest 2 min 30 s. Find a weight for 9 reps, 2 left.\nHOW: Bell racked, wrist straight. Press up, elbow forward. Forearm under the bell.\nPROGRESS: all sets at 10 -> add 2-4 kg, restart at 8.\nSWAP: Overhead Press (Dumbbell) / gentler: Seated Shoulder Press (Machine)\nSTOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -3727,7 +3715,7 @@
             "exercise_template_id": "6A6C31A5",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 2 min. Start light: find a weight for about 9 reps with 2 left.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
+            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 2 min. Start light: find a weight for about 9 reps with 2 left.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 10 -> add 5 kg, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
             "sets": [
               {
                 "type": "normal",
@@ -3795,7 +3783,7 @@
             "exercise_template_id": "12017185",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 10-15, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 12 reps with 2 left.\nHOW: Palms facing, elbows soft. Wide arc, controlled stretch. Fixed elbow bend.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: Cable Fly Crossovers / Butterfly (Pec Deck)",
+            "notes": "DO: 5 x 10-15, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 12 reps with 2 left.\nHOW: Palms facing, elbows soft. Wide arc, controlled stretch. Fixed elbow bend.\nPROGRESS: all sets at 15 -> add 2.5 kg per dumbbell, restart at 10.\nSWAP: Butterfly (Pec Deck) / Cable Fly Crossovers",
             "sets": [
               {
                 "type": "normal",
@@ -3863,7 +3851,7 @@
             "exercise_template_id": "BE640BA0",
             "superset_id": 0,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Rope above head height, underhand. Pull toward the nose. Thumbs end pointing back. Elbows below shoulders.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Rear Delt Reverse Fly (Machine) / Chest Supported Reverse Fly (Dumbbell)",
+            "notes": "DO: 5 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Rope above head height, underhand. Pull toward the nose. Thumbs end pointing back. Elbows below shoulders.\nPROGRESS: all sets at 20 -> add 5 kg, restart at 12.\nSWAP: Chest Supported Reverse Fly (Dumbbell) / Rear Delt Reverse Fly (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -3931,7 +3919,7 @@
             "exercise_template_id": "3765684D",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "DO: 3 x 10-15, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 12 reps with 2 left.\nHOW: Seated, dumbbell overhead, both hands. Elbows up and in. Slow into the stretch. Ribs down.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: Overhead Triceps Extension (Cable) / Triceps Kickback (Dumbbell)",
+            "notes": "DO: 3 x 10-15, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 12 reps with 2 left.\nHOW: Seated, dumbbell overhead, both hands. Elbows up and in. Slow into the stretch. Ribs down.\nPROGRESS: all sets at 15 -> add 2.5 kg, restart at 10.\nSWAP: Triceps Rope Pushdown / Overhead Triceps Extension (Cable)",
             "sets": [
               {
                 "type": "normal",
@@ -3975,7 +3963,7 @@
             "exercise_template_id": "BE289E45",
             "superset_id": 1,
             "rest_seconds": 60,
-            "notes": "DO: 4 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Same weight each stack, cables cross. Raise to shoulder height. Fixed elbow bend. Slow return, hands cross.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Lateral Raise (Dumbbell) / Single Arm Lateral Raise (Cable)",
+            "notes": "DO: 4 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Same weight each stack, cables cross. Raise to shoulder height. Fixed elbow bend. Slow return, hands cross.\nPROGRESS: all sets at 20 -> add 5 kg, restart at 12.\nSWAP: Single Arm Lateral Raise (Cable) / Lateral Raise (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -4048,81 +4036,13 @@
       "routine": {
         "title": "D - Lower",
         "folder_id": 1000002,
-        "notes": "Upper Lower 4x (2) v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Barbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Upper Lower 4x (2) v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Single Leg Press (Machine).\nRange: full, but only as far as you control without pain.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
-          {
-            "exercise_template_id": "2B4B7310",
-            "superset_id": null,
-            "rest_seconds": 120,
-            "notes": "DO: 5 x 6-10, stop 1-2 reps before failure. Rest 2 min. Start light: find a weight for about 8 reps with 2 left.\nHOW: Soft knees, bar against the thighs. Push the hips back. Back flat, bar close.\nPROGRESS: all sets at 10 -> add one weight step, restart at 6.\nSWAP: Romanian Deadlift (Dumbbell) / Back Extension (Hyperextension)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 10
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 10
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 10
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 10
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 10
-                }
-              }
-            ]
-          },
           {
             "exercise_template_id": "3FD83744",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 8-10 per side, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 2 left.\nHOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions",
+            "notes": "DO: 5 x 8-10 per side, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.\nHOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad.\nPROGRESS: all sets at 10 -> add 5 kg, restart at 8.\nSWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge\nSTOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -4190,7 +4110,7 @@
             "exercise_template_id": "91237BDD",
             "superset_id": 0,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Balls of feet on edge, safeties set. Press through big toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Standing Calf Raise / Seated Calf Raise",
+            "notes": "DO: 5 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Balls of feet on edge, safeties set. Press through big toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add 2.5 kg, restart at 12.\nSWAP: Standing Calf Raise (Smith) / gentler: Seated Calf Raise",
             "sets": [
               {
                 "type": "normal",
@@ -4255,10 +4175,78 @@
             ]
           },
           {
+            "exercise_template_id": "4F5866F8",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "DO: 5 x 10-15, stop 1-2 reps before failure. Rest 2 min.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.\nSWAP: Romanian Deadlift (Dumbbell) / gentler: Cable Pull Through",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
             "exercise_template_id": "75A4F6C4",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "DO: 4 x 10-15, last set to failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 12 reps with 2 left.\nHOW: Knee at the pivot, pad on shins. Lift without kicking. Squeeze at the top. Lower slowly.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: Wall Sit / Single Leg Extensions",
+            "notes": "DO: 4 x 10-15, last set to failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 12 reps with 2 left.\nHOW: Knee at the pivot, pad on shins. Lift without kicking. Squeeze at the top. Lower slowly.\nPROGRESS: all sets at 15 -> add 5 kg, restart at 10.\nSWAP: Goblet Squat / gentler: Wall Sit",
             "sets": [
               {
                 "type": "normal",
@@ -4314,7 +4302,7 @@
             "exercise_template_id": "D928C232",
             "superset_id": 1,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 10-15, stop 1-2 reps before failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: On back, weight held on the chest. Curl shoulder blades up. Weight stays on chest. Lower slowly.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: Crunch / Reverse Crunch",
+            "notes": "DO: 5 x 10-15, stop 1-2 reps before failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: On back, weight held on the chest. Curl shoulder blades up. Weight stays on chest. Lower slowly.\nPROGRESS: all sets at 15 -> add 1.25 kg, restart at 10.\nSWAP: Cable Crunch / gentler: Crunch",
             "sets": [
               {
                 "type": "normal",
@@ -4478,13 +4466,13 @@
       "routine": {
         "title": "A - Upper",
         "folder_id": 1000003,
-        "notes": "Strength Base 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Bench Press (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Strength Base 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Bench Press (Dumbbell).\nRange: full, but only as far as you control without pain.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "3601968B",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 8-10, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.\nHOW: Feet planted, shoulder blades back. Elbows slightly tucked. Slow, controlled stretch.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Chest Press (Machine) / Floor Press (Dumbbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 5 x 8-10, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.\nHOW: Feet planted, shoulder blades back. Elbows slightly tucked. Slow, controlled stretch.\nPROGRESS: all sets at 10 -> add 2.5 kg per dumbbell, restart at 8.\nSWAP: Bench Press (Barbell) / Chest Press (Machine)\nSTOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -4552,7 +4540,7 @@
             "exercise_template_id": "914F3A96",
             "superset_id": 0,
             "rest_seconds": 65,
-            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 1 min 5 s. Start light: find a weight for about 9 reps with 2 left.\nHOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Seated Row (Machine)",
+            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 1 min 5 s. Start light: find a weight for about 9 reps with 2 left.\nHOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.\nPROGRESS: all sets at 10 -> add 2.5 kg per dumbbell, restart at 8.\nSWAP: Dumbbell Row / gentler: Seated Row (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -4620,7 +4608,7 @@
             "exercise_template_id": "422B08F1",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 12-20, last set to failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 16 reps with 2 left.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)",
+            "notes": "DO: 5 x 12-20, last set to failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 16 reps with 2 left.\nHOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.\nPROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12.\nSWAP: Single Arm Lateral Raise (Cable) / Lateral Raise (Cable)",
             "sets": [
               {
                 "type": "normal",
@@ -4688,7 +4676,7 @@
             "exercise_template_id": "ADA8623C",
             "superset_id": 1,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 10-15, last set to failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: Low pulley, step back, palms up. Elbows at your sides. Lower to straight arms.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: Bicep Curl (Dumbbell) / Hammer Curl (Dumbbell)",
+            "notes": "DO: 5 x 10-15, last set to failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: Low pulley, step back, palms up. Elbows at your sides. Lower to straight arms.\nPROGRESS: all sets at 15 -> add 5 kg, restart at 10.\nSWAP: Bicep Curl (Dumbbell) / Hammer Curl (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -4756,7 +4744,7 @@
             "exercise_template_id": "B582299E",
             "superset_id": 2,
             "rest_seconds": 0,
-            "notes": "DO: 3 x 12-20, last set to failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 16 reps with 2 left.\nHOW: Chest down on a 30-degree bench. Wide arc to the sides. Fixed elbow bend. Slow lowering.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Rear Delt Reverse Fly (Machine) / Rear Delt Reverse Fly (Cable)",
+            "notes": "DO: 3 x 12-20, last set to failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 16 reps with 2 left.\nHOW: Chest down on a 30-degree bench. Wide arc to the sides. Fixed elbow bend. Slow lowering.\nPROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12.\nSWAP: Rear Delt Reverse Fly (Cable) / Rear Delt Reverse Fly (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -4800,7 +4788,7 @@
             "exercise_template_id": "B5EFBF9C",
             "superset_id": 2,
             "rest_seconds": 60,
-            "notes": "DO: 4 x 10-15, last set to failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: Face away, rope behind your head. Elbows forward and still. Deep stretch behind head. Ribs down, no arching.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: Triceps Rope Pushdown",
+            "notes": "DO: 4 x 10-15, last set to failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: Face away, rope behind your head. Elbows forward and still. Deep stretch behind head. Ribs down, no arching.\nPROGRESS: all sets at 15 -> add 5 kg, restart at 10.\nSWAP: Triceps Extension (Dumbbell) / gentler: Triceps Rope Pushdown",
             "sets": [
               {
                 "type": "normal",
@@ -4856,7 +4844,7 @@
             "exercise_template_id": "7952B5CD",
             "superset_id": null,
             "rest_seconds": 60,
-            "notes": "DO: 2 x 10-20, stop 1-2 reps before failure. Rest 1 min.\nHOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: all sets at 20 -> stay there; recalculate-plan looks for a next step.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "notes": "DO: 2 x 10-20, stop 1-2 reps before failure. Rest 1 min.\nHOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.\nPROGRESS: all sets at 20 -> stay there; recalculate-plan looks for a next step.\nSWAP: Cable Crunch / none gentler; if pain says stop, skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -4905,13 +4893,13 @@
       "routine": {
         "title": "B - Lower",
         "folder_id": 1000003,
-        "notes": "Strength Base 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Bulgarian Split Squat (Dumbbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Strength Base 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Bulgarian Split Squat (Dumbbell).\nRange: full, but only as far as you control without pain.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "B5D3A742",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 8-10 per side, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.\nHOW: Rear foot on bench, laces down. Back knee straight down. Weight on the front foot.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Single Leg Press (Machine) / Split Squat (Dumbbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 5 x 8-10 per side, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.\nHOW: Rear foot on bench, laces down. Back knee straight down. Weight on the front foot.\nPROGRESS: all sets at 10 -> add 2.5 kg per dumbbell, restart at 8.\nSWAP: Reverse Lunge / Single Leg Press (Machine)\nSTOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -4979,7 +4967,7 @@
             "exercise_template_id": "DCF3B31B",
             "superset_id": 0,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 12-30, stop 1-2 reps before failure. Rest 1 min.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> stay there; recalculate-plan looks for a next step.\nSWAP: Reverse Crunch",
+            "notes": "DO: 5 x 12-30, stop 1-2 reps before failure. Rest 1 min.\nHOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.\nPROGRESS: all sets at 30 -> stay there; recalculate-plan looks for a next step.\nSWAP: Cable Crunch / gentler: Reverse Crunch",
             "sets": [
               {
                 "type": "normal",
@@ -5047,7 +5035,7 @@
             "exercise_template_id": "72CFFAD5",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 2 left.\nHOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close. Stop at a big stretch.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Back Extension (Hyperextension) / Cable Pull Through",
+            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 2 left.\nHOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close. Stop at a big stretch.\nPROGRESS: all sets at 10 -> add 2.5 kg per dumbbell, restart at 8.\nSWAP: Romanian Deadlift (Barbell) / gentler: Back Extension (Hyperextension)",
             "sets": [
               {
                 "type": "normal",
@@ -5115,7 +5103,7 @@
             "exercise_template_id": "5DA40761",
             "superset_id": 1,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 12-20 per side, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Dumbbell in one hand, other on a wall. Rise high onto the big toe. Heel below the step. Dumbbell stays still.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Single Leg Standing Calf Raise / Standing Calf Raise",
+            "notes": "DO: 5 x 12-20 per side, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Dumbbell in one hand, other on a wall. Rise high onto the big toe. Heel below the step. Dumbbell stays still.\nPROGRESS: all sets at 20 -> add 2.5 kg, restart at 12.\nSWAP: Standing Calf Raise (Machine) / gentler: Single Leg Standing Calf Raise",
             "sets": [
               {
                 "type": "normal",
@@ -5183,7 +5171,7 @@
             "exercise_template_id": "11A123F3",
             "superset_id": null,
             "rest_seconds": 90,
-            "notes": "DO: 3 x 10-15, last set to failure. Rest 1 min 30 s. Start light: find a weight for about 12 reps with 2 left.\nHOW: Knees at the pivot, pad at heels. Curl the heels under. Pause near full bend. Lower slowly.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: none as gentle here; if pain says stop, skip it today.",
+            "notes": "DO: 3 x 10-15, last set to failure. Rest 1 min 30 s. Start light: find a weight for about 12 reps with 2 left.\nHOW: Knees at the pivot, pad at heels. Curl the heels under. Pause near full bend. Lower slowly.\nPROGRESS: all sets at 15 -> add 5 kg, restart at 10.\nSWAP: Lying Leg Curl (Machine) / none gentler; if pain says stop, skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -5244,13 +5232,13 @@
       "routine": {
         "title": "C - Upper",
         "folder_id": 1000003,
-        "notes": "Strength Base 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Kettlebell Shoulder Press.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Strength Base 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Kettlebell Shoulder Press.\nRange: full, but only as far as you control without pain.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
           {
             "exercise_template_id": "6433CD93",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "DO: 2 x 8-10 per side, stop 1-2 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 9 reps with 2 left.\nHOW: Bell racked, wrist straight. Press up, elbow forward. Forearm under the bell.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Seated Shoulder Press (Machine) / Shoulder Press (Dumbbell)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+            "notes": "DO: 2 x 8-10 per side, 1-2 reps short. Rest 2 min 30 s. Find a weight for 9 reps, 2 left.\nHOW: Bell racked, wrist straight. Press up, elbow forward. Forearm under the bell.\nPROGRESS: all sets at 10 -> add 2-4 kg, restart at 8.\nSWAP: Overhead Press (Dumbbell) / gentler: Seated Shoulder Press (Machine)\nSTOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -5282,7 +5270,7 @@
             "exercise_template_id": "6A6C31A5",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 2 min. Start light: find a weight for about 9 reps with 2 left.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
+            "notes": "DO: 5 x 8-10, stop 1-2 reps before failure. Rest 2 min. Start light: find a weight for about 9 reps with 2 left.\nHOW: Pad snug, grip 1-1.5x shoulder width. Bar to chest, elbows down. Lean back slightly, no swing. Slow stretch at the top.\nPROGRESS: all sets at 10 -> add 5 kg, restart at 8.\nSWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown",
             "sets": [
               {
                 "type": "normal",
@@ -5350,7 +5338,7 @@
             "exercise_template_id": "12017185",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 10-15, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 12 reps with 2 left.\nHOW: Palms facing, elbows soft. Wide arc, controlled stretch. Fixed elbow bend.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: Cable Fly Crossovers / Butterfly (Pec Deck)",
+            "notes": "DO: 5 x 10-15, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 12 reps with 2 left.\nHOW: Palms facing, elbows soft. Wide arc, controlled stretch. Fixed elbow bend.\nPROGRESS: all sets at 15 -> add 2.5 kg per dumbbell, restart at 10.\nSWAP: Butterfly (Pec Deck) / Cable Fly Crossovers",
             "sets": [
               {
                 "type": "normal",
@@ -5418,7 +5406,7 @@
             "exercise_template_id": "BE640BA0",
             "superset_id": 0,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Rope above head height, underhand. Pull toward the nose. Thumbs end pointing back. Elbows below shoulders.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Rear Delt Reverse Fly (Machine) / Chest Supported Reverse Fly (Dumbbell)",
+            "notes": "DO: 5 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Rope above head height, underhand. Pull toward the nose. Thumbs end pointing back. Elbows below shoulders.\nPROGRESS: all sets at 20 -> add 5 kg, restart at 12.\nSWAP: Chest Supported Reverse Fly (Dumbbell) / Rear Delt Reverse Fly (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -5486,7 +5474,7 @@
             "exercise_template_id": "3765684D",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "DO: 3 x 10-15, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 12 reps with 2 left.\nHOW: Seated, dumbbell overhead, both hands. Elbows up and in. Slow into the stretch. Ribs down.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: Overhead Triceps Extension (Cable) / Triceps Kickback (Dumbbell)",
+            "notes": "DO: 3 x 10-15, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 12 reps with 2 left.\nHOW: Seated, dumbbell overhead, both hands. Elbows up and in. Slow into the stretch. Ribs down.\nPROGRESS: all sets at 15 -> add 2.5 kg, restart at 10.\nSWAP: Triceps Rope Pushdown / Overhead Triceps Extension (Cable)",
             "sets": [
               {
                 "type": "normal",
@@ -5530,7 +5518,7 @@
             "exercise_template_id": "BE289E45",
             "superset_id": 1,
             "rest_seconds": 60,
-            "notes": "DO: 4 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Same weight each stack, cables cross. Raise to shoulder height. Fixed elbow bend. Slow return, hands cross.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Lateral Raise (Dumbbell) / Single Arm Lateral Raise (Cable)",
+            "notes": "DO: 4 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Same weight each stack, cables cross. Raise to shoulder height. Fixed elbow bend. Slow return, hands cross.\nPROGRESS: all sets at 20 -> add 5 kg, restart at 12.\nSWAP: Single Arm Lateral Raise (Cable) / Lateral Raise (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -5603,81 +5591,13 @@
       "routine": {
         "title": "D - Lower",
         "folder_id": 1000003,
-        "notes": "Strength Base 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Romanian Deadlift (Barbell).\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+        "notes": "Strength Base 4x v1.\nWarm-up: 5 min easy, then 2 light ramp sets before Single Leg Press (Machine).\nRange: full, but only as far as you control without pain.\nMissed a day? Do the next session in order.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
         "exercises": [
-          {
-            "exercise_template_id": "2B4B7310",
-            "superset_id": null,
-            "rest_seconds": 120,
-            "notes": "DO: 5 x 6-10, stop 1-2 reps before failure. Rest 2 min. Start light: find a weight for about 8 reps with 2 left.\nHOW: Soft knees, bar against the thighs. Push the hips back. Back flat, bar close.\nPROGRESS: all sets at 10 -> add one weight step, restart at 6.\nSWAP: Romanian Deadlift (Dumbbell) / Back Extension (Hyperextension)\nSTOP: sharp, rising or lingering pain -> stop and swap.",
-            "sets": [
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 10
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 10
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 10
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 10
-                }
-              },
-              {
-                "type": "normal",
-                "weight_kg": null,
-                "reps": null,
-                "distance_meters": null,
-                "duration_seconds": null,
-                "custom_metric": null,
-                "rep_range": {
-                  "start": 6,
-                  "end": 10
-                }
-              }
-            ]
-          },
           {
             "exercise_template_id": "3FD83744",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 5 x 8-10 per side, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 2 left.\nHOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 10 -> add one weight step, restart at 8.\nSWAP: Reverse Lunge / Single Leg Extensions",
+            "notes": "DO: 5 x 8-10 per side, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.\nHOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad.\nPROGRESS: all sets at 10 -> add 5 kg, restart at 8.\nSWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge\nSTOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.",
             "sets": [
               {
                 "type": "normal",
@@ -5745,7 +5665,7 @@
             "exercise_template_id": "91237BDD",
             "superset_id": 0,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Balls of feet on edge, safeties set. Press through big toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add one weight step, restart at 12.\nSWAP: Standing Calf Raise / Seated Calf Raise",
+            "notes": "DO: 5 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.\nHOW: Balls of feet on edge, safeties set. Press through big toes. Lower into a deep stretch. Pause at the bottom.\nPROGRESS: all sets at 20 -> add 2.5 kg, restart at 12.\nSWAP: Standing Calf Raise (Smith) / gentler: Seated Calf Raise",
             "sets": [
               {
                 "type": "normal",
@@ -5810,10 +5730,78 @@
             ]
           },
           {
+            "exercise_template_id": "4F5866F8",
+            "superset_id": null,
+            "rest_seconds": 120,
+            "notes": "DO: 5 x 10-15, stop 1-2 reps before failure. Rest 2 min.\nHOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.\nPROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.\nSWAP: Romanian Deadlift (Dumbbell) / gentler: Cable Pull Through",
+            "sets": [
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              }
+            ]
+          },
+          {
             "exercise_template_id": "75A4F6C4",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "DO: 4 x 10-15, last set to failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 12 reps with 2 left.\nHOW: Knee at the pivot, pad on shins. Lift without kicking. Squeeze at the top. Lower slowly.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: Wall Sit / Single Leg Extensions",
+            "notes": "DO: 4 x 10-15, last set to failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 12 reps with 2 left.\nHOW: Knee at the pivot, pad on shins. Lift without kicking. Squeeze at the top. Lower slowly.\nPROGRESS: all sets at 15 -> add 5 kg, restart at 10.\nSWAP: Goblet Squat / gentler: Wall Sit",
             "sets": [
               {
                 "type": "normal",
@@ -5869,7 +5857,7 @@
             "exercise_template_id": "D928C232",
             "superset_id": 1,
             "rest_seconds": 60,
-            "notes": "DO: 5 x 10-15, stop 1-2 reps before failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: On back, weight held on the chest. Curl shoulder blades up. Weight stays on chest. Lower slowly.\nPROGRESS: all sets at 15 -> add one weight step, restart at 10.\nSWAP: Crunch / Reverse Crunch",
+            "notes": "DO: 5 x 10-15, stop 1-2 reps before failure. Rest 1 min. Start light: find a weight for about 12 reps with 2 left.\nHOW: On back, weight held on the chest. Curl shoulder blades up. Weight stays on chest. Lower slowly.\nPROGRESS: all sets at 15 -> add 1.25 kg, restart at 10.\nSWAP: Cable Crunch / gentler: Crunch",
             "sets": [
               {
                 "type": "normal",

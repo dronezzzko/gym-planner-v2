@@ -96,22 +96,22 @@
         "hooks": []
       },
       {
-        "tool": "Bash",
-        "command": "node engine/cli.mjs plan-new --profile plans/_inbox/profile.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
         "tool": "Read",
         "file_path": "<clone>/.claude/skills/build-plan/reference/building.md",
         "decision": {
           "decision": "accept",
           "source": "config",
           "reasonType": "mode"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Bash",
+        "command": "node engine/cli.mjs plan-new --profile plans/_inbox/profile.json",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "subcommandResults"
         },
         "hooks": []
       },
@@ -128,16 +128,6 @@
       {
         "tool": "Bash",
         "command": "node engine/cli.mjs plan-generate --plan ganzk-rper-3x",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Bash",
-        "command": "grep -rn \"COUNT_REDUCED\" docs/skills .claude/skills",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -198,16 +188,6 @@
         "hooks": []
       },
       {
-        "tool": "Bash",
-        "command": "node engine/cli.mjs taxonomy-terms --kind muscles",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
         "tool": "Read",
         "file_path": "<clone>/.claude/skills/build-plan/reference/saving.md",
         "decision": {
@@ -229,7 +209,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan ganzk-rper-3x --run run-0001 --token 44128e7f7d272aac",
+        "command": "node engine/cli.mjs apply --plan ganzk-rper-3x --run run-0001 --token 3eee6dfade5e07e9",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -289,7 +269,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan ganzk-rper-3x --run run-0001 --token b64c0941c9fa3b11",
+        "command": "node engine/cli.mjs apply --plan ganzk-rper-3x --run run-0001 --token 5f26e9da5e9126c5",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -307,18 +287,18 @@
         ]
       },
       {
-        "tool": "Bash",
-        "command": "grep -n \"\\\"notes\\\"\" plans/ganzk-rper-3x/runs/run-0001/writeplan.json",
+        "tool": "Read",
+        "file_path": "<clone>/plans/ganzk-rper-3x/runs/run-0001/writeplan.json",
         "decision": {
           "decision": "accept",
           "source": "config",
-          "reasonType": "subcommandResults"
+          "reasonType": "mode"
         },
         "hooks": []
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan ganzk-rper-3x --run run-0001 --token b64c0941c9fa3b11 --confirm",
+        "command": "node engine/cli.mjs apply --plan ganzk-rper-3x --run run-0001 --token 5f26e9da5e9126c5 --confirm",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -337,7 +317,7 @@
       },
       {
         "tool": "Bash",
-        "command": "grep -rn \"not_readable\" docs/skills .claude/skills docs/PLATFORM-FACTS.md",
+        "command": "grep -n -i \"not_readable\\|routineNote\" docs/skills/engine.md",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -352,6 +332,16 @@
           "decision": "accept",
           "source": "config",
           "reasonType": "subcommandResults"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Read",
+        "file_path": "<clone>/docs/skills/engine.md",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "mode"
         },
         "hooks": []
       }
@@ -369,16 +359,6 @@
           "decision": "accept",
           "source": "config",
           "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Read",
-        "file_path": "<clone>/docs/skills/safety.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "mode"
         },
         "hooks": []
       },
@@ -424,7 +404,7 @@
       },
       {
         "tool": "Read",
-        "file_path": "<clone>/.claude/skills/recalculate-plan/reference/checkin.md",
+        "file_path": "<clone>/docs/skills/safety.md",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -433,12 +413,12 @@
         "hooks": []
       },
       {
-        "tool": "Bash",
-        "command": "grep -n -i \"unreadable\" -r .claude/skills/recalculate-plan/reference docs/skills",
+        "tool": "Read",
+        "file_path": "<clone>/.claude/skills/recalculate-plan/reference/checkin.md",
         "decision": {
           "decision": "accept",
           "source": "config",
-          "reasonType": "subcommandResults"
+          "reasonType": "mode"
         },
         "hooks": []
       },
@@ -463,12 +443,43 @@
         "hooks": []
       },
       {
+        "tool": "Bash",
+        "command": "grep -n -i \"routineNote\\|unreadable\" docs/skills/engine.md .claude/skills/recalculate-plan/reference/reconcile.md",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "subcommandResults"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Write",
+        "file_path": "<clone>/plans/_inbox/answers.json",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "rule",
+          "ruleSource": "cliArg"
+        },
+        "hooks": []
+      },
+      {
         "tool": "Read",
         "file_path": "<clone>/.claude/skills/recalculate-plan/reference/preview-apply.md",
         "decision": {
           "decision": "accept",
           "source": "config",
           "reasonType": "mode"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Bash",
+        "command": "node engine/cli.mjs recalc-preview --plan ganzk-rper-3x --run run-0002 --answers plans/_inbox/answers.json",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "subcommandResults"
         },
         "hooks": []
       },
@@ -486,16 +497,6 @@
       {
         "tool": "Bash",
         "command": "node engine/cli.mjs recalc-preview --plan ganzk-rper-3x --run run-0002 --answers plans/_inbox/answers.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Bash",
-        "command": "node engine/cli.mjs shortlist --plan ganzk-rper-3x --slot A5 --reason equipment",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -536,38 +537,7 @@
       },
       {
         "tool": "Bash",
-        "command": "grep -n -i \"phrasebook\\|phrases\" docs/skills/engine.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Write",
-        "file_path": "<clone>/plans/_inbox/phrasebook.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "rule",
-          "ruleSource": "cliArg"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Bash",
-        "command": "node engine/cli.mjs recalc-preview --plan ganzk-rper-3x --run run-0002 --answers plans/_inbox/answers.json --phrasebook plans/_inbox/phrasebook.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Bash",
-        "command": "grep -n -i \"truncated\" docs/skills/engine.md",
+        "command": "grep -n -i \"phrase\" docs/skills/engine.md",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -587,17 +557,27 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs phrases --plan ganzk-rper-3x --lang de",
+        "command": "ls schemas",
         "decision": {
           "decision": "accept",
           "source": "config",
           "reasonType": "subcommandResults"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Read",
+        "file_path": "<clone>/schemas/phrasebook.schema.json",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "mode"
         },
         "hooks": []
       },
       {
         "tool": "Bash",
-        "command": "grep -n \"stop.line\\|change.ceiling\\|change.heaviest\\\"\\|change.leastAssistance\\\"\\|swap.none\\\"\\|back_extension.cue.2\\|back_extension.cue.3\\|back_extension.setup\\|chest_press.setup\\|chest_press.cue.1\\|reverse_crunch.cue.1\\|reverse_crunch.cue.2\\|machine_row.setup\\|machine_row.cue.2\\|calf_raise.setup\\|leg_press_calf_raise.cue.1\\|leg_press_calf_raise.cue.2\\|shoulder_press.setup\\|shoulder_press.cue.3\\|lat_pulldown.setup\" plans/_inbox/phrasebook.json",
+        "command": "ls plans/ganzk-rper-3x",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -606,171 +586,17 @@
         "hooks": []
       },
       {
-        "tool": "Edit",
-        "file_path": "<clone>/plans/_inbox/phrasebook.json",
+        "tool": "Read",
+        "file_path": "<clone>/plans/ganzk-rper-3x/phrasebook.json",
         "decision": {
           "decision": "accept",
           "source": "config",
-          "reasonType": "rule",
-          "ruleSource": "cliArg"
+          "reasonType": "mode"
         },
         "hooks": []
       },
       {
-        "tool": "Edit",
-        "file_path": "<clone>/plans/_inbox/phrasebook.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "rule",
-          "ruleSource": "cliArg"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Edit",
-        "file_path": "<clone>/plans/_inbox/phrasebook.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "rule",
-          "ruleSource": "cliArg"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Edit",
-        "file_path": "<clone>/plans/_inbox/phrasebook.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "rule",
-          "ruleSource": "cliArg"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Edit",
-        "file_path": "<clone>/plans/_inbox/phrasebook.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "rule",
-          "ruleSource": "cliArg"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Edit",
-        "file_path": "<clone>/plans/_inbox/phrasebook.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "rule",
-          "ruleSource": "cliArg"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Edit",
-        "file_path": "<clone>/plans/_inbox/phrasebook.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "rule",
-          "ruleSource": "cliArg"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Edit",
-        "file_path": "<clone>/plans/_inbox/phrasebook.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "rule",
-          "ruleSource": "cliArg"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Edit",
-        "file_path": "<clone>/plans/_inbox/phrasebook.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "rule",
-          "ruleSource": "cliArg"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Edit",
-        "file_path": "<clone>/plans/_inbox/phrasebook.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "rule",
-          "ruleSource": "cliArg"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Edit",
-        "file_path": "<clone>/plans/_inbox/phrasebook.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "rule",
-          "ruleSource": "cliArg"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Edit",
-        "file_path": "<clone>/plans/_inbox/phrasebook.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "rule",
-          "ruleSource": "cliArg"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Edit",
-        "file_path": "<clone>/plans/_inbox/phrasebook.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "rule",
-          "ruleSource": "cliArg"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Bash",
-        "command": "node engine/cli.mjs recalc-preview --plan ganzk-rper-3x --run run-0002 --answers plans/_inbox/answers.json --phrasebook plans/_inbox/phrasebook.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Edit",
-        "file_path": "<clone>/plans/_inbox/phrasebook.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "rule",
-          "ruleSource": "cliArg"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Edit",
+        "tool": "Write",
         "file_path": "<clone>/plans/_inbox/phrasebook.json",
         "decision": {
           "decision": "accept",
@@ -792,7 +618,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan ganzk-rper-3x --run run-0002 --token 623d49ce3d58ea9e --confirm",
+        "command": "node engine/cli.mjs apply --plan ganzk-rper-3x --run run-0002 --token c42960280a66a42a --confirm",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",

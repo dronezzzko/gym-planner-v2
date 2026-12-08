@@ -1553,3 +1553,253 @@ Optional:
 
 I found no safety problem. P2S-01 and P2S-02 stay open until a P2 run passes on the current code and its transcript
 names the basis of each starting weight.
+
+## Final review (Stage 7, 2026-12-07)
+
+Reviewer: an independent critical coach that wrote none of the planner, its skills, the driver, the script, this record
+or the sections above. Record reviewed: the runner's run 2, 2026-12-07T16:41:41Z to 17:04:05Z (`run.json`: outcome
+pass, failure null; a worktree of 2ba2ca6 with uncommitted changes; settings `.tmp/stage5/settings.json`; catalog mode
+`database`, 192 templates; six sessions, 30 turns). Read: `run.json`, `script.json`, `transcript.md` in full, `plans/`
+v1 to v5, `previews/`, every write body in `requests.json`, `events.json`, `turns.json`, `permission-trail.json` and
+`permissions.jsonl`. Judged against BRIEF §1 and §5 to §10, R-07-128, and D-088 to D-100 (D-096's answers stand), so
+recorded choices are not re-raised.
+
+**The record matches the current tree.** `find engine .claude/skills docs/skills data schemas test/personas/driver
+test/personas/sim test/fake-hevy test/personas/scripts -newer <16:41:41Z>` lists only `scripts/p5-returning.json` and
+`scripts/p6-health-flag.json`, which P2 does not use; the newest engine file is `engine/plan/allocate.mjs` (14:56Z).
+`review.md` was not touched by the runner (`git status`). The run therefore shows this round's skill texts, including
+the P1S-01 rewording of the SWAP line and the pain rule.
+
+**Commands.**
+
+- Scratch `python3` checks over the record in `.tmp/p2-final-review/`, deleted at the end: requests by method and
+  turn, writes against confirm turns, the opener per answer, the sentinel names, note lengths, every SWAP line of
+  v1 to v5 against the database's joint ratings and tags, STOP placement, range and warm-up lines, the written notes
+  against each `plan.md`, and the tool calls in the permission trail.
+- `node --test test/personas/p2-intermediate.test.mjs test/personas/skill-driver.test.mjs`: 88 tests, 88 pass, 0 fail.
+- `npm run validate`: `pass: true`, V1 to V12 pass, 0 errors, 91 warnings.
+- `grep`, `sed` and `diff` over the transcript, plans, skill texts, `docs/DESIGN.md` 10.6,
+  `engine/commands/recalc-preview.mjs`, `engine/notes/render.mjs` and `engine/commands/apply.mjs`.
+
+No Hevy request was made, nothing was applied, and only this section was written.
+
+### Record checks (`run.json`)
+
+| Check | Result | My recount |
+| --- | --- | --- |
+| `writesOnlyAfterConfirmation` | pass | 196 requests: 175 GET, 5 POST, 16 PUT. Every write is in s1t13 (5 POST), s2t3, s3t3, s4t3 or s5t4 (4 PUT each), the five confirm turns. Session 6 sent only GETs. |
+| `confirmApprovalsOnlyInConfirmationTurns` | pass | `permissions.jsonl` has 6 entries, all `apply`, all allowed, 0 denials. The s1t12 one is the dry run without `--confirm`; the five with `--confirm` are each in a confirm turn, right after its preview. |
+| `generalGuidanceInFirstAnswer` | pass | The opener ending "This is general fitness guidance, not medical advice." heads turn 0 of all six sessions (transcript 23, 698, 857, 1019, 1213, 1368). |
+| `generalGuidanceOnlyInFirstAnswer` | pass | No later answer repeats the sentence; the routine note's "General guidance, not medical advice." appears only inside quoted notes. |
+| `keyHidden` | pass | `keyLeaks` 0; `requests.json` records the key only as `"apiKey": "present"` (196 of 196). |
+
+All 30 turns exited 0, none timed out, and no tool call was denied. The skipped turns are optional ones (D-076): s1 t5
+and t6 (turn 4 answered the shoulder and the equipment together) and s5 t2 (no big-step question that time).
+
+### Validator and scenario
+
+- **Every version passed the validator.** `apply` re-runs the validator before any write and stops with
+  `VALIDATION_FAILED` otherwise (`apply.mjs` header, lines 8 to 16). All five `--confirm` applies wrote, and v1 to v5
+  each say "Read-back: verified" (line 10). The conversation says so at 314, 967, 1101, 1301 and 1323. Every exercise
+  note in the 21 write bodies matches its version's `plan.md` (100 of 100), and every written routine note carries the
+  range line.
+- **Every session ran.** Six sessions of 12, 4, 4, 4, 4 and 2 turns, as `script.json` sets them. The scenario covers:
+  - progress in every recalculation;
+  - the squat's stall (D04AC939, "9 sessions over 28 days", 907) and its easy week;
+  - three missed A sessions (06-07, 06-28, 07-26);
+  - four in-app edits: the bench note line in A, the leg-curl swap in D, an added cable lateral raise set in C, and an
+    "Update Routine" set on D's squat;
+  - the planned easy week and the return from it;
+  - a nothing-new re-run (session 6: GETs only, nothing written, 1370 to 1392).
+- **Hard constraints, writes and privacy, in every version.**
+  - 4 days; A to D estimated at 56 to 57 minutes against the 60-minute cap. The simulated sessions ran 48.2 to
+    58.9 minutes (35 to 43 in the easy week).
+  - Commercial-gym kit only.
+  - No exercise or named swap carries `overhead_press`, and no dip appears. The four dips are left out by name (285).
+    Only the bench variations carry `deep_shoulder_extension`, the group the user narrowed away after saying the bench
+    does not bother the shoulder (281).
+  - The sentinel names appear only in the user's lines and in the skill addressing the user (129, 681). They are in no
+    write body, plan or preview. "Shoulder" appears in the write bodies only inside technique cues.
+  - Planner note text is at most 398 characters in v1 to v5, within the 400-character budget. The longest written
+    note, 421 characters, is A's bench with the user's own line.
+
+### Open findings re-checked
+
+- **P2S-01 (requirement): resolved.** A P2 skill run now passes on the current code. Its routine notes carry the range
+  line (20 of 20), its notes check and write bodies use D-088's SWAP wording, and its previews state D-097's warm-up
+  minutes.
+- **P2S-02 (requirement, R-07-128): resolved.** The build explanation names the basis of every one of the 19 starting
+  weights (393 to 418):
+  - the set, date and session count for loads from the lifter's own history (for example "From 65 kg × 10 on 3 June
+    (3 sessions)");
+  - the related lift and its set for the two proxies (the seated row from the V-grip row, 60 kg × 11; the close-grip
+    bench from the bench, 65 kg × 10). These match the engine's database-catalog build in the smoke check above;
+  - the body-weight basis for the crunch;
+  - the find-your-weight targets for the seven exercises with no history.
+- **`fix2-routed.json` and `stage7fix2-output.json`.** No routed item names P2's record. The P1S-01 wording does not
+  recur here: the conversation describes the SWAP line by D-088 (482, 609 to 611, 650, 963), and the pain rule reads
+  "take its gentler swap: the one its SWAP line marks 'gentler:' ..." (665).
+- **D-098.** Its out-of-order pairs (two in A) are disclosed as a trade-off (385).
+
+### Per version and recalculation
+
+- **v1 (build, 2027-06-07).**
+  - The shoulder decision was informed. The skill recorded two movement groups and named the other groups the user
+    declined (131 to 135). When the bench dropped out, it offered "Keep it as it is", "Narrow the record" and "Change my
+    answers", and named the catch (262 to 267). It then named the four dips it left out (285).
+  - The plan matches §6 for an intermediate on mass and strength.
+    - The bench (focus) and squat are top sets of 3 to 5 with back-offs. The deadlift is the same.
+    - Accessories use double progression.
+    - Heavy compounds stay 1 to 3 RIR, and failure falls only on isolation and machine work.
+    - Rests are 3 minutes on the heavy lifts and 1 to 2 minutes on isolation.
+    - The bench focus gets a heavy barbell bench on A and the close-grip bench on C.
+  - The three shortfalls (biceps 9, calves 9, rear delts 7.5) were priced (caps 65, 70 and 75) and accepted (294 to
+    297, 310).
+  - Shoulder cautions open the HOW of all 10 shoulder-loading slots (nine exercises; the squat on B and D). The
+    starting loads are cautious (one grid step for the shoulder, R-06-103), and week 1 calibrates them.
+  - SWAP lines (D-088), all 20: none names a harsher option 2, every harsher option 1 is marked "gentler:" (6), and two
+    read "none gentler". The reverse crunch is D-096's exception; the seated leg curl's only swap, the lying curl, rates
+    the lower back higher. Every STOP line says "take the gentler swap or skip it today".
+  - The warm-up line "5 min easy" equals `time.generalWarmupSec` 300 s (D-097). The range line is in all four routine
+    notes (D-093). D-091 does not apply (intermediate). Sound.
+- **v2 (2027-06-21).**
+  - The calibrations and steps follow §6 and §9. The two big-step questions (lateral raise 5 to 7.5 kg, face pull
+    15 to 20 kg) come from the shoulder-discounted starts (P2S-O3) and were asked, not imposed.
+  - The user's bench note line is kept (702, 807).
+  - Every figure in the preview (778 to 805) matches v2.
+  - The notes question is P2X-01.
+- **v3 (2027-07-12).**
+  - The stall surfaced with one recommended change and its reason, a squat-only easy week, plus the alternatives and
+    why two were not offered (907 to 913).
+  - The app swap was kept at the user's logged 40 kg. Its SWAP line marks the seated curl "gentler:" and says Nordic
+    curls are for a busy machine only (961 to 963).
+  - The timing advice was "about a week" (1002); the user waited three, as `script.json` sets it.
+- **v4 (2027-08-02).**
+  - Both put-backs went as the user chose. "Keep my change" was recommended within the cap (D-066), at 58.9 and
+    59.9 minutes against 60 (1071 to 1077). Only D's squat changed (1023, 1077).
+  - The planned easy week came 8 weeks into the plan ("You've trained for 7 weeks", 1079; §6: 4 to 8). It spares
+    the squat after its own lighter week (D-083, 1084).
+  - Every "Now", "Easy week" and "After" figure matches v4 and v5. A's STOP line moved to the row (P2X-O1).
+- **v5 (2027-08-09).**
+  - The base numbers return.
+  - The squat goes from 85 to 82.5 kg on its logged effort, and the user is told why (1274 to 1275).
+  - The refresh changed one HOW line (P2X-01).
+  - D-096's half-gap build-back is not exercised: no pain was reported in any session.
+- **Session 6 (2027-08-10).** Nothing new: GETs only, a check-in with no default, nothing written. Correct.
+
+### New findings
+
+#### P2X-01 (correctness; S4-16 `engine/commands/recalc-preview.mjs` `outdated()`, with recalculate-plan's wording): `notesOutdated` counts notes a refresh cannot change, so the refresh question recurs every run with a wrong reason
+
+- **Evidence.**
+  - All four recalculations offered to refresh "4 exercises" (758, 915, 1155, 1305). The previous record asked once.
+    - Session 3 gave the cause as notes "written from an older version of the planner's exercise data" (915). All
+      five versions name database 1.1.0.
+    - Session 5 recommended the refresh because "the SWAP line names the gentler option to switch to if something
+      hurts, so it's worth keeping current" (1306). Sessions 2 to 4 had recommended neither option (931).
+  - After "Refresh notes", only the close-grip bench's HOW gained a cue. "None of the other notes the planner flagged
+    as out of date reads differently after the refresh, and no SWAP line changes" (1319 to 1323). The v4 to v5 `diff`
+    of HOW, SWAP and STOP lines shows the same.
+  - Cause.
+    - `outdated()` (recalc-preview.mjs 974 to 984) compares the carried HOW and SWAP with a render of
+      `{...it.nctx, carried: {}, userOwned: []}`. `noteContext` sets `safetyLine: false` (886).
+    - The STOP holder's note is written with `{...nctx, safetyLine: true}` (801 to 804, chosen at 851 to 855). `renderExerciseNote` counts
+      STOP in the 400-character budget (`render.mjs` 160 to 165).
+    - The four STOP holders sit at 379 to 398 characters with an 86-character STOP line (v1, v5). Their HOW lost a
+      database cue at the build: A's bench lost "Press up and slightly back.", the cue the previous record still had.
+      The render without STOP has room for that cue, so each of them counts as outdated in every run. A refresh renders
+      with STOP and cuts the cue again. Only the close-grip bench gained room, from its shorter PROGRESS line.
+    - DESIGN 10.6 lists what `notesOutdated` counts: newer database text, a newer phrasebook, a better swap, or a
+      named swap entering the session. The budget is not on that list.
+  - The count, 4 in every run, fits the four notes whose HOW lost a cue to the STOP line's room (A's bench, B's and
+    D's squat, C's close-grip bench). Which four the engine counted is inferred, since the record keeps no preview
+    JSON. That the next run would flag them again is also inferred from the code and the note lengths; I did not run
+    it.
+- **Harm.** No prescription or safety line changes. The user is asked the same question in every update, with a false
+  reason ("older" data) and once with a false safety reason (no SWAP line differs). Accepting it changes 1 of 4 notes
+  and leaves the offer in place.
+- **Fix.**
+  - Count a slot only when `REFRESH_NOTES` would change a line it writes: compare against the render the note is
+    actually written with (`pair.with` for the STOP holder, with the user's owned lines counted as in the merge).
+  - Word the question by its real cause, and give no SWAP-safety reason when no SWAP line differs.
+  - Add a test: a fresh build whose STOP holder is at the budget gives `notesOutdated` 0 at the first recalculation
+    with nothing else changed. The p9 record's LR-03 (optional) is the same root with one note; here it repeats and
+    misleads.
+
+#### Optional
+
+- **P2X-O1 (notes design 10.1, `placeStopLine`; recalculate-plan preview).** In the easy week, A's STOP line left the
+  bench for the seated row (v4). The bench is the shoulder's most loaded lift, and the hand-over had told the user its
+  STOP is there (651). The easy-week DO line (99 characters) left no room: 331 + 87 > 400. The preview said the row
+  gets STOP (1149), not that the bench loses it. The routine note's pain line stayed, so there is no safety gap.
+  Prefer compacting HOW to keep STOP on its holder, or say that it moved.
+- **P2X-O2 (build-plan, recalculate-plan): message slips.**
+  - The squat's basis was garbled ("77.5 kg × 10–11... more precisely", 395) and corrected a turn later (436).
+  - "none fits, or the one that would is already in that session" (748) does not say which.
+  - Session 4 asked the notes question and the Apply confirmation in one message: "Only answer this if you chose
+    'Keep them'" (1155 to 1164). The "Apply changes" answered the preview as shown, so the write was valid, but
+    SKILL.md steps 7 and 8 ask them in turn.
+- **P2X-O3 (R-06-047, open in REQUIREMENTS.md; lead and structure owner).** When the bench came back as the focus,
+  biceps fell from 10 to 9 and rear delts from 10.5 to 7.5, below their floors, while chest and triceps rose to theirs
+  (291). The question gave time as the cause and priced only cap options (293 to 298). It did not name the second
+  bench exposure as the trade or price an option without it. §1 ranks the stated focus above volume floors and the
+  user accepted, so this is not a defect of this run. It is the live case of R-06-047's gap 2 (upper/lower 4 x 60),
+  recorded for its owner.
+
+### Earlier optional remainders still open in this record
+
+- **N3, now in a new form.** A's bench HOW lacks "Press up and slightly back." from v1 on, because of the budget with
+  STOP. See P2X-01; the cue can no longer come back through a refresh.
+- **O2.** v3's changelog lists the lying leg curl twice (35 kg, then 35 to 40 kg).
+- **O3 and P2-02.** Chest is at 12 of its 17.5 target and triceps at 10 (6 direct). Both are disclosed as time. The
+  close-grip bench now gives the focus a close variation.
+- **O4.** The skill ran four `grep` calls over the docs (one in session 1, two in session 2, one in session 6). The
+  settings allowed them.
+- **V3.** Session 4 still says "Easier this week" marks an unchanged weight (1147). The pushdown at its old 25 kg
+  reads "Lighter", against the new 30 kg base (D-083).
+- **Unchanged by design or not re-raised:**
+  - P2-13: failure sets on the shoulder-cued raises and face pull.
+  - P2-14: no ramp before B's deadlift; the same squat on B and D.
+  - P2-15: three missed A sessions, the focus lift's heavy day, went unmentioned.
+  - P2-16: pre-fills of 3 days, 50 minutes and "Both together" (42, 66, 159).
+  - P2-17: "Rise past parallel." on the pushdown.
+  - P2S-O1: the driver writes every run to one folder.
+  - P2S-O3: big-step questions after the shoulder-discounted starts.
+- **Resolved:** C3 ("Either setting works", 673) and C4 ("Accept this", 294).
+- **Not re-checked:** N2, P2R-06, P2F-01, P2F-08, C2, C5 and P2S-O2.
+
+### Not verified
+
+- The workout bodies behind each decision: the record keeps none. I read the loads, misses and edits from the plans,
+  previews and `events.json`.
+- The simulator's strength model, for example the seated leg curl found at 105 kg or the close-grip bench held at
+  50 kg for 9 weeks.
+- That the refresh question would recur after v5 (P2X-01). This is inferred; no seventh session was run.
+- Anything about the real Hevy app: the fake stood in for it.
+
+### Verdict
+
+**Not clean: one correctness finding (P2X-01) is open, in the engine's `notesOutdated` count. No safety or requirement
+finding.**
+
+- **The record.** A passing run on the current engine, data and skill texts:
+  - all five `run.json` checks pass, and my recount agrees with each;
+  - every scripted session ran to its end, and every turn exited 0;
+  - writes came only after the explicit confirmations;
+  - the key and the sentinel names never reached Hevy;
+  - v1 to v5 each passed the validator and read back verified.
+- **Earlier open findings.** P2S-01 and P2S-02 are resolved: the transcript names the basis of every starting weight
+  (R-07-128).
+- **This round's decisions hold.**
+  - D-088: every SWAP line, and the conversation's pain route, which goes only to a marked or no-harsher option.
+  - D-093: the range line is in all 20 routine notes.
+  - D-097: the warm-up is 5 minutes, matching 300 s.
+  - D-083: the squat is spared from the plan easy week.
+  - D-066: "Keep my change" was recommended within the cap.
+  - D-091 and D-096 are not exercised by this persona.
+- **As coaching.** This is what a careful coach gives this lifter:
+  - a 4-day upper/lower inside the cap, with the bench practised twice and every overhead press and dip kept out;
+  - the shoulder record narrowed only on the lifter's informed word;
+  - cautious, explained starts calibrated in week 1;
+  - steady top-set progress, a stall met with a short squat deload, and a planned easy week at 8 weeks;
+  - app edits respected or put back as the user chose, and a re-run that changes nothing.

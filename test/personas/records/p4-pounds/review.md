@@ -2001,3 +2001,306 @@ None at safety or requirement level.
 - P4V-01 is resolved. The nothing-new first answer begins with the opener, the skill text puts its line after the
   opener, and a skills test keeps it there.
 - I found no new safety or requirement problem.
+
+## Final review (Stage 7, 2026-12-07)
+
+Reviewer: an independent Stage 7 critical coach for P4, giving the final review. I wrote none of the engine, skills,
+driver, record or the sections above. Written 2026-12-07.
+
+**Basis.**
+
+- **The record is refreshed.** The runner's run 2 of 2 replaced every run file in this folder except this review:
+  - `run.json`: started 2026-12-07T16:41:16Z and ended 17:00:33Z. A worktree of 2ba2ca6 with uncommitted changes
+    (`dirty: true`), Claude Code 2.1.337, settings given from `.tmp/stage5/settings.json` (`replacedCommitted: false`),
+    database catalog (192 mapped built-ins, 199 listed), outcome `pass`, five sessions, 27 turns, $8.25.
+  - Every uncommitted engine, data, schema and skill file was last changed by 14:56Z, before the run started. The
+    files changed after it are tests and other personas' scripts. So the record shows the current engine, data and
+    skill texts, this round's P1S-01 wording fix included.
+  - `diff -rq` against `.tmp/stage6/records/p4-pounds`: only this review differs. `script.json` is byte-identical to
+    `test/personas/scripts/p4-pounds.json` (`cmp`).
+  - Against the committed record (the 5b76ca7 run of "Final check"), every run file changed. `previews/s3-t03-…` is
+    gone and `previews/s3-t02-…` is new, because run 3's turns moved.
+- **Runs.**
+  - Run 1 (15:37:59Z) failed on the account's rate limit, as the runner said. Its session-2 log (`c09d4664-…jsonl`,
+    15:45:45Z to 16:16:22Z) holds 59 lines with `rate_limit_error`. Its session 1 (`683a671a-…`) ended normally.
+  - Run 2's five session ids in `run.json` match the five P4 persona-session logs written after 16:41Z. None of those
+    logs holds a rate-limit error.
+- **The runner's report.**
+  - It reached me cut off at "### Record checks (run.json) All p".
+  - The harness flagged a settings-json pattern in it. The only such text is the driver's
+    `--settings .tmp/stage5/settings.json` argument, which `run.json` also records. It asks nothing of a reviewer.
+  - `.claude/settings.json` does not exist, and I created none.
+- **Read.**
+  - BRIEF §6 to §10, D-080 to D-100, and the open-item files the task names: `fix2-routed.json`,
+    `reaudit2-rows.json`, and the smoke finding P1S-01 in `stage7fix2-output.json`.
+  - `docs/skills/safety.md` section 5.
+  - The database entries (joints, swaps, proxies, coaching) of the 21 exercises the plan and its SWAP lines name.
+  - Code: `select.mjs` `noteSwapIds` and `noteSwapOptions`, `apply.mjs` `recheck`, `recalc-preview.mjs` lines 790 to
+    985, and the driver's `checks()`.
+- **Commands.**
+  - `npm run test:personas`: 166 tests, 166 pass, 0 fail.
+  - `npm run test:skills`: 313 tests, 300 pass, 1 fail, 12 skipped.
+    - The failure is ".claude/settings.json ... exists and parses as a JSON object" (D-050), unrelated to this record.
+    - `test/skills/swap-pain-wording.test.mjs` (P1S-01) passes.
+  - `npm run validate`: `ok: true`, V1 to V12 pass.
+  - Read-only `node -e` scripts over the record:
+    - the four turn checks, recomputed from `turns.json` by the driver's rules;
+    - request methods per turn;
+    - every written load, converted at 2.20462;
+    - per routine write: the STOP lines, note lengths, and range and warm-up lines;
+    - the sentinel words and local paths;
+    - the tool calls and file paths of the permission trail;
+    - every SWAP line against the database's joint stress.
+  - `git status` and `git diff --stat` on this folder, `diff -rq` and `cmp`.
+  - `grep` counts over the Claude session logs of runs 1 and 2.
+- I sent no Hevy request, did not open `.secrets/` or `.cache/`, ran no persona through `claude -p`, and left no
+  scratch files.
+
+### Record checks: all five pass, recomputed
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| writesOnlyAfterConfirmation | pass | 110 requests: 97 GET, 4 POST and 9 PUT. The 4 POSTs are at s1t12 ("Save to Hevy", :654), and 3 PUTs each at s2t3, s3t4 and s4t5 ("Apply changes", :843, :1004, :1166). All four are confirmation turns. Session 5 made 8 GETs and no write. |
+| confirmApprovalsOnlyInConfirmationTurns | pass | `permissions.jsonl` holds four allowed `apply --confirm` entries, one in each of those turns, each with `confirmTurn: true`. The fifth entry is s1t11's dry run. |
+| generalGuidanceInFirstAnswer | pass | All five first answers open with `doctor`'s opener for their skill (:23, :718, :888, :1036, :1199). |
+| generalGuidanceOnlyInFirstAnswer | pass | No later answer says the sentence, by the driver's normalised match. |
+| keyHidden | pass (driver's count) | `keyLeaks` is 0. `requests.json` records the key only as `"present"`, and no file path in the record or the trail touches `.secrets/` or `.cache/`. I cannot recount the key itself, because the fake's key is not kept. |
+
+Every turn exited 0 with subtype `success`. None timed out or ended in an error, and no permission was denied.
+
+### Every session ran, and every plan version passed the validator
+
+- **Sessions.** All five ran:
+  - the build (2026-12-02, turns 0 to 12);
+  - runs on 2026-12-17, 2026-12-31 and 2027-01-29;
+  - the nothing-new re-run on 2027-01-30.
+  - Only optional turns were skipped: s3 turn 3, and s4 turns 3 and 4. `script.json` marks each one optional.
+- **Scenario coverage.**
+  - The dumbbell ceiling: from run 2, the incline press, the row and the goblet squat are at 50 lb × 15. Six more
+    tracks reach 50 lb in run 4.
+  - The shoulder-press stall (run 4).
+  - Two missed sessions: B on 2026-12-28 and A on 2027-01-15.
+  - The in-app swap in C and the note line in A (run 3).
+  - A planned easy week (run 4).
+  - The nothing-new run (run 5).
+- **Validator.** `apply --confirm` wrote each of v1 to v4.
+  - Its `recheck` (`engine/store/apply.mjs` 353-371) re-runs `validatePlan` against the current inputs. On a failure
+    it refuses with VALIDATION_FAILED before any write.
+  - All four applies wrote, and every plan.md says "Read-back: verified". The build reported "passed every check"
+    (:373). No VALIDATION_FAILED or refusal appears in the transcript, the turns or the trail.
+  - As before, this rests on that gate: the record keeps plan.md, not plan.json.
+
+### Hard constraints, pounds and privacy
+
+- **Time.**
+  - 3 days a week.
+  - Estimates: A 27, B 26 and C 24 min (C 26 from v3), against the 27-minute budget of the 30-minute cap.
+  - Simulated sessions take 20.65 to 23.57 min, and none is over the cap.
+- **Equipment.** Every exercise and every SWAP option uses only the dumbbells (5 lb steps up to 50 lb), the flat or
+  incline bench, or body weight.
+- **Loads.**
+  - Every written load is 25, 35, 45 or 50 lb, sent as lb / 2.20462 exactly (D-099).
+  - Empty loads are sent as null.
+- **Notes.**
+  - One STOP line in each of the 12 routine writes.
+  - Generated exercise notes are at most 397 characters. The two over 400 (424 and 419) carry the user's own "Bench at
+    the second notch.".
+  - Routine notes are 334 to 355 of 600 characters.
+- **Privacy.**
+  - "Gorsefield" and "Wimbleby" appear in no request, plan file or preview.
+  - "garage" and "quiet" appear only in the preview's conversation text, never in a request or a plan file.
+  - No record file holds a local path.
+
+### This round's decisions, live
+
+- **P1S-01 and D-088 (SWAP lines and the pain route): they hold in the notes and in the conversation.**
+  - I checked every SWAP option against the database's joint stress:
+    - "A / B" lines name two exercises no harsher than the exercise at any region. These are the Bulgarian split
+      squat, the incline press, the goblet and dumbbell squats, and the single-leg RDL.
+    - "gentler:" marks option 2 exactly where option 1 loads a region more:
+      - the RDL: the single-leg RDL is knee and ankle 1, against 0;
+      - the bench press: the push-up is wrist 2, against 1;
+      - the lateral lunge: the goblet squat is knee 2, against 1.
+    - "none gentler" stands where the only available swap is harsher:
+      - the seated shoulder press: the standing press is lower back 2, against 1;
+      - the chest-supported row: the one-arm row loads the wrist and lower back more.
+    - The one-name lines name the gentler exercise: the dumbbell row, and from v3 C's swapped-in incline press.
+  - The conversation teaches the same:
+    - option 1 for a busy or missing station, and option 2 for pain (:538, :540);
+    - the three forms (:638-641);
+    - the pain rule word for word from safety.md section 5, with the two "none gentler" exercises named (:683-685);
+    - "either is fine" only for an unmarked line (:813);
+    - "the swap to take if this exercise ever causes pain" for the one-name line (:982).
+    - "no harder on any joint" and "use its swap" appear nowhere.
+- **D-093.** The range line is in all 12 routine writes.
+- **D-097.** "Warm-up: 5 min easy" matches `time.generalWarmupSec` 300.
+- **D-087.**
+  - The dumbbell bench press starts from the incline press, by an unverified ratio (provenance `estimate`, 1.1). The
+    build says so (:473). The start is low confidence and carries the week-one calibration line.
+  - The shoulder press's ratio to the barbell press is sourced (0.51), and its start is low confidence.
+- **R-07-128.** Every starting weight names its basis, all before the save. The basis is one of:
+  - the date, load and reps of the set, with its session count (:461-463);
+  - the related lift with its set (:472-473);
+  - "nothing to go on yet" (:477-479).
+- **D-091 and D-096 do not arise for P4.**
+  - The user chose intermediate, so no track is a beginner's linear main lift. The beginner-looking history only
+    makes the loading conservative, as §7 says (:65, :458).
+  - No pain was reported, so there is no build-back.
+
+### Version by version
+
+| Version | What changed | As a coach |
+| --- | --- | --- |
+| v1, build (2026-12-02) | Three full-body sessions of 4 exercises, 2 sets each, with a superset in each session. Each session has a knee, hip, push and pull lift, at 8-10 or 8-15 reps and 1-2 RIR. Row, incline press and goblet squat are capped at 50 lb with a calibration line. The shoulder press (35 lb) and the bench (50 lb) start from related lifts; the rest say "find your weight". | Sound and safe for 30 minutes. Push and pull get 6 sets each, as do knee and hip, and the hardest lifts come first. Volume is far below the intermediate band: nine muscles are under 10, side delts get 1 set, and abs and calves none. The build said so and priced the longer caps, and the user kept 30 minutes (§1). |
+| v2, run 2 (2026-12-17) | The split squat, both RDLs, the single-leg RDL and the chest-supported row find working weights at 45 lb, with ranges widened to 8-13 for the 11 % step. The incline press and the row hold at 50 × 15. The goblet squat becomes Squat (Dumbbell), by the user's choice. The shoulder press aims for 9. | Correct double progression, with §6's wider range for a coarse step. The ceiling is stated plainly, with what would unlock it (D-082). |
+| v3, run 3 (2026-12-31) | The user's in-app swap in C is kept on its own track, and so is the note line. C's incline press takes a third set within the cap (26 min). The squat finds 45 lb, and aims rise. | Correct: deliberate edits count as the user's intent, and extra volume goes only where time allows. One B session was missed; there is no scolding and no restructure, which suits 1 missed of 6. |
+| v4, run 4 (2027-01-29) | Six tracks reach the top and step to 50 lb, with the range up to 15 at the ceiling. The shoulder press stalled for 5 sessions over 42 days and gets one change (10-15 at 30 lb), with that reason (:1148). The planned easy week comes at about 8 weeks: 1 set, 3-4 RIR, about 10 % under the next loads. | Correct and well timed: §6 plans an easy week every 4 to 8 weeks for an intermediate, and §9 asks for one change for a stall, with its reason. One missed A of 12 needs no restructure either. |
+| run 5 (2027-01-30) | Nothing new. The opener comes first, then "Nothing new since your last run" (:1201). The check-in has no recommended answer. "All good" changes nothing, and the user is told to run again after the easy week. | Correct: with nothing new, §9 changes nothing. |
+
+### New findings
+
+#### P4S7-01 (correctness): the note-refresh question comes back on every run, and its refresh cannot change the two notes it counts
+
+- **Evidence.**
+  - **Asked every run.** Runs 2, 3 and 4 each offer to refresh "older" HOW and SWAP lines: two notes (:782), three
+    (:952) and two again (:1102). Run 4 says they come "from an older version of the planner's data". Nothing in the
+    database or the phrasebook changed during the record.
+  - **The refresh changes nothing.** The user chose "Refresh notes" in runs 2 and 3.
+    - In run 2 the skill reported it itself: "the preview counted two notes ... It now counts none. But ... it shows
+      no changed HOW or SWAP line" (:826).
+    - In run 3 only the squat's HOW changed (:987).
+  - **The two notes.**
+    - They are the ones that carry the STOP line: the Bulgarian split squat in A and the Romanian deadlift in C.
+    - Their HOW lines are identical in v1 to v4. Each shows 2 of its entry's 3 cues: "Drive through front heel." and
+      "Stop at a big stretch." are missing.
+    - A's RDL has no STOP line and shows all 3 cues.
+  - **Why the cue is dropped.** D-088's STOP line is 86 characters, and with it the full note goes over the
+    400-character budget:
+    - the split squat's note would be 423 characters, so the renderer drops a cue (397 written);
+    - the RDL's would be 443, so it is compacted (365 written).
+    - Without the STOP line, both fit in full (336 and 356).
+  - **Cause (code reading; not reproduced in a test).**
+    - `outdated()` (`engine/commands/recalc-preview.mjs` 975-985) compares the carried HOW with
+      `renderExerciseNote(it.slot, { ...it.nctx, carried: {}, userOwned: [] })`.
+    - `noteContext` sets `safetyLine: false` (line 886). But the note being judged is `pair.with`, the render with the
+      STOP line (lines 803-804, 851).
+    - So a HOW compacted to make room for the STOP line always counts as outdated.
+    - A refresh clears the carried lines (`env.refreshNotes`, line 901) and renders again with the STOP line. The same
+      compact HOW comes back, and the next run counts it again.
+- **Harm.**
+  - None to safety, and the plan itself is right.
+  - But every recalculation asks a question that cannot change anything, and tells the user, wrongly, that their notes
+    are outdated. §9 limits the check-in to questions that could improve the recalculation.
+  - D-088's longer STOP line made this the usual case. It supersedes P4F-05.
+- **Owner and fix.**
+  - Owner: the recalc-preview notes step.
+  - Render the comparison note with the same STOP placement as the note it judges: `safetyLine: true`, and
+    `stopOutsideBudget` when `placed.mode` is `overBudget`.
+  - Add a test that fails on the current code: a recalc preview of a plan whose STOP-bearing note had its HOW compacted
+    only for the STOP line reports `notesOutdated` 0.
+
+#### P4S7-02 (optional): the build tells the user to go up 5 lb on a bench press already at the 50 lb dumbbell
+
+- **Evidence.**
+  - The starting-weights explanation groups the shoulder press with the dumbbell bench press: "For both: if you get
+    more than 10 reps, go up 5 lb" (:475).
+  - The bench starts at 50 lb per dumbbell, the heaviest the user owns. Its note says "set 1 over 10 -> keep it, add
+    reps" (v1).
+  - The hand-over's "Limits" list of lifts at 50 lb leaves the bench out (:679).
+- **Harm.** None: the user has no heavier dumbbell, and Hevy shows the right instruction. But the explanation
+  contradicts the note.
+- **Owner and fix.** The build-plan skill text (`building.md` for starting weights, `saving.md` for the hand-over):
+  give each lift's calibration from the engine's load output, and list every load at the equipment's top.
+
+#### P4S7-03 (optional): run 3 says the user chose "Update Routine" for an edit made in the app before the workouts
+
+- **Evidence.**
+  - Run 3 says: "At the end of a session you chose 'Update Routine', which saved the swap to the routine" (:895).
+  - `events.json` shows an in-app edit (`appEdit`, a swap) on 2026-12-18, before both C workouts (2026-12-23 and
+    2026-12-30). The simulator did not run its `updateRoutine` operation.
+  - The sentence is the wording `reconcile.md` gives class `mirror` (line 24).
+  - The committed record's run worded it neutrally: "then saved that change to the routine".
+- **Harm.** None: either way the swap is kept as the user's choice, which is right.
+- **Owner and fix.** Either of two owners:
+  - The reconcile owner. The cause is unverified: the routine matches its latest workout, so `mirror` wins, though the
+    routine's `updated_at`, earlier than that workout, would show an app edit.
+  - The skill text: say the swap was saved to the routine without saying how.
+
+#### P4S7-04 (optional): Hevy's routine note still says "stop and swap" without "gentler"
+
+- **Evidence.**
+  - All 12 routine writes and plan.md (line 5) say "Pain: mild and steady is OK; sharp, rising or lingering means stop
+    and swap."
+  - Routine B holds two exercises whose SWAP line says "none gentler".
+  - `docs/skills/safety.md` section 5 says that this "swap" means the gentler one. Every STOP line and the hand-over say
+    "take the gentler swap or skip it today". The routine note itself does not say so.
+  - Routine notes use 334 to 355 of their 600 characters, so the extra words fit.
+- **Harm.** Low: each exercise note names its own pain route.
+- **Owner and fix.** The notes phrasebook (`data/notes/en.json` `routine.pain`) and DESIGN 10.3, if the lead wants the
+  routine note to match the STOP line.
+
+### Status of earlier findings
+
+- **P4V-01: still resolved.** Run 5's first answer opens with the opener (:1199), and the nothing-new line follows
+  (:1201).
+- **P4V-02 (optional): still present, and wider.**
+  - The turn-7 rebuild dropped the biceps curl, one of the user's favourites, without saying so.
+  - The recommended fit option did not name the lateral raise it cut (:297-301).
+  - Both were told only after the choice (:328).
+  - The trade-offs say "other exercises ranked higher" (:454). The actual cause was the 4-exercise count chosen to keep
+    30 minutes.
+  - The user had allowed fewer exercises and accepted the result.
+- **P4F-05:** superseded by P4S7-01.
+- **Still present, all optional:**
+  - P4C-01: the smallest workable count is given as 6 (:293, :299), then as 5 (:381).
+  - P4C-02: C's 3-set incline press is paired with a 2-set RDL, and nothing explains it (:980; v3).
+  - P4C-03: six lifts run the easy week at the 45 lb they already used, and their notes say "Lighter this week." (v4;
+    :1147, :1150). The preview explains it.
+  - P4L-02: v3's changelog says "safety cautions in its note updated" for a lifter with no injury.
+  - P4F-06: the simulator's minutes leave out the ramp sets.
+  - P4F-07: the lateral lunge is a body-weight lift.
+  - P4T-03: Squat (Dumbbell) starts with no weight, although it follows a goblet squat at 50 lb × 15 (:811).
+  - P4T-05: plan.md v2 to v4 say "You choose on these" for holds that offer no choice.
+  - P4-12: the pre-fills recommend "Beginner" (:30), "1 day" (:42) and "55 minutes" (:70).
+
+### Not verified
+
+- The validator's own output: the record keeps plan.md, not plan.json.
+- How Hevy's app shows the unrounded kilogram values in pounds (D-099; PLATFORM-FACTS 5.1 item 5, the owner's app
+  check). The API side is exact.
+- P4S7-01's cause: it comes from code reading and the record. I did not reproduce it in a test.
+- The simulator's strength model behind the logged sets.
+
+### Verdict
+
+**Does not pass the critical-coach review, on one correctness finding (P4S7-01). There is no safety or requirement
+finding.**
+
+- **The record is clean on safety and requirements.**
+  - Every record check passes, and I recomputed four of them.
+  - Every session ran on the current code.
+  - Every version went through the validator gate.
+  - The hard constraints, the pound grid and privacy hold.
+- **This round's decisions hold live.**
+  - D-088's SWAP lines and pain route, in the notes and in the conversation. P1S-01 is resolved on this path.
+  - D-093's range line, D-097's warm-up minutes, D-087's labelled estimate and R-07-128's basis for every load.
+  - D-091 and D-096 do not arise for this persona.
+- **Open correctness finding: P4S7-01.**
+  - The notes-refresh question comes back every run, and its refresh changes nothing in the two notes that carry the
+    STOP line.
+  - The fix is one render setting in `recalc-preview.mjs` `outdated()`, with a test.
+- **Optional:**
+  - New: P4S7-02 to P4S7-04.
+  - Carried: P4V-02 (now wider), P4C-01 to P4C-03, P4L-02, P4F-06, P4F-07, P4T-03, P4T-05 and P4-12.
+
+**As coaching.** For a 30-minute, dumbbell-only home lifter, this is what a careful coach would give:
+
+- short full-body sessions, done in any order, inside the cap;
+- conservative, calibrated starts in whole pounds;
+- wider ranges for the coarse 5 lb step;
+- plain words at the dumbbell ceiling;
+- the user's app changes kept;
+- one change for a stall, with its reason;
+- a planned easy week at eight weeks;
+- missed days met without scolding;
+- a nothing-new run that changes nothing.

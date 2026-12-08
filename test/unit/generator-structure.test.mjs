@@ -19,12 +19,16 @@ function anchorsOf(session) {
   for (const x of session.exercises) if (typeof x.slot?.anchor === 'string') out[x.slot.anchor] = x.entryId;
   return out;
 }
-/** {muscle: [session keys]} over the rotation slots (generator.md 2.4 step 8). */
+/**
+ * {muscle: [session keys]} over the rotation slots the solver places (generator.md 2.4 step 8). A floor's exercise
+ * beyond the engine-chosen count (allocate.mjs `openBeyondCount`, R-06-009) is a rotation slot the fill placed, marked
+ * `reason: 'floor'`, and is left out here; `floorsOf` lists those.
+ */
 function rotationOf(plan) {
   const out = {};
   for (const s of plan.sessions) {
     for (const x of s.exercises) {
-      if (x.slot?.type !== 'rotation') continue;
+      if (x.slot?.type !== 'rotation' || x.slot.reason === 'floor') continue;
       (out[x.slot.muscle] ??= []).push(s.key);
     }
   }
@@ -32,6 +36,10 @@ function rotationOf(plan) {
   return out;
 }
 const patternOf = (entryId) => entryOf(entryId).movementPattern;
+/** [session key, muscle, entry] of each floor's exercise beyond the engine-chosen count (R-06-009). */
+const floorsOf = (plan) => plan.sessions.flatMap((s) => s.exercises.filter((x) => x.slot?.reason === 'floor').map((x) => [s.key, x.slot.muscle, x.entryId]));
+/** The largest number of the solver's slots (anchor, rotation, pinned; no floor exercise) in a session. */
+const structureCountOf = (plan) => Math.max(...plan.sessions.map((s) => s.exercises.filter((x) => ['anchor', 'rotation', 'pinned'].includes(x.slot?.type) && x.slot.reason !== 'floor').length));
 
 describe('generator.md 6.5: structure and the smallest count, beginner, full body', () => {
   test('three sessions: anchors A and C hack squat, barbell RDL, chest press, chest-supported row; B leg press, dumbbell RDL, dumbbell press, pulldown', () => {
@@ -42,10 +50,16 @@ describe('generator.md 6.5: structure and the smallest count, beginner, full bod
     assert.deepEqual(anchorsOf(sessionOf(plan, 'C')), a);
   });
 
-  test('three sessions: rotation rear delts A; calves B, C; abs A, B; side delts C; smallest count 6', () => {
+  // R-06-009 (the lead's Stage 7 rule: a floor short for want of a slot while a session has the time takes the
+  // exercise before a decision) changed this test, which read "smallest count 6": the structure is still 6, and at 90
+  // minutes biceps, whose only exercises (the rows and the pulldown) stop at upper back's ceiling, take a curl beyond
+  // the beginner's count of 6 in A, so the plan's smallest count is 7 (AUTO_COUNT_RAISED).
+  test('three sessions: rotation rear delts A; calves B, C; abs A, B; side delts C; structure 6, and the biceps floor\'s curl in A makes the smallest count 7', () => {
     const plan = generate(BEGINNER_FB(3)).plan;
     assert.deepEqual(rotationOf(plan), { rear_delts: ['A'], calves: ['B', 'C'], abs: ['A', 'B'], side_delts: ['C'] });
-    assert.equal(plan.exerciseCount.smallestCount, 6);
+    assert.equal(structureCountOf(plan), 6);
+    assert.deepEqual(floorsOf(plan), [['A', 'biceps', 'curl_db']]);
+    assert.equal(plan.exerciseCount.smallestCount, 7);
     assert.deepEqual(plan.split.alternation, { push: true, pull: true });
   });
 
@@ -61,19 +75,27 @@ describe('generator.md 6.5: structure and the smallest count, beginner, full bod
     assert.equal(findingsOf(plan, 'AUTO_COUNT_RAISED').length, 1, 'beginners allow 6, the structure needs 7');
   });
 
-  test('two sessions: A horizontal, B vertical; rotation rear delts B; calves A B; abs A B; chest B; side delts A; smallest 8', () => {
+  // R-06-009 as above ("smallest 8" before): the structure is 8, and the biceps floor takes a curl beyond it in B.
+  test('two sessions: A horizontal, B vertical; rotation rear delts B; calves A B; abs A B; chest B; side delts A; structure 8, the biceps floor\'s curl in B makes 9', () => {
     const plan = generate(BEGINNER_FB(2)).plan;
     assert.equal(patternOf(anchorsOf(sessionOf(plan, 'A')).push), 'push_horizontal');
     assert.equal(patternOf(anchorsOf(sessionOf(plan, 'B')).push), 'push_vertical');
     assert.deepEqual(rotationOf(plan), { rear_delts: ['B'], calves: ['A', 'B'], abs: ['A', 'B'], chest: ['B'], side_delts: ['A'] });
-    assert.equal(plan.exerciseCount.smallestCount, 8);
+    assert.equal(structureCountOf(plan), 8);
+    assert.deepEqual(floorsOf(plan), [['B', 'biceps', 'curl_db']]);
+    assert.equal(plan.exerciseCount.smallestCount, 9);
   });
 
-  test('one session: the four anchors of A, plus rear delts, calves, abs and side delts; smallest 8', () => {
+  // R-06-009 as above ("smallest 8" before): one session a week holds every floor's work, so with 90 minutes the
+  // glutes (the anchors train them indirectly), biceps and quads (the hack squat at its maximum of 4 sets) take an
+  // exercise each beyond the structure's 8, while it has the time; the plan's smallest count is 11.
+  test('one session: the four anchors of A, plus rear delts, calves, abs and side delts; structure 8, three floors\' exercises make 11', () => {
     const plan = generate(BEGINNER_FB(1)).plan;
     assert.deepEqual(anchorsOf(sessionOf(plan, 'A')), { knee: 'hack_squat', hip: 'rdl_bb', push: 'chest_press_m', pull: 'cs_row_db' });
     assert.deepEqual(rotationOf(plan), { rear_delts: ['A'], calves: ['A'], abs: ['A'], side_delts: ['A'] });
-    assert.equal(plan.exerciseCount.smallestCount, 8);
+    assert.equal(structureCountOf(plan), 8);
+    assert.deepEqual(floorsOf(plan).map(([, m]) => m).sort(), ['biceps', 'glutes', 'quads']);
+    assert.equal(plan.exerciseCount.smallestCount, 11);
   });
 
   test('three sessions with a moderate shoulder (no overhead press): every push horizontal, side delts in A and C, smallest 7', () => {
@@ -176,9 +198,11 @@ describe('locks (generator.md 2.4 step 3, 2.7; 6.8)', () => {
     assert.deepEqual([weeklyOf(plan, 'glutes').class, weeklyOf(plan, 'glutes').target], ['focus', 17.5]);
   });
 
+  // R-06-047 (Stage 7 final round) changed this test, which counted every FOCUS_LIMITED: a performance focus is now
+  // judged against the plan without it, so the volume form (scope {muscle}) may stand beside the practice form.
   test('a performance focus with a single exposure (push/pull/legs, 3 days) is FOCUS_LIMITED (trade-off)', () => {
     const plan = generate({ level: 'intermediate', goals: ['mass'], days: 3, planType: 'push_pull_legs', cap: 90, focus: { kind: 'performance', entryId: 'bench_bb' } }).plan;
-    const f = findingsOf(plan, 'FOCUS_LIMITED');
+    const f = findingsOf(plan, 'FOCUS_LIMITED').filter((x) => scopeOf(x).entryId !== undefined);
     assert.equal(f.length, 1);
     assert.equal(f[0].severity, 'tradeoff');
   });

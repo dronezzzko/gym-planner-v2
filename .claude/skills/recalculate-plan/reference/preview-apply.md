@@ -455,22 +455,26 @@ Unchanged elsewhere: 9 exercises.
   stays; tell the user it lasts until each session has been done once with it, about a week, never that it is
   open-ended.
 - **Building back after pain**: under a pain hold a `base.to` with `buildsBack: true` does not come back at once. Once
-  the pain is better, the weight builds back step by step from this week's lighter weight toward that `load`, the
-  reps restarting at its `target`; the same holds for the `ceiling` a `PAIN_HOLD` row's `to` gives after a "Better"
-  answer. Say "back toward <that weight>, a step at a time", never that it returns next session, and never "back to
-  what you lifted before" unless the two are the same.
+  the pain is better, the weight builds back from this week's lighter weight toward that `load`, the reps restarting
+  at its `target`: each session that earns a step up closes about half the remaining gap to that weight, at least one
+  weight step, never past it (D-096; where the plan was already building back from a break to a higher weight, it
+  keeps that build-back's one step at a time, as `plan.md` says per exercise); the same holds for the `ceiling` a
+  `PAIN_HOLD` row's `to` gives after a "Better" answer. Say "back toward <that weight>, about half the remaining gap at
+  each step up", never that it returns next session, never "a step at a time", and never "back to what you lifted
+  before" unless the two are the same.
 - **A restructure** (a `RESTRUCTURE` row, from an accepted restructure or `RETURN_TO_LEVEL` option): show per session
   what the rows give. A `RESTRUCTURE` row alone gives only the number of sessions, not the new sessions: say so plainly
   before the confirmation, give what is known (the option's label, its profile change and its accepted trade-offs),
   and say that the whole layout is in `plan.md` and the routines once saved and that an undo (SKILL.md step 10)
   restores the earlier version. Session minutes and weekly sets: give them when the preview or the option does,
   against the time limit. Never offer a dry run as a way to see more.
-- Notes: give HOW and SWAP changes in full (they change only after a swap, for safety, including a caution that
-  replaces one of the exercise's own cues, or on request); for DO and PROGRESS lines say they were updated to match,
-  unless the effort or set count changed. A caution cue about going lighter (a HOW line added for a reported area,
-  such as "Lighter weight, no rocking." or "No rocking; lighter if it aches.") means: keep to the routine's weight,
-  which already holds any reduction the plan made, and go a step lighter if that area complains; it never means a cut
-  the diff does not show.
+- Notes: give HOW and SWAP changes in full (they change only after a swap, for safety, including a caution that replaces
+  one of the exercise's own cues, or on request); for a SWAP line, say which exercise is the one for pain, by the forms
+  of `docs/skills/safety.md` section 5 ("A / gentler: B": only B; "A / none gentler": none, skip it); for DO and
+  PROGRESS lines say they were updated to match, unless the effort or set count changed. A caution cue about going
+  lighter (a HOW line added for a reported area, such as "Lighter weight, no rocking." or "No rocking; lighter if it
+  aches.") means: keep to the routine's weight, which already holds any reduction the plan made, and go a step lighter
+  if that area complains; it never means a cut the diff does not show.
 - Edits from the app: "your change, kept". Re-fits (`REFIT`): "safer" or "updated to your new answers", with what
   changed: read the changed HOW (caution) and DO lines in `notes` for every exercise, so each exercise a new injury or
   answer touches is named, not only those whose numbers changed. Safety swaps: the new exercise, why in general words,
@@ -505,7 +509,7 @@ Reason wording, by changelog kind (describe any other code from its kind and par
 | `CALIBRATED` | a working weight found from the weight logged (or entered) |
 | `RANGE_CHANGE`, `SETS_CHANGE`, `METHOD_SWITCH`, `SWAP` | from an accepted proposal or a request: name which |
 | `OPTION_APPLIED` | by reason: `PAIN_KEEP_REDUCED`, the lighter setting becomes the plan's own (the temporary hold for that exercise ends; the injury stays in the profile with its cautions); `VALIDATOR_ANSWER` with `to.managed` false, kept as the user has it and no longer managed by the planner; with `to.regions`, the user said it does not bother that area; `RESTORE_ROUTINE_NOTE`, the plan's routine note is back |
-| `OVERLAY_ADDED`, `OVERLAY_REVERSED` | an easy week, a pain reduction or a set cut (`to.kind` `VOLUME_DOWN`: one set fewer at the same weight, about a week) starts; it ends: by reason `PAIN_BETTER` or `PAIN_GONE`, the hold ends and the weight builds back step by step; `KEEP_REDUCED`, the hold ends because the lighter setting became the plan's own (the injury stays stored and keeps its cautions); an easy week's end, the planned loads return; `VOLUME_DOWN_EXPIRED`, the set cut has run its course and the plan's own sets return. Reason `OVERLAY_PROGRESS` only counts the sessions done under an easy week or set cut: nothing to say unless asked |
+| `OVERLAY_ADDED`, `OVERLAY_REVERSED` | an easy week, a pain reduction or a set cut (`to.kind` `VOLUME_DOWN`: one set fewer at the same weight, about a week) starts; it ends: by reason `PAIN_BETTER` or `PAIN_GONE`, the hold ends and the weight builds back toward its weight before the hold: each session that earns a step up closes about half the remaining gap to it, at least one weight step, never past it; `KEEP_REDUCED`, the hold ends because the lighter setting became the plan's own (the injury stays stored and keeps its cautions); an easy week's end, the planned loads return; `VOLUME_DOWN_EXPIRED`, the set cut has run its course and the plan's own sets return. Reason `OVERLAY_PROGRESS` only counts the sessions done under an easy week or set cut: nothing to say unless asked |
 | `PAIN_HOLD` | easier where it hurts until the pain is better; the Hevy note says only "Lighter for now." (or "Easier for now." where the weight stays), never why |
 | `REENTRY`, `CEILING_CLEARED` | restarting lighter after a break; back to the weight from before the break |
 | `RESTRUCTURE`, `RETIRED`, `UNRETIRED` | sessions reshaped, retired, or brought back |
@@ -597,8 +601,9 @@ consistency or attendance (SKILL.md rule 10).
 - A key pasted in this session (SKILL.md rule 3; also when the run stopped early, was not applied or found nothing
   new): recommend replacing it now that the run is over, as `docs/skills/api-key.md` section 5 says (revoke, then
   generate, then the user puts the new key in `.secrets/hevy.env` themselves, never in the chat).
-- When pain came up: the pain rule in the safety text's words ("Pain-free or mild, non-worsening discomfort is fine.
-  Sharp, increasing or lingering pain means stop that exercise and use its swap.") and the red flags.
+- When pain came up: the pain rule in the safety text's words, all three sentences (`docs/skills/safety.md` section
+  5: stop that exercise and take its gentler swap, never option 1 of a SWAP line marked "gentler:" or "none gentler";
+  with no gentler swap, or when that swap hurts too, skip it for today), and the red flags.
 - RPE tracking (RPE: rate of perceived exertion, how hard a set felt): run
   `node engine/cli.mjs plan-show --plan <id> --handover`; when its `rpe.suggestTracking` is true, say that logging
   RPE gives the planner better data, and that it is turned on at Profile > Settings (gear icon) > Workouts > RPE

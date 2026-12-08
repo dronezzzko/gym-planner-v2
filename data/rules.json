@@ -822,7 +822,7 @@
       "value": 400,
       "unit": "UTF-16 code units",
       "kind": "engineering",
-      "rationale": "§8 aims for 400 characters or fewer per exercise note, read mid-workout. A readability budget, not an API limit: no limit is documented and notes of 997 characters round-trip (H-LM-5, H-APP-5). Counted as UTF-16 units of the NFC text; tune after the live check.",
+      "rationale": "§8 aims for 400 characters or fewer per exercise note, read mid-workout. A readability budget, not an API limit: the gate-5 live check sent exercise notes of up to 5,000 characters and got them back intact (H-LM-5, H-APP-5). Counted as UTF-16 units of the NFC text.",
       "sources": [],
       "confidence": null,
       "brief": "§8 Hevy note format",
@@ -833,12 +833,10 @@
       "dissent": null
     },
     "notes.forbiddenChars": {
-      "value": [
-        "@"
-      ],
+      "value": [],
       "unit": "characters",
       "kind": "platform",
-      "rationale": "A third-party report says an \"@\" in a note causes a 400 with an HTML body (H-LM-5; unverified, and an unparseable JSON body gives the same error). Generated text avoids it (\"RPE 8\", not \"@ RPE 8\") until the live check sends one.",
+      "rationale": "No character is known to break a note: the gate-5 live check (2026-12-07) sent \"3x8 @ RPE 8\" in an exercise note and got it back intact, refuting a third-party report of a 400 for \"@\" (H-LM-5). The list stays so a character found to break notes or titles is banned without code.",
       "sources": [],
       "confidence": null,
       "brief": "§8 Hevy note format",
@@ -851,7 +849,7 @@
       "value": 10000,
       "unit": "UTF-16 code units",
       "kind": "platform",
-      "rationale": "Hevy's web editor caps notes at 10,000 characters (H-APP-5); no API limit is documented (H-LM-5) or assumed. A merged note above it is never cut or given a new STOP line (one there stays); a skipped refresh is reported, or holds the routine back if it hides a safety change. Pending live check 5.1.7.",
+      "rationale": "Hevy's web editor caps notes at 10,000 characters (H-APP-5); the API kept 5,000-character notes intact, 10,000 was not sent (H-LM-5). A merged note above it is never cut or given a new STOP line (one there stays); a skipped refresh is reported, or holds the routine back if it hides a safety change.",
       "sources": [],
       "confidence": null,
       "brief": "§8 Hevy note format",
@@ -1039,7 +1037,7 @@
       "value": 1,
       "unit": "grid steps",
       "kind": "evidence",
-      "rationale": "Below a re-entry or pain ceiling each increase is the smallest step until the old load is reached: §5 and §9 ask for gradual, smallest-step progression, sudden load jumps are an injury risk (Norton), after pain load returns gradually (Cavaliere), and the IOC favours small increases (team sports).",
+      "rationale": "Below a re-entry ceiling each increase is the smallest grid step until the old load is reached (after a pain hold, progression.painBuildBackShareBp applies; D-096): gradual progression (§5, §9), sudden jumps risk injury (Norton), load returns gradually (Cavaliere; Nippard), small increases (IOC).",
       "sources": [
         "SRC-soligard-2016#7",
         "SRC-norton-2024-foundmyfitness#7",
@@ -1178,6 +1176,21 @@
       "sources": [],
       "confidence": null,
       "brief": "§9 Recalculate",
+      "facts": [],
+      "dissent": null
+    },
+    "progression.painBuildBackShareBp": {
+      "value": 5000,
+      "unit": "bp of the remaining gap",
+      "kind": "owner",
+      "rationale": "The owner's decision D-096 (2), option b of D-065: after a pain hold each pain-free step up closes half the remaining gap to the pre-hold load, at least one grid step, never above it. Load returns gradually after pain (Cavaliere; Norton); no verified source sets the share.",
+      "sources": [
+        "SRC-cavaliere-2023-bench-shoulder-pain#1",
+        "SRC-norton-2024-foundmyfitness#10",
+        "SRC-norton-2024-foundmyfitness#7"
+      ],
+      "confidence": "low",
+      "brief": "§6 Injuries; §9 Recalculate",
       "facts": [],
       "dissent": null
     },
@@ -1369,6 +1382,26 @@
       "brief": "§7 Starting weights; §9 Recalculate",
       "facts": [],
       "dissent": null
+    },
+    "progression.volumeDownSetsLess": {
+      "value": 1,
+      "unit": "working sets / covered track",
+      "kind": "heuristic",
+      "rationale": "Unverified: no verified source sets the size of the cut. Fewer sets answer high effort with stalled or falling performance (Helms 2020; Bell 2023), so a fatigue signal soon after an easy week takes one working set off each affected track for a week (PRO 2.13; DESIGN 16.4 #28).",
+      "sources": [
+        "SRC-helms-2020#4",
+        "SRC-bell-2023#2"
+      ],
+      "confidence": "low",
+      "brief": "§9 Across the plan",
+      "facts": [],
+      "dissent": {
+        "text": "Deloads cut sets by 30-50 % (Morgan 2025), and taper volume cuts of 25 % or less may be too small (Travis 2020); one set off four is 25 %.",
+        "sources": [
+          "SRC-morgan-2025#6",
+          "SRC-travis-2020#2"
+        ]
+      }
     },
     "progression.widenRir": {
       "value": "rirMin",

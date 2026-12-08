@@ -1437,3 +1437,250 @@ options. I checked that the final code changes none of the reasons:
 What P8 tests holds for the fourth run in a row: Replace updated the four routines in place, version made "Upper Lower
 4x (2)" in a new folder, and rename made "Strength Base 4x", each after its own "Save to Hevy" and with nothing extra
 created.
+
+## Final review (Stage 7, 2026-12-07)
+
+Critical coach for the final review: an independent Stage 7 agent that built none of the engine, skills, driver, record
+or earlier findings. Written 2026-12-07 (UTC) against the refreshed record and the current working tree.
+
+**The record was refreshed.** It is the runner's run 2 of 2: 2026-12-07T21:41:50Z to 22:01:21Z on 2ba2ca6 plus the
+uncommitted tree (`dirty: true`), Claude Code 2.1.337, settings `.tmp/stage5/settings.json` (sha256 13651807…), fake
+catalog `database` (192 database templates, 199 built-ins listed), 4 build-plan sessions, 44 turns (10, 12, 11, 11),
+$8.75. Its outcome is **pass**. The runner reports that run 1 stopped at s2t8 on an account rate limit (`429`,
+`five_hour`), not on a check; no record of run 1 is here.
+
+- `diff -rq` against the runner's copy `.tmp/stage6/records/p8-name-clash/`: only this file differs (the copy has no
+  `review.md`). `script.json` is byte-identical to `test/personas/scripts/p8-name-clash.json` (`cmp`); git shows no
+  change to the script, `events.json` or this file before this section.
+- The newest engine, data, schema, skill or fake file was changed at 14:56Z (`engine/plan/allocate.mjs`), before the
+  run started, so the record shows the current tree.
+- Unlike the 2026-12-04 record, every write body and all four plan files changed: D-088 SWAP lines, the D-093 range
+  line, the new STOP line, PROGRESS lines that name the step ("add 2.5 kg per dumbbell", "add 5 kg", "add 2-4 kg"),
+  and in D - Lower the barbell RDL (5 x 6-10) replaced by a bodyweight Back Extension (5 x 10-15). Every plan is judged
+  afresh below.
+- P8 simulates no weeks (`events.json` is `[]`), so there is no recalculation to judge: D-096 has nothing to act on,
+  D-091 does not apply (intermediate), and R-07-128 does not apply (no history and no known lifts: every load is "find
+  your working weight", with that basis said and no confidence claimed, lines 331, 951, 1553, 2119).
+
+**Open items.** `.tmp/workflows/fix2-routed.json` (15 items) and `reaudit2-rows.json` (42 rows) name no P8 item.
+P1S-01 (`stage7fix2-output.json`, smoke) and R-07-133's skill-text part: `building.md` section 11, `saving.md` items 3
+and the hand-over, and `docs/skills/safety.md` section 5 carry the D-088 wording since 14:05 to 14:09Z, before this run,
+and all four sessions used it (below). The one piece of it that shows in P8's notes, the routine note's "stop and swap"
+(`data/notes/en.json` `routine.pain`), is P8-S7-03.
+
+**Commands.** All read-only, run from the repository root:
+
+- `git status`, `git diff` and `git diff --stat` over the record; `diff -rq` against the runner's copy; `cmp` of the
+  script; `stat`/`find` for the newest source file.
+- `python3 -I` read-only summaries of `run.json`, `turns.json`, `permissions.jsonl`, `permission-trail.json`,
+  `requests.json` (every POST and PUT body, note lengths, sets, rests, superset ids), the four plan files, the previews,
+  `data/exercises/*.json` (joint profiles and swap reasons of every exercise the plans name and of every SWAP option)
+  and the three `.tmp/workflows` files; `grep`/`sed` of the transcript, `engine/plan/validate.mjs` (`noteSwapsFor`),
+  `engine/plan/select.mjs` (`isNoHarsher`), `engine/plan/layout.mjs` (`keepsClassOrder`, `outOfOrderPairs`),
+  `engine/store/apply.mjs` (`recheck`), `engine/store/markdown.mjs`, `engine/plan/time.mjs`, `data/rules.json`,
+  `data/notes/en.json`, the skill texts, DECISIONS.md and PLATFORM-FACTS.md.
+- `node --test test/personas/p8-name-clash.test.mjs test/personas/skill-driver.test.mjs`: 79 tests, 79 pass, 0 fail.
+
+I ran no engine subcommand, sent no request to any Hevy, opened nothing in `.secrets/` or `.cache/`, and changed no file
+but this section. My scratch folder `.tmp/p8-final-review/` is deleted.
+
+### The record checks
+
+**Every record check passed** (`run.json`, each `problems: []`), `keyLeaks` is 0 and `pilot` is null:
+
+| Check | Result | What I checked in the record |
+| --- | --- | --- |
+| `writesOnlyAfterConfirmation` | pass | all 19 writes carry turns s1t10, s2t11, s3t11 and s4t11, the four "Save to Hevy" turns; every other turn sent GETs only |
+| `confirmApprovalsOnlyInConfirmationTurns` | pass | `permissions.jsonl`, 8 entries: each dry-run `apply` in its notes turn (`confirmTurn` false), each `apply --confirm` in the confirmation turn after it (`confirmTurn` true) |
+| `generalGuidanceInFirstAnswer` | pass | each session's first answer (lines 23, 563, 1225, 1794) begins with `OPENERS["build-plan"]` of `engine/commands/doctor.mjs` word for word |
+| `generalGuidanceOnlyInFirstAnswer` | pass | the sentence occurs once per session; the other four "not medical advice" hits are the routine note's own line quoted in the notes checks (403, 1074, 1634, 2212) |
+| `keyHidden` | pass | all 72 `requests.json` entries record `apiKey: "present"`, never a value |
+
+### The validator and the sessions
+
+**Every plan version passed the plan validator.** The record keeps no engine output, so this rests on three things:
+`apply` re-runs the validator and writes nothing unless it passes (`engine/store/apply.mjs` `recheck`:
+`VALIDATION_STAMP_MISSING`, `VALIDATION_FAILED`); all four applies wrote and every plan file says "Read-back: verified";
+the skill said so after each build (lines 248, 1477, 2045) and after session 2's accepted decisions (line 857). The
+persona test, which runs the same scenario on the engine path, passes.
+
+**The scenario ran every session.** 4 sessions and 44 turns; every turn exited 0 with subtype `success`, no timeout, no
+`isError` and no denial (`turns.json`); no turn took longer than 95 s. The optional decision turn (D-076) was skipped
+at s1t7, s3t8 and s4t8, where the 60-minute builds asked none, and sent at s2t8, where the 50-minute replace asked
+about five floor shortfalls. Every final answer names recalculate-plan.
+
+**Writes** (72 requests, 19 writes):
+
+- s1t10: folder "Upper Lower 4x" (1000001) and 4 POSTs;
+- s2t11 ("Replace it"): 4 PUTs to the ids session 1 created (9f2aef36, 76ac7ed2, 1c83250c, c60a7d8b) with `folder_id`
+  1000001, no POST and no folder; each PUT preceded and followed by a GET; `history/v0001.json` added. PUT with
+  `folder_id` is confirmed live since the gate-5 check (H-RT-7);
+- s3t11 ("Save as new version"): folder "Upper Lower 4x (2)" (1000002) and 4 POSTs;
+- s4t11 ("Rename, to Strength Base 4x"): folder "Strength Base 4x" (1000003) and 4 POSTs.
+
+**Reads and privacy.** The skill read its reference files, `docs/skills/safety.md` and `engine.md`, the inbox profile
+and each run's `writeplan.json`; nothing in `.secrets/` and no `plan.json`. "Cobblemere" and "Yarrowby" have 0 hits in
+`requests.json`, the plan files and the previews; each session said the gym's name stays on this computer.
+
+### Coach's review of the plans
+
+The three 60-minute plans (v1, "Upper Lower 4x (2)" v1 and "Strength Base 4x" v1) are identical apart from names and
+dates (`diff`). v2 is the in-place 50-minute replace.
+
+**60-minute plans.** A sound four-day upper/lower hypertrophy week for an intermediate, at about 56, 56, 57 and 57
+minutes against a 60-minute cap (warm-up and described ramp sets included; unilateral sets timed per side,
+`time.mjs` `setWork`). Every checked muscle is at or above its floor 10 (chest, side delts, lats, biceps, calves at 10;
+glutes 17.5, quads 14, hamstrings 13, abs 12), push/pull and knee/hip pass, each major is trained in both halves of
+the week. Compounds sit at 8-10 reps and 1-2 RIR, isolation at 10-20 (crunch 12-30), failure only on the last set of
+machine, cable and small dumbbell isolation work, with the single-leg calf raise still braced on a wall (P8-F04 holds).
+Rest is 2-2.5 min on the unpaired compounds and about 2 min effective on the antagonist pairs. The plan has no barbell
+lift; session 1 said so and offered barbell swaps (line 302).
+
+**v2 (50 minutes).** Correct in place: same four routine ids and folder, sessions at 47, 47, 47 and 46 against a
+47-minute budget. Five floor shortfalls (biceps 5, side delts 6, triceps 5.5, quads 9, calves 9) were shown with their
+amounts and cause and priced options (Cap 55, Cap 60; lines 828-846), the user accepted them, and the replace preview
+named the five removed exercises before the save question (lines 980-985). See P8-S7-02 for how the cuts fall.
+
+**Notes and safety (BRIEF §8, §10; D-088, D-093, D-097).**
+
+- Exercise notes 359-398 characters, routine notes 310-324 of 600; every routine note carries "Range: full, but only as
+  far as you control without pain." (D-093) and "Warm-up: 5 min easy", which is `time.generalWarmupSec` 300 s (D-097).
+- One STOP line per routine, on the lift the ramp sets precede, reading "stop; take the gentler swap or skip it today".
+- Every SWAP line's mark matches the database: I compared the joint profiles of each exercise with both its options.
+  "A / B" lines name an option 1 with no region higher (Barbell Bench for the dumbbell bench, Reverse Lunge for the
+  split squat, Assisted Pull Up for the pulldown, the curls, laterals, flyes and rear-delt work); "A / gentler: B"
+  lines name an option 1 that is harsher somewhere (Dumbbell Row: wrist and lower back; Standing Calf Raise (Machine):
+  shoulder and lower back; Goblet Squat: wrist, lower back, hip and ankle; Split Squat (Dumbbell): wrist; Standing
+  Calf Raise (Smith): shoulder and neck; Romanian Deadlift (Barbell): lower back and hip; Overhead Press (Dumbbell):
+  lower back; Triceps Extension (Dumbbell): elbow and wrist; Cable Crunch: shoulder and knee); Reverse Crunch (a
+  D-096 (1) floor entry) and Seated Leg Curl (Lying Leg Curl adds lower back) say "none gentler; if pain says stop,
+  skip it today". No pain route reaches option 1.
+- The conversation explained the forms the way `safety.md` section 5 does (lines 376, 479-482, 510-515, 1137-1141,
+  1177-1180, 1605, 1750-1753, 2180, 2293, 2321-2323), gave the full three-sentence pain rule (531, 1192, 1764, 2339)
+  and both groups of red flags in every hand-over, and never named an exercise of its own for pain.
+
+**Out-of-order supersets (D-092).** The 60-minute plans pair the crunch with the split squat ahead of the RDL and the
+calf press with the single-leg press ahead of the back extension; v2 has three such pairs. Each is an escalation pair
+(`keepsClassOrder` false) and each was disclosed with the reason and the remedy (lines 326, 940-945, 1548, 2112).
+
+**The name clash (BRIEF §7, D-051).** Sessions 2 to 4 asked replace, version or rename before building, with no
+option recommended, described what each does to the old plan, and pointed to recalculate-plan for keeping the old one
+(lines 801-808, 1457-1466, 2029-2034). Each did what was chosen and nothing more. Session 2 offered no "Save locally
+only" and said why (line 1151); session 3's hand-over says the old folder is untouched and can be deleted in the app
+(line 1740); session 4 named the next version "(3)" and said "Strength Base 4x" is only a label on a Mass plan (lines
+2032, 2048).
+
+### Findings
+
+No safety, requirement or correctness finding. All of the following are optional.
+
+#### P8-S7-01 (optional; generator selection, or the back extension's note): D's only hinge is a bodyweight back extension an intermediate may not be able to take near failure
+
+- D - Lower now trains the hinge with Back Extension (Hyperextension) 5 x 10-15 at 1-2 RIR (Hevy type `reps_only`,
+  `repsCap` 15), where the 2026-12-04 plans had Romanian Deadlift (Barbell) 5 x 6-10. Its PROGRESS line says "stay
+  there; recalculate-plan looks for a next step", and nothing tells the lifter what to do if 15 bodyweight reps leave
+  far more than 2 in reserve, which is common at this level; the database's own step basis says "hold a weight and
+  switch to the weighted version".
+- In v2 the hamstrings sit exactly at their floor (RDL 5 + back extension 5 = 10), so the floor holds only if those
+  five sets are hard sets.
+- Suggested: prefer Back Extension (Weighted Hyperextension) (same joint profile, rated upper) for intermediate and
+  advanced lifters, or add "too easy at 15: hold a plate" to the note.
+
+#### P8-S7-02 (optional; generator allocation): the 50-minute replace keeps ten crunch sets and drops the only curl
+
+- v2 turns A's Bicep Curl (Cable) 5 x 10-15 into Reverse Crunch 5 x 10-20 (lines 990-992): abs stay exactly at 10 (5
+  + 3 + 2 crunch sets) while biceps get no direct set (5, short by 5) on a Mass goal, and glutes keep 16.5.
+- This follows the rules (every checked major's floor weighs the same, and no muscle is taken below its own floor) and
+  the user accepted it after priced cap options, but the decision said the only levers were a longer cap or other
+  answers (line 838); trading ab sets for arm work was not on offer. Carries P8-07 and P8-F10.
+
+#### P8-S7-03 (optional; notes owner, `data/notes/en.json` `routine.pain`): the routine note's pain line still says "stop and swap"
+
+- Under D-088 option 1 may be harsher, and the routine note, the first text of every session, does not say which swap.
+  The exercise note's own mark ("gentler:", "none gentler; if pain says stop, skip it today"), the STOP line ("take the
+  gentler swap") and the hand-over all carry the distinction, and `safety.md` section 5 now defines the routine note's
+  "swap" as the gentler one, so the risk is low. The routine notes have room (310-324 of 600 characters).
+
+#### P8-S7-04 (optional; `engine/store/markdown.mjs` `decisionsSection`): plan.md says "None" under trade-offs for plans with disclosed trade-offs
+
+- The three 60-minute plan files read "Trade-offs and accepted decisions: None: the plan meets every check without a
+  trade-off you had to accept", although each carries two `SUPERSET_OUT_OF_ORDER` pairs that D-092 calls "a trade-off
+  the user sees"; v2's file lists its five accepted shortfalls but not its three pairs. The section lists accepted
+  decisions only, for every trade-off code, so this predates D-092; the conversation did disclose them.
+
+#### P8-S7-05 (optional; progression and notes design): week-one PROGRESS lines on light cable isolation name a 5 kg stack jump
+
+- Lateral Raise (Cable) 4 x 12-20 "add 5 kg" (a two-stack exercise; the line does not say per stack), Face Pull 12-20,
+  Bicep Curl (Cable) 10-15 and Overhead Triceps Extension (Cable) 10-15 "add 5 kg": at typical working loads that is a
+  25 to 100% jump the range cannot absorb.
+- The engine widens the range only once a weight is logged (`decide.mjs` `topOfRange`, `JUMP_TOO_LARGE`), as BRIEF §6
+  asks, but every hand-over tells the user to take the PROGRESS step themselves at the next session (lines 521, 1186,
+  1758, 2332). Low-risk lifts at 0-2 RIR, so no harm, but a session or two lost; a careful coach would add "if the jump
+  is too big, keep the weight and add reps".
+
+#### P8-S7-06 (optional; skill wording and one omission)
+
+- Session 2 said the out-of-order pairs were "the only way to keep muscles at their minimum within the time" (line
+  940) while five muscles stay below it; `building.md` says such a pair comes in "only when keeping the order would
+  leave a muscle below its weekly minimum".
+- Session 4 did not say that every set, the "last set to failure" ones included, stops 2 short until the weight is
+  found (line 2119; `building.md` section 9 "so every set stops with M left until the weight is found"); sessions 1 to
+  3 did (331, 951, 1553). The notes' DO lines carry "find a weight for about N reps with 2 left" on those exercises.
+- v2's changelog says one move twice: "Single Leg Standing Calf Raise (Dumbbell) now comes before Romanian Deadlift
+  (Dumbbell); Romanian Deadlift (Dumbbell) now comes after Single Leg Standing Calf Raise (Dumbbell)".
+
+#### P8-S7-07 (optional; database swap reasons): the split squat's busy-station option is the bodyweight reverse lunge
+
+- The Bulgarian Split Squat's option 1 is "Reverse Lunge" (`bodyweight_reverse_lunge`, `reps_only`, rated lower),
+  because it is the entry's only `same_stimulus_other_equipment` swap besides the single-leg press; Reverse Lunge
+  (Dumbbell) and Split Squat (Dumbbell) are tagged joint-friendlier and easier only. A loaded intermediate at a busy
+  bench gets a much easier stand-in.
+
+#### Earlier optional items, re-checked
+
+- **V-1:** changed form, still open. The replace preview says three moved exercises "get new lines" and quotes HOW,
+  PROGRESS and SWAP lines that are textually unchanged (Single Leg Standing Calf Raise, Crunch, Crunch (Weighted); lines
+  1025-1044). Harmless.
+- **O-2:** still open. "Every note line not listed here stays as it is" (line 1014), but every routine note's first
+  line changes from "v1." to "v2.".
+- **V-2:** still open. After each save the skill grepped `docs/` for "not_readable|routineNote"; `engine.md` documents
+  only reconcile's `routineNote`. Session 4 said the routines "match the plan exactly" (line 2310) although the routine
+  note cannot be read back (the plan files say so).
+- **V-3:** resolved. Session 3 no longer calls the plan saved before the save.
+- **C-1:** still open in sessions 3 and 4 ("first weighted multi-joint lifts", line 1524; "for the lower body and for
+  the upper body", line 2172), each corrected at the notes check (1715, 2288). Session 1 now defers to the notes check.
+- **O-1:** resolved by D-092: the crunch paired with the split squat is a disclosed escalation pair.
+- **O-5:** still open. v2's file gives no amounts for the accepted shortfalls; the conversation did (lines 832-836, 947).
+- **P8-F05:** still half resolved. "Per side" first appears at the notes check or the replace preview (lines 474,
+  1046 and 1145, 1714, 2290).
+- **P8-F06:** still open ("a close call between equally good options", lines 264, 877, 1488, 2057).
+- **P8-F07:** still open. No session or plan file mentions planned easy weeks.
+- **P8-F08:** mostly resolved, as on 2026-12-04.
+- **P8-F10:** see P8-S7-02.
+
+### Not verified
+
+- The validator's own output and the engine's time estimates: the record keeps neither. I did not rebuild the plans;
+  the 56-57 and 46-47 minute figures are the engine's, checked by `apply`'s validator re-run.
+- That the in-order time modes really left a floor short at 60 and 50 minutes, which D-092 requires before an
+  out-of-order pair: the engine gates it (`pairsFor`, the escalation modes) and re-audit row R-06-031 found every
+  out-of-order session in an escalation mode, but I did not re-run this profile.
+- How many bodyweight back extensions an intermediate can do (P8-S7-01) and typical cable working loads (P8-S7-05):
+  coaching judgement, not measured.
+- Real Hevy behaviour of this run's writes: the fake accepted them; PUT with `folder_id` and the unreadable routine
+  note are confirmed live (H-RT-7, H-RT-9), how the app shows them waits for the owner (5.1 item 5).
+- The full suite: I ran only the two test files above; its status (green but for the settings-file failure and its 12
+  skips, D-050) is the lead's.
+- The runner's report reached me truncated (it stops in "Sessions and record checks"). I relied on the record; what the
+  report does say matches it.
+
+### Verdict
+
+**Passes the final critical-coach review.** The run passes all five record checks with no key leak, every plan version
+passed the validator, and all four sessions ran to the end. I found no safety, requirement or correctness problem:
+P8-S7-01 to P8-S7-07 and the carried items are optional.
+
+What P8 tests holds for the fifth run in a row: "Replace it" updated the four routines in place, "Save as new version"
+made "Upper Lower 4x (2)" in a new folder, and "Rename" made "Strength Base 4x", each only after its own preview and
+"Save to Hevy", with nothing extra created. The D-088 SWAP lines send pain only to the gentler option, and the D-093
+range line and the D-097 warm-up minutes are on every routine note.

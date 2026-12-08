@@ -1387,6 +1387,28 @@
       "facts": [],
       "dissent": null
     },
+    "progression.painBuildBackShareBp": {
+      "value": 5000,
+      "unit": "bp of the remaining gap",
+      "kind": "owner",
+      "rationale": "Test fixture: the DESIGN.md 6b default for progression.painBuildBackShareBp, the owner's decision D-096 (2).",
+      "sources": ["SRC-fixture-2026#1"],
+      "confidence": "low",
+      "brief": "§6 Injuries",
+      "facts": [],
+      "dissent": null
+    },
+    "progression.volumeDownSetsLess": {
+      "value": 1,
+      "unit": "working sets / covered track",
+      "kind": "evidence",
+      "rationale": "Test fixture: the DESIGN.md 6b default for progression.volumeDownSetsLess.",
+      "sources": ["SRC-fixture-2026#1"],
+      "confidence": "moderate",
+      "brief": "§9 Across the plan",
+      "facts": [],
+      "dissent": null
+    },
     "progression.proposals": {
       "value": {"maxPlanPerRun": 1, "maxTrackPerRun": 3, "planSnoozeDays": 14, "worsenShare": 0.2},
       "unit": "count, days, share",

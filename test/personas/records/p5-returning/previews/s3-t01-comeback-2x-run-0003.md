@@ -1,19 +1,35 @@
-The recalculation is ready. Before I show you the changes, the planner has one suggestion.
+Thanks, I've recorded your answers. Your logged sessions earned progress. Every set of Back Extension (Weighted Hyperextension) reached the top of its range, so it moves up to added weight. Most other exercises get a higher rep target at the same weight.
 
-**Back to your normal level?** Your lighter comeback block is done, so the planner suggests re-planning both sessions for your normal level. Here is what that layout gives ("weekly sets" means working sets per muscle per week; a half set counts indirect work):
+Before I show the full list of changes, the planner has one suggestion. Your answer could reshape the sessions, so it comes first.
 
-- **Weekly sets:** 45 → 44 in total. More for lower back (5 → 6), glutes (7.5 → 8.5) and hamstrings (5 → 6). Fewer for rear delts (5 → 3) and upper back (6 → 5).
-- **Session length:** about 57 minutes each for A and B, within your 60-minute limit.
-- **Exercises:** none leaves either session, and there are no new supersets.
-- **Order:** In A - Full Body you moved Bench Press (Barbell) to the front in the app. This layout puts Leg Press (Machine) first again, then Lateral Raise (Dumbbell), then Bench Press. B - Full Body's order changes too: Bench Press (Barbell) moves to the start, and Overhead Press (Barbell) and Calf Press (Machine) move later.
-- **The cost:** With 2 days a week and 60-minute sessions, most muscles stay below the normal level's weekly minimum: abs, biceps, calves, chest, glutes, hamstrings, lats, quads, rear delts, side delts, triceps and upper back. More days or longer sessions are the other way to get there.
-- If you accept, the sessions are re-planned for the normal level, so effort, rests and sets can change too. The next preview shows every change before anything is saved, and "Change something" there can still take this back.
-- **Keeping your order in A:** "Not now" and "No thanks" keep the current plan with your order. Or you can accept, then move the exercises back in the Hevy app. The next update keeps that as your change and only asks about it if the order breaks one of the plan's rules.
+**Return to your normal training level?**
+Your plan started with a lighter first block because you were coming back after a break. That block is now done and training is going well, so the planner suggests moving to the normal training volume for your level. "Volume" here means working sets per muscle per week. This is what that layout would change:
 
-**1. Normal level:** Move the plan back to your normal level?
-- a. Back to normal level: Recommended. Re-plan both sessions as described above.
-- b. More days or time: More training days a week or longer sessions. I'll ask what's possible, and the planner lays the plan out for it.
-- c. Not now: The plan carries on as it is, and I'll ask again at the next update.
-- d. No thanks: The plan carries on as it is, and you won't be asked again for a few weeks.
+- **Weekly working sets:** 45 → 44 in total. Some muscles get more:
+  - lower back: 5 → 6
+  - glutes: 7.5 → 8.5
+  - hamstrings: 5 → 6
 
-Reply with a, b, c or d.
+  Some get fewer:
+  - rear delts: 5 → 3
+  - upper back: 6 → 5
+
+  The half sets come from exercises that work a muscle indirectly.
+- **Session time:** about 57 minutes for each of A - Full Body and B - Full Body, within your 60-minute limit.
+- **Exercises:** no exercise is removed, and each stays in its session.
+- **Order:**
+  - **A - Full Body:** you moved Bench Press (Barbell) to the front in the app. This layout puts Leg Press (Machine) first, then Lateral Raise (Dumbbell), then Bench Press.
+  - **B - Full Body:** the new order is Bench Press (Barbell), Single Leg Press (Machine), Back Extension (Weighted Hyperextension), Lat Pulldown (Cable), Plank, Overhead Press (Barbell), Calf Press (Machine), Rear Delt Reverse Fly (Machine).
+- **The limit:** with two 60-minute sessions a week, even the normal layout can't reach the usual weekly minimum for most muscles. Abs, biceps, calves, chest, glutes, hamstrings, lats, quads, rear delts, side delts, triceps and upper back would stay below it. More training days or longer sessions are the other way to close that gap.
+
+If you accept, the planner re-plans the sessions for the normal level, so effort targets and rests may change too. The next preview shows every change before anything is saved, and you can still back out there with "Change something".
+
+You have two ways to keep your own exercise order in A:
+- "Not now" or "No thanks" keeps the current plan, with your order.
+- Or save this layout, then move the exercises back in the Hevy app. The next update keeps that as your change, and only asks if the order breaks one of the plan's rules.
+
+**1. Normal level:** Move the plan to your normal training level?
+- a) Back to normal level. Recommended: the layout described above.
+- b) More days or time. Tell me a new number of days or a longer session, and the planner lays the plan out for that.
+- c) Not now. The plan carries on as it is, and I'll ask again at the next update.
+- d) No thanks. The plan stays as it is, and this won't come up again for a while.

@@ -174,15 +174,28 @@ Every new preview, and so every new token, needs the user's new explicit confirm
     as other options the planner weighed, for a swap the user wants for a reason other than pain (a `swap` edit can take
     one); never as the exercise's swap or for pain, which `shortlist --reason pain` serves. An empty list (a pinned
     exercise, for example) says nothing about the SWAP line.
-  - The note's SWAP line names up to two exercises that fit the user's setup, are not already in that session and are
-    no harsher on any joint than the exercise, never one the database lists only as a harder variation of it, taken
-    first from its own database swaps, so they can differ from `alternatives` (DESIGN 10.1; D-038, D-071). The summary
-    does not list those names; the `info` finding `SWAP_NONE` (scope `session` and `slot`) marks each exercise whose
-    SWAP line names none. That line reads "SWAP: none as gentle here; if pain says stop, skip it today." (the phrase
-    `swap.none` in `data/notes/en.json`; its translation in another language). Explain it as the line says: no other
-    exercise that fits the setup and is not already in that session is as gentle on every joint, so pain that says
-    stop means leaving that exercise out for the day (`docs/skills/safety.md` section 5). After the save,
-    `plans/<id>/plan.md` holds every note.
+  - The note's SWAP line names up to two exercises that fit the user's setup and are not already in that session, never
+    one the database lists only as a harder variation of the exercise, taken first from its own database swaps, so they
+    can differ from `alternatives` (DESIGN 10.1; D-088, which amends D-038; D-071). Option 1, named first, is for a busy
+    or missing station and may be harder on a joint than the exercise; it is a swap for pain only on a line that shows
+    it is no harsher either. Option 2, named last, is the joint-friendly one, no harsher on any joint than the exercise,
+    and the swap for pain. The line says which: "SWAP: A / B" (option 1 is no harsher either, so either serves for
+    pain), "SWAP: A / gentler: B" (only B, marked "gentler:", for pain), "SWAP: A / none gentler; if pain says stop,
+    skip it today." (A only for a busy station; pain skips the exercise), "SWAP: B" (one swap, the gentle one). The
+    summary does not list those names; the `info` finding `SWAP_NONE` (scope `session` and `slot`) marks each exercise
+    whose SWAP line names none: no other exercise passes those checks at all. That line reads "SWAP: none as gentle
+    here; if pain says stop, skip it today." (the phrase `swap.none` in `data/notes/en.json`; its translation in another
+    language), so pain that says stop means leaving that exercise out for the day. Explain each form as
+    `docs/skills/safety.md` section 5 does, and never tell a user in pain to take option 1 of a line marked "gentler:"
+    or "none gentler". After the save, `plans/<id>/plan.md` holds every note.
+  - `SUPERSET_OUT_OF_ORDER` (`tradeoff`; scope `session` and `slots`, the pair's two slot keys in Hevy's order;
+    `params` `slot`, the exercise moved ahead, with its `entryId`, and `ahead`, the slot keys of the bigger lifts it
+    now comes before): to fit the time cap the planner paired that exercise (an isolation or core exercise) with its
+    partner, so it now comes before those bigger lifts. The plan otherwise keeps the big lifts first: such a pair comes
+    in only when the in-order plan would leave a muscle below its weekly minimum, the focus below its target (D-098) or
+    a decision open (D-092). A longer session cap, or fewer exercises per session, can remove it (a profile change);
+    unpairing it by a route-2 edit would take the session over the cap. Name the exercises by the summary's names for
+    those slots.
   - A chosen option's `change` is written into the profile, then `plan-generate` runs again.
   - A load line's `flags` name what shaped the start. `above_equipment_maximum`: the estimate lies past the heaviest
     weight the user listed for that equipment by at least one weight step, so the start is that heaviest weight,
@@ -222,7 +235,9 @@ Every new preview, and so every new token, needs the user's new explicit confirm
   - `base` (`from`, `to`) is the plan's own prescription without the easy week or pain hold, the one that comes back
     when it ends. Under a pain hold a side of `base` carries `buildsBack: true`: its `load` is where the weight builds
     back to once the pain is better, and its `target` the bottom of the range. Say it builds back from this week's
-    lighter weight one step at a time; never that the old weight returns at once.
+    lighter weight: each session that earns a step up closes about half the remaining gap to that weight, at least
+    one weight step, never past it (D-096; under a higher weight a break's build-back had already set, one step at a
+    time, as `plan.md` says per exercise); never that the old weight returns at once.
   - An option of an exercise's proposal carries what taking it prescribes from the next session on: `load` (text in
     the exercise's unit), `repRange`, `target` (the reps it restarts at), `sets`, and `expectedReps` (the reps the
     heavier load of a jump is expected to allow, given when they fall below the range). `TAKE_THE_JUMP`,

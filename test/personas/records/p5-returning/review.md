@@ -1805,3 +1805,240 @@ P5T-01 is resolved, and I found no new safety or requirement problem.**
   the restored clause.
 - P4 has a passing run on the final code.
 - Only optional findings stay open.
+
+## Final review (Stage 7, 2026-12-07)
+
+Reviewer: an independent critical coach that wrote none of the planner, its skills, the driver, the script, this record
+or the sections above. Written 2026-12-07. Record reviewed: the runner's run 6, 2026-12-07T17:16:47Z to 17:38:33Z
+(`run.json`: outcome pass, failure null; a worktree of `2ba2ca6` with uncommitted changes; Claude Code 2.1.337;
+settings `.tmp/stage5/settings.json`, sha256 `13651807…1d8c82394fa77d1c`; catalog mode `database`, 192 templates, 199
+listed; seven sessions, 33 turns). Judged against BRIEF §1 and §5 to §10, R-07-128 and D-088 to D-100 (D-096's
+answers stand), so choices DECISIONS.md records are not re-raised.
+
+**Basis.**
+
+- **The record shows the current tree.** Every changed source file predates the run. The newest engine file is
+  `engine/plan/allocate.mjs` (14:56:31Z), the newest skill text `recalculate-plan/reference/preview-apply.md`
+  (14:14:00Z), and `test/personas/scripts/p5-returning.json` was last written at 16:52:40Z. `find engine .claude/skills
+  docs data schemas test package.json -newermt <run start>` lists nothing outside `test/personas/records/`. The folder
+  is byte-identical to `.tmp/stage6/records/p5-returning/` apart from this file (`diff -rq`), `script.json` is
+  byte-identical to the script (`cmp`), and the runner left this file unchanged.
+- **What I read.**
+  - The record: `run.json`, `script.json`, `transcript.md` in full, plans v1 to v6 (each diffed against the one
+    before), the eleven previews, every write body in `requests.json`, `events.json`, `turns.json`,
+    `permission-trail.json` and `permissions.jsonl`.
+  - The open items: `fix2-routed.json`, `reaudit2-rows.json`, and P1S-01 in `stage7fix2-output.json`.
+  - The code and texts: `engine/commands/recalc-preview.mjs` (note step, `outdated()`, `previewResult`, `changesOf`),
+    `engine/notes/render.mjs` (`renderExerciseNote`), `engine/commands/_output.mjs`, DESIGN 10.6,
+    `docs/skills/safety.md` section 5, and the exercise database's joint ratings.
+  - All of it is synthetic.
+- **What I ran.**
+
+  | Command | Result |
+  | --- | --- |
+  | `node --test test/personas/p5-returning.test.mjs test/personas/skill-driver.test.mjs test/skills/swap-pain-wording.test.mjs test/skills/opener.test.mjs` | 129 pass, 0 fail |
+  | `npm run validate` | ok, `pass: true`, 0 errors, 91 warnings |
+  | `npm test` | exit 1: 10315 tests, 10302 pass, 1 fail, 12 skipped. The fail is the expected `.claude/settings.json` test (`test/skills/settings.test.mjs:239`) and the skips are its 12 dependents (D-050) |
+  | `python3` summaries over the record, run inline | the recounts below |
+
+  No Hevy request was made, nothing was applied, and only this section was written. The suite's output went to
+  `.tmp/p5-final-review/`, deleted at the end.
+
+### Record checks (`run.json`)
+
+| Check | Result | My recount |
+| --- | --- | --- |
+| `writesOnlyAfterConfirmation` | pass | 139 requests: 126 GET, 3 POST, 10 PUT. The POSTs (the folder, routines A and B) are all in s1t11. The PUTs are two each in s2t4, s3t5, s4t4, s5t4 and s6t4, the six confirm turns. Session 7 sent 8 GETs, all in t0. |
+| `confirmApprovalsOnlyInConfirmationTurns` | pass | `permissions.jsonl` has 7 entries, all `apply`, all allowed. The s1t10 one is the dry run without `--confirm`. The six `--confirm` runs are each in a confirm turn ("Save to Hevy", then "Apply changes"), right after the preview they answer. |
+| `generalGuidanceInFirstAnswer` | pass | Turn 0 of all seven sessions begins, at character 0, with its skill's opener word for word (transcript 23, 721, 876, 1058, 1205, 1350, 1496). |
+| `generalGuidanceOnlyInFirstAnswer` | pass | The sentence appears once in each first answer and in none of the 26 later answers. |
+| `keyHidden` | pass | `keyLeaks` 0. `apiKey` is "present" on 139 of 139 requests. The driver's key marker appears in no run file, only in this file's earlier section that names it. |
+
+- All 33 turns exited 0, none timed out, and no tool call was denied.
+- The permission trail holds 124 calls, all accepted:
+  - `doctor` is the first call of every session;
+  - 76 single `node engine/cli.mjs` commands, with no `&&`, pipe, redirect or quote;
+  - 7 read-only `grep`s over `docs/skills/engine.md` and the recalculate-plan references;
+  - 28 Reads of skill references, `safety.md`, `engine.md` and one `writeplan.json`;
+  - 13 Writes and Edits, all to `plans/_inbox/`.
+  - Nothing opened `.secrets/`, `.cache/` or engine source.
+- "Hollowbrook" and "Quenby" appear only in the user's message (209). "Busy winter" appears there and in the skill's
+  promise that it stays local (213). None of the three is in a request, plan, preview or `events.json`.
+
+### Validator and scenario
+
+- **Every version passed the plan validator.** `apply` re-runs it before any write and stops with `VALIDATION_FAILED`
+  otherwise (`engine/store/apply.mjs` 367). All six `--confirm` applies wrote. v1 to v6 each record "Read-back:
+  verified", "Push and pull: pass. Knee and hip: pass." and weekly sets "the validator checked them against it before
+  saving". The 12 routine write bodies match their version's `plan.md` exactly: 96 of 96 exercise notes and 12 of 12
+  routine notes.
+- **Every session ran.** Sessions 1 to 7 played 11, 4, 4, 4, 4, 4 and 2 turns (33). The skipped turns are all optional
+  (D-076):
+  - s1 t8, the typo check. It was asked once beside the volume decision (274), left unanswered, kept out of the
+    estimate as the careful default, and the skill said so (307).
+  - s2 t2 and s3 t2, logged reps: not asked.
+  - s3 t4 and s4 t3, notes: the proposal reply had already given "Refresh notes".
+  - s5 t2: no proposal opened.
+  - s6 t3, notes: moot after the swap (1450).
+- **The scenario is covered.**
+  - A 103-day break before the build.
+  - The app reorder of week 2, kept as the user's.
+  - An "Update Routine" set removal in week 3, put back.
+  - RETURN_TO_LEVEL after 28 days, taken.
+  - Hevy's value updates off from week 5; weeks 6 and 7 missed (19 days without training, `events.json`).
+  - The Leg Press stall (four sessions at 102.5 kg over 21 days), swapped as recommended.
+  - The notes refresh, and a nothing-new re-run that sent only GETs and wrote nothing.
+- **Hard constraints, in every version.**
+  - 2 days. `plan.md` gives A 57 and B 56 to 58 minutes against the 60-minute cap; the simulated sessions ran 49.2 to
+    51.3 minutes.
+  - Commercial-gym kit only; kg throughout, dumbbells per dumbbell.
+  - Exercise notes at most 394 of 400 characters.
+
+### Open items re-checked
+
+- **P5T-01: still resolved.** The opener heads all seven first answers and is never repeated. The nothing-new session
+  puts its line after the opener (1498).
+- **P1S-01 (the smoke run's safety finding): resolved in this record.**
+  - The hand-over's pain rule is `safety.md` section 5's, word for word (685).
+  - The SWAP line is taught as D-088 has it: option 1 for a busy station, possibly harder on a joint; "gentler:" the
+    only pain route; "A / B" either (489, 615 to 618, 656 to 658). Session 4 says "If something hurts, use only Cable
+    Pull Through" (1141). Nothing calls the line as a whole "no harder on any joint".
+  - The one "neither is harder on your joints", for the Smith squat's "Squat (Barbell) / Leg Press (Machine)" (1428),
+    is true by the database. The barbell squat's eight joint ratings equal the Smith squat's; the leg press is lower
+    at six regions and equal at two.
+- **Routed items (`fix2-routed.json`).** None names P5's record.
+  - The SUPERSET_OUT_OF_ORDER route is met here: the build names its three out-of-order pairs, why, and what removes
+    them (381 to 386).
+  - The D-096 build-back wording route is not exercised: no pain was reported.
+- **Decisions in force.**
+  - D-088: all 16 SWAP lines of v1 to v6 checked against the database's joint ratings. In 8, option 1 loads some region
+    more, and each marks a no-harsher option 2 "gentler:". The other 8 name two no-harsher options, unmarked. Every
+    STOP line reads "take the gentler swap or skip it today", one per routine.
+  - D-091: not applicable. The plan is intermediate, as the user stated (67), so every lift is on double progression;
+    only the starting loads take the more conservative reading of the history.
+  - D-093: the range line is in all 12 written routine notes, and the notes turn points it out (626).
+  - D-094: the 1000 kg lateral raise set is flagged and kept out. The 5 kg start comes from 8 kg × 12 on 4 Nov (274,
+    403).
+  - D-096: (2) is not exercised (no pain hold). (3) holds: the app reorder was kept as the user's (727).
+  - D-097: "Warm-up: 5 min easy" in every routine note equals `time.generalWarmupSec`, 300 s.
+  - D-098: no focus, so it does not apply. The build's pairs are floor-driven (386).
+  - R-07-128: the build names a basis for every starting weight (390 to 417):
+    - the set, date and session count for the eight loaded lifts;
+    - the body-weight basis for the hanging leg raise and the plank;
+    - the find-your-weight target for the four new lifts;
+    - "no load set" for A's back extension.
+    The two later swap-ins say how their first weight is found (1137 to 1138, 1427).
+
+### Version by version
+
+| Session | Version | Coach's view |
+| --- | --- | --- |
+| 1, build (2027-03-01) | v1 | Two full-body sessions of 8 exercises (23 and 22 sets), 56.7 and 56.9 minutes of 60 by the generator. The stated intermediate level against a beginner-looking 11 weeks is handled the cautious way, with the reason (67). The health screen is asked with no suggested answer. Returning band 6-10; six shortfalls priced at 65, 70 and 75 minutes and accepted. Starts sit 20 to 30 % under the last pre-break sets, each with its basis and confidence, and week one calibrates. The notes are shown in full before "Save to Hevy", with their differences from the explanation listed (620 to 626). The hand-over gives the pain rule, red flags, RPE, Update Routine Values, the web editor and sharing. A safe, honest comeback start; arms stay thin (P5-12). |
+| 2 (03-15) | v2 | Calibrations become aims. Single Leg Press 110 kg, Rear Delt 25 kg (12-21 for the coarse 5 kg step), Calf Press 65 kg, weighted back extension at 0 kg added, plank 35 s. The bench-first order is kept as the user's, and the STOP line moves with it. The refresh adds a real cue to Leg Press and Overhead Press (821 to 824). Every figure matches v2. Correct. |
+| 3 (03-29) | v3 | The removed set is asked about and put back. RETURN_TO_LEVEL after 28 days is disclosed before the choice (932 to 962): 45 → 44 sets with each muscle's change (rear delts 5 → 3), about 57 minutes, the 12 muscles still below the normal floor, A's order reverting from the user's, and two ways to keep it. The preview matches v3 line for line. Its change list hit the engine's cap (P5S7-02). Leg Press's HOW lost the cue session 2 had just added, because the STOP line came back to it (981; P5S7-01). |
+| 4 (04-26) | v4 | Weeks 6 and 7 were missed. Progression rests on the two sessions after the gap (20 and 22 April), both at the top, so eight loads step up once. The outgrown back extension is offered as the weighted one with its target, and its SWAP line is read correctly (1104 to 1111, 1141). The Hanging Leg Raise hold is stated plainly (1113, D-082). No fewer-days proposal opened, and the skill said so (1127). Unchanged optional items: P5F-07, P5F-09. |
+| 5 (05-03) | v5 | One week: B's bench 50 kg, Single Leg Press 120 kg, both back extensions up 1.25 kg, plank 45 s, higher aims elsewhere. Every figure matches v5. The refresh the user accepted changed nothing, and the skill said so plainly (1297, 1329): P5S7-01. |
+| 6 (05-31) | v6 | The Leg Press stall is real (102.5 kg, four sessions over 21 days). The swap to Squat (Smith Machine), which is in the recorded kit, is recommended beside a leg-press-only easy week, and the squat starts with a find-a-weight week at 8 reps with 2 in reserve. Ten other loads step up. The confirmation asked for the user's own answer, since the standing "recommended, else Not now" rule did not cover it (1453). Correct. |
+| 7 (05-31) | none | Nothing new: the opener, then the nothing-new line, and one check-in question with no default. "All good" wrote nothing; 8 GETs. Correct. |
+
+### New findings
+
+#### P5S7-01 (correctness; `engine/commands/recalc-preview.mjs` `outdated()`, with recalculate-plan's notes question): the STOP holder's compacted HOW counts as outdated, a refresh cannot change it, and the question comes back every run
+
+- **Evidence.**
+  - Session 5 offered to refresh "one exercise's note" with "older form cues and swap lines ... from an earlier
+    version of the planner's notes" (1282). After "Refresh notes" the skill reported: "The planner no longer counts any
+    outdated notes, but the new preview doesn't list a single changed form-cue or swap line" (1297). The v4 → v5
+    `diff` has no HOW, SWAP or STOP change.
+  - Session 6 offered the same refresh for one exercise again (1406). Once the Leg Press was swapped out, "no exercise
+    note has outdated wording any more" (1450). So the note was A's Leg Press.
+  - Leg Press carries A's STOP line from v3 to v5. Its HOW keeps the setup and two of the database's three cues:
+    "Press through whole foot." does not fit beside the STOP line (the note is 394 of 400 characters in v3 and v5,
+    381 in v4; the cue adds 26). Without STOP it fits. In v2, where the bench held the STOP line, the Leg Press carried
+    it after session 2's refresh, and session 3's restructure dropped it again (981).
+  - All six versions name database 1.1.0, so no newer text was involved.
+- **Cause.**
+  - `outdated()` (975 to 984) compares the carried HOW with `renderExerciseNote(it.slot, { ...it.nctx, carried: {},
+    userOwned: [] })`, and `noteContext` sets `safetyLine: false` (886).
+  - The STOP holder is written as `pair.with` (804, chosen at 851), whose STOP line counts in the budget.
+  - With the refresh asked, `carriedOf` returns no carried lines (901), so `outdated()` returns false and the count
+    drops to 0. The note is still rendered with STOP, so it stays as it was. The next run carries it and counts it
+    again.
+  - DESIGN 10.6 lists what `notesOutdated` counts: newer database text, a newer phrasebook, a better swap, a named
+    swap entering the session. The STOP line's room is not one of them.
+- **Harm.** No prescription, safety line or write is wrong. The user is asked in every update to refresh a note the
+  refresh cannot change, with a false reason ("older" planner text). They also see a cue appear in one version and
+  vanish in the next.
+- **Relation to P2X-01.** Same root as the p2 record's P2X-01. That record inferred that the question would recur.
+  This one shows it end to end: a refresh that changed nothing (session 5), then the same question (session 6),
+  stopped only by an unrelated swap.
+- **Fix.**
+  - Count a slot only when `REFRESH_NOTES` would change a line it writes. Render the comparison as the note is
+    written (`safetyLine` for the STOP holder, and `stopOutsideBudget` when `placed.mode` is `overBudget`), or compare
+    with the refreshed render itself.
+  - Have the question name its real cause.
+  - Test: a recalculation whose STOP holder's HOW was compacted to fit the STOP line, with nothing else changed, gives
+    `notesOutdated` 0.
+
+#### Optional
+
+- **P5S7-02 (optional; `recalc-preview`'s change list and recalculate-plan `preview-apply.md`): the confirmed
+  RETURN_TO_LEVEL preview had one change row cut, and the skill guessed what it was.**
+  - The preview said "one row was cut off ... the missing row is most likely a repeat of the Rear Delt Reverse Fly
+    re-plan already listed" (1001). `previewResult` caps `changes` at 40 (`LIST_CAPS.findings`) and has no page.
+  - `changesOf` emits rows in changelog order, and v3's last changelog item is Rear Delt Reverse Fly's reps in reserve
+    1-3 → 0-2. That change was shown on the rear delt line ("now last set to failure", 998), so nothing was hidden
+    here. This is inferred from the code; the record keeps no preview JSON.
+  - No skill text says what to do with `truncated.changes`. The session grepped `engine.md` for "truncat" and found
+    only the cap. On a plan with more exercises, a restructure gives one reps-in-reserve row per exercise, and an
+    exercise whose only rows fall past the cap would not be shown before the confirmation.
+  - Fix: let the preview page its change list (or leave it uncapped for a confirmation preview), and have
+    `preview-apply.md` read the rest before asking to apply. This is P5C-02, now visible to the user.
+- **P5S7-03 (optional; notes phrasebook `routine.pain`, DESIGN 10.3): the routine note's pain line still reads "means
+  stop and swap".**
+  - Same as P1FR-03, P4S7-04 and P6S-03.
+  - In P5's v1, 7 of the 14 exercises without the STOP line have a harsher option 1. An example is Hanging Leg Raise,
+    "Cable Crunch / gentler: Hanging Knee Raise", where Cable Crunch rates higher at the neck and knee.
+  - Each of those lines marks "gentler:", and the hand-over's rule is right (685), so this is wording, not a gap.
+
+### Earlier optional findings, unchanged
+
+- P5F-07: A's weighted back extension started at 0 kg added beside B's 2.5 kg on the same 3 × 8-10 at 1-2 RIR, and
+  stays two steps behind (v6: 2.5 against 5 kg).
+- P5F-09: session 4 does not mention the 19 days without training (1060).
+- P5F-10, readability:
+  - Session 1's build again corrects itself mid-sentence ("one fewer exercise than... no, here's the outline", 267;
+    the apology at 307).
+  - The `plan.md` tables give the plank reps in reserve (v6 line 124).
+  - Hanging Leg Raise's week-one line says "set 1 over 12" against a shown 10-15 (582).
+  - The conversation gives B "about 56.9 min" (270), v1's `plan.md` "about 56 min".
+- P5-10: the comeback rebuilds slowly. By v6 the lateral raise is still 5 kg (aim 22 of 12-30) after 8 kg × 12 before
+  the break, and the bench is at 50 and 52.5 kg after 60 kg × 8.
+- P5-12: no direct triceps work, 3.5 sets a week in every version.
+- CR-02: Overhead Press is 6th of 8 in B from v3 to v6.
+- RC-03: "3 days (Recommended: a solid, recoverable start when coming back.)" (44) is the no-history default, and
+  `interview.md` still sets the pre-break schedule aside.
+- RC-05: Single Leg Press at 125 kg per side beside a 102.5 kg two-leg press (the simulator's strength model).
+- P5V-01: v6 still lists glutes as accepted below the minimum (line 270), while its table gives 10 against a floor of
+  10 (line 249).
+
+### Not verified
+
+- **The preview JSON behind each turn.** The record keeps none. Which row P5S7-02's cap cut, and that session 4 counted
+  the same note, are read from the code and the plans.
+- **The workout bodies.** I read loads and aims from the plans, previews and `events.json`.
+- **The simulator's strength model** (RC-05) and anything about the real Hevy app.
+
+### Verdict
+
+**Not clean: one correctness finding, P5S7-01, is open in the engine's `notesOutdated` count. It is P2X-01's root, which
+this record shows recurring end to end. There is no safety or requirement finding.**
+
+- The record is a passing run on the current tree. Every record check passes on recount, every version passed the
+  validator and was read back verified, every session ran, and every write followed its own explicit confirmation.
+- The key stayed hidden, nothing personal reached Hevy, and the nothing-new re-run changed nothing.
+- As a coach's plan for a returning lifter aged 40 to 64 on two 60-minute days, it is safe and honestly disclosed:
+  conservative starts with their basis, a lighter first block, D-088's pain route taught and written correctly, and
+  every trade-off priced before it was accepted.
+- To close: fix `outdated()` as P2X-01 and P5S7-01 describe, with a test that fails on the current code. A P5 re-run
+  after the fix should show no notes question in sessions 4 to 6.

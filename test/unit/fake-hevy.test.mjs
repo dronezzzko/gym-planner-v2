@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { inspect } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
-import { startFakeHevy } from '../fake-hevy/server.mjs';
+import { DEFAULT_VARIANTS, startFakeHevy } from '../fake-hevy/server.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TEST_ROOT = path.resolve(HERE, '..');
@@ -999,16 +999,16 @@ describe('unknown routes and no deletes (H-LM-1, H-ACC-9)', () => {
   });
 });
 
-describe('POST /v1/routine_folders (H-RT-2, documented)', () => {
-  test('201 with the bare folder at index 0 and timestamps from the clock; the other folders shift by one', T, async () => {
+describe('POST /v1/routine_folders (H-RT-2, live 2026-12-07)', () => {
+  test('201 with the folder wrapped as {routine_folder}, at index 0 with timestamps from the clock; the other folders shift by one', T, async () => {
     await withFake({}, async (fake, clock) => {
       const res = await send(fake, 'POST', '/v1/routine_folders', { body: { routine_folder: { title: 'Full Body 3x - v2' } } });
       assert.equal(res.status, 201, res.text);
-      const { id } = parse(res);
-      assert.ok(Number.isInteger(id) && id > 0, `folder id ${id}`);
+      const { id } = parse(res).routine_folder ?? {};
+      assert.ok(Number.isInteger(id) && id > 0, `folder id ${id}: ${res.text}`);
       assert.equal(KG.folders.some((folder) => folder.id === id), false);
       const folder = { id, index: 0, title: 'Full Body 3x - v2', updated_at: NOW, created_at: NOW };
-      assertJson(res, 201, folder, 'POST response');
+      assertJson(res, 201, { routine_folder: folder }, 'POST response');
       assertJson(await get(fake, `/v1/routine_folders/${id}`), 200, folder, 'GET by id');
       const listed = parse(await get(fake, '/v1/routine_folders')).routine_folders;
       assert.deepStrictEqual(listed.map((f) => [f.id, f.index, f.title, f.created_at]), [
@@ -1020,8 +1020,8 @@ describe('POST /v1/routine_folders (H-RT-2, documented)', () => {
       const later = '2026-11-20T12:00:01.000Z';
       const second = await send(fake, 'POST', '/v1/routine_folders', { body: { routine_folder: { title: 'Mobility 2' } } });
       assert.equal(second.status, 201, second.text);
-      const secondId = parse(second).id;
-      assertJson(second, 201, { id: secondId, index: 0, title: 'Mobility 2', updated_at: later, created_at: later }, 'second POST');
+      const secondId = parse(second).routine_folder.id;
+      assertJson(second, 201, { routine_folder: { id: secondId, index: 0, title: 'Mobility 2', updated_at: later, created_at: later } }, 'second POST');
       const ids = [secondId, id, PLANNER_FOLDER, MOBILITY_FOLDER, ARCHIVE_FOLDER];
       assert.equal(new Set(ids).size, 5);
       const again = parse(await get(fake, '/v1/routine_folders')).routine_folders;
@@ -1086,9 +1086,9 @@ describe('routine-states a, b, c and d reproduced through the fake on the empty 
     await withFake({ seed: 'empty', at: STATE_A_FOLDER.created_at }, async (fake, clock) => {
       const folderRes = await send(fake, 'POST', '/v1/routine_folders', { body: { routine_folder: { title: STATE_A_FOLDER.title } } });
       assert.equal(folderRes.status, 201, folderRes.text);
-      const folderId = parse(folderRes).id;
-      assert.ok(Number.isInteger(folderId));
-      assertJson(folderRes, 201, { ...STATE_A_FOLDER, id: folderId }, 'folder as in a-planner-written/routine-folder.json');
+      const folderId = parse(folderRes).routine_folder?.id;
+      assert.ok(Number.isInteger(folderId), folderRes.text);
+      assertJson(folderRes, 201, { routine_folder: { ...STATE_A_FOLDER, id: folderId } }, 'folder as in a-planner-written/routine-folder.json, wrapped (H-RT-2)');
       assertJson(await get(fake, `/v1/routine_folders/${folderId}`), 200, { ...STATE_A_FOLDER, id: folderId }, 'GET folder');
 
       moveClockTo(clock, STATE_A.created_at);
@@ -1414,6 +1414,69 @@ describe('PUT /v1/routines/{id} (H-RT-7: documented or third-party, assumed unti
   });
 });
 
+describe('exercise notes are stored trimmed at both ends (H-LM-5, H-APP-5: live 2026-12-07, 5.1 item 7)', () => {
+  // The note the live check sent by PUT; Hevy returned it without the two spaces at each end, the rest intact.
+  const LIVE_NOTE = '  Привет, テスト, ✅ 💪\nSecond line\n\tTabbed line  ';
+  const LIVE_STORED = 'Привет, テスト, ✅ 💪\nSecond line\n\tTabbed line';
+  const notesOf = (routine) => routine.exercises.map((exercise) => exercise.notes);
+  const storedNotes = async (fake, id) => notesOf((await fake.control.snapshot()).routines.find((routine) => routine.id === id));
+
+  test('POST: leading and trailing whitespace is trimmed in the answer, GET by id, the list and the account; inside it, line breaks, a tab, non-Latin text, emoji and "@" are kept; null stays null', T, async () => {
+    await withFake({}, async (fake) => {
+      const body = {
+        routine: {
+          title: 'Trimmed notes',
+          folder_id: PLANNER_FOLDER,
+          notes: 'Routine note',
+          exercises: [
+            { exercise_template_id: 'D04AC939', superset_id: null, rest_seconds: 120, notes: LIVE_NOTE, sets: [fixedSet(60, 5)] },
+            { exercise_template_id: '79D0BB3A', superset_id: null, rest_seconds: 90, notes: '\r\n\t DO: 3 x 8-12.\n\nSWAP: dumbbells. \n', sets: [rangedSet(50, 8, 12)] },
+            { exercise_template_id: 'C6C9B8A0', superset_id: null, rest_seconds: 60, notes: null, sets: [durationSet(45)] },
+            { exercise_template_id: 'BE640BA0', superset_id: null, rest_seconds: 60, notes: '3x8 @ RPE 8', sets: [fixedSet(15, 12)] },
+          ],
+        },
+      };
+      const res = await send(fake, 'POST', '/v1/routines', { body });
+      assert.equal(res.status, 201, res.text);
+      const { id } = parse(res).routine;
+      const expected = expectedRoutine(body.routine, { id, createdAt: NOW, updatedAt: NOW });
+      const trimmed = [LIVE_STORED, 'DO: 3 x 8-12.\n\nSWAP: dumbbells.', null, '3x8 @ RPE 8'];
+      trimmed.forEach((notes, i) => { expected.exercises[i].notes = notes; });
+      assertJson(res, 201, { routine: expected }, 'POST answer');
+      assertJson(await get(fake, `/v1/routines/${id}`), 200, { routine: expected }, 'GET by id');
+      const listed = (await listAll(fake, 'routines', 'routines', 10)).find((routine) => routine.id === id);
+      assert.deepStrictEqual(notesOf(listed), trimmed, 'list');
+      assert.deepStrictEqual(await storedNotes(fake, id), trimmed, 'the account holds the trimmed text');
+    });
+  });
+
+  test('PUT: the same trimming; a note of only whitespace is stored as an empty string (assumed); an omitted note is still null', T, async () => {
+    await withFake({}, async (fake, clock) => {
+      clock.advance(60_000);
+      const request = routineRequest(kgRoutine(UPPER), { notes: 'Upper routine note' });
+      const exercises = request.routine.exercises;
+      assert.ok(exercises.length >= 3, 'Upper has three exercises or more');
+      exercises[0].notes = LIVE_NOTE;
+      exercises[1].notes = ' \n\t ';
+      delete exercises[2].notes;
+      const expected = { ...kgRoutine(UPPER), updated_at: '2026-11-20T12:01:00.000Z' };
+      expected.exercises[0].notes = LIVE_STORED;
+      expected.exercises[1].notes = '';
+      expected.exercises[2].notes = null;
+      assertJson(await send(fake, 'PUT', `/v1/routines/${UPPER}`, { body: request }), 200, { routine: expected }, 'PUT answer');
+      assertJson(await get(fake, `/v1/routines/${UPPER}`), 200, { routine: expected }, 'GET after the PUT');
+      assert.deepStrictEqual(await storedNotes(fake, UPPER), notesOf(expected), 'the account holds the trimmed text');
+    });
+  });
+
+  test('a note edited in the app (control.appEdit) is stored as given: only the API path was checked live (5.1 item 8 is the app\'s)', T, async () => {
+    await withFake({}, async (fake) => {
+      await fake.control.appEdit(UPPER, [{ op: 'editNote', exercise: 0, text: '  App note  ' }]);
+      assert.equal(parse(await get(fake, `/v1/routines/${UPPER}`)).routine.exercises[0].notes, '  App note  ');
+    });
+  });
+});
+
 function validationProbe(mutate) {
   const body = smallRoutine('Validation probe', PLANNER_FOLDER);
   mutate(body);
@@ -1490,7 +1553,7 @@ describe('request validation outside the PUT body: exact 400s that write nothing
       assertJson(await get(fake, '/v1/routine_folders'), 200, fxBody('user-kg/routine-folders-page-1.json'));
       const created = await send(fake, 'POST', '/v1/routine_folders', { body: { routine_folder: { title: 'After the refusals' } } });
       const folder = { id: PLANNER_FOLDER + 1, index: 0, title: 'After the refusals', updated_at: NOW, created_at: NOW };
-      assertJson(created, 201, folder, 'ids count up from the seed\'s highest folder id');
+      assertJson(created, 201, { routine_folder: folder }, 'ids count up from the seed\'s highest folder id');
     });
   });
 
@@ -2003,16 +2066,29 @@ describe('faults through control.inject (DESIGN 12.1)', () => {
 });
 
 describe('variants (DESIGN 12.1)', () => {
-  test('folderEnvelope "wrapped": POST answers {routine_folder} and the folder is stored as usual', T, async () => {
-    await withFake({ variants: { folderEnvelope: 'wrapped' } }, async (fake) => {
-      const res = await send(fake, 'POST', '/v1/routine_folders', { body: { routine_folder: { title: 'Wrapped folder' } } });
+  test('folderEnvelope "bare": POST answers the bare folder (the documented 201) and the folder is stored as usual', T, async () => {
+    await withFake({ variants: { folderEnvelope: 'bare' } }, async (fake) => {
+      const res = await send(fake, 'POST', '/v1/routine_folders', { body: { routine_folder: { title: 'Bare folder' } } });
       assert.equal(res.status, 201, res.text);
-      const id = parse(res).routine_folder?.id;
+      const { id } = parse(res);
       assert.ok(Number.isInteger(id), res.text);
-      const folder = { id, index: 0, title: 'Wrapped folder', updated_at: NOW, created_at: NOW };
-      assertJson(res, 201, { routine_folder: folder }, 'POST');
+      const folder = { id, index: 0, title: 'Bare folder', updated_at: NOW, created_at: NOW };
+      assertJson(res, 201, folder, 'POST');
       const [listed] = parse(await get(fake, '/v1/routine_folders')).routine_folders;
       assert.equal(JSON.stringify(listed), JSON.stringify(folder));
+    });
+  });
+
+  test('the defaults are what Hevy answered live: folderEnvelope "wrapped" (H-RT-2), routineEnvelope "object" (H-RT-3), routineNoteReadable false (H-RT-9)', T, async () => {
+    assert.equal(DEFAULT_VARIANTS.folderEnvelope, 'wrapped');
+    assert.equal(DEFAULT_VARIANTS.routineEnvelope, 'object');
+    assert.equal(DEFAULT_VARIANTS.routineNoteReadable, false);
+    await withFake({ seed: 'empty' }, async (fake) => {
+      assert.deepStrictEqual((await fake.control.snapshot()).variants, { ...DEFAULT_VARIANTS });
+      await fake.control.setVariants({ folderEnvelope: 'bare' });
+      assert.equal(parse(await send(fake, 'POST', '/v1/routine_folders', { body: { routine_folder: { title: 'Bare' } } })).title, 'Bare');
+      await fake.control.setVariants({ folderEnvelope: 'wrapped' });
+      assert.equal(parse(await send(fake, 'POST', '/v1/routine_folders', { body: { routine_folder: { title: 'Wrapped' } } })).routine_folder.title, 'Wrapped');
     });
   });
 

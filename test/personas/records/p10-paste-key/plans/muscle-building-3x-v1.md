@@ -1,4 +1,4 @@
-# Hypertrophy 3x
+# Muscle Building 3x
 
 Version 1: built from your answers; created 2026-12-05, applied 2026-12-05.
 
@@ -6,7 +6,7 @@ General guidance, not medical advice. Pain: mild and steady is OK; sharp, rising
 
 ## Where it is
 
-In Hevy: the routine folder "Hypertrophy 3x", one routine per session.
+In Hevy: the routine folder "Muscle Building 3x", one routine per session.
 Read-back: verified. Every routine written for this version matched what was sent (the routine note cannot be read back).
 
 ## Weekly structure
@@ -33,8 +33,8 @@ Exercise notes, as written to Hevy:
 DO: 4 x 8-10 per side, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.
 HOW: Rear foot on bench, laces down. Back knee straight down. Weight on the front foot.
 PROGRESS: all sets at 10 -> add 2.5 kg per dumbbell, restart at 8.
-SWAP: Single Leg Press (Machine) / Split Squat (Dumbbell)
-STOP: sharp, rising or lingering pain -> stop and swap.
+SWAP: Reverse Lunge / Single Leg Press (Machine)
+STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.
 ```
 
 **Face Pull**
@@ -43,7 +43,7 @@ STOP: sharp, rising or lingering pain -> stop and swap.
 DO: 5 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.
 HOW: Rope above head height, underhand. Pull toward the nose. Thumbs end pointing back. Elbows below shoulders.
 PROGRESS: all sets at 20 -> add 5 kg, restart at 12.
-SWAP: Rear Delt Reverse Fly (Machine) / Chest Supported Reverse Fly (Dumbbell)
+SWAP: Chest Supported Reverse Fly (Dumbbell) / Rear Delt Reverse Fly (Machine)
 ```
 
 **Romanian Deadlift (Dumbbell)**
@@ -52,7 +52,7 @@ SWAP: Rear Delt Reverse Fly (Machine) / Chest Supported Reverse Fly (Dumbbell)
 DO: 3 x 8-10, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 2 left.
 HOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close. Stop at a big stretch.
 PROGRESS: all sets at 10 -> add 2.5 kg per dumbbell, restart at 8.
-SWAP: Back Extension (Hyperextension) / Cable Pull Through
+SWAP: Romanian Deadlift (Barbell) / gentler: Back Extension (Hyperextension)
 ```
 
 **Reverse Crunch**
@@ -61,7 +61,7 @@ SWAP: Back Extension (Hyperextension) / Cable Pull Through
 DO: 5 x 10-20, stop 1-2 reps before failure. Rest 1 min.
 HOW: On back, knees bent over hips. Curl the hips off the floor. Abs, not a leg swing. Lower slowly.
 PROGRESS: all sets at 20 -> stay there; recalculate-plan looks for a next step.
-SWAP: none as gentle here; if pain says stop, skip it today.
+SWAP: Cable Crunch / none gentler; if pain says stop, skip it today.
 ```
 
 **Bench Press (Dumbbell)**
@@ -70,7 +70,7 @@ SWAP: none as gentle here; if pain says stop, skip it today.
 DO: 5 x 8-10, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 2 left.
 HOW: Feet planted, shoulder blades back. Elbows slightly tucked. Slow, controlled stretch. Press up and together.
 PROGRESS: all sets at 10 -> add 2.5 kg per dumbbell, restart at 8.
-SWAP: Chest Press (Machine) / Floor Press (Dumbbell)
+SWAP: Bench Press (Barbell) / Chest Press (Machine)
 ```
 
 **Chest Supported Incline Row (Dumbbell)**
@@ -79,14 +79,15 @@ SWAP: Chest Press (Machine) / Floor Press (Dumbbell)
 DO: 5 x 8-10, stop 1-2 reps before failure. Rest 1 min 5 s. Start light: find a weight for about 9 reps with 2 left.
 HOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.
 PROGRESS: all sets at 10 -> add 2.5 kg per dumbbell, restart at 8.
-SWAP: Seated Row (Machine)
+SWAP: Dumbbell Row / gentler: Seated Row (Machine)
 ```
 
 Routine note:
 
 ```text
-Hypertrophy 3x v1.
+Muscle Building 3x v1.
 Warm-up: 5 min easy, then 2 light ramp sets before Bulgarian Split Squat (Dumbbell) and before Bench Press (Dumbbell).
+Range: full, but only as far as you control without pain.
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -108,11 +109,11 @@ Exercise notes, as written to Hevy:
 **Single Leg Press (Machine)**
 
 ```text
-DO: 3 x 8-10 per side, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 2 left.
+DO: 3 x 8-10 per side, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.
 HOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad.
 PROGRESS: all sets at 10 -> add 5 kg, restart at 8.
-SWAP: Reverse Lunge / Single Leg Extensions
-STOP: sharp, rising or lingering pain -> stop and swap.
+SWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge
+STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.
 ```
 
 **Single Leg Standing Calf Raise (Dumbbell)**
@@ -121,7 +122,7 @@ STOP: sharp, rising or lingering pain -> stop and swap.
 DO: 4 x 12-20 per side, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.
 HOW: Dumbbell in one hand, other on a wall. Rise high onto the big toe. Heel below the step. Dumbbell stays still.
 PROGRESS: all sets at 20 -> add 2.5 kg, restart at 12.
-SWAP: Single Leg Standing Calf Raise / Standing Calf Raise
+SWAP: Standing Calf Raise (Machine) / gentler: Single Leg Standing Calf Raise
 ```
 
 **Back Extension (Hyperextension)**
@@ -130,7 +131,7 @@ SWAP: Single Leg Standing Calf Raise / Standing Calf Raise
 DO: 3 x 10-15, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner.
 HOW: Pad just below the hip bones. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.
 PROGRESS: all sets at 15 -> stay there; recalculate-plan looks for a next step.
-SWAP: Cable Pull Through / Glute Bridge
+SWAP: Romanian Deadlift (Dumbbell) / gentler: Cable Pull Through
 ```
 
 **Kettlebell Shoulder Press**
@@ -139,7 +140,7 @@ SWAP: Cable Pull Through / Glute Bridge
 DO: 3 x 8-10 per side, stop 1-2 reps before failure. Rest 1 min. Start light: find a weight for about 9 reps with 2 left.
 HOW: Bell racked, wrist straight. Press up, elbow forward. Forearm under the bell. Stay tall, no side lean.
 PROGRESS: all sets at 10 -> add 2-4 kg, restart at 8.
-SWAP: Seated Shoulder Press (Machine) / Shoulder Press (Dumbbell)
+SWAP: Overhead Press (Dumbbell) / gentler: Seated Shoulder Press (Machine)
 ```
 
 **Lat Pulldown (Cable)**
@@ -157,14 +158,15 @@ SWAP: Pull Up (Assisted) / Rope Straight Arm Pulldown
 DO: 5 x 12-30, stop 1-2 reps before failure. Rest 1 min.
 HOW: On back, knees bent, feet flat. Curl shoulder blades up. Ribs toward the pelvis. Lower slowly.
 PROGRESS: all sets at 30 -> stay there; recalculate-plan looks for a next step.
-SWAP: Reverse Crunch
+SWAP: Cable Crunch / gentler: Reverse Crunch
 ```
 
 Routine note:
 
 ```text
-Hypertrophy 3x v1.
+Muscle Building 3x v1.
 Warm-up: 5 min easy, then 2 light ramp sets before Single Leg Press (Machine) and before Kettlebell Shoulder Press.
+Range: full, but only as far as you control without pain.
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.
@@ -186,11 +188,11 @@ Exercise notes, as written to Hevy:
 **Leg Press (Machine)**
 
 ```text
-DO: 3 x 8-10, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 2 left.
+DO: 3 x 8-10, 1-2 reps short. Rest 0 s. Find a weight for 9 reps, 2 left.
 HOW: Hips on the pad, feet mid-platform. Lower under control. Knees in line with toes.
 PROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.
-SWAP: Squat (Bodyweight) / Leg Extension (Machine)
-STOP: sharp, rising or lingering pain -> stop and swap.
+SWAP: Squat (Smith Machine) / gentler: Leg Extension (Machine)
+STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.
 ```
 
 **Calf Press (Machine)**
@@ -199,7 +201,7 @@ STOP: sharp, rising or lingering pain -> stop and swap.
 DO: 5 x 12-20, last set to failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.
 HOW: Balls of feet on edge, safeties set. Press through big toes. Lower into a deep stretch. Pause at the bottom.
 PROGRESS: all sets at 20 -> add 2.5 kg, restart at 12.
-SWAP: Standing Calf Raise / Seated Calf Raise
+SWAP: Standing Calf Raise (Smith) / gentler: Seated Calf Raise
 ```
 
 **Incline Bench Press (Dumbbell)**
@@ -217,7 +219,7 @@ SWAP: Incline Bench Press (Smith Machine) / Chest Press (Machine)
 DO: 5 x 8-10, stop 1-2 reps before failure. Rest 1 min 5 s. Start light: find a weight for about 9 reps with 2 left.
 HOW: V handle on low pulley, sit tall. Torso nearly still. Handle to the stomach. Slow reach forward.
 PROGRESS: all sets at 10 -> add 5 kg, restart at 8.
-SWAP: Seated Row (Machine) / Chest Supported Incline Row (Dumbbell)
+SWAP: Chest Supported Incline Row (Dumbbell) / Seated Row (Machine)
 ```
 
 **Back Extension (Weighted Hyperextension)**
@@ -226,7 +228,7 @@ SWAP: Seated Row (Machine) / Chest Supported Incline Row (Dumbbell)
 DO: 4 x 8-10, stop 1-2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 2 left.
 HOW: Weight at the chest, pad below hips. Hinge with a flat back. Squeeze glutes to rise. Lower slowly to a stretch.
 PROGRESS: all sets at 10 -> add 1.25 kg, restart at 8.
-SWAP: Cable Pull Through / Glute Bridge
+SWAP: Romanian Deadlift (Barbell) / gentler: Cable Pull Through
 ```
 
 **Lateral Raise (Dumbbell)**
@@ -235,14 +237,15 @@ SWAP: Cable Pull Through / Glute Bridge
 DO: 5 x 12-20, last set to failure. Rest 1 min 10 s. Start light: find a weight for about 16 reps with 2 left.
 HOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lead with the elbows. Lower slowly.
 PROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12.
-SWAP: Lateral Raise (Cable) / Single Arm Lateral Raise (Cable)
+SWAP: Single Arm Lateral Raise (Cable) / Lateral Raise (Cable)
 ```
 
 Routine note:
 
 ```text
-Hypertrophy 3x v1.
+Muscle Building 3x v1.
 Warm-up: 5 min easy, then 2 light ramp sets before Leg Press (Machine) and before Incline Bench Press (Dumbbell).
+Range: full, but only as far as you control without pain.
 Missed a day? Just do the next session.
 Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.
 General guidance, not medical advice.

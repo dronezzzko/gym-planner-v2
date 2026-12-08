@@ -57,7 +57,8 @@ without pressing and never ask that question again this run. It records nothing 
 - A pain-hold question declined: write no `checkin.pain` entry for that region; the hold and its lighter loads stay
   as they are (only a "Better" or "Gone" answer ends one).
 - Pain and health declined: write no `checkin.pain` entry and no `profileChanges` for it. Say in one line that the
-  pain rule still holds (stop any exercise that hurts and use its swap) and that they can report pain at any time.
+  pain rule still holds (stop any exercise that hurts and take its gentler swap or skip it today) and that they can
+  report pain at any time.
 - The health screen, asked again after a health change, declined: write each item the user did not answer as `null`
   in `health.screen` (section 7), so the plan stays conservative (`screen_declined`, the safety text's section 2).
 - The nothing-new question (SKILL.md step 3) declined: go on as for "All good" below.
@@ -94,7 +95,7 @@ your <region> now, compared with last time?" No option is recommended.
 | --- | --- | --- |
 | Worse | It hurts more; I'll ask what it feels like. | `worse` |
 | About the same | No real change; the lighter loads stay on exercises that load it. | `same` |
-| Better | Easing off; the plan builds back up step by step. | `better` |
+| Better | Easing off; the weight builds back toward where it was, usually about half the gap at each step up. | `better` |
 | Gone | No pain at all now. | `gone` |
 
 Record each answer as a `checkin.pain` entry (`{"region", "status"}`, plus `quality` for `worse`). A timed-out or
@@ -219,7 +220,8 @@ whether to remove it from their profile; only on an explicit yes, put its region
 (section 7).
 
 **Active pain hold answered "Worse"**: ask what it feels like (`quality`), run the red-flag check, and say plainly to
-stop any exercise that hurts and use its swap (the pain rule). The engine recommends a joint-friendlier swap.
+stop any exercise that hurts and take its gentler swap or skip it today (the pain rule, `docs/skills/safety.md` section
+5: never option 1 of a SWAP line marked "gentler:" or "none gentler"). The engine recommends a joint-friendlier swap.
 
 ## 5. Follow-ups: swaps
 

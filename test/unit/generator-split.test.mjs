@@ -144,10 +144,17 @@ describe('frequency findings caused by the split (generator.md 2.11, section 5; 
 });
 
 describe('custom layouts (generator.md 2.3, DESIGN.md 6c customSessions)', () => {
-  test('a custom list of FB sessions is a full-body plan with every-pair coverage (smallest count 8 for two beginner sessions, 6.5)', () => {
+  // R-06-009 (the lead's Stage 7 rule: a floor short for want of a slot while a session has the time takes the
+  // exercise before a decision) changed this test, which read the plan's smallest count as 8: the structure of two
+  // beginner full-body sessions is still 8 (6.5), and at 90 minutes the biceps floor takes a curl beyond it, as the
+  // full_body plan of the same profile does (generator-structure.test.mjs), so the plan's smallest count is 9.
+  test('a custom list of FB sessions is a full-body plan with every-pair coverage (a structure of 8 for two beginner sessions, 6.5)', () => {
     const plan = generate({ level: 'beginner', days: 2, planType: 'custom', customSessions: [{ kind: 'FB' }, { kind: 'FB' }], cap: 90 }).plan;
     assert.deepEqual(plan.split.kinds, ['FB', 'FB']);
-    assert.equal(plan.exerciseCount.smallestCount, 8);
+    const structural = Math.max(...plan.sessions.map((s) => s.exercises.filter((x) => ['anchor', 'rotation', 'pinned'].includes(x.slot?.type) && x.slot.reason !== 'floor').length));
+    assert.equal(structural, 8);
+    assert.deepEqual(plan.sessions.flatMap((s) => s.exercises.filter((x) => x.slot?.reason === 'floor').map((x) => x.slot.muscle)), ['biceps']);
+    assert.equal(plan.exerciseCount.smallestCount, 9);
     assert.deepEqual(plan.weekly.coverageGaps, []);
   });
 

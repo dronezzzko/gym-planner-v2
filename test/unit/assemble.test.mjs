@@ -65,9 +65,17 @@ const LB_PER_KG = RULES.get('startingLoad.lbPerKg');
 // Persona 1 (generator.md 6.11) at 51 minutes, its 45 plus the 6 that the routine note's ramp sets take in each of its
 // full-body sessions (D-062, Stage 6 P8-03), so the plan is 6.11's as generator-golden recomputes it.
 const P1 = { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 51 };
+// Persona 1 at an agreed count of six: the six-exercise layout of 6.11 that generator-golden keeps as P1_SIX. The Stage 7
+// final round (R-06-009: a floor short for want of sets while a session has the time takes an exercise beyond the
+// engine-chosen count) gives P1's A a seventh exercise, the biceps floor's dumbbell curl, and with it A's hack squat 2 x 8
+// at 120 s and the face pull and cable crunch unpaired; an agreed count is the user's, so no floor goes beyond it, and
+// this layout keeps A's hack squat at 3 x 8 and 150 s, the face pull paired with the cable crunch 4 x 10-15, and the
+// hack squat on two tracks (A 3 sets, C 2).
+const P1_SIX = { ...P1, count: 6 };
 // Persona 1 at the intermediate level, whose accessory anchors keep double progression (D-091 is the beginners' rule).
 const P1_INTERMEDIATE = { ...P1, level: 'intermediate' };
-// Persona 1 with its three floors accepted (biceps, side delts, triceps; generator-golden's recomputed 6.11).
+// Persona 1 with its floors accepted (biceps, side delts, triceps; generator-golden's recomputed 6.11 before R-06-009,
+// whose one floor decision is now triceps, the biceps and side delts reaching their floors).
 const P1_OK ={ ...P1, acceptedDecisions: ['biceps', 'side_delts', 'triceps'].map((muscle) => accepted('VOLUME_BELOW_FLOOR', { muscle })) };
 const P2 = {
   level: 'intermediate',
@@ -174,9 +182,11 @@ describe('8.16 step 1: slots from the baseline', () => {
     }
   });
 
-  test('every session\'s agreedCount is the engine-chosen count for "you decide" (6 in persona 1)', () => {
+  // R-06-009 (Stage 7 final round) changed the count (6, 6, 6 before): the biceps floor takes a dumbbell curl beyond the
+  // beginner's count of 6 in A, and each session keeps its own count (generator.md 2.6 "You decide", C6).
+  test('every session\'s agreedCount is the engine-chosen count for "you decide" (7, 6 and 6 in persona 1)', () => {
     const draft = assemble(generate(P1));
-    assert.deepEqual(draft.prescription.sessions.map((s) => s.agreedCount), [6, 6, 6]);
+    assert.deepEqual(draft.prescription.sessions.map((s) => s.agreedCount), [7, 6, 6]);
   });
 
   test('an agreed count is carried as agreedCount', () => {
@@ -186,8 +196,10 @@ describe('8.16 step 1: slots from the baseline', () => {
 });
 
 describe('8.16 step 1: tracks shared by the slots that prescribe one template the same way (6c, PRO 2.1)', () => {
-  test('persona 1 has 15 tracks for 18 slots: the barbell RDL, chest press and row each serve A and C; the hack squat is A 3 sets and C 2, two tracks', () => {
-    const draft = assemble(generate(P1));
+  // R-06-009 (Stage 7 final round) changed the plan this test reads (persona 1's engine-chosen count before): A's seventh
+  // exercise left its hack squat 2 x 8 like C's, so the two-track case is persona 1 at an agreed count of six.
+  test('persona 1 at an agreed count of six has 15 tracks for 18 slots: the barbell RDL, chest press and row each serve A and C; the hack squat is A 3 sets and C 2, two tracks', () => {
+    const draft = assemble(generate(P1_SIX));
     const tracks = Object.values(draft.prescription.tracks);
     assert.equal(slotsOf(draft).length, 18);
     assert.equal(tracks.length, 15);
@@ -200,8 +212,19 @@ describe('8.16 step 1: tracks shared by the slots that prescribe one template th
     assert.deepEqual(
       hack.map((s) => [s.session, trackOf(draft, s).slots, trackOf(draft, s).base.sets]),
       [['A', [hack[0].key], 3], ['C', [hack[1].key], 2]],
-      'a slot has no set count of its own (6c), so one track for both would give C 3 sets: 2,566 s against its 2,520 s budget',
+      'a slot has no set count of its own (6c), so one track for both would give C 3 sets: 189 s more, 3,062 s against its 2,880 s budget',
     );
+  });
+
+  test('persona 1 has 15 tracks for 19 slots (R-06-009: A\'s seventh, the curl): the hack squat is 2 x 8 in A at 120 s and in C at 150 s, one track, since a rest is the slot\'s own (6c)', () => {
+    const draft = assemble(generate(P1));
+    assert.equal(slotsOf(draft).length, 19);
+    assert.equal(Object.values(draft.prescription.tracks).length, 15);
+    const hack = slotsOf(draft).filter((s) => s.entryId === 'hack_squat');
+    assert.deepEqual(hack.map((s) => [s.session, s.restSeconds]), [['A', 120], ['C', 150]]);
+    assert.equal(hack[0].trackId, hack[1].trackId);
+    assert.deepEqual(trackOf(draft, hack[0]).slots, hack.map((s) => s.key));
+    assert.equal(trackOf(draft, hack[0]).base.sets, 2);
   });
 
   test('every track holds each of its slots\' baseline prescription unchanged (generator.md 2.7), and slots prescribed alike share one', () => {
@@ -274,9 +297,10 @@ describe('8.16 step 2: track creation (progression T1, T2; top(L) for double tra
     // Dead bug 3 x 10-15: trunk work whose one primary (abs) is a small muscle, so small isolation; repsCap 30 -> 10-30.
     assert.deepEqual(trackFor(draft, 'dead_bug').rx.repRange, [10, 30]);
     // D-091: the hack squat, A's knee anchor, is a beginner's compound anchor lift, so linear at 8 fixed reps like the
-    // barbell RDL (8-12 double before).
+    // barbell RDL (8-12 double before). R-06-009 (Stage 7 final round) changed its sets (A 3 and C 2 on two tracks
+    // before): A, with the biceps floor's curl as its seventh exercise, holds it 2 x 8 like C, so one track serves both.
     const hack = trackFor(draft, 'hack_squat');
-    assert.deepEqual(hack.base, { sets: 3, repRange: [8, 8], effort: { rirMin: 2, rirMax: 3 } }, 'the first slot\'s prescription (A: 3 sets)');
+    assert.deepEqual(hack.base, { sets: 2, repRange: [8, 8], effort: { rirMin: 2, rirMax: 3 } }, 'A\'s and C\'s one prescription (2 x 8)');
     assert.equal(hack.method, 'linear');
     assert.deepEqual(trackFor(draft, 'rdl_bb').base.repRange, [8, 8]);
     assert.equal(trackFor(draft, 'rdl_bb').method, 'linear');
@@ -497,10 +521,13 @@ describe('8.16 step 4: the exercise notes (DESIGN.md 10.1, 10.2)', () => {
   });
 
   test('DO: sets x reps, the effort phrase, the rest always stated, and with an empty load the find-your-weight extra of the starting-load instruction', () => {
-    const out = generate(P1);
+    // R-06-009 (Stage 7 final round) changed the plan this test reads (persona 1's engine-chosen count before, whose A now
+    // holds the hack squat 2 x 8 at 120 s and the face pull and cable crunch unpaired): the lines below are the six-exercise
+    // layout's, which an agreed count of six still gives (generator-golden's P1_SIX).
+    const out = generate(P1_SIX);
     const draft = assemble(out, { chest_press_m: 50 });
-    // 6.11 as generator-golden recomputes it under D-091 and D-092 (time mode 4, the low rests): A0 the barbell RDL,
-    // linear 2 x 8, RIR 2-3, at its low rest 120; no load: instruction reps floor((8 + 8) / 2) = 8, RIR 3.
+    // 6.11's six-exercise layout as generator-golden recomputes it under D-091 and D-092 (time mode 4, the low rests): A0
+    // the barbell RDL, linear 2 x 8, RIR 2-3, at its low rest 120; no load: instruction reps floor((8 + 8) / 2) = 8, RIR 3.
     assert.equal(lineOf(noteOf(draft, 'A', 'A0'), 'DO'), 'DO: 2 x 8, stop 2-3 reps before failure. Rest 2 min. Start light: find a weight for about 8 reps with 3 left.');
     // A1: the hack squat, A's knee anchor, linear 3 x 8 (D-091), its rest restored to 150 by the relax pass.
     assert.equal(lineOf(noteOf(draft, 'A', 'A1'), 'DO'), 'DO: 3 x 8, stop 2-3 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 8 reps with 3 left.');
@@ -1002,8 +1029,11 @@ describe('the DraftPlan (DESIGN.md 4.11 assembleDraft, 8.16)', () => {
     }
   });
 
-  /** A load for every loaded exercise of persona 1, in kg on its default grid (barbell 20 + 2.5 k, machine 5 + 5 k, the dumbbell list). */
-  const P1_LOADS_KG = { rdl_bb: 60, hack_squat: 80, cs_row_db: 20, chest_press_m: 50, face_pull: 25, cable_crunch: 30, rdl_db: 20, leg_press: 100, calf_machine: 50, ohp_db: 15, lat_pulldown: 45, calf_db: 20, lat_raise_cable: 5 };
+  /**
+   * A load for every loaded exercise of persona 1, in kg on its default grid (barbell 20 + 2.5 k, machine 5 + 5 k, the
+   * dumbbell list); the dumbbell curl is A's seventh exercise since R-06-009 (Stage 7 final round).
+   */
+  const P1_LOADS_KG = { rdl_bb: 60, hack_squat: 80, cs_row_db: 20, chest_press_m: 50, face_pull: 25, curl_db: 10, cable_crunch: 30, rdl_db: 20, leg_press: 100, calf_machine: 50, ohp_db: 15, lat_pulldown: 45, calf_db: 20, lat_raise_cable: 5 };
 
   test('the week-one instructions decide the verdict: at a 240-character budget the dumbbell shoulder press\'s calibration note does not fit, so the draft fails C14 unstamped, as validatePlan finds on {prescription, draft: {loads}} and not on the bare prescription (S4-10 review R05, RR03)', () => {
     // Persona 1 with its three floors accepted, every loaded exercise at high confidence without an instruction, except
@@ -1192,15 +1222,16 @@ describe('GENERATOR_SELF_CHECK on a deliberately corrupted ok plan (generator.md
   });
 
   test('an ok baseline whose session A is pushed past its budget by a longer rest inside its range (the validator\'s C5)', () => {
-    // A is 14 s under its 2,880 s budget (6.11 as generator-golden recomputes it under D-091 and D-092, with its ramp
-    // sets: 2,506 + 4 x 90 = 2,866); the barbell RDL's rest 120 -> 150 (its default, inside the compound range 120-180)
-    // between its 2 sets adds 30 s: 2,896 s. The plan still claims ok and 2,866 s. The ramp sets are written (warmupSets
-    // true), which times them exactly as the routine note's described ones (D-062) and puts them in the plan's sets,
-    // where every C5 reads them.
+    // A is 0.5 s under its 2,880 s budget (6.11 as generator-golden recomputes it for R-06-009, with its ramp sets:
+    // 2,519.5 + 4 x 90 = 2,879.5; R-06-009, the Stage 7 final round's curl beyond the count in A, changed it from 2,506 +
+    // 4 x 90 = 2,866); the barbell RDL's rest 120 -> 150 (its default, inside the compound range 120-180) between its 2
+    // sets adds 30 s: 2,909.5 s. The plan still claims ok and 2,879.5 s. The ramp sets are written (warmupSets true),
+    // which times them exactly as the routine note's described ones (D-062) and puts them in the plan's sets, where every
+    // C5 reads them.
     const out = generate({ ...P1_OK, warmupSets: true });
     const plan = structuredClone(out.plan);
     const a = sessionOf(plan, 'A');
-    assert.equal(a.estimatedSec, 2866);
+    assert.equal(a.estimatedSec, 2879.5);
     assert.deepEqual([a.exercises[0].entryId, a.exercises[0].restSeconds, a.exercises[0].supersetGroup, workingSetsOf(a.exercises[0])], ['rdl_bb', 120, null, 2]);
     a.exercises[0].restSeconds = 150;
     expectSelfCheck(() => assemble({ ...out, plan }), 'session A over its cap');

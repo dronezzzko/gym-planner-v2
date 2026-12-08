@@ -486,8 +486,9 @@ describe('options are priced by one re-run each with the changed input (generato
     ['persona 1, agreed count 3', { ...P1, count: 3 }],
     ['persona 1, supersets declined', { ...P1, supersets: 'no' }],
     // Persona 2 is ok at 75 minutes since Stage 6 P8-F02 (no options), and at 72 since Stage 7 R-06-047 (its focus room
-    // is made where it costs no floor); at 66 it needs a decision.
-    ['persona 2 at 66 minutes', { ...P2, cap: 66 }],
+    // is made where it costs no floor), and at 66 since the Stage 7 final round (R-06-047: its practice is limited to the
+    // heavy exposure where more would take a floor the plan without the focus meets); at 64 it needs a decision.
+    ['persona 2 at 64 minutes', { ...P2, cap: 64 }],
   ];
 
   for (const [name, o] of cases) {

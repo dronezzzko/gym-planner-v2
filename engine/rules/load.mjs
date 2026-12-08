@@ -26,7 +26,9 @@ const OBJECT_LEVEL_KEYWORDS = new Set([
   'properties',
 ]);
 const MAX_LISTED_PROBLEMS = 50;
-const COACHING_KINDS = new Set(['evidence', 'heuristic', 'brief']);
+const COACHING_KINDS = new Set(['evidence', 'heuristic', 'brief', 'owner']);
+// An owner key's rationale names the docs/DECISIONS.md entry that set its value, for example "D-096 (2)".
+const DECISION_ID = /\bD-[0-9]{3}\b/;
 const UNVERIFIED_WORD = /\b(?:un|non)-?verif/i;
 const VERIFY_WORD = /\bverif/i;
 const NEGATION_BEFORE_VERIFY = /\b(?:no|not|none|nor|neither|never|nothing|without|cannot|until|absent|absence|awaiting|(?:yet|remains?) to)\b|n['’]t\b/i;
@@ -58,8 +60,9 @@ const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 const CLAIM_ID = /^(.+)#([1-9][0-9]*)$/;
 
 /**
- * Exactly the 153 rules keys of DESIGN.md 6b, in its order (`warmup.shortCap`, D-074's short-cap ramp, follows
- * `warmup.minLoad`).
+ * Exactly the 155 rules keys of DESIGN.md 6b, in its order (`warmup.shortCap`, D-074's short-cap ramp, follows
+ * `warmup.minLoad`; `progression.painBuildBackShareBp`, D-096 (2)'s pain build-back share, and
+ * `progression.volumeDownSetsLess`, the reactive set cut, follow `progression.buildBackSteps`; R-06-001).
  * @type {readonly string[]}
  */
 export const RULE_KEYS = Object.freeze([
@@ -170,6 +173,8 @@ export const RULE_KEYS = Object.freeze([
   'progression.skip',
   'progression.calibrationAskAfterRuns',
   'progression.buildBackSteps',
+  'progression.painBuildBackShareBp',
+  'progression.volumeDownSetsLess',
   'progression.proposals',
   'signals.window',
   'signals.broadDrop',
@@ -262,7 +267,8 @@ let cachedSchema = null;
  * @typedef {object} RuleParam a parameter record of DESIGN.md 6b
  * @property {any} value
  * @property {string} unit
- * @property {'evidence' | 'heuristic' | 'engineering' | 'platform' | 'brief'} kind
+ * @property {'evidence' | 'heuristic' | 'engineering' | 'platform' | 'brief' | 'owner'} kind `owner`: a coaching
+ *   value the project owner decided (a docs/DECISIONS.md entry its rationale names)
  * @property {string} rationale
  * @property {string[]} sources registry source or claim ids
  * @property {'high' | 'moderate' | 'low' | null} confidence
@@ -539,7 +545,8 @@ function headerProblems(raw) {
   return [problem('generated', 'generated', 'DATE', `generated is ${raw.generated}, which is not a calendar date.`)];
 }
 
-// The kind rules of DESIGN.md 6b, R-06-002 and D-019 that need no registry; checkRuleSources holds the others.
+// The kind rules of DESIGN.md 6b, R-06-002 and D-019 that need no registry; checkRuleSources holds the others. An
+// `owner` key is a coaching rule (sources and a confidence) whose rationale also names the owner's decision.
 function recordProblems(parameters) {
   const out = [];
   for (const key of RULE_KEYS) {
@@ -569,6 +576,14 @@ function recordProblems(parameters) {
         'UNVERIFIED_LABEL',
         `does not say that the value is unverified; ${key} is a heuristic (no verified source yet), and a heuristic's rationale ` +
           'says so, for example "Unverified: no verified source sets this value." (DESIGN.md 6b, R-02-024).',
+      );
+    }
+    if (kind === 'owner' && !isBlank(record.rationale) && !DECISION_ID.test(record.rationale)) {
+      report(
+        ['rationale'],
+        'OWNER_DECISION',
+        `names no decision; ${key} is the owner's decision (kind owner), so its rationale names the ` +
+          'docs/DECISIONS.md entry that set the value, for example "D-096 (2)" (BRIEF §2).',
       );
     }
     if (kind === 'brief' && isBlank(record.brief)) {

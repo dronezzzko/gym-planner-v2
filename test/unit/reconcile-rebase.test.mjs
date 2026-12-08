@@ -60,6 +60,7 @@ import {
   ws,
   wx,
 } from './reconcile-fixtures.test.mjs';
+import * as progress from './progress-harness.test.mjs';
 import { floorG } from '../../engine/load/grid.mjs';
 import { coversTrack, easyWeekOverlay, painOverlay, renderTrack, volumeDownOverlay } from '../../engine/progress/overlays.mjs';
 
@@ -1440,6 +1441,121 @@ describe('supersetSource (2.4 step 4; DESIGN.md 6c, 8.1 change 96)', () => {
     assert.deepEqual(rebased.adoptedSlots, ['B4']);
     assert.deepEqual(planProblems(rebased.plan), []);
   });
+});
+
+// D-091 (BRIEF §6 Experience; R-06-057): a beginner's loaded compound anchor lift is linear, and every swap-in reads the
+// anchor of the slot it takes (progression design 2.22, `anchorOf`: a slot whose origin is `slotType` anchor). An
+// exercise swapped in in the app takes the place of the slot it replaced, so its new slot keeps that slot's knee, hip,
+// push or pull anchor, as an exercise the engine swaps in keeps its slot's origin; without it a later engine swap-in
+// into that slot could not see the anchor and would put a beginner's anchor lift on double progression. A swap for a
+// slot that fills no anchor, and every addition, is `adopted`.
+describe('an exercise swapped in in the app keeps the anchor of the slot it replaced (D-091)', () => {
+  const anchored = (session, index, anchor) => (p) => {
+    p.prescription.sessions[session].slots[index].origin = { slotType: 'anchor', anchor };
+  };
+
+  test('Hack Squat swapped in for Leg Press, B\'s knee anchor: slot B4\'s origin is that knee anchor', () => {
+    const { plan, report } = e7(anchored(1, 1, 'knee'));
+    const rebased = rebaseWith(plan, report, ['removal', 'Put them back']);
+    const b4 = slotOf(rebased.plan, 'B', 'B4');
+    assert.deepEqual([b4.templateId, b4.managed], [T.HACK_SQUAT, true]);
+    assert.deepEqual(b4.origin, { slotType: 'anchor', anchor: 'knee' });
+    assert.deepEqual(swapIns(rebased).map((a) => a.replaces), ['B1']);
+    assert.deepEqual(planProblems(rebased.plan), []);
+  });
+
+  test('the same swap for a Leg Press that fills no anchor (a count slot): slot B4 is adopted', () => {
+    const { plan, report } = e7();
+    assert.deepEqual(slotOf(plan, 'B', 'B1').origin, { slotType: 'count' }, 'test setup: fixture F\'s slots fill no anchor');
+    const rebased = rebaseWith(plan, report, ['removal', 'Put them back']);
+    assert.deepEqual(slotOf(rebased.plan, 'B', 'B4').origin, { slotType: 'adopted' });
+  });
+
+  test('an exercise added in the app replaces no slot and is adopted, even beside an anchor', () => {
+    const plan = fixtureF(null);
+    anchored(1, 1, 'knee')(plan);
+    const face = { templateId: T.FACE_PULL, trackKey: null, supersetId: null, restSeconds: 60, note: null, sets: [0, 1, 2].map(() => nset('normal', 20, null, [12, 15])) };
+    const report = reportFor(plan, { B: currentOf(plan, 'B', LATER, (c) => { c.exercises.push(face); }) });
+    const rebased = rebase(plan, report, answersFile(plan, report, {}));
+    assert.deepEqual(slotOf(rebased.plan, 'B', 'B4').origin, { slotType: 'adopted' });
+    assert.deepEqual(slotOf(rebased.plan, 'B', 'B1').origin, { slotType: 'anchor', anchor: 'knee' }, 'the kept anchor is unchanged');
+  });
+
+  test('Seated Leg Curl swapped in for RDL, B\'s hip anchor, with a failure set: the anchor stays with slot B4 whether "Put plan\'s back" keeps it managed or "Keep mine unmanaged" leaves it the user\'s', () => {
+    const plan = fixtureF(null);
+    anchored(1, 2, 'hip')(plan);
+    for (const label of ["Put plan's back", 'Keep mine unmanaged']) {
+      const report = reportFor(plan, { B: currentOf(plan, 'B', LATER, (c) => { c.exercises[2] = seatedWithFailure(); }) });
+      const rebased = rebaseWith(plan, report, ['set-type', label]);
+      const b4 = slotOf(rebased.plan, 'B', 'B4');
+      assert.deepEqual([b4.templateId, b4.managed], [T.SEATED_LEG_CURL, label === "Put plan's back"], label);
+      assert.deepEqual(b4.origin, { slotType: 'anchor', anchor: 'hip' }, label);
+      assert.deepEqual(planProblems(rebased.plan), [], label);
+    }
+  });
+
+  test('a second app swap of that slot carries the anchor on: Leg Press -> Hack Squat (B4) -> Leg Extension (B5)', () => {
+    const { plan, report } = e7(anchored(1, 1, 'knee'));
+    const first = rebaseWith(plan, report, ['removal', 'Put them back']);
+    // The next run's head: the first run's rebased plan with B's baseline now Hevy's routine as that run wrote it.
+    const head = structuredClone(first.plan);
+    head.runtime.pushed.B.baseline = structuredClone(statusOf(first, 'B').acknowledge);
+    const C = currentOf(head, 'B', '2026-11-26T08:00:00.000Z', (c) => {
+      const at = c.exercises.findIndex((e) => e.templateId === T.HACK_SQUAT);
+      c.exercises[at] = { ...c.exercises[at], templateId: T.LEG_EXTENSION, trackKey: null, sets: [0, 1, 2].map(() => nset('normal', 50, null, [10, 15])) };
+    });
+    const second = reconcile(head, workoutCache(), readsFor(head, { B: C }), reconcileCtx(head, { runId: 'run-0008' }));
+    const rebased = rebase(head, second, answersFile(head, second, {}));
+    const b5 = slotOf(rebased.plan, 'B', 'B5');
+    assert.deepEqual([b5.templateId, b5.origin], [T.LEG_EXTENSION, { slotType: 'anchor', anchor: 'knee' }]);
+    assert.deepEqual(swapIns(rebased).map((a) => a.replaces), ['B4']);
+  });
+
+  // The next run's engine swap-in reads the origin this rebase gave the slot (recalculate.mjs `anchorOf`). The head, on
+  // the progression tests' toy database: a beginner with Bench Press (Barbell) as each session's push anchor and Leg
+  // Press as A's and C's knee anchor, all linear; in B the user swapped Leg Press for Squat (Barbell) in the app in an
+  // earlier run, so B2 holds the squat with the origin the rebase gives such a swap. This run the user asks to swap the
+  // squat for Goblet Squat (an accessory-role squat): in the knee anchor it is a main lift, linear at
+  // rx.linear.repsOther; with the origin of a swap for a slot that fills no anchor it is double progression.
+  for (const anchor of [true, false]) {
+    test(`a later engine swap-in reads it: a beginner's Goblet Squat requested for the slot an app swap gave Squat (Barbell) is ${anchor ? 'linear in Leg Press\'s knee anchor' : 'double when the slot filled no anchor'}`, () => {
+      const { plan, report } = e7(anchor ? anchored(1, 1, 'knee') : null);
+      const origin = slotOf(rebaseWith(plan, report, ['removal', 'Put them back']).plan, 'B', 'B4').origin;
+      assert.deepEqual(origin, anchor ? { slotType: 'anchor', anchor: 'knee' } : { slotType: 'adopted' }, 'the rebase\'s origin for the app swap');
+      const P = progress;
+      const T2 = (id) => P.toyEntry(id).hevy.templateId;
+      const LAST = '2026-11-20T17:00:00Z';
+      const knee = anchor ? { slotType: 'anchor', anchor: 'knee' } : { slotType: 'rotation' };
+      const linear = { method: 'linear', grid: P.GRID.BAR, range: [8, 8], effort: [2, 3], target: 8, lastExposureAt: LAST };
+      const tracks = [
+        P.makeTrack({ templateId: T2('bench_press_barbell'), entryId: 'bench_press_barbell', ...linear, load: 6000, slots: ['A0', 'B0', 'C0'] }),
+        P.makeTrack({ templateId: T2('leg_press'), entryId: 'leg_press', ...linear, load: 10000, slots: ['A1', 'C1'], role: 'accessory' }),
+        P.makeTrack({ templateId: T2('squat_barbell'), entryId: 'squat_barbell', ...linear, load: 6000, slots: ['B2'] }),
+      ];
+      const at = (key, entryId, extra) => P.makeSlot({ key, entryId, templateId: T2(entryId), scheme: 'linear', ...extra });
+      const squat = { ...at('B2', 'squat_barbell', { restSource: 'user' }), origin: structuredClone(origin) };
+      const sessions = [
+        P.makeSession('A', [at('A0', 'bench_press_barbell', { slotType: 'anchor', anchor: 'push' }), at('A1', 'leg_press', knee)]),
+        P.makeSession('B', [at('B0', 'bench_press_barbell', { slotType: 'anchor', anchor: 'push' }), squat]),
+        P.makeSession('C', [at('C0', 'bench_press_barbell', { slotType: 'anchor', anchor: 'push' }), at('C1', 'leg_press', knee)]),
+      ];
+      const head = P.makePlan({
+        tracks, sessions, profile: { experience: { stated: 'beginner', confirmed: 'beginner', returning: false } },
+        planState: { lastEasyWeekEnd: '2026-11-01T09:00:00Z' }, runtime: { activeFrom: '2026-09-01T10:00:00Z' }, header: { createdAt: '2026-11-21T09:00:00Z' },
+      });
+      const candidate = P.runRecalc({ plan: head, exposures: [], runAt: '2026-11-24T09:00:00Z', requests: [{ kind: 'SWAP', slot: 'B2', reason: 'dislike', entryId: 'goblet_squat' }] });
+      const slots = candidate.plan.prescription.sessions.flatMap((s) => s.slots).filter((s) => s.entryId === 'goblet_squat');
+      assert.equal(slots.length, 1, 'the requested swap was made');
+      const track = candidate.plan.prescription.tracks[slots[0].trackId];
+      const want = anchor ? 'linear' : 'double';
+      assert.deepEqual([track.method, slots[0].scheme], [want, want]);
+      if (anchor) {
+        const reps = P.R.get('rx.linear').repsOther;
+        assert.deepEqual(track.base.repRange, [reps, reps]);
+        assert.deepEqual(slots[0].origin, { slotType: 'anchor', anchor: 'knee' }, 'the engine\'s swap keeps the slot\'s anchor');
+      }
+    });
+  }
 });
 
 describe('Rebased (DESIGN.md 4.13)', () => {

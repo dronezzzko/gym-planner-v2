@@ -1,33 +1,34 @@
-Thanks, I've got all your answers. Here's the preview. Nothing has been sent yet.
+I've checked a preview of the new plan. Nothing has been sent to Hevy yet. The plan passed all its checks, and no proposals or warnings came up.
 
-You got more reps on Leg Press, Calf Press, Standing Calf Raise, Weighted Back Extension, Lat Pulldown and Lateral Raise, and held every Plank set for the full 40 seconds.
+Your answers: your own Chest Press weight in **A - Full Body** stays, and the rep ranges go back on every set where Hevy had replaced them with fixed reps. Your Chest Press in A now has its own numbers and progresses separately from Chest Press in C. Both are at 40 kg this time.
 
 **A - Full Body**
-- **Chest Press (Machine): 35 kg × 8-14 → 40 kg × 8-13, starting at 8 reps.** This is the change you made in the app, and I've kept it. The top of the range drops by one because the machine's next 5 kg step is a smaller jump at 40 kg, so you need less room before taking it.
-- **Plank: 2 × 40 s → 2 × 45 s.** Every set reached 40 s, so it goes up 5 s.
-- Unchanged: Back Extension (Hyperextension), Single Leg Press (Machine), Seated Row (Machine), Rear Delt Reverse Fly (Machine).
+- Chest Press (Machine): 35 kg → 40 kg, 3 × 8. This is your change, kept.
+- Single Leg Press (Machine): 75 kg → 80 kg, 2 × 8. All sets reached 8 reps at the planned effort, so the weight goes up one step.
+- Seated Row (Machine): 35 kg → 40 kg, 2 × 8. Same reason.
+- Plank: 3 × 40 s → 3 × 45 s. You held every set for the full 40 s, so each hold gets 5 s longer.
+- Unchanged: Back Extension (Hyperextension), Rear Delt Reverse Fly (Machine).
 
 **B - Full Body**
-- Leg Press (Machine): 75 kg, aim for 11 reps (was 10)
-- Calf Press (Machine): 45 kg, aim for 16 reps (was 15)
-- Back Extension (Weighted Hyperextension): 0 kg added, aim for 11 reps (was 10)
-- Lat Pulldown (Cable): 35 kg, aim for 14 reps (was 13), the top of its 8-14 range
-- Unchanged: Seated Shoulder Press (Machine), Crunch.
+- Seated Shoulder Press (Machine): 15 kg → 20 kg, 3 × 8. All sets reached 8 reps at the planned effort.
+- Lat Pulldown (Cable): 35 kg → 40 kg, 2 × 8. Same reason.
+- Back Extension (Weighted Hyperextension): 2.5 kg added → 3.75 kg added, 2 × 8. Same reason.
+- Calf Press (Machine): stays at 45 kg, 12–20 reps. The aim goes from 15 to 16 reps: your reps went up at this weight, so the new aim is one rep more than your weakest set.
+- Unchanged: Leg Press (Machine), Crunch.
 
 **C - Full Body**
-- Lateral Raise (Dumbbell): 7.5 kg per dumbbell, aim for 11 reps (was 9)
-- Standing Calf Raise (Machine): 45 kg, aim for 16 reps (was 15)
-- Unchanged: Single Leg Press (Machine), Back Extension (Hyperextension), Chest Press (Machine), Seated Row (Machine).
+- Single Leg Press (Machine): 75 kg → 80 kg, 2 × 8. All sets reached 8 reps at the planned effort.
+- Chest Press (Machine): 35 kg → 40 kg, 2 × 8. Same reason.
+- Seated Row (Machine): 35 kg → 40 kg, 3 × 8. Same reason.
+- Lateral Raise (Dumbbell): stays at 7.5 kg per dumbbell, 9–23 reps. The aim goes from 9 to 11 reps: your reps went up, so the new aim is one rep more than your weakest set.
+- Standing Calf Raise (Machine): stays at 45 kg, 12–20 reps. The aim goes from 15 to 16 reps, for the same reason.
+- Unchanged: Back Extension (Hyperextension).
 
-**Why these changes:** On all the "aim for" lines the weight stays the same and the reps go up. Your reps rose at these weights, and each new aim is one more than your weakest set at that weight. The new aims appear on each exercise's note in Hevy ("aim for 11"), and the set rows keep the rep range. As you chose, the rep ranges go back on the sets in all three routines.
+**Notes:** For the three exercises with a new aim, the set rows in Hevy keep the rep range and the new aim appears in the exercise note ("aim for 16"). The Plank note now says 45 s.
 
-**Chest Press in C:** you raised the weight in A only, so in C it stays at the plan's 35 kg × 8-14 and progresses separately from A. If you want 40 kg there as well, change it in C in the Hevy app. The next update will pick that up, though it may ask you to confirm, as it did today.
-
-**What gets written:** the three existing routines (A, B and C - Full Body) are updated in Hevy, and the new plan version is saved locally. Nothing new or permanent is created.
+**What gets written:** updates to your three existing routines in Hevy (A, B and C - Full Body) and to your local plan. Nothing new is created.
 
 **Apply these changes?**
-- a. Change something: tell me what to adjust, and I'll show a new preview.
-- b. Apply changes: updates routines A, B and C in Hevy and saves the plan locally.
-- c. Not now: nothing is sent or saved, and the next update starts from these same workouts.
-
-Reply with the letter or the label.
+a) Change something: tell me what to adjust, and I'll show a new preview.
+b) Apply changes: update the three Hevy routines and your local plan as shown above.
+c) Not now: nothing is sent or saved, and your next update starts from these same workouts.

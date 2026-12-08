@@ -394,6 +394,33 @@ describe('the pain build-back closes half the remaining gap per step up (D-096 (
     assert.equal(nextStep(press(4000), R).load, 4500);
     assert.equal(nextStep(press(4000, 5000, { counters: { loadDowns: [] } }), R).load, 4250);
   });
+
+  // R-06-001: the share is the rules file's progression.painBuildBackShareBp (the owner's 5000 bp), not a number in the
+  // engine's code. Bench at 62.5 kg under an 80 kg pain ceiling, a 17.5 kg gap: 2,500 bp aims at 66.875 and rounds down
+  // to 65; 7,500 bp aims at 75.625 and rounds down to 75; 10,000 bp goes straight back to 80 (D-065 option (c)) and
+  // clears the ceiling; 1 bp aims below the next grid load, so the one-step minimum gives 65. With the shipped 5,000 bp
+  // every one of these is 70 kg.
+  test('the share comes from the rules file (progression.painBuildBackShareBp): bench 62.5 under 80 kg -> 65 at 2,500 bp, 75 at 7,500, 80 at 10,000 (ceiling cleared), 65 at 1 bp', () => {
+    const bench = makeTrack({
+      templateId: '79D0BB3A', grid: GRID.BAR, range: [8, 12], effort: [1, 2], load: 6250, target: 8, ceiling: 8000,
+      counters: { loadDowns: [painMark(8000)] },
+    });
+    const ex = makeExposure({ id: 'w-1', trackId: 'tr-79D0BB3A-1', at: '2026-11-02T17:00:00Z', sets: at(62.5, 12, 12, 12) });
+    const cases = [[2500, 6500, 8000], [7500, 7500, 8000], [10000, 8000, null], [1, 6500, 8000], [5000, 7000, 8000]];
+    for (const [share, load, ceiling] of cases) {
+      const rules = makeRules({ 'progression.painBuildBackShareBp': share });
+      const result = runDecide(bench, [ex], decideContext(), rules);
+      assertDecision(result, { kind: 'LOAD_UP', load }, rules);
+      assert.equal(result.stateAfter.ceiling, ceiling, `ceiling at ${share} bp`);
+      assert.equal(api('nextStep')(bench, rules).load, load, `nextStep at ${share} bp`);
+    }
+  });
+
+  test('a re-entry ceiling ignores the pain share: one grid step at any progression.painBuildBackShareBp', () => {
+    const rules = makeRules({ 'progression.painBuildBackShareBp': 10000 });
+    const result = runDecide(press(4000, 5000, { counters: { loadDowns: [] } }), [top10('w-1', '02', 40)], decideContext(), rules);
+    assertDecision(result, { kind: 'LOAD_UP', load: 4250 }, rules);
+  });
 });
 
 // setCeiling and clearCeiling ([PRO 2.14], [PRO 2.15]; D-096 (2)): which ceilings are a pain build-back's.

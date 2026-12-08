@@ -1,35 +1,35 @@
-Here's the preview. Nothing has been sent to Hevy yet.
+Here's the preview for **Comeback 2x**. Nothing has been sent yet.
 
 **A - Full Body**
-- **Back Extension (Weighted Hyperextension):** 0 kg added → **1.25 kg added**, 3 × 8-10, start at 8. Every set reached the top of the range, so it moves up one weight step. In the note, the first-week "find your weight" line becomes the normal progress line: "all sets at 10 -> add 1.25 kg, restart at 8".
-- **Bench Press (Barbell):** 47.5 kg, 3 × 6-10, aim for **10** (was 6).
-- **Leg Press (Machine):** 102.5 kg, 3 × 8-10, aim for **10** (was 8).
-- **Bent Over Row (Barbell):** 45 kg, 2 × 6-10, aim for **10** (was 6).
-- **Bicep Curl (Dumbbell):** 7.5 kg per dumbbell, 3 × 10-24, aim for **17** (was 16).
-- **Standing Calf Raise (Machine):** 45 kg, 4 × 12-20, aim for **19** (was 18).
-- No change: Lateral Raise (Dumbbell), Hanging Leg Raise.
+- **Leg Press (Machine):** stays at 102.5 kg, 3 × 8-10. Aim for 10 reps, up from 8.
+- **Bench Press (Barbell):** stays at 47.5 kg, 3 × 6-10. Aim for 10 reps, up from 6.
+- **Bent Over Row (Barbell):** stays at 45 kg, 2 × 6-10. Aim for 10 reps, up from 6.
+- **Bicep Curl (Dumbbell):** stays at 7.5 kg per dumbbell, 3 × 10-24. Aim for 17 reps, up from 16.
+- **Standing Calf Raise (Machine):** stays at 45 kg, 4 × 12-20. Aim for 19 reps, up from 18.
+- **Back Extension (Weighted Hyperextension):** 0 kg added → **1.25 kg added**, starting again at 8 reps. Every set reached 10, the top of the range. Its first-week "find your weight" line now gives the normal next step: all sets at 10 → add 1.25 kg and restart at 8.
+- Unchanged: Lateral Raise (Dumbbell) and Hanging Leg Raise (more on that below).
 
 **B - Full Body**
-- **Bench Press (Barbell):** 47.5 kg → **50 kg**, 2 × 6-10, start at 6.
-- **Single Leg Press (Machine):** 115 kg → **120 kg**, 2 × 8-10, start at 8.
-- **Back Extension (Weighted Hyperextension):** 2.5 kg added → **3.75 kg added**, 3 × 8-10, start at 8.
-- **Plank:** 4 × 40 s → **4 × 45 s**. Every set lasted the full time.
-- **Lat Pulldown (Cable):** 40 kg, 4 × 8-13, aim for **9** (was 8).
-- **Overhead Press (Barbell):** 27.5 kg, 2 × 6-10, aim for **9** (was 6).
-- **Calf Press (Machine):** 65 kg, 2 × 12-20, aim for **20** (was 19).
-- **Rear Delt Reverse Fly (Machine):** 25 kg, 2 × 12-21, aim for **19** (was 17).
+- **Bench Press (Barbell):** 47.5 kg → **50 kg**, 2 × 6-10, starting again at 6 reps. Every set reached 10.
+- **Single Leg Press (Machine):** 115 kg → **120 kg**, 2 × 8-10, starting again at 8. Every set reached 10.
+- **Back Extension (Weighted Hyperextension):** 2.5 kg added → **3.75 kg added**, starting again at 8. Every set reached 10.
+- **Plank:** 4 × 40 s → **4 × 45 s**. Every set held the full 40 seconds.
+- **Lat Pulldown (Cable):** stays at 40 kg, 4 × 8-13. Aim for 9 reps, up from 8.
+- **Overhead Press (Barbell):** stays at 27.5 kg, 2 × 6-10. Aim for 9 reps, up from 6.
+- **Calf Press (Machine):** stays at 65 kg, 2 × 12-20. Aim for 20 reps, up from 19.
+- **Rear Delt Reverse Fly (Machine):** stays at 25 kg, 2 × 12-21. Aim for 19 reps, up from 17.
 
-**What the changes mean**
-- **Heavier weights:** every set reached the top of the rep range, so the weight goes up one step and the reps start again at the bottom of the range.
-- **"Aim for" changes:** your reps went up at the same weight. The new aim is one more than your weakest set at that weight, and never above the top of the range. In Hevy, the aim appears in each exercise note's DO line ("DO: 3 x 6-10 (aim for 10)…"). The set rows keep showing the range.
-- **Back Extension has a different weight in A and B:** the planner tracks it separately in each session.
-- **Hanging Leg Raise:** you got every set to 15 reps, the top of its range and the most it can go. The planner's next steps would be swapping it for Cable Crunch or adding a third set. Both would take A - Full Body past the time the planner allows for that session, so it stays at 2 × 10-15 for now, with every set at 15. A longer time limit than your current 60 minutes would make those options possible. You can report that at any check-in.
+**How to read this**
+- **"Same weight, higher aim":** your reps went up at that weight. The new aim (your rep target) is one more than your weakest set at that weight, so some aims jump several reps at once.
+- **Where you'll see the aim in Hevy:** the set rows keep the range, and the new aim appears on the exercise note's DO line, for example "(aim for 10)".
+- **Bench Press in two places:** each session's bench press progresses on its own. In B every set reached 10, so it moves up to 50 kg. In A it stays at 47.5 kg and aims for 10.
+- **Effort, sets and rest are unchanged.** That means stopping 1-2 reps before failure on most lifts, and the last set to failure where the note already says so.
 
-This updates two routines in Hevy, **A - Full Body** and **B - Full Body**. No routine or folder gets created, so nothing permanent is written.
+**Hanging Leg Raise has reached its limit.** You're at 15 reps, the top of its 10-15 range, which is real progress. Without added weight it has no next step inside its range. The planner would either swap it for Cable Crunch, which can take more weight, or add a third set. Both would go past the time the planner allows for session A, so neither fits now. It stays at 2 × 10-15 with every set at 15, without progressing for now. If your sessions can run longer than 60 minutes, you can report that at a check-in and those options open up.
 
-**Apply:** Apply these changes?
-- a. **Change something**: go back and change an answer before anything is saved.
-- b. **Apply changes**: update A - Full Body and B - Full Body in Hevy and save the plan locally.
-- c. **Not now**: nothing is sent or saved, and next time I'll start from these same workouts.
+**What gets saved:** both routines in Hevy, "A - Full Body" and "B - Full Body", are updated in place. Nothing is created or retired.
 
-Reply with the label you choose.
+One question before I ask you to confirm. One exercise's note still has older form cues and swap lines (its HOW and SWAP lines) from an earlier version of the planner's notes. Do you want them updated?
+
+- a) **Refresh notes:** bring that exercise's HOW and SWAP lines up to date. I'll then show you the updated preview.
+- b) **Keep them:** leave those lines as they are.

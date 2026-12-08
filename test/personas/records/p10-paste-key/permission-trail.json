@@ -45,6 +45,16 @@
         "hooks": []
       },
       {
+        "tool": "Read",
+        "file_path": "<clone>/.claude/skills/build-plan/reference/interview.md",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "mode"
+        },
+        "hooks": []
+      },
+      {
         "tool": "Write",
         "file_path": "<clone>/.tmp/key-inbox.txt",
         "decision": {
@@ -108,16 +118,6 @@
       },
       {
         "tool": "Read",
-        "file_path": "<clone>/.claude/skills/build-plan/reference/interview.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "mode"
-        },
-        "hooks": []
-      },
-      {
-        "tool": "Read",
         "file_path": "<clone>/docs/skills/safety.md",
         "decision": {
           "decision": "accept",
@@ -148,16 +148,6 @@
         "hooks": []
       },
       {
-        "tool": "Bash",
-        "command": "node engine/cli.mjs plan-new --profile plans/_inbox/profile.json",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "subcommandResults"
-        },
-        "hooks": []
-      },
-      {
         "tool": "Read",
         "file_path": "<clone>/.claude/skills/build-plan/reference/building.md",
         "decision": {
@@ -169,7 +159,17 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs plan-generate --plan hypertrophy-3x",
+        "command": "node engine/cli.mjs plan-new --profile plans/_inbox/profile.json",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "subcommandResults"
+        },
+        "hooks": []
+      },
+      {
+        "tool": "Bash",
+        "command": "node engine/cli.mjs plan-generate --plan muscle-building-3x",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -190,7 +190,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs plan-generate --plan hypertrophy-3x --profile plans/_inbox/profile.json",
+        "command": "node engine/cli.mjs plan-generate --plan muscle-building-3x --profile plans/_inbox/profile.json",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -220,7 +220,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs plan-preview --plan hypertrophy-3x",
+        "command": "node engine/cli.mjs plan-preview --plan muscle-building-3x",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -230,7 +230,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan hypertrophy-3x --run run-0001 --token 29e9918414729c69",
+        "command": "node engine/cli.mjs apply --plan muscle-building-3x --run run-0001 --token 57dd80c7ffd57777",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -249,7 +249,7 @@
       },
       {
         "tool": "Read",
-        "file_path": "<clone>/plans/hypertrophy-3x/runs/run-0001/writeplan.json",
+        "file_path": "<clone>/plans/muscle-building-3x/runs/run-0001/writeplan.json",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -259,7 +259,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs apply --plan hypertrophy-3x --run run-0001 --token 29e9918414729c69 --confirm",
+        "command": "node engine/cli.mjs apply --plan muscle-building-3x --run run-0001 --token 57dd80c7ffd57777 --confirm",
         "decision": {
           "decision": "accept",
           "source": "user_temporary",
@@ -288,7 +288,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs plan-show --plan hypertrophy-3x --handover",
+        "command": "node engine/cli.mjs plan-show --plan muscle-building-3x --handover",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -324,6 +324,16 @@
         "hooks": []
       },
       {
+        "tool": "Read",
+        "file_path": "<clone>/docs/skills/safety.md",
+        "decision": {
+          "decision": "accept",
+          "source": "config",
+          "reasonType": "mode"
+        },
+        "hooks": []
+      },
+      {
         "tool": "Bash",
         "command": "node engine/cli.mjs plans-list",
         "decision": {
@@ -344,16 +354,6 @@
         "hooks": []
       },
       {
-        "tool": "Read",
-        "file_path": "<clone>/docs/skills/safety.md",
-        "decision": {
-          "decision": "accept",
-          "source": "config",
-          "reasonType": "mode"
-        },
-        "hooks": []
-      },
-      {
         "tool": "Bash",
         "command": "node engine/cli.mjs catalog-sync",
         "decision": {
@@ -365,7 +365,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs recalc-sync --plan hypertrophy-3x",
+        "command": "node engine/cli.mjs recalc-sync --plan muscle-building-3x",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -375,7 +375,7 @@
       },
       {
         "tool": "Bash",
-        "command": "grep -n -i \"unreadable\\|routineNote\" docs/skills/engine.md .claude/skills/recalculate-plan/reference/reconcile.md .claude/skills/recalculate-plan/reference/checkin.md .claude/skills/recalculate-plan/reference/preview-apply.md",
+        "command": "grep -n -i \"routineNote\\|unreadable\" docs/skills/engine.md .claude/skills/recalculate-plan/reference/reconcile.md .claude/skills/recalculate-plan/reference/checkin.md",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -405,7 +405,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs plan-show --plan hypertrophy-3x",
+        "command": "node engine/cli.mjs plan-show --plan muscle-building-3x",
         "decision": {
           "decision": "accept",
           "source": "config",
@@ -435,7 +435,7 @@
       },
       {
         "tool": "Bash",
-        "command": "node engine/cli.mjs plan-show --plan hypertrophy-3x --handover",
+        "command": "node engine/cli.mjs plan-show --plan muscle-building-3x --handover",
         "decision": {
           "decision": "accept",
           "source": "config",

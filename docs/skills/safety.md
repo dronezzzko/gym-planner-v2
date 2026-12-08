@@ -122,31 +122,49 @@ Say it in these words, all three sentences, every time you give the rule (the ha
 summary):
 
 > Pain-free or mild, non-worsening discomfort is fine. Sharp, increasing or lingering pain means stop that exercise and
-> use its swap. If its note names no swap, or the swap hurts too, skip that exercise for today, carry on with the rest
-> of the session under the same rule, and report the pain the next time you run recalculate-plan.
+> take its gentler swap: the one its SWAP line marks "gentler:", or any one it names when the line has neither
+> "gentler" nor "none" in it. If its note names no gentler swap (its SWAP line says "none gentler" or "none as gentle
+> here"), or that swap hurts too, skip that exercise for today, carry on with the rest of the session under the same
+> rule, and report the pain the next time you run recalculate-plan.
 
-The third sentence belongs to the rule whether or not any note names no swap today. A SWAP line names only exercises
-that fit the user's setup, are not already in that session and are no harsher on any joint than the exercise, and
-never one the database lists only as a harder variation of it (DESIGN 10.1; D-038, D-071), so a line can name none,
-the note carrying the STOP line included, and a later recalculation can change which. That line reads "SWAP: none as
-gentle here; if pain says stop, skip it today." (the phrase `swap.none` in `data/notes/en.json`, translated for a
-plan in another language): that note itself says to skip it today. Never explain it as "nothing fits your setup":
-what is missing is an exercise as gentle on every joint. With no swap named, stopping means leaving that exercise out
-for the session (DESIGN 10.3); the pain report at the next check-in lets recalculation offer a gentler swap, lighter
-loads or dropping it. Never name an exercise yourself as the one to use
-for pain: only the note's SWAP line and `node engine/cli.mjs shortlist --plan <id> --slot <key> --reason pain` keep a
-pain swap no harsher than the exercise, and the plan summary's `alternatives` are not checked for that
-(`docs/skills/engine.md` section 5).
+The third sentence belongs to the rule whether or not any note names no gentler swap today.
 
-The routine note and each routine's STOP line carry the first two sentences in short form: the routine note reads
-"Pain: mild and steady is OK; sharp, rising or lingering means stop and swap." and the STOP line "sharp, rising or
-lingering pain -> stop and swap." The rule is stricter than the pain-monitoring model used in trials, which allows pain
-up to 5 out of 10 during and after exercise if it settles by the next morning and does not rise week to week
-(SRC-silbernagel-2020#1; SRC-sprague-2021#1). On average, exercising into tolerable pain did no harm in people with
-chronic musculoskeletal pain (SRC-tran-2025#1; SRC-tran-2025#2; SRC-smith-2017#2). The planner keeps the simpler,
-stricter rule because its users train without a clinician watching (general practice; §1 puts safety first). Pain that
-keeps coming back for more than a couple of weeks is worth having assessed (SRC-norton-2017-legion#1, expert opinion,
-low confidence).
+**The SWAP line** (DESIGN 10.1; D-088, which amends D-038; D-071) names up to two exercises, each in the user's Hevy
+exercise list, possible with their equipment and limits, not already in that session, and never one the database lists
+only as a harder variation of the exercise. Option 1, named first, is for a busy or missing station and may load a joint
+more than the exercise, so it is a swap for pain only when the line shows it is no harsher either ("A / B" below).
+Option 2, named last, is the joint-friendly one: no harsher on any joint than the exercise, and the swap to take for
+pain. The line shows which is which:
+
+- "SWAP: A / B": option 1 is no harsher either, so either one is fine for pain.
+- "SWAP: A / gentler: B": A may be harder on a joint; for pain, take only B, the one marked "gentler:".
+- "SWAP: A / none gentler; if pain says stop, skip it today.": A is only for a busy or missing station; no exercise
+  as gentle fits, so pain that says stop means leaving the exercise out for today.
+- "SWAP: B": one swap, the gentle one.
+- "SWAP: none as gentle here; if pain says stop, skip it today." (the info finding `SWAP_NONE`): no other exercise
+  passes those checks, so pain that says stop means leaving the exercise out for today.
+
+The marks are the phrases `swap.gentler`, `swap.noneGentler` and `swap.none` in `data/notes/en.json`; in a plan in
+another language, quote them as its phrasebook writes them. A line can name no gentler swap, the note carrying the STOP
+line included, and a later recalculation can change which. Never explain such a line as "nothing fits your setup": what
+is missing is an exercise as gentle on every joint, or any exercise that passes those checks. With no gentler swap,
+stopping means leaving that exercise out for the session (DESIGN 10.3); the pain report at the next check-in lets
+recalculation offer a gentler swap, lighter loads or dropping it. Never tell a user in pain to take option 1 of a line
+that marks "gentler:" or says "none gentler", never describe the SWAP line as naming only exercises no harsher than the
+exercise, and never name an exercise yourself as the one to use for pain: only the SWAP line's gentler option, as above,
+and `node engine/cli.mjs shortlist --plan <id> --slot <key> --reason pain` keep a pain swap no harsher than the
+exercise, and the plan summary's `alternatives` are not checked for that (`docs/skills/engine.md` section 5).
+
+The routine note and each routine's STOP line carry the first two sentences in short form: the routine note reads "Pain:
+mild and steady is OK; sharp, rising or lingering means stop and swap." (its "swap" is the gentler one, as the STOP line
+says) and the STOP line "STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today." (with a
+medical reason to breathe out, it adds "Never hold your breath."). The rule is stricter than the pain-monitoring model
+used in trials, which allows pain up to 5 out of 10 during and after exercise if it settles by the next morning and does
+not rise week to week (SRC-silbernagel-2020#1; SRC-sprague-2021#1). On average, exercising into tolerable pain did no
+harm in people with chronic musculoskeletal pain (SRC-tran-2025#1; SRC-tran-2025#2; SRC-smith-2017#2). The planner keeps
+the simpler, stricter rule because its users train without a clinician watching (general practice; §1 puts safety
+first). Pain that keeps coming back for more than a couple of weeks is worth having assessed (SRC-norton-2017-legion#1,
+expert opinion, low confidence).
 
 ## 6. Red flags: stop and see a professional
 

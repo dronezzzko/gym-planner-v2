@@ -1,28 +1,33 @@
-Hier ist die Vorschau. **Noch ist nichts gespeichert, und nichts wurde an Hevy geschickt.**
+Hier ist die Vorschau. **Noch wurde nichts an Hevy gesendet.**
 
-## Was in Hevy angelegt wird
+## Was in Hevy angelegt würde
 
-- Ein **Ordner „Ganzkörper 3x“**
-- Drei **Routinen** darin: **„A - Full Body“**, **„B - Full Body“** und **„C - Full Body“**. Die Titel vergibt der Planer, die Buchstaben geben die Reihenfolge an.
-- **Dauerhaft:** Über die Schnittstelle kann der Planer Ordner und Routinen in Hevy nicht löschen. Das kannst nur du selbst in der App.
+- **Ordner:** „Ganzkörper 3x“
+- **3 Routinen** darin: „A - Full Body“, „B - Full Body“ und „C - Full Body“. Die Buchstaben geben die Reihenfolge an. Die Routinentitel erzeugt der Planer so.
 
-## Inhalt der Routinen
+**Inhalt der Routinen** (wie vorhin erklärt). Die Gewichtsfelder bleiben leer, du findest dein Arbeitsgewicht in der ersten Woche. Bei jedem Satz hörst du 2 Wiederholungen vor dem Versagen auf.
+- **A:** Single Leg Press 2 x 8 · Back Extension 2 x 10-15 · Chest Press 3 x 8 + Reverse Crunch 3 x 10-20 (Supersatz) · Seated Row 2 x 8 · Rear Delt Reverse Fly 2 x 12-20
+- **B:** Leg Press 2 x 8 + Calf Press 3 x 12-20 (Supersatz) · Back Extension mit Gewicht 2 x 8 · Seated Shoulder Press 3 x 8 + Crunch 3 x 12-30 (Supersatz) · Lat Pulldown 2 x 8
+- **C:** Single Leg Press 2 x 8 · Back Extension 2 x 10-15 · Chest Press 2 x 8 · Seated Row 3 x 8 + Lateral Raise 3 x 12-20 (Supersatz) · Standing Calf Raise 2 x 12-20
 
-Bei allen Übungen gilt: 2 Wiederholungen vor dem Versagen stoppen, und die Startgewichte sind leer, weil du dein Arbeitsgewicht erst findest.
+**Die Notizen (auf Deutsch):**
+- **Jede Routine-Notiz** enthält:
+  - den Plannamen mit Version
+  - das Aufwärmen (einige Minuten locker, dann leichte Steigerungssätze vor den Übungen, die dort genannt sind)
+  - „Tag verpasst? Mach einfach die nächste Einheit.“
+  - die Schmerzregel in Kurzform
+  - den Hinweis, dass es sich um allgemeine Hinweise und keinen ärztlichen Rat handelt
+- **Jede Übungsnotiz** hat diese Zeilen:
+  - **MACHEN:** Sätze, Wiederholungen, Anstrengung, Pause
+  - **WIE:** Einstellung und Technik-Tipps
+  - **STEIGERN:** wann es schwerer wird
+  - **TAUSCH:** bis zu zwei Ersatzübungen. Die erste ist für ein besetztes oder fehlendes Gerät gedacht und kann ein Gelenk stärker belasten. Die zweite ist die schonendere und die für Schmerzen. Wenn die erste härter sein könnte, ist die zweite mit „schonender:“ markiert.
+- **Je Routine eine Übung** trägt zusätzlich die STOPP-Zeile mit der Schmerzregel.
 
-- **A:** Single Leg Press (Machine) 2 x 8-12, Pause 2 Min. · **Supersatz:** Back Extension (Hyperextension) 2 x 10-15, dann direkt Reverse Crunch 2 x 10-20, 1 Min. Pause nach dem Paar · Chest Press (Machine) 3 x 8-12, 2 Min. · Seated Row (Machine) 2 x 8-12, 2 Min. · Rear Delt Reverse Fly (Machine) 2 x 12-20, 1 Min.
-- **B:** **Supersatz:** Leg Press (Machine) 2 x 8-12, dann direkt Calf Press (Machine) 3 x 12-20, 1 Min. 10 s Pause; den 3. Wadensatz machst du allein · Back Extension (Weighted Hyperextension) 2 x 8-12, 2 Min. 30 s · Seated Shoulder Press (Machine) 2 x 8-12, 2 Min. · **Supersatz:** Lat Pulldown (Cable) 2 x 8-12, dann direkt Crunch 3 x 12-30, 1 Min.; den 3. Crunch-Satz machst du allein
-- **C:** Single Leg Press (Machine) 2 x 8-12, 2 Min. 30 s · **Supersatz:** Back Extension (Hyperextension) 2 x 10-15, dann direkt Lateral Raise (Dumbbell) 3 x 12-20, 1 Min.; den 3. Seitheben-Satz machst du allein · Chest Press (Machine) 2 x 8-12, 2 Min. · Seated Row (Machine) 2 x 8-12, 2 Min. · Standing Calf Raise (Machine) 2 x 12-20, 1 Min.
+**Dauerhaft:** Der Ordner und die drei Routinen lassen sich über die Schnittstelle nicht wieder löschen, nur von dir in der Hevy-App.
 
-## Die Notizen (auf Deutsch)
+Dein Konto hat Pro, also gibt es keine Begrenzung bei der Zahl der Routinen.
 
-- **Notiz zur Routine:** Planname mit Version, das Aufwärmen (5 Minuten locker, dann 2 leichte Steigerungssätze vor bestimmten Übungen), was du bei einem verpassten Tag tust, die Schmerzregel und der Hinweis, dass das allgemeine Tipps und keine medizinische Beratung sind.
-- **Notiz zu jeder Übung:** **MACHEN** (Sätze, Wiederholungen, Anstrengung, Pause und im ersten Training „Arbeitsgewicht finden“), **TECHNIK** (Einstellung und Ausführungstipps), **STEIGERUNG** (wann du mehr Gewicht nimmst) und **ERSATZ** (eine oder zwei Übungen, die kein Gelenk stärker belasten). Beim **Reverse Crunch** steht kein Ersatz, wie besprochen. Bei einer Übung pro Routine steht zusätzlich die **STOPP**-Zeile mit der Schmerzregel.
-
-Du hast Hevy Pro, eine Obergrenze für Routinen gibt es also nicht.
-
----
-
-**Möchtest du die genauen Notizen lesen, bevor du entscheidest?**
-- a) **Zeig sie mir**: Empfohlen: Du siehst jede Notiz so, wie Hevy sie zeigen wird, mit dem Satzaufbau jeder Übung. Dabei wird nichts gesendet und nichts gespeichert.
-- b) **Nicht nötig**
+**Möchtest du vor deiner Entscheidung die genauen Notizen lesen?**
+1. **Zeig sie mir** (empfohlen): Ich zeige dir jede Notiz so, wie Hevy sie anzeigen wird, mit dem Satzaufbau jeder Übung. Dabei wird nichts gesendet und nichts gespeichert.
+2. **Nicht nötig**

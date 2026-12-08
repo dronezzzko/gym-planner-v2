@@ -36,10 +36,10 @@ import { normName, profileHash, readDraftFile, requirePlan, versionName } from '
  * What it previews, from the plan folder: a first build (`kind: "create"`, source `build`) from the draft of
  * `plan-generate`; a rebuild in place of a committed plan whose new profile `plan-new --on-clash replace` staged
  * (`kind: "replace"`, source `rebuild`, [PRO 2.21]: sessions map onto the routines by key, tracks that continue
- * unchanged keep their state, the notes go through the merge with the user's text); or the first Hevy save of a
- * committed local-only plan (`kind: "create"`). A draft whose profile changed since `plan-generate` (other than its
- * name) is refused (`INPUT_INVALID`, `details.need: "plan-generate"`). With an open journal it stages nothing and
- * returns `pendingApply`.
+ * unchanged keep their state, their week one included, the notes go through the merge with the user's text); or the
+ * first Hevy save of a committed local-only plan (`kind: "create"`). A draft whose profile changed since
+ * `plan-generate` (other than its name) is refused (`INPUT_INVALID`, `details.need: "plan-generate"`). With an open
+ * journal it stages nothing and returns `pendingApply`.
  *
  * Hevy mode reads the account (`GET /v1/user`, cached in `.cache/hevy/user.json` so `apply` re-validates with the
  * same Pro status), every page of the routine folders (the name clash of 8.15: a folder with the plan's name that is
@@ -49,9 +49,10 @@ import { normName, profileHash, readDraftFile, requirePlan, versionName } from '
  * `written` measure). A paused read stages nothing (`continue: true`). `--local-only` reads nothing.
  *
  * The note step renders every managed note as `assembleDraft` does (on a rebuild merged into Hevy's current note,
- * `mergeNotes`), then `validatePlan` runs in build mode on the draft with its week-one note instructions, against the
- * current profile, rules, database, resolution, phrasebook and account. A failing plan stages nothing and exits 1
- * (`VALIDATION_FAILED`, `details.findings` its blocking findings, at most 40). Files: only the run folder,
+ * `mergeNotes`), then `validatePlan` runs in build mode on the staged plan with its tracks' week-one note instructions
+ * (`weekOneLoads`, recorded for `apply` as `draftLoads`), against the current profile, rules, database, resolution,
+ * phrasebook and account. A failing plan stages nothing and exits 1 (`VALIDATION_FAILED`, `details.findings` its
+ * blocking findings, at most 40). Files: only the run folder,
  * `preview.json` (`stageRun`) and, for a translated plan, `phrasebook.json`, the phrasebook the staged plan's
  * `versions.phrasebook` names, which `apply` commits as the plan's; the plan's own `phrasebook.json` is left as the
  * head has it. On a rebuild a routine C14's
@@ -111,8 +112,9 @@ async function preview(ctx, x) {
   if (reads.paused) return reads.paused;
   const mode = local ? 'local-only' : 'hevy';
 
-  const staged = stagedPlan({ job, head, profile, phrasebook, mode, createdAt, runCounter, R, db, taxonomy, planId });
-  const instructions = new Map(job.draftLoads.map((l) => [l.slot, l.instruction ?? null]));
+  const { staged, continued } = stagedPlan({ job, head, profile, phrasebook, mode, createdAt, runCounter, R, db, taxonomy, planId });
+  const draftLoads = weekOneLoads(staged, job.draftLoads, continued);
+  const instructions = new Map(draftLoads.map((l) => [l.slot, l.instruction]));
   const step = renderNotes(staged, { db, R, taxonomy, resolution, profile, phrasebook, instructions, localOnly: mode === 'local-only' });
   const replace = job.kind === 'replace' && mode === 'hevy';
   const merged = replace ? mergeStep(staged, head, step, reads, R) : null;
@@ -136,7 +138,7 @@ async function preview(ctx, x) {
   if (retiredCount !== null) vctx.retiredCount = retiredCount;
   if (job.kind === 'replace') vctx.pushed = head.runtime?.pushed ?? {};
   if (written !== null) vctx.written = written;
-  const plan = job.draftLoads.length > 0 ? { ...staged, draft: { loads: job.draftLoads } } : staged;
+  const plan = draftLoads.length > 0 ? { ...staged, draft: { loads: draftLoads } } : staged;
   const result = validatePlan(plan, vctx);
   const truncated = {};
   const blocking = listOf(result.blocking);
@@ -187,7 +189,7 @@ async function preview(ctx, x) {
     markers: personalMarkers(profile, taxonomy, phrasebook, db),
     userOwned: {},
     ...(written === null ? {} : { written }),
-    draftLoads: job.draftLoads,
+    draftLoads,
     account: reads.account === null ? null : { isPro: reads.account.isPro },
     retiredCount,
     folderClash: folderIds.length > 0 && x.sameName ? { choice: 'same-name', folderIds } : null,
@@ -366,17 +368,21 @@ function retiredCountOf(staged, entries, routineIds) {
 // ---------------------------------------------------------------------------------------------------------------
 // The staged plan file
 
+// The staged plan file, and the ids of the tracks it continues from the head (a rebuild's, `rebuildPrescription`;
+// none otherwise).
 function stagedPlan(c) {
   const { job, head, profile, phrasebook, mode, createdAt, runCounter, R, db, taxonomy, planId } = c;
   const version = head === null ? 1 : head.header.version + 1;
-  const { prescription, changelog } = job.kind === 'replace' ? rebuildPrescription(head, job.prescription, version) : { prescription: structuredClone(job.prescription), changelog: [] };
+  const { prescription, changelog, continued } = job.kind === 'replace'
+    ? rebuildPrescription(head, job.prescription, version)
+    : { prescription: structuredClone(job.prescription), changelog: [], continued: new Set() };
   const pbHash = phrasebook === null ? null : phrasebookHash(phrasebook);
   const runtime = head === null ? freshRuntime(createdAt) : structuredClone(head.runtime);
   runtime.runCounter = runCounter;
   const hevy = head === null
     ? { mode, folderId: null, folderTitle: null, bindings: {}, retired: {}, customTemplates: {} }
     : { ...structuredClone(head.hevy), mode };
-  return {
+  const staged = {
     schema: 'plan/1',
     planId,
     name: profile.planName,
@@ -408,6 +414,7 @@ function stagedPlan(c) {
     validation: null,
     changelog,
   };
+  return { staged, continued };
 }
 
 function freshRuntime(at) {
@@ -431,6 +438,7 @@ function freshRuntime(at) {
  * track's id and progression state, taking the draft's sets and effort; every other draft track starts fresh under an
  * id the head never used; a head track that does not continue is retired (kept for history and rollback, no slots).
  * Pain reductions on continuing tracks stay; other temporary states end. One `RESTRUCTURE` item explains the change.
+ * `continued`: the ids of the head's tracks that continue.
  */
 function rebuildPrescription(head, drafted, version) {
   const headTracks = isObject(head.prescription?.tracks) ? head.prescription.tracks : {};
@@ -461,11 +469,11 @@ function rebuildPrescription(head, drafted, version) {
   }
   const sessions = structuredClone(listOf(drafted?.sessions));
   for (const s of sessions) for (const slot of listOf(s.slots)) if (idOf.has(slot.trackId)) slot.trackId = idOf.get(slot.trackId);
-  const continuing = new Set(idOf.values());
+  const continued = new Set([...idOf.values()].filter((id) => Object.hasOwn(headTracks, id)));
   const overlays = {};
   for (const [id, o] of Object.entries(head.prescription?.overlays ?? {})) {
     const scoped = listOf(o?.scope?.tracks);
-    if (o?.kind === 'PAIN_REDUCTION' && scoped.length > 0 && scoped.every((t) => continuing.has(t) && Object.hasOwn(headTracks, t))) overlays[id] = structuredClone(o);
+    if (o?.kind === 'PAIN_REDUCTION' && scoped.length > 0 && scoped.every((t) => continued.has(t))) overlays[id] = structuredClone(o);
   }
   const planState = { ...structuredClone(head.prescription?.planState ?? {}), state: 'ACTIVE' };
   const prescription = { sessions, tracks: sortedObject(tracks), overlays, planState };
@@ -480,7 +488,7 @@ function rebuildPrescription(head, drafted, version) {
     rule: REBUILD_RULE,
     auto: false,
   }];
-  return { prescription, changelog };
+  return { prescription, changelog, continued };
 }
 
 function continues(h, t) {
@@ -522,12 +530,55 @@ function stageRunPhrasebook(paths, planId, runId, phrasebook) {
 // The note step
 
 /**
+ * The run's week-one note instructions by slot (4.12, 4.17 `draftLoads`), which the note step renders, the validator
+ * checks and `apply` re-validates with: for each managed slot of an active session of the staged plan, its track's own
+ * `weekOne` ([STR K3]; `decide` removes it at the track's first exposure), as `assembleDraft` records a draft's and
+ * every later run renders it, with the track's load, unit, state and confidence. A first build's list is the draft's
+ * `draft.loads`. A track a rebuild continues ([PRO 2.21], `continued`) keeps its own week one, or none, never the
+ * draft's: the draft knows nothing of the head, so with the known lifts cleared it would tell the lifter to find the
+ * weight of a load the plan already holds (routed follow-up of the Stage 7 suite fix: a continuing load never gets the
+ * find-your-weight instruction); such a slot has no starting-load `status` or `flags`, and every other slot keeps those
+ * of the draft's entry for it. The first Hevy save of a plan kept locally only renders its committed tracks' week one
+ * too, also once a check-in has moved the plan on from its draft (`drafted` empty).
+ * @param {object} staged the staged plan
+ * @param {object[]} drafted the draft's `draft.loads` (empty when the draft does not describe the staged tracks)
+ * @param {Set<string>} continued
+ * @returns {{slot: string, trackId: string, load: number | null, unit: string, state: string, status: string | null,
+ *   confidence: string | null, instruction: object | null, flags: string[]}[]}
+ */
+function weekOneLoads(staged, drafted, continued) {
+  const fromDraft = new Map(drafted.filter((l) => typeof l.slot === 'string').map((l) => [l.slot, l]));
+  const tracks = isObject(staged.prescription?.tracks) ? staged.prescription.tracks : {};
+  const out = [];
+  for (const s of listOf(staged.prescription?.sessions)) {
+    if (s.status === 'retired') continue;
+    for (const slot of listOf(s.slots)) {
+      const track = tracks[slot.trackId];
+      if (slot.managed === false || !isObject(track)) continue;
+      const own = continued.has(slot.trackId) ? null : fromDraft.get(slot.key) ?? null;
+      out.push({
+        slot: slot.key,
+        trackId: slot.trackId,
+        load: track.rx?.load ?? null,
+        unit: track.unit,
+        state: track.state,
+        status: own?.status ?? null,
+        confidence: track.confidence ?? null,
+        instruction: isObject(track.weekOne) ? structuredClone(track.weekOne) : null,
+        flags: [...listOf(own?.flags)],
+      });
+    }
+  }
+  return out;
+}
+
+/**
  * Every managed note of the staged plan rendered as `assembleDraft` renders it (DESIGN.md 8.16, 10.1): without and
  * with the STOP line, from the rendered track, the SWAP line's two options (`noteSwapsFor`, D-088), the slot's
- * cautions, the joint stress at the reported regions and the draft's week-one note instruction; and the inputs each
- * HOW and SWAP line is rendered from (10.6 `generatedInputs`, the SWAP line's named swaps in line order). A plan saved
- * locally only (`c.localOnly`: `--local-only`) gives recalculate-plan no logged sets, so no big step is ever asked
- * about: its PROGRESS line restarts at the shown range's floor with the down rule (`renderTrack` and
+ * cautions, the joint stress at the reported regions and the slot's week-one note instruction (`weekOneLoads`); and the
+ * inputs each HOW and SWAP line is rendered from (10.6 `generatedInputs`, the SWAP line's named swaps in line order). A
+ * plan saved locally only (`c.localOnly`: `--local-only`) gives recalculate-plan no logged sets, so no big step is ever
+ * asked about: its PROGRESS line restarts at the shown range's floor with the down rule (`renderTrack` and
  * `renderExerciseNote` `localOnly`; Stage 6 finding p7-local-only/final/FR-02).
  */
 function renderNotes(plan, c) {

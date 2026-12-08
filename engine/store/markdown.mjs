@@ -4,6 +4,7 @@ import { describedRampSets, routineCooldown, timedRepRange } from '../plan/layou
 import { volumeBands } from '../plan/validate.mjs';
 import { countWeek } from '../plan/volume.mjs';
 import { sessionSec } from '../plan/time.mjs';
+import { painBuildBack } from '../progress/decide.mjs';
 import { coversTrack, renderTrack } from '../progress/overlays.mjs';
 import { canonicalJson } from '../util/canonical.mjs';
 import { slotSets } from './writeplan.mjs';
@@ -671,7 +672,7 @@ function buildBackWhat(item, track, c) {
   let lead = '';
   if (now !== null && top !== null && load !== ceiling) {
     const easier = track?.templateType === 'bodyweight_assisted' ? 'easier' : 'lighter';
-    lead = `the pain hold ends: ${label === 'weight' ? '' : `${label} `}builds back from the ${easier} ${now} toward ${top}, ${buildBackPace(c)}`;
+    lead = `the pain hold ends: ${label === 'weight' ? '' : `${label} `}builds back from the ${easier} ${now} toward ${top}, ${buildBackPace(track, top, c)}`;
   } else if (now !== null) {
     lead = `the pain hold ends: ${label} now ${now}`;
   }
@@ -714,8 +715,16 @@ function bodyweightC(plan, track, R) {
   return kgToC(kg, track.unit === 'lb' ? 'lb' : 'kg', R);
 }
 
-// How fast a build-back climbs: `progression.buildBackSteps` grid steps per session it moves up ([PRO 2.14, 2.15]).
-function buildBackPace(c) {
+// How fast a build-back climbs toward its ceiling (`top`, in words) ([PRO 2.14, 2.15]). Below a pain build-back's
+// ceiling (D-096 (2): the mark a pain hold's end sets at the pre-hold load, `painBuildBack`) each session that earns a
+// step up closes about half the remaining gap (the grid load at the halfway point or on its easier side), at least one
+// grid step and never past the ceiling. Below any other ceiling (a re-entry's higher one that the hold's end kept, or
+// one set before D-096, which carries no mark) it moves `progression.buildBackSteps` grid steps per session it moves up.
+function buildBackPace(track, top, c) {
+  if (painBuildBack(track)) {
+    const step = track.templateType === 'bodyweight_assisted' ? 'assistance step' : 'weight step';
+    return `each session that earns a step up closing about half the remaining gap, at least one ${step}, never past ${top}`;
+  }
   const steps = c.R === null ? null : c.R.get('progression.buildBackSteps');
   if (steps === 1) return 'one step at a time';
   return Number.isInteger(steps) && steps > 1 ? `${steps} steps at a time` : 'step by step';

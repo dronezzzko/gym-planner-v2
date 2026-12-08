@@ -2726,7 +2726,7 @@ function adoptWarmups(current, sets, valueItems, track, params, shownKg = null) 
 // already the user's (U1: kept as Hevy has it), and one the set-type question's "Keep mine unmanaged" leaves to the
 // user (`opts.unmanage`) stay the user's: an unmanaged slot (DESIGN.md 8.11), copied unchanged from Hevy into every
 // write and never prescribed, with a retired stand-in track for the time and volume its sets count toward; its slot
-// records a type the plan file can hold.
+// records a type the plan file can hold. A swapped-in exercise's slot keeps the replaced slot's anchor (`originOf`).
 function newSlot(ctx, session, cEx, item, replaced, nextKey, opts = {}) {
   const { out, params, nextVersion } = ctx;
   const templateId = cEx?.templateId ?? null;
@@ -2816,7 +2816,7 @@ function newSlot(ctx, session, cEx, item, replaced, nextKey, opts = {}) {
     trackId,
     managed,
     noteMode: managed ? 'generated' : 'user',
-    origin: { slotType: 'adopted' },
+    origin: originOf(replaced),
     scheme: method,
     warmups: adoptWarmups([], taken, [], out.prescription.tracks[trackId], params),
     restSeconds: Math.round(cEx.restSeconds ?? 0),
@@ -2854,6 +2854,17 @@ function newSlot(ctx, session, cEx, item, replaced, nextKey, opts = {}) {
   if (!known) adopted.typeUnknown = true;
   if (!managed) adopted.unmanaged = true;
   return { slot, adopted, replaces: replaced?.key ?? null };
+}
+
+// The origin of a slot swapped in or added in the app (plan.schema.json `origin`). An exercise swapped in takes the
+// place of the slot it replaced, so a knee, hip, push or pull anchor that slot fills (`slotType` anchor) stays with the
+// new slot, as an exercise the engine swaps in keeps its slot's origin: a later swap-in into it then reads that anchor
+// (D-091, recalculate.mjs `anchorOf`), so a beginner's anchor lift stays linear. Any other swap and every addition is
+// `adopted`.
+function originOf(replaced) {
+  const origin = replaced?.origin;
+  if (isObject(origin) && origin.slotType === 'anchor' && typeof origin.anchor === 'string') return { slotType: 'anchor', anchor: origin.anchor };
+  return { slotType: 'adopted' };
 }
 
 // The read-side type an unmanaged slot records (plan.schema.json `readSideType`): the template's own type when the plan
