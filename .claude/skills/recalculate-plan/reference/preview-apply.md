@@ -152,7 +152,7 @@ weight steps", not "a finer-stepped variation").
 | `COARSE_STEP` | Every set is already at the top of the range, and the next weight step is a big jump for this exercise (light dumbbell work, for example). | `SWAP_VARIATION` (a similar exercise with smaller weight steps), `SET_COUNT` (+1), `CHANGE_REP_RANGE` (only after an earlier step up did not hold: the next weight up with a lower range), `TAKE_THE_JUMP` (the next weight up from the next session, with the range and restart reps the option gives). See below. |
 | `PROGRESS_BEYOND` | The user has outgrown the heaviest load available, the assistance has reached zero, or an exercise without a weight has reached its most reps or seconds. | `SWAP_VARIATION` (a harder version, the unassisted exercise, or, when no harder one exists, a similar exercise that can go heavier: one that takes added weight, or the same movement on other equipment the user has), `SWITCH_TO_DOUBLE` (only for an exercise with fixed reps: the same weight with a rep range to climb, by its own `load`, `repRange` and `target`), `SET_COUNT` (+1). Say it plainly, never as good news. See below. |
 | `AT_MINIMUM_LOAD` | The lightest load available is still too heavy for the rep range. | `SWAP_VARIATION` (an easier version), `CHANGE_REP_RANGE` (a lower range). |
-| `SKIP` | The exercise was left out of its routine several times in a row. | First ask why, warmly, in plain chat ("no judgement: what's getting in the way?"). Then `SWAP`, `MOVE` (to another session, within its time limit), `DROP` or `DROP_AND_REDISTRIBUTE` (its sets go to other exercises). Lead with the engine's recommendation unless the reason clearly points to another passing option (busy equipment or dislike: `SWAP`; no time: `MOVE` or `DROP`), and say why. If the reason is pain, handle it as a pain report (reference/checkin.md) and defer the `SKIP`. |
+| `SKIP` | The exercise was left out of its routine several times in a row. | First ask why, warmly, in plain chat ("no judgement: what's getting in the way?"). Then `SWAP`, `MOVE` (to another session, within its time limit), `DROP` or `DROP_AND_REDISTRIBUTE` (its sets go to other exercises). Lead with the engine's recommendation unless the reason clearly points to another passing option (busy equipment or dislike: `SWAP`; no time: `MOVE` or `DROP`), and say why. Busy or missing equipment, or a dislike: a swap is the way forward, and never call one impossible from a blocked `SWAP` alone (see below). If the reason is pain, handle it as a pain report (reference/checkin.md) and defer the `SKIP`. |
 | `PAIN` | Pain reported where this exercise loads. | `SWAP` (only a swap no harsher on that area), `KEEP_REDUCED` (lighter loads, more reps in reserve), `DROP`, in the engine's order: for sharp, increasing, lingering or worse pain it recommends stopping (swap, else drop), and you state the pain rule. A `SWAP` blocked with `NO_ELIGIBLE_SWAP` means the planner has no gentler exercise to put there: none fits that area and the equipment (this is already the gentlest option), or the one that would is already in that session. |
 | `REENTRY` | A break since the last session. | Restart about N % lighter and build back step by step; accept recommended. |
 | `EASY_WEEK` | Recovery reported poor, performance dropping across exercises, many stalls (reactive), or one is simply due after a stretch of hard training weeks (planned). | A lighter week (fewer sets, slightly lighter loads, more reps in reserve) for one week's sessions, the whole plan (a `STALL`'s own `EASY_WEEK` covers one exercise, below); the run after it returns to the planned loads by itself. Frame it as part of good training. An active easy week can end early with the `END_EASY_WEEK` request. See below. |
@@ -237,6 +237,16 @@ weight steps", not "a finer-stepped variation").
   equipment change: heavier dumbbells, for example, or a gym). Never call it good news, never promise that the
   planner finds another way, and offer no slower tempo, paused reps or reps past the top: the planner has no rule
   for them.
+- `SKIP` for a busy or missing station (or an exercise the user dislikes): offer the swap. A passing `SWAP` names in
+  `swapTo` the exercise the planner priced: lead with it and name that exercise. A blocked `SWAP` says only that what
+  the planner priced for it does not fit; another exercise may still fit. So never tell the user a swap is impossible
+  from it: run `node engine/cli.mjs shortlist --plan <id> --slot <key> --reason equipment` (`--reason dislike` for a
+  dislike) and, when it lists options, offer up to two of them in its order, each named, then the `SKIP`'s passing
+  options as room allows (no "You choose" here: a named pick is tried first, then the planner's own swaps). A swap
+  picked there is a `SWAP` request with that reason and the picked `entryId` (reference/checkin.md section 5), and the
+  `SKIP` is left unanswered; the next preview makes that swap or the next one that fits, or its `suggestions` say why
+  none could be made (section 6, "Requested swaps"). Say that no swap fits only when that shortlist is empty or the
+  request's `NO_ELIGIBLE_SWAP` says so, and then offer the `SKIP`'s passing options.
 - `EASY_WEEK`: give its reason from its code and params (`PLANNED`, due after a stretch of hard weeks;
   `POOR_RECOVERY`; `BROAD_DROP`; `MANY_STALLS`), naming the exercises when the params or the open proposals name them;
   never add a cause of your own. A reactive easy week's `held` lists the tracks of exercises that stalled this run
@@ -475,6 +485,14 @@ Unchanged elsewhere: 9 exercises.
   lighter (a HOW line added for a reported area, such as "Lighter weight, no rocking." or "No rocking; lighter if it
   aches.") means: keep to the routine's weight, which already holds any reduction the plan made, and go a step lighter
   if that area complains; it never means a cut the diff does not show.
+- **The notes refresh** (`notesOutdated` above 0, SKILL.md step 7): the engine gives a count and no reason: on that
+  many exercises a HOW (setup and cues) or SWAP line would read differently if the planner wrote it again now. Ask
+  with that much ("On 2 exercises the HOW or SWAP line would read differently if written again now. Refresh them?"),
+  and give a reason only where the engine's output names one: never "older planner text", "an older version of the
+  planner's data", wording that is out of date, or a safety reason. No safety change waits for this question: the
+  planner rewrites such a line by itself (the Notes item above). After "Refresh notes", report only the HOW and SWAP
+  changes the new preview's `notes` show; when it shows none, say that no line changed, never that the lines were
+  refreshed.
 - Edits from the app: "your change, kept". Re-fits (`REFIT`): "safer" or "updated to your new answers", with what
   changed: read the changed HOW (caution) and DO lines in `notes` for every exercise, so each exercise a new injury or
   answer touches is named, not only those whose numbers changed. Safety swaps: the new exercise, why in general words,

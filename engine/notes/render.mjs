@@ -54,6 +54,8 @@ const COARSE_JUMP = 'JUMP_TOO_LARGE';
 const EASY_WEEK = 'EASY_WEEK';
 const C_PER_UNIT = 100;
 const IMPLEMENT_PAIR = 2;
+const BP_ONE = 10000;
+const BP_PER_PERCENT = 100;
 const SAFETY_PLACEMENT = 'first_fitting_generated';
 const REGION_ORDER = ['shoulder', 'elbow', 'wrist', 'neck', 'lower_back', 'hip', 'knee', 'ankle'];
 const UNITS = new Set(['kg', 'lb']);
@@ -124,9 +126,11 @@ const BRACING = /\bbrac(?:e|ed|es|ing)\b/i;
  * @param {boolean} [ctx.stopOutsideBudget] with `safetyLine`: the note of 10.1's second step, rendered at level 3
  *   with the STOP line written but not counted (left out of `text` and `length`)
  * @param {boolean} [ctx.localOnly] the plan is saved locally only (`hevy.mode` "local-only", or a build previewed with
- *   `--local-only`): recalculate-plan reads no logged sets there, so it never asks about a coarse step; the lifter
- *   takes the step alone, and its PROGRESS line says how to undo it (`progress.coarseLocal`; review finding
- *   p7-local-only FR-02)
+ *   `--local-only`): recalculate-plan reads no logged sets there, so it never asks about a coarse step and never
+ *   resets a linear track; the lifter takes the step alone, and its PROGRESS line says how to undo it
+ *   (`progress.coarseLocal`; review finding p7-local-only FR-02), and a linear line with a load to take back says when
+ *   to step back (`progress.linearLocal`, `progress.allSetsAtLocal`, from `progression.linear`; final coach finding
+ *   P7-S7-01)
  * @param {Partial<Record<'HOW' | 'SWAP', string>>} ctx.carried stored lines no other trigger of 10.6 renders again
  * @param {('HOW' | 'SWAP')[]} [ctx.userOwned] the slot's `userOwnedLabels`
  * @param {Phrasebook} ctx.phrasebook `data/notes/en.json`, or it merged with the plan's translations; a phrase it
@@ -912,12 +916,69 @@ function doubleBody(input, P, short) {
   return fill(P.template(`progress.${input.localOnly ? 'coarseLocal' : 'coarse'}${short ? '.short' : ''}`), { top, change: change.text, lo });
 }
 
+// [PRO 2.8]: a linear track steps up after each session with every set at the reps, however large the step, and its
+// protection is `LINEAR_RESET` (progression-and-versions.md 2.8, A16): `failsToReset` sessions in a row short of the
+// reps take the load back to `resetBp` of it, at least one step lighter. recalculate-plan applies that reset from
+// logged sets, which a local-only plan never gives it (final coach finding P7-S7-01), so there every linear line with
+// a load to take back says it, in plain words and from `progression.linear`'s values: "all sets at 8 -> add 2.5 kg
+// per dumbbell next time; under 8 twice in a row -> drop about 10%.", and at a ceiling "all sets at 8 -> heaviest
+// weight, so stay there; recalculate-plan looks for a next step; under 8 twice in a row -> drop about 10%.". From
+// level 2 the step form leaves out "next time", the count "in a row" and the drop "about" ("all sets at 8 -> add 2.5 kg
+// per dumbbell; under 8 twice -> drop 10%."). V8's proof does not cover that line (V8 renders an entry's coached
+// method, not the linear track D-091 gives a beginner's anchor), so test/unit/notes-linear-local.test.mjs renders the
+// worst case of every shipped entry a beginner's linear track can take against the budget.
 function linearBody(input, P, short) {
   const { rx } = input;
   const reps = wholeNumber((isObject(rx.next) ? rx.next.allSetsAt : null) ?? rx.repRange?.[0] ?? rx.target, 'the linear rep target', 1);
   const change = loadChange(input, P, short);
-  if (change.kind === 'ceiling') return fill(P.template('progress.allSetsAt'), { top: reps, change: change.text });
-  return fill(P.template('progress.linear'), { reps, change: change.text });
+  const ceiling = change.kind === 'ceiling';
+  if (!input.localOnly || !resettable(input)) {
+    return ceiling ? fill(P.template('progress.allSetsAt'), { top: reps, change: change.text }) : fill(P.template('progress.linear'), { reps, change: change.text });
+  }
+  const values = { reps, change: change.text, count: resetCount(input, P, short), reset: resetText(input, P, short) };
+  return fill(P.template(ceiling ? 'progress.allSetsAtLocal' : `progress.linearLocal${short ? '.short' : ''}`), values);
+}
+
+// A load the reset can take back ([PRO 2.8] `reduced`): a loaded type whose grid holds more than one load. An
+// exercise without a weight, or a kit of one load (body weight alone, one implement), has none, so its line keeps
+// the connected form.
+function resettable(input) {
+  return input.loadKind !== null && input.fixedLoad === null;
+}
+
+// The load in force is the easiest of its grid: no lighter load, or no more assistance, to reset to.
+function atEasiest(input) {
+  const { load, rx } = input;
+  if (load === null || !isObject(rx.grid)) return false;
+  return (input.loadKind === 'assistance' ? aboveG(rx.grid, load) : belowG(rx.grid, load)) === null;
+}
+
+// `progression.linear.failsToReset` sessions in a row, in words: "once", "twice in a row", "3 times in a row" (short
+// forms "twice", "3 times").
+function resetCount(input, P, short) {
+  const fails = wholeNumber(input.R.get('progression.linear')?.failsToReset, 'The rules value progression.linear.failsToReset', 1);
+  const suffix = short ? '.short' : '';
+  if (fails === 1) return P.template('count.once');
+  if (fails === 2) return P.template(`count.twice${suffix}`);
+  return fill(P.template(`count.times${suffix}`), { n: fails });
+}
+
+// The reset in plain words from `progression.linear.resetBp`: the load goes to that share of itself, rounded to the
+// easier grid load and at least one step easier ([PRO 2.8] `reduced`), so "drop about 10%" at 9000. An added load
+// scales with the body weight it rides on (`scaleLoad`: the share of body weight plus the added load), so its line
+// counts the body weight ("drop about 10%, counting body weight"); assisted work gets easier with more assistance. A
+// share that rounds to no whole percent (above 9950) leaves the one step ("drop one weight step"). With the load in
+// force at the easiest load of its grid there is none to drop to, and the engine asks for an easier exercise instead
+// ([PRO 2.8] `AT_MINIMUM_LOAD`, 2.12), so the line says so ("ask for an easier one").
+function resetText(input, P, short) {
+  const bp = input.R.get('progression.linear')?.resetBp;
+  if (!Number.isInteger(bp) || bp < 0 || bp > BP_ONE) throw new RangeError(`The rules value progression.linear.resetBp must be a whole number of basis points from 0 to ${BP_ONE}, not ${JSON.stringify(bp)}.`);
+  const pct = Math.round((BP_ONE - bp) / BP_PER_PERCENT);
+  const assistance = input.loadKind === 'assistance';
+  if (atEasiest(input)) return P.template(`change.easier${short ? '.short' : ''}`);
+  if (pct === 0) return P.template(assistance ? 'reset.stepAssistance' : 'reset.step');
+  const key = assistance ? 'reset.moreAssistance' : input.loadKind === 'added' ? 'reset.dropCounting' : 'reset.drop';
+  return fill(P.template(`${key}${short ? '.short' : ''}`), { pct });
 }
 
 function topSetBody(input, P, short) {

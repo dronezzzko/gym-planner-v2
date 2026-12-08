@@ -1,41 +1,40 @@
-Your plan is recalculated, and nothing has been sent to Hevy yet. Here is the preview. The plan's checks passed, and there are no open questions or proposals.
+Thanks. The planner has recalculated your plan, and every exercise has a new target.
 
-A note on how to read it: the "aim" is the rep count to go for at the same weight. Hevy's set rows keep showing the rep range, so the new aim appears in each exercise's note, on the line starting "DO".
+Hevy shows the new "aim for" number on each exercise's note, in the line that starts "DO:". The sets themselves still show the rep range, for example 6-10.
 
-**A - Full Body** (your new order with Bench Press first is your change, kept)
-- Bench Press (Barbell): 45 kg, 3 × 6-10, aim for 8 (was 6).
-- Leg Press (Machine): 100 kg, 3 × 8-10, aim for 10 (was 8).
-- Lateral Raise (Dumbbell): 5 kg per dumbbell, 12-30, aim for 13 (was 12).
-- Bent Over Row (Barbell): 42.5 kg, 6-10, aim for 7 (was 6).
-- Back Extension (Hyperextension): 10-15, aim for 11 (was 10).
-- Bicep Curl (Dumbbell): 7.5 kg per dumbbell, 10-24, aim for 12 (was 10).
-- Standing Calf Raise (Machine): 45 kg, 12-20, aim for 14 (was 12).
-- Hanging Leg Raise: 10-15, aim for 11 (was 10).
-- Why: your reps went up at these weights. Each new aim is one more than your weakest set at that weight.
+**A - Full Body**: Bench Press now comes first. That was your change in the app, and it's kept.
+- Bench Press (Barbell): 45 kg x 6-10, aim 6 → 8
+- Leg Press (Machine): 100 kg x 8-10, aim 8 → 10
+- Lateral Raise (Dumbbell): 5 kg per dumbbell x 12-30, aim 12 → 13
+- Bent Over Row (Barbell): 42.5 kg x 6-10, aim 6 → 7
+- Back Extension (Hyperextension): 10-15 reps, aim 10 → 11
+- Bicep Curl (Dumbbell): 7.5 kg per dumbbell x 10-24, aim 10 → 12
+- Standing Calf Raise (Machine): 45 kg x 12-20, aim 12 → 14
+- Hanging Leg Raise: 10-15 reps, aim 10 → 11
+
+Why: you did more reps at the same weight. Each new aim is one rep more than your weakest set at that weight.
 
 **B - Full Body**
-- Single Leg Press (Machine): 110 kg, 2 × 8-10 per side, start at 8. Every set reached the top of the range, so this is the next weight step.
-- Rear Delt Reverse Fly (Machine): 25 kg, range 12-20 → 12-21, start at 12. Every set reached the top, so the weight goes up a step. The next step on this machine is a big jump at 25 kg, so the range goes one rep higher to give you room before it.
-- Plank: 4 × 30 s → 4 × 35 s. Every set lasted the full time.
-- Calf Press (Machine): working weight set at 65 kg, based on what you logged; aim for 14.
-- Back Extension (Weighted Hyperextension): working weight set at no added weight (0 kg added), based on what you logged; aim for 10.
-- Overhead Press (Barbell): 25 kg, aim for 8 (was 6).
-- Bench Press (Barbell): 45 kg, 2 sets, aim for 8 (was 6).
-- Lat Pulldown (Cable): 35 kg, aim for 10 (was 8).
-- Why for the last three: your reps went up, the same as in A.
+- Overhead Press (Barbell): 25 kg x 6-10, aim 6 → 8. You did more reps at the same weight.
+- Bench Press (Barbell): 45 kg x 6-10, aim 6 → 8. You did more reps at the same weight.
+- Lat Pulldown (Cable): 35 kg x 8-14, aim 8 → 10. You did more reps at the same weight.
+- Rear Delt Reverse Fly (Machine): goes to 25 kg, starting at 12 reps. Every set reached the top of the range, so it moves up a weight step. The range changes from 12-20 to 12-21: the next step after this is big at this weight, so you get a little more room before it.
+- Plank: 4 x 30 s → 35 s. Every set lasted the full time.
+- Single Leg Press (Machine): the planner set your working weight at 107.5 kg from what you logged, 8-10 per side, aim 8 → 10.
+- Calf Press (Machine): working weight set at 65 kg from what you logged, 12-20, aim 12 → 14.
+- Back Extension (Weighted Hyperextension): working weight set at 0 kg added from what you logged, so no extra weight. 8-10 reps, aim 8 → 10.
 
-**Notes:**
-- The first-week "start light, find your weight" instructions are replaced with normal progression rules.
-- Bench Press, now first in A, gets the pain-rule line: "STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today."
-- Lateral Raise: once every set reaches 30, the next weight is a big jump, so a later update asks you before making it.
-- Hanging Leg Raise: once every set reaches 15, stay there, and a later update looks for a next step.
+**Changes to the exercise notes**
+- The first-week "find your weight" instructions are gone. Each note now has the normal rule for moving up, for example on Bench Press: "all sets at 10 -> add 2.5 kg, restart at 6".
+- Bench Press in A gets the line about pain: "STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today."
+- **Lateral Raise** note: "...a big step, so recalculate-plan asks first". Once every set reaches 30 reps, the next update will ask you before making that jump.
+- **Hanging Leg Raise** note: "all sets at 15 -> stay there". Once every set reaches 15, stay at 15, and the next update will look for a harder step.
 
-**To be written:** your two routines, A - Full Body and B - Full Body, are updated in place. Nothing new or permanent is created.
+**What would be saved:** the "A - Full Body" and "B - Full Body" routines in Hevy, updated where they are. Nothing new is created.
 
-That's solid progress: heavier weights on Single Leg Press and Rear Delt Reverse Fly, a longer plank, and more reps across the board.
+**Before I ask you to confirm, one quick question:** each exercise note also has lines with setup tips (HOW) and alternative exercises (SWAP). On 2 exercises those lines would read differently if written again now. Refresh them?
 
-One question before I ask you to confirm. The how-to and swap lines in two exercises' notes were written with older exercise data. Should I refresh them?
+a. Refresh notes: rewrite those lines now. I'll show you the updated preview.
+b. Keep them: leave those lines as they are.
 
-1. **Notes**
-   a. Refresh notes (recommended): update those lines to the planner's current data. I'll show you the updated preview before anything is saved.
-   b. Keep them: leave those lines as they are.
+After your answer, I'll ask you to confirm the save. Nothing has been sent to Hevy yet.

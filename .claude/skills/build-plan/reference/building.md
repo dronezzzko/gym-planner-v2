@@ -246,11 +246,27 @@ to drop or modify the exercise instead.
 ## 7. Custom exercises (permanent; consent first)
 
 Only when the user wants a database exercise their Hevy catalog lacks (`catalog-sync` lists it in `unavailable` with
-reason `not_found`) may the plan create it as a custom exercise in Hevy. Ask first and say plainly: it is created in
-their Hevy account with an exercise type, the way Hevy logs its sets (for example weight and reps, reps only, or a
-timed hold), and that type can never be edited afterwards, not even in the app (only deleting the exercise there and
-creating it again changes it); the API cannot delete it (only the app can); and free accounts are capped at 7 custom
-exercises.
+reason `not_found`) may the plan create it as a custom exercise in Hevy. That `unavailable` item, and an
+`exercise-search` hit for the exercise, give `customType`: the exercise type it would be created with. Ask first and
+say plainly: it is created in their Hevy account with an exercise type, the way Hevy logs its sets, and name its own
+type from `customType` in these words (never another type, and never one you work out yourself):
+
+| `customType` | Say |
+| --- | --- |
+| `weight_reps` | weight and reps |
+| `reps_only` | reps only, no weight |
+| `bodyweight_reps` | bodyweight reps, with any added weight logged as the weight |
+| `bodyweight_assisted_reps` | bodyweight reps, with the assistance logged as the weight |
+| `duration` | time only, such as a timed hold |
+| `weight_duration` | weight and time |
+| `distance_duration` | distance and time |
+| `short_distance_weight` | weight and distance |
+
+Then say that type can never be edited afterwards, not even in the app (only deleting the exercise there and creating
+it again changes it); the API cannot delete it (only the app can); and free accounts are capped at 7 custom
+exercises. An exercise with no `customType` cannot be created: say so, and plan without it. The preview's `writes[]`
+row that creates it (`kind` `template`) gives the same type as `type`: name it again in the save option (saving.md
+section 7).
 Ask (header `Custom`, no option recommended, since a timed-out dialog can submit the first one: D-051) with `Not now`
 first, then `Create it`. Only on a clear "Create it" add its entry id to `consents.customExercises` and run
 `plan-generate` again; the preview then lists the create. Never add consent on your own, and a timed-out answer adds

@@ -118,7 +118,7 @@ General guidance, not medical advice.
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Overhead Press (Barbell) | 2 x 6-10 | 8 | 25 kg | 2-3 RIR | 2 min | - |
-| 2 | Single Leg Press (Machine) | 2 x 8-10 | 8 | 110 kg | 2-3 RIR | off | pair 1 |
+| 2 | Single Leg Press (Machine) | 2 x 8-10 | 10 | 107.5 kg | 2-3 RIR | off | pair 1 |
 | 3 | Calf Press (Machine) | 2 x 12-20 | 14 | 65 kg | 1-3 RIR | 1 min 10 s | pair 1 |
 | 4 | Back Extension (Weighted Hyperextension) | 2 x 8-10 | 10 | 0 kg added | 2-3 RIR | 2 min | - |
 | 5 | Lat Pulldown (Cable) | 4 x 8-14 | 10 | 35 kg | 2-3 RIR | off | pair 2 |
@@ -141,9 +141,9 @@ STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it 
 **Single Leg Press (Machine)**
 
 ```text
-DO: 2 x 8-10 per side, stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner.
+DO: 2 x 8-10 (aim for 10) per side, stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner.
 HOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.
-PROGRESS: all sets at 10 -> add 5 kg, restart at 8.
+PROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.
 SWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge
 ```
 
@@ -280,7 +280,7 @@ None.
 - A - Full Body: Bench Press (Barbell) now comes before Leg Press (Machine). Why: your change in the app, kept.
 - Back Extension (Weighted Hyperextension): added weight set to 0 kg, target reps 8 -> 10. Why: a working weight found from your sessions.
 - Bicep Curl (Dumbbell): target reps 10 -> 12. Why: you reached the rep target.
-- Single Leg Press (Machine): weight set to 110 kg. Why: every set reached the top of the rep range.
+- Single Leg Press (Machine): weight set to 107.5 kg, target reps 8 -> 10. Why: a working weight found from your sessions.
 - Lateral Raise (Dumbbell): target reps 12 -> 13. Why: you reached the rep target.
 - Back Extension (Hyperextension): target reps 10 -> 11. Why: you reached the rep target.
 - Bent Over Row (Barbell): target reps 6 -> 7. Why: you reached the rep target.
@@ -301,4 +301,4 @@ To undo a change, run recalculate-plan and ask it to roll back to an earlier ver
 
 ## Basis
 
-Every rating, caution and coaching rule here rests on general evidence-based practice unless the rules file or the exercise database names a verified expert claim for it (rules version 1.0.0, database version 1.1.0).
+Every rating, caution and coaching rule here rests on general evidence-based practice unless the rules file or the exercise database names a verified expert claim for it (rules version 1.0.0, database version 1.1.1).

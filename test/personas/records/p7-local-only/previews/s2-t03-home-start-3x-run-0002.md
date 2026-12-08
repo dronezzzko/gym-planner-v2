@@ -1,39 +1,45 @@
-Here's the preview with your choices. Nothing has been saved yet. This plan lives only on your computer, so saving updates your local plan files and you then copy the changes into Hevy by hand.
+I've got your answers, and the planner has worked out the update. Since you asked for the 40-minute fit and my recommendation everywhere else, I took the planner's pick on both of its choices:
+
+**1. A 40-minute layout.** As it stands, the plan comes to about 42 minutes a session. The new layout keeps every exercise and drops weekly working sets from 46 to 37, so each session comes to about 37 minutes by the planner's estimate. What it costs, in weekly sets per muscle:
+- Newly below the usual minimum for your profile: chest 6 → 4 and calves 6 → 4.
+- Already below it, and a little lower now: abs 5 → 4, biceps 3.5 → 3, rear delts 5.5 → 5, side delts 5.5 → 3, triceps 4.5 → 3. (Half sets come from exercises that work the muscle indirectly.)
+- Also lower: front delts 6 → 4, lats 7 → 6, upper back 7.5 → 6.5.
+- Keeping all the sets would take a 45-minute limit (about 42 minutes a session). That's there if you ever have the time.
+
+**2. Goblet squat and your knee: "keep reduced".** 10 kg, stopping 3 reps short of failure, becomes the plan's own setting, and the PROGRESS line builds it up from there. A swap to the split squat would have pushed session B past the time the planner plans for it. Dropping the exercise failed one of the plan's checks.
+
+**The changes** (old → new):
 
 **A - Full Body**
-- **Floor Press (Dumbbell):** 3 → 2 sets of 8.
-- **Chest Supported Reverse Fly (Dumbbell):** rest 70 s → 60 s.
-- **Chest Supported Incline Row (Dumbbell):** 3 → 2 sets of 8.
-- **Reverse Crunch:** 3 → 2 sets of 10-20, rest 75 s → 60 s.
-- **Split Squat (Dumbbell):** same numbers. The safer cue "Longer stance, pain-free depth." is added at the start of HOW.
-- No change: Romanian Deadlift (Dumbbell).
+- Floor Press (Dumbbell): 3 → 2 sets, to fit 40 minutes.
+- Chest Supported Reverse Fly (Dumbbell): rest 70 s → 60 s.
+- Chest Supported Incline Row (Dumbbell): 3 → 2 sets.
+- Reverse Crunch: 3 → 2 sets, rest 75 s → 60 s.
+- Split Squat (Dumbbell): same numbers. New first cue on the HOW line for the knee: `HOW: Longer stance, pain-free depth. Long split stance, back heel up. Back knee straight down. Torso tall. Push through front foot.`
+- Unchanged: Romanian Deadlift (Dumbbell).
 
-**B - Full Body** (new order)
-- **Goblet Squat:** 12.5 kg → 10 kg, 2 × 8. You now stop 3 reps before failure instead of 2. This is safer for your knee, and 10 kg is now its regular weight, as you chose.
-  - HOW now begins "Squat to a box, pain-free depth." and ends "Drive through whole foot." The cue "Sit between the heels." is dropped.
-  - PROGRESS: "all sets at 8 -> add 2.5 kg next time."
-- **Shoulder Press (Dumbbell):** 3 → 2 sets of 8. It's no longer paired with Standing Calf Raise in a superset (two exercises done back to back), so its rest goes from 0 s to 150 s.
-- **Negative Pull Up:** moves up to 4th, same numbers.
-- **Single Leg Romanian Deadlift (Dumbbell):** now 5th and paired with Standing Calf Raise, so its rest goes from 120 s to 0 s. The safer cue "Hold a support, soft knee." is added to HOW.
-- **Standing Calf Raise:** 4 → 2 sets of 15-30, moves to the end.
-- No change: Crunch, which is still paired with Goblet Squat.
+**B - Full Body** (new order: Goblet Squat, Crunch, Shoulder Press, Negative Pull Up, Single Leg RDL, Standing Calf Raise)
+- Goblet Squat: 12.5 kg, 2 reps short → 10 kg, 3 reps short, for the knee. `HOW: Squat to a box, pain-free depth. Dumbbell at the chest, toes out. Chest up, weight close. Drive through whole foot.` The week-1 test line is replaced by `PROGRESS: all sets at 8 -> add 2.5 kg; under 8 twice -> drop 10%.`
+- Shoulder Press (Dumbbell): 3 → 2 sets. It comes out of its superset (two exercises done back to back), so its rest goes from 0 to 2 min 30 s.
+- Negative Pull Up: moves up to 4th. Same numbers.
+- Single Leg Romanian Deadlift (Dumbbell): moves to 5th and goes back to back with the calf raise (rest 2 min → 0 s). For the knee: `HOW: Hold a support, soft knee. One leg, weight in the other hand. Hinge at the standing hip. Hips square to the floor.`
+- Standing Calf Raise: 4 → 2 sets, moves to the end.
+- Unchanged: Crunch.
 
-**C - Full Body** (new order)
-- **Split Squat (Dumbbell):** rest 120 s → 150 s. "Longer stance, pain-free depth." is added to HOW.
-- **Floor Press (Dumbbell):** 3 → 2 sets of 8. It's now paired with Single Leg Standing Calf Raise.
-- **Single Leg Standing Calf Raise (Dumbbell):** moves up to 4th, same numbers.
-- **Lateral Raise (Dumbbell):** 4 → 2 sets of 12-20, rest 70 s → 60 s. It moves to the end, paired with the row.
-- No change: Romanian Deadlift (Dumbbell) and Chest Supported Incline Row (Dumbbell). The row's superset partner is now Lateral Raise.
+**C - Full Body** (new order: RDL, Split Squat, Floor Press, Single Leg Calf Raise, Incline Row, Lateral Raise)
+- Split Squat (Dumbbell): rest 2 min → 2 min 30 s. Same knee cue as in A.
+- Floor Press (Dumbbell): 3 → 2 sets, now paired with Single Leg Standing Calf Raise.
+- Single Leg Standing Calf Raise (Dumbbell): moves up to 4th, paired with Floor Press.
+- Lateral Raise (Dumbbell): 4 → 2 sets, rest 70 s → 60 s, moves to the end, now paired with the Incline Row.
+- Unchanged: Romanian Deadlift (Dumbbell), Chest Supported Incline Row (Dumbbell).
 
-All the set, rest and order changes come from the new layout for your 40-minute limit. The planner estimates about 37 minutes per session, and that's its estimate, not a timed figure. Weekly working sets go from 46 to 37. Abs, biceps, calves, chest, rear delts, side delts and triceps end up below the planner's usual weekly minimum. Your knee report and the 40-minute limit are saved in your local plan only.
+The DO and PROGRESS lines are updated to match everywhere. Where a note still says "find a weight", keep using the weight you settled on in week 1 and progress from it by the PROGRESS line.
 
-**1. Notes:** Two exercises have HOW and SWAP lines written from older exercise notes. Should I refresh them?
-- a) **Refresh notes:** rewrite those lines from the current notes.
-- b) **Keep them:** leave them as they are.
+Nothing goes to Hevy. This updates your local `plan.md` and `hevy-entry.md`, and then you re-enter the three routines in Hevy from the new `hevy-entry.md`. You didn't say how long the knee has been bothering you. Tell me any time if you'd like; it doesn't change this preview.
 
-**2. Apply these changes?** This saves your local plan files (`plans/home-start-3x/plan.md` and `hevy-entry.md`). Nothing is sent to Hevy.
-- a) **Change something:** tell me what to change, and I'll preview again.
-- b) **Apply changes:** save this preview.
-- c) **Not now:** nothing is saved.
+**1. Apply:** Apply these changes?
+  a) **Change something**: go back and adjust an answer before anything is saved.
+  b) **Apply changes**: save the update to your local plan files (`plan.md`, `hevy-entry.md`); nothing is sent to Hevy.
+  c) **Not now**: nothing is saved. Your knee report isn't kept, and I'll ask about it again next time.
 
-If you choose "Refresh notes", I'll show you the new preview and ask you to confirm again. Your answer to question 2 won't save anything in that case. Reply with a letter for each question.
+Reply with a, b or c. This one needs your own answer, so there's no default.

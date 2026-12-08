@@ -531,7 +531,7 @@
             "exercise_template_id": "3FD83744",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 2 x 8-10 per side, stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 3 left.\nHOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 10 -> add 5 kg, restart at 8.\nSWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge",
+            "notes": "DO: 2 x 8-10 per side, stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 3 left.\nHOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge",
             "sets": [
               {
                 "type": "normal",
@@ -1422,11 +1422,11 @@
             "exercise_template_id": "3FD83744",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "DO: 2 x 8-10 per side, stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 10 -> add 5 kg, restart at 8.\nSWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge",
+            "notes": "DO: 2 x 8-10 (aim for 10) per side, stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner.\nHOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge",
             "sets": [
               {
                 "type": "normal",
-                "weight_kg": 110,
+                "weight_kg": 107.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -1438,7 +1438,7 @@
               },
               {
                 "type": "normal",
-                "weight_kg": 110,
+                "weight_kg": 107.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -2269,11 +2269,11 @@
             "exercise_template_id": "3FD83744",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 2 x 8-10 per side, stop 1-2 reps before failure. Rest 2 min.\nHOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 10 -> add 5 kg, restart at 8.\nSWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge",
+            "notes": "DO: 2 x 8-10 (aim for 10) per side, stop 1-2 reps before failure. Rest 2 min.\nHOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge",
             "sets": [
               {
                 "type": "normal",
-                "weight_kg": 110,
+                "weight_kg": 107.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -2285,7 +2285,7 @@
               },
               {
                 "type": "normal",
-                "weight_kg": 110,
+                "weight_kg": 107.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -3148,11 +3148,11 @@
             "exercise_template_id": "3FD83744",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 2 x 8-10 per side, stop 1-2 reps before failure. Rest 2 min.\nHOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 10 -> add 5 kg, restart at 8.\nSWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge",
+            "notes": "DO: 2 x 8-10 per side, stop 1-2 reps before failure. Rest 2 min.\nHOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge",
             "sets": [
               {
                 "type": "normal",
-                "weight_kg": 115,
+                "weight_kg": 110,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -3164,7 +3164,7 @@
               },
               {
                 "type": "normal",
-                "weight_kg": 115,
+                "weight_kg": 110,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -3506,20 +3506,6 @@
   },
   {
     "turn": "s5t1",
-    "method": "GET",
-    "path": "/v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31",
-    "at": "2027-05-03T09:00:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s5t3",
-    "method": "GET",
-    "path": "/v1/routines/bfc3f32a-0527-459d-aeb2-eb9da934a2af",
-    "at": "2027-05-03T09:00:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s5t3",
     "method": "GET",
     "path": "/v1/routines/0d8251ea-fabc-4bf2-8564-f87d7d185d31",
     "at": "2027-05-03T09:00:00.000Z",
@@ -3950,11 +3936,11 @@
             "exercise_template_id": "3FD83744",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 2 x 8-10 per side, stop 1-2 reps before failure. Rest 2 min.\nHOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 10 -> add 5 kg, restart at 8.\nSWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge",
+            "notes": "DO: 2 x 8-10 per side, stop 1-2 reps before failure. Rest 2 min.\nHOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge",
             "sets": [
               {
                 "type": "normal",
-                "weight_kg": 120,
+                "weight_kg": 112.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -3966,7 +3952,7 @@
               },
               {
                 "type": "normal",
-                "weight_kg": 120,
+                "weight_kg": 112.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -4840,11 +4826,11 @@
             "exercise_template_id": "3FD83744",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "DO: 2 x 8-10 per side, stop 1-2 reps before failure. Rest 2 min.\nHOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 10 -> add 5 kg, restart at 8.\nSWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge",
+            "notes": "DO: 2 x 8-10 per side, stop 1-2 reps before failure. Rest 2 min.\nHOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.\nSWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge",
             "sets": [
               {
                 "type": "normal",
-                "weight_kg": 125,
+                "weight_kg": 115,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -4856,7 +4842,7 @@
               },
               {
                 "type": "normal",
-                "weight_kg": 125,
+                "weight_kg": 115,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,

@@ -24,6 +24,14 @@ labelled general practice where no verified claim states it.
   everything unaffected: most injured lifters modify training rather than stop (SRC-stromback-2018#3), and swapping to
   the closest pain-free variation keeps training going (SRC-norton-2017-legion#2, expert opinion). Present a red flag
   as a reason to get assessed, never as a diagnosis (SRC-finucane-2020#2).
+- Never invent a fact about the user's condition. Say how long a problem has lasted, when it began, how it is changing
+  or anything else about it only when the user said it (now, or in an answer the plan records) or the plan records it
+  with a date, and then only what that date shows (the run that recorded a report gives when it was reported, not
+  when it began); never work a duration out from the dates of earlier runs or check-ins. A cautious guess is still
+  invented: "you've had the ache for about two weeks" to someone who never said how long is wrong even when it errs
+  towards a check. A rule that depends on how long something has lasted (section 5's couple of weeks) applies only to
+  a duration the user gave: when it matters and they have not said, ask ("How long has it been bothering you?") and
+  give the advice from their answer.
 - Never decide on your own that someone may not train: the risks of inactivity outweigh the small, short-lived risks
   of exercise (SRC-bredin-2013#3; SRC-currier-2026#33), and over-cautious screening mostly creates barriers
   (SRC-bredin-2013#1; SRC-riebe-2015#2). When a professional's advice rules training out for now, follow it and build
@@ -164,7 +172,8 @@ not rise week to week (SRC-silbernagel-2020#1; SRC-sprague-2021#1). On average, 
 harm in people with chronic musculoskeletal pain (SRC-tran-2025#1; SRC-tran-2025#2; SRC-smith-2017#2). The planner keeps
 the simpler, stricter rule because its users train without a clinician watching (general practice; §1 puts safety
 first). Pain that keeps coming back for more than a couple of weeks is worth having assessed (SRC-norton-2017-legion#1,
-expert opinion, low confidence).
+expert opinion, low confidence). Apply this only to a duration the user gave: never one worked out from the plan's or
+the runs' dates; when you do not know how long it has been, ask (section 1).
 
 ## 6. Red flags: stop and see a professional
 

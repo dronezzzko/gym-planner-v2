@@ -36,7 +36,7 @@ import { validateJson } from '../util/json-schema.mjs';
 import { inputLabel } from './_context.mjs';
 import { readAccount } from './_hevy.mjs';
 import { LIST_CAPS, capList, warning } from './_output.mjs';
-import { RX_KEYS, renderedRx, reserveInWords, shownLoads, slotTrack, swapTarget, trackLoadShower } from './_view.mjs';
+import { RX_KEYS, customWriteType, renderedRx, reserveInWords, shownLoads, slotTrack, swapTarget, trackLoadShower } from './_view.mjs';
 import { PLAN_PHRASEBOOK_FILE } from './plan-generate.mjs';
 import { withDerivedKilograms } from './plan-new.mjs';
 import { readReport, runIdFor } from './recalc-sync.mjs';
@@ -848,11 +848,12 @@ function noteStep(x) {
       }
       const pair = rendered.get(it.slot.key);
       if (!pair) continue;
+      const placement = here ? { safetyLine: true, ...(placed.mode === 'overBudget' ? { stopOutsideBudget: true } : {}) } : { safetyLine: false };
       let note = here ? pair.with : pair.without;
-      if (here && placed.mode === 'overBudget') note = renderExerciseNote(it.slot, { ...it.nctx, safetyLine: true, stopOutsideBudget: true });
+      if (here && placed.mode === 'overBudget') note = renderExerciseNote(it.slot, { ...it.nctx, ...placement });
       linesRecordOut[it.slot.key] = { ...note.lines };
       inputs[it.slot.key] = generatedInputsOf(it, note, recorded[it.slot.key], I, pbHash, pb);
-      if (outdated(it, note)) out.notesOutdated += 1;
+      if (outdated(it, note, placement)) out.notesOutdated += 1;
     }
     for (const slot of listOf(session.slots)) {
       if (!isObject(slot) || slot.managed !== false) continue;
@@ -971,12 +972,16 @@ function generatedInputsOf(it, note, recorded, I, pbHash, pb) {
   };
 }
 
-// `notesOutdated` (10.6): a carried HOW or SWAP that would read differently rendered from the current inputs.
-function outdated(it, note) {
+// `notesOutdated` (10.6): a carried HOW or SWAP that would read differently rendered from the current inputs, as a
+// refresh (`REFRESH_NOTES`) would write it: with nothing carried, on a note with the same STOP line placement as the
+// note it judges (`placement`: `safetyLine` on the STOP holder, with `stopOutsideBudget` when the line is placed over
+// the budget). A STOP holder's HOW compacted only to make room for the STOP line is compacted the same way by the
+// refresh, so it is never counted (final coach findings P2X-01, P4S7-01, P5S7-01, P6S-01).
+function outdated(it, note, placement) {
   const carried = it.nctx.carried;
   if (carried.HOW === undefined && carried.SWAP === undefined) return false;
   try {
-    const freshNote = renderExerciseNote(it.slot, { ...it.nctx, carried: {}, userOwned: [] });
+    const freshNote = renderExerciseNote(it.slot, { ...it.nctx, ...placement, carried: {}, userOwned: [] });
     return ['HOW', 'SWAP'].some((label) => carried[label] !== undefined && !listOf(note.renderedAgain).includes(label) && freshNote.lines[label] !== carried[label]);
   } catch (error) {
     if (error instanceof EngineError || error instanceof TypeError || error instanceof RangeError) return false;
@@ -1211,7 +1216,7 @@ export function previewResult(x) {
     notes: noteChanges(staged, head, step, entries, x.held, I.local === true),
     proposals: proposalsOf(x.candidate?.proposals ?? [], staged, I, x.heldTracks ?? [], head),
     questions: x.questions,
-    writes: entries.map((e) => ({ op: e.op, kind: e.kind, title: e.title ?? sessionTitle(staged, head, e.session), permanent: e.op === 'POST', ...(typeof e.session === 'string' ? { session: e.session } : {}) })),
+    writes: entries.map((e) => writeRow(e, staged, head, listOf(staging.preview.requests))),
     retire: entries.filter((e) => e.kind === 'retire').map((e) => e.title ?? sessionTitle(head, head, e.session)),
     warnings,
     validation: { passed: x.result.passed === true, blocking: capList(listOf(x.result.blocking), LIST_CAPS.findings, 'validation.blocking', truncated) },
@@ -1221,6 +1226,17 @@ export function previewResult(x) {
   data.changes = capList(data.changes, LIST_CAPS.findings, 'changes', truncated);
   data.notes = capList(data.notes, LIST_CAPS.findings, 'notes', truncated);
   return { data, warnings, truncated };
+}
+
+// One row of the preview's `writes[]` (5.3): `{op, kind, title, permanent, session?}`, and for a custom-exercise POST
+// (`kind` "template", which names no session) the custom exercise's title and `type`, the exercise type its staged
+// body creates and Hevy never lets anyone change, so the skill names both when it asks for consent (R-04-040).
+function writeRow(e, staged, head, requests) {
+  if (e.kind === 'template') {
+    const request = requests.find((r) => isObject(r) && r.entryId === e.entryId && isObject(r.body?.exercise)) ?? null;
+    return { op: e.op, kind: e.kind, title: request?.title ?? null, permanent: e.op === 'POST', type: customWriteType(request) };
+  }
+  return { op: e.op, kind: e.kind, title: e.title ?? sessionTitle(staged, head, e.session), permanent: e.op === 'POST', ...(typeof e.session === 'string' ? { session: e.session } : {}) };
 }
 
 /**

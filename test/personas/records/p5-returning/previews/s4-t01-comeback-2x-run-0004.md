@@ -1,12 +1,10 @@
-The planner has two suggestions before I show you the full update. Both are about exercises in **A - Full Body** where every set reached 15 reps, the top of the 10-15 range. That's the most reps these two exercises allow, so neither can keep progressing as they are.
+Thanks, all noted. The planner has recalculated your plan, and almost everything moves up this time. Before I show you the full list, one exercise needs a decision from you.
 
-**Back Extension (Hyperextension).** The planner suggests swapping it for **Back Extension (Weighted Hyperextension)**. It's the same movement with a small added weight, so it can keep progressing. You already do it in session B. Adding a fourth set instead won't fit in the time the planner plans for session A.
+**1. Back Extension (Hyperextension), session A.** You did every set at 15 reps, the most this exercise allows in your plan, and with no added weight there's nothing heavier to step up to. The planner suggests switching it to **Back Extension (Weighted Hyperextension)**, the version you hold a weight for. You already do that one in session B. If you accept, the next preview shows its numbers before anything is saved. Adding a set instead isn't on offer, because it would push session A past the time the planner plans for it.
+- a) Swap variation (recommended): switch to the weighted version in session A.
+- b) Not now: the exercise stays as it is, and I'll ask again at the next update.
+- c) No thanks: the exercise stays, and the planner won't suggest this again for a while.
 
-1. Back Extension: Swap it for the weighted version in A - Full Body?
-   a. Swap variation: Recommended: the weighted version takes its place, so it can keep progressing. The next preview shows its numbers before anything is saved.
-   b. Not now: it stays at 15 reps a set as it is, and the planner asks again at the next update.
-   c. No thanks: it stays at 15 reps a set, and the planner won't ask again until its weight changes.
+**Also for your information, no answer needed: Hanging Leg Raise, session A.** It's also at its most reps (every set at 15). Both possible next steps, switching to Cable Crunch or adding a set, would push session A past the time the planner plans for it. So it stays at 2 × 15 for now, as its note says. A longer session time limit, which you can report at any check-in, would open up more options.
 
-**Hanging Leg Raise.** Both of the planner's options here, a swap to Cable Crunch or a third set, would go past the time it plans for session A. So for now it stays as it is in your note: 2 sets at the top of the range, 15 reps. There's nothing to choose here. A longer session limit would make room for these options; you can report one at any check-in.
-
-You can reply with something like "1: a".
+Reply with a, b or c.

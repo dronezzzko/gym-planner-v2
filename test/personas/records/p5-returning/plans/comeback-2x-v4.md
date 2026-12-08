@@ -118,7 +118,7 @@ General guidance, not medical advice.
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Bench Press (Barbell) | 2 x 6-10 | 6 | 47.5 kg | 1-2 RIR | 2 min | - |
-| 2 | Single Leg Press (Machine) | 2 x 8-10 | 8 | 115 kg | 1-2 RIR | 2 min | - |
+| 2 | Single Leg Press (Machine) | 2 x 8-10 | 8 | 110 kg | 1-2 RIR | 2 min | - |
 | 3 | Back Extension (Weighted Hyperextension) | 3 x 8-10 | 8 | 2.5 kg added | 1-2 RIR | 2 min | - |
 | 4 | Lat Pulldown (Cable) | 4 x 8-13 | 8 | 40 kg | 1-2 RIR | off | pair 1 |
 | 5 | Plank | 4 x 40 s | - | bodyweight | 1-2 RIR | 1 min | pair 1 |
@@ -143,7 +143,7 @@ STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it 
 ```text
 DO: 2 x 8-10 per side, stop 1-2 reps before failure. Rest 2 min.
 HOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.
-PROGRESS: all sets at 10 -> add 5 kg, restart at 8.
+PROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.
 SWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge
 ```
 
@@ -286,7 +286,7 @@ You choose on these the next time you run recalculate-plan.
 
 - Back Extension (Weighted Hyperextension) in B - Full Body: added weight 1.25 kg -> 2.5 kg. Why: every set reached the top of the rep range.
 - Bicep Curl (Dumbbell): target reps 12 -> 16. Why: you reached the rep target.
-- Single Leg Press (Machine): weight 110 kg -> 115 kg. Why: every set reached the top of the rep range.
+- Single Leg Press (Machine): weight 107.5 kg -> 110 kg, target reps 10 -> 8. Why: every set reached the top of the rep range.
 - Lateral Raise (Dumbbell): target reps 14 -> 19. Why: you reached the rep target.
 - Back Extension (Hyperextension): target reps 13 -> 15. Why: every set reached the top of the rep range.
 - Back Extension (Hyperextension): new suggestion: you have outgrown what this exercise can offer.
@@ -310,4 +310,4 @@ To undo a change, run recalculate-plan and ask it to roll back to an earlier ver
 
 ## Basis
 
-Every rating, caution and coaching rule here rests on general evidence-based practice unless the rules file or the exercise database names a verified expert claim for it (rules version 1.0.0, database version 1.1.0).
+Every rating, caution and coaching rule here rests on general evidence-based practice unless the rules file or the exercise database names a verified expert claim for it (rules version 1.0.0, database version 1.1.1).

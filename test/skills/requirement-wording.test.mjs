@@ -31,7 +31,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { renderExerciseNote } from '../../engine/notes/render.mjs';
-import { TIMED_OVERLAY_KINDS, VOLUME_DOWN_SETS_LESS, renderTrack, volumeDownOverlay } from '../../engine/progress/overlays.mjs';
+import { TIMED_OVERLAY_KINDS, renderTrack, volumeDownOverlay } from '../../engine/progress/overlays.mjs';
 import { canonical, generateShipped } from '../unit/generator-harness.test.mjs';
 import { GRID, R, makeSlot, makeTrack } from '../unit/progress-harness.test.mjs';
 
@@ -316,7 +316,7 @@ describe('R-09-071: the set cut (VOLUME_DOWN) is worded as the temporary overlay
     const track = makeTrack({ templateId: '7B8D84E8', grid: GRID.BAR, range: [6, 10], effort: [1, 2], load: 5000, target: 8 });
     const overlay = volumeDownOverlay({ id: 'ov-0009', tracks: [track.trackId], daysPerWeek: 3, appliedIn: 13, appliedAt: '2026-11-21T10:00:00Z', reason: { code: 'POOR_RECOVERY', params: {} } }, R);
     const rx = renderTrack(track, [overlay], R);
-    assert.deepEqual([rx.sets, rx.load, rx.effort], [track.rx.sets - VOLUME_DOWN_SETS_LESS, track.rx.load, track.rx.effort]);
+    assert.deepEqual([rx.sets, rx.load, rx.effort], [track.rx.sets - R.get('progression.volumeDownSetsLess'), track.rx.load, track.rx.effort]);
     const lines = renderExerciseNote(makeSlot({ key: 'A0', templateId: track.templateId, templateType: 'weight_reps' }), {
       entry: null, rx, unit: 'kg', swaps: [], instruction: null, cautionIds: [], stressByRegion: {}, safetyLine: false, carried: {}, phrasebook: EN, R,
     }).lines;

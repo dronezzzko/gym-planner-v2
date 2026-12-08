@@ -118,7 +118,7 @@ General guidance, not medical advice.
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Bench Press (Barbell) | 2 x 6-10 | 9 | 45 kg | 1-2 RIR | 2 min | - |
-| 2 | Single Leg Press (Machine) | 2 x 8-10 | 8 | 110 kg | 1-2 RIR | 2 min | - |
+| 2 | Single Leg Press (Machine) | 2 x 8-10 | 10 | 107.5 kg | 1-2 RIR | 2 min | - |
 | 3 | Back Extension (Weighted Hyperextension) | 3 x 8-10 | 8 | 1.25 kg added | 1-2 RIR | 2 min | - |
 | 4 | Lat Pulldown (Cable) | 4 x 8-14 | 11 | 35 kg | 1-2 RIR | off | pair 1 |
 | 5 | Plank | 4 x 35 s | - | bodyweight | 1-2 RIR | 1 min | pair 1 |
@@ -141,9 +141,9 @@ STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it 
 **Single Leg Press (Machine)**
 
 ```text
-DO: 2 x 8-10 per side, stop 1-2 reps before failure. Rest 2 min.
+DO: 2 x 8-10 (aim for 10) per side, stop 1-2 reps before failure. Rest 2 min.
 HOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.
-PROGRESS: all sets at 10 -> add 5 kg, restart at 8.
+PROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.
 SWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge
 ```
 
@@ -327,4 +327,4 @@ To undo a change, run recalculate-plan and ask it to roll back to an earlier ver
 
 ## Basis
 
-Every rating, caution and coaching rule here rests on general evidence-based practice unless the rules file or the exercise database names a verified expert claim for it (rules version 1.0.0, database version 1.1.0).
+Every rating, caution and coaching rule here rests on general evidence-based practice unless the rules file or the exercise database names a verified expert claim for it (rules version 1.0.0, database version 1.1.1).

@@ -1198,11 +1198,11 @@ may send. Every subcommand except `apply` is read-only towards Hevy.
 | `key-file` | — | `.secrets/hevy.env` template (never overwrites); deletes a stale inbox | none | allow | `{created, path, staleKeyInboxRemoved}` |
 | `key-store [--replace]` | `.tmp/key-inbox.txt` | `.secrets/hevy.env` (a key file that holds a key is replaced only with `--replace`; `key-file`'s empty template is filled without it, 4.2); wipes and deletes the inbox on every outcome | none | allow (bare form only) | `{stored: true, masked}`; when `HEVY_API_KEY` is set, also the warning `{code: "KEY_ENV_OVERRIDES"}`: the engine keeps using the variable, not the key just stored, until the variable is unset, because `loadKey` reads it first (D-002) |
 | `connect` | — | `.cache/hevy/user.json`; deletes a stale inbox | GET user info | allow | `{mode: "online", account: {weightUnit, distanceUnit, isPro}, key: {source, masked}, staleKeyInboxRemoved}`; `HEVY_NOT_PRO` is a warning, and so is `KEY_ENV_OVERRIDES` when `key.source` is `env` and `.secrets/hevy.env` also holds a key (`loadKey` with an empty environment finds one), so a pasted key never goes unused without notice; a `HEVY_NO_KEY` error carries `loadKey`'s `problem` as `details.keyProblem` |
-| `catalog-sync [--force]` | — | `catalog.json`, `resolution.json` | GET templates | allow | `{refreshed, templates, builtIn, custom, available, unavailable: [{entryId, reason}], titleDrift}`; paused (5.1): `refreshed: false`, `continue: true`, `waitSec`, nothing cached |
+| `catalog-sync [--force]` | — | `catalog.json`, `resolution.json` | GET templates | allow | `{refreshed, templates, builtIn, custom, available, unavailable: [{entryId, reason, customType?}], titleDrift}`; `customType` on an entry the plan may create as a custom exercise once the user consents (an unresolved entry, reason `not_found`): the exercise type its `POST /v1/exercise_templates` would send (H-EX-6, D-015's create-side name, so `bodyweight_reps` for a weighted bodyweight entry), which can never be edited afterwards, so the skill names it when it asks (R-04-040); paused (5.1): `refreshed: false`, `continue: true`, `waitSec`, nothing cached |
 | `history-sync [--full]` | — | `workouts.json`, `body-weight.json`, `catalog.json` (history templates the catalog lacked) | GET events, count, workouts, body measurements; templates by id for history templates the catalog lacks | allow | `{workouts, new, amended, deleted, fullPull, complete, continue, waitSec?, lastWorkoutDate?}`; after its workout sync it calls `fillMissingTemplates` (4.5) with the cache's template ids |
 | `history-summary [--as-of D]` | — | `history-summary.json` | none | allow | `HistorySummary` without `byEntry` (4.6) |
 | `taxonomy-terms --kind tags\|muscles\|patterns\|items\|focus` | — | — | none | allow | `{terms: [{id, label, group?}]}` for mapping the user's words: `group` is the tag's joint region for `tags`, the muscle's display region for `muscles` and the item's group for `items` (the home-gym checklist is built from it); patterns carry no group. `--kind focus` gives one term per focus alias, `{id: words[0], label: words[0], words, muscles, preferEmphasis}` (alias words are unique, [TAX T1] 3, so `words[0]` is a stable id, and one word run is a label without a comma, 11.5); the skill writes `profile.focus = {kind: "muscle", muscles, preferEmphasis}` from the aliases it matched, their union, at most 4 muscles (16.3) |
-| `exercise-search --q <slug> [--pattern P] [--muscle M] [--class C] [--templates]` | — | — | none | allow | `{hits: [{entryId, name, pattern, class, skill, available}]}`, or with `--templates` the user's own templates `{templateId, title, type, isCustom, inDatabase}` |
+| `exercise-search --q <slug> [--pattern P] [--muscle M] [--class C] [--templates]` | — | — | none | allow | `{hits: [{entryId, name, pattern, class, skill, available, customType?}]}` (`customType` as `catalog-sync` gives it), or with `--templates` the user's own templates `{templateId, title, type, isCustom, inDatabase}` (`type` the read-side name) |
 | `plan-new --profile plans/_inbox/profile.json [--on-clash replace\|version] [--plan <id>]` | profile | `plans/<id>/profile` stage; with `--plan`, the plan folder moves to the new name's id | none | allow | `{created, planId?, name, renamedFrom?, clash: {planId, name}?, choices: ["replace", "version", "rename"]?}`; refuses `PLAN_NAME_PERSONAL`, `PLAN_NAME_MARKUP` (checked against the loaded rules file's `notes.forbiddenChars` and `notes.markupMarkers`, so a tuned rules file cannot let in a name that C14 would block at every save), `CUSTOM_SESSIONS_EXCEED_DAYS` and `CONSERVATIVE_MISMATCH` with the field named; it also runs `gridFor` (4.7) over each `equipment.grids` answer, in that answer's unit, and refuses a failing one with `INPUT_SCHEMA` (exit 2, path `equipment.grids.<class>`). `plan-generate --profile` and `recalc-preview` (for `profileChanges.equipment.grids`, path `profileChanges.equipment.grids.<class>`) run the same check on the profile or change they are given, before any other work, so a malformed interview or check-in answer is an input error the skill fixes where it wrote it, and `GRID_INVALID` (exit 3) is left to the rules file and stored plans. `--on-clash version` names the plan `<name> (n)`; `--plan <id>` re-stages plan `<id>` under the profile's name (8.15), refused with `PLAN_IN_HEVY` once that plan has a folder or routines in Hevy; a rename needs no flag beyond the new name in the profile. Known lifts and a body weight given in the user's unit (`knownLifts[].weight` with `unit`, `bodyweight.value` with `unit`, 5.4) are staged with `weightKg` and `bodyweight.kg` derived as 8.4 stores a load (`withDerivedKilograms`: the value in C of its unit, then `cToKg`, so pounds become `(C / 100) / startingLoad.lbPerKg` unrounded), replacing a kilogram number written beside them; `plan-generate --profile` and `recalc-preview` (for `profileChanges.knownLifts` and `profileChanges.bodyweight`) derive them the same way, so the skill never converts units (§2) |
 | `plan-generate --plan <id> [--profile F] [--phrasebook F] [--as-of D]` | profile, phrasebook | `plans/<id>/draft/*` | none | allow | 5.3 "plan summary"; a profile given with `--profile` has its `equipment.grids` answers checked and its kilograms derived as `plan-new` does (`INPUT_SCHEMA`, exit 2) |
 | `plan-evaluate --plan <id> --edits plans/_inbox/edits.json` | edits | `plans/<id>/draft/*` | none | allow | 5.3 "plan summary" for the edited draft |
@@ -1239,7 +1239,14 @@ never asks about a big step (`COARSE_STEP`): every note path of such a plan (`pl
 PROGRESS line as the one the lifter takes alone (`renderTrack` and `renderExerciseNote` `localOnly`, 10.1
 `progress.coarseLocal`): it restarts at the shown range's floor, the bottom of the set rows, with the down rule ("all
 sets at 15 -> add 2.5 kg, restart at 8; a big step: under 8 twice -> step back."), never "recalculate-plan asks first"
-(Stage 6 finding p7-local-only/final/FR-02); the first Hevy save of such a plan renders the asking form again. A later `plan-preview` on a connected account offers the folder and
+(Stage 6 finding p7-local-only/final/FR-02). For the same reason it never resets a linear track there ([PRO 2.8]
+`LINEAR_RESET`), so on those paths a linear PROGRESS line with a load to take back (a loaded type whose grid holds more
+than one load) also says when the lifter steps back, from `progression.linear`'s `failsToReset` and `resetBp`
+(`progress.linearLocal` in data/notes/en.json; final coach finding P7-S7-01): "all sets at 8 -> add 2.5 kg next time;
+under 8 twice in a row -> drop about 10%.", from compaction level 2 "all sets at 8 -> add 2.5 kg; under 8 twice -> drop
+10%.", with "counting body weight" on an added load, "use more assistance, about 10% easier" on assisted work and "ask
+for an easier one" at the easiest load of the grid (docs/skills/local-only.md). The first Hevy save of such a plan
+renders the asking form and the plain linear line again. A later `plan-preview` on a connected account offers the folder and
 routine creates for that plan. `recalc-sync` on a plan without Hevy access returns `LOCAL_ONLY_PLAN` information (and
 still writes its run folder) and `recalc-preview` then accepts check-in-only answers (pain, easy week, swaps, profile
 changes).
@@ -1398,18 +1405,23 @@ changes).
   the skill writes into the answers' `profileChanges` before previewing again; neither answer is recommended, a longer
   session being the user's call (§1); absent when a passing layout fits, the pace is unknown, or no longer limit is
   needed or possible), questions: [...], writes:
-  [{op, kind, title, permanent: boolean}], retire: [titles], warnings: [{code, ...}] (among them
-  `NOTE_REFRESH_SKIPPED` `{code, session, slot, labels}`: a note whose refresh the hard cap skips, with the labels whose
-  new lines were not written, 10.2; and `NOTE_AT_CAP` `{code, session, slot, labels}`: a routine held back, which
-  `writes` leaves out and this run does not write, because that note's skipped refresh would hide a safety change,
-  section 9, 10.2; the preview is read from the plan in its committed form, [SYN 2.7], so `changes` lists for that
-  routine what the commit keeps, its mandatory changes, which reach Hevy when a later run writes it, and not the
-  progression decisions of its own tracks, which the next run makes from the same workouts, while a proposal on one of
-  those tracks carries `held: true`: it waits with the routine, offered again by the run that writes it, and the skill
-  does not ask about it), validation: {passed, blocking},
+  [{op, kind, title, permanent: boolean, type?}] (`type` only on a custom-exercise POST, `kind` `template`, whose
+  `title` is the exercise's: the `exercise_type` its staged body sends, D-015's create-side name, which can never be
+  edited afterwards, so the skill names it in the consent it asks for, R-04-040), retire: [titles], warnings: [{code,
+  ...}] (among them `NOTE_REFRESH_SKIPPED` `{code, session, slot, labels}`: a note whose refresh the hard cap skips,
+  with the labels whose new lines were not written, 10.2; and `NOTE_AT_CAP` `{code, session, slot, labels}`: a routine
+  held back, which `writes` leaves out and this run does not write, because that note's skipped refresh would hide a
+  safety change, section 9, 10.2; the preview is read from the plan in its committed form, [SYN 2.7], so `changes` lists
+  for that routine what the commit keeps, its mandatory changes, which reach Hevy when a later run writes it, and not
+  the progression decisions of its own tracks, which the next run makes from the same workouts, while a proposal on one
+  of those tracks carries `held: true`: it waits with the routine, offered again by the run that writes it, and the
+  skill does not ask about it), validation: {passed, blocking},
   pendingApply?: {runId, written, remaining, command}, command: "node engine/cli.mjs apply --plan <id> --run <run>
-  --token <token> --confirm"}`, plus `notesOutdated` (`recalc-preview` only: the slots whose HOW or SWAP would read
-  differently without a safety reason, 10.6). `token` and `command` are absent while questions are open (a
+  --token <token> --confirm"}`, plus `notesOutdated` (`recalc-preview` only: the slots whose carried HOW or SWAP would
+  read differently without a safety reason, 10.6, judged as a refresh would write the line: rendered from the current
+  inputs with nothing carried, the STOP line placed as on the note it judges, so a STOP holder's HOW compacted only to
+  make room for the STOP line, which a refresh compacts the same way, is never counted; final coach findings P2X-01,
+  P4S7-01, P5S7-01, P6S-01). `token` and `command` are absent while questions are open (a
   `name-clash` question included, whose options are `rename`, `version` with the suggested `name`, and `same-name`,
   8.15), validation fails or a journal is open. `kind: "none"` means nothing to change (no token).
 - **Apply dry run** (`apply` without `--confirm`): `writeplan.json` holds every request `apply --confirm` would send, in

@@ -220,7 +220,7 @@ Write `plans/_inbox/answers.json` with the Write tool (format below), then run
 Show the compact diff as reference/preview-apply.md section 6 says, built only from the latest preview: per exercise
 old to new with the reason, note changes, the user's edits ("your change, kept"), safety changes ("safer"), swaps (or
 why none was possible), retirements, deferred proposals and the routines to be written; when it does not add up,
-its section 11. When `notesOutdated` is above 0, offer once to refresh the exercises' HOW and SWAP lines ("Refresh
+its section 11. When `notesOutdated` is above 0, offer once to refresh the HOW and SWAP lines (section 6; "Refresh
 notes" / "Keep them"); a yes adds `{"kind": "REFRESH_NOTES"}` to `requests` and re-runs step 6.
 
 ### 8. Confirm and apply

@@ -202,6 +202,16 @@ s1 turn 10, the second optional decision turn, because nothing asked it (D-076).
     smallest available load", and §7 says to round in "their own unit and equipment steps".
 - **Owner:** database (the knee slice). The fix is to class `single_leg_press` with the leg press it requires
   (`plate_loaded`, 2.5 kg) or to give it the user's plate rule. The engine needs no change.
+- **Resolution (Stage 7 last round, 2026-12-08).** Resolved for every plan built, or exercise swapped in, from now on
+  (independent checker). `single_leg_press` in `data/exercises/knee.json` is now `loadClass` `plate_loaded` with a
+  2.5 kg or 5 lb step ("two of the smallest plates ... as on the two-leg press it shares"), database 1.1.1 in
+  `data/exercises/manifest.json`. `test/db/station-steps.test.mjs` passes (3 of its 4 tests fail on the HEAD data), and
+  `npm run validate` passes. On the local fake, a scratch commercial-gym build with the default 1.25 kg plates gives
+  the Single Leg Press a 2.5 kg grid and "PROGRESS: all sets at 8 -> add 2.5 kg next time." in both sessions that hold
+  it (the HEAD data gave a 5 kg grid). Not verified (optional): a plan saved before this release keeps its stored
+  5 kg grid, since by code reading recalculation rebuilds a track's grid only when the equipment answers or the rules
+  change (`engine/progress/recalculate.mjs` `gridInputsChanged`, `refitTrack`), not when a database release changes
+  an entry's load class.
 
 #### P10F-02 (optional; generator selection or the lead; recurs P1-08, P1F-10 and P9): all hamstring work is hip extension, three hinges load the lower back at stress 2 in every session, and there is no leg curl
 

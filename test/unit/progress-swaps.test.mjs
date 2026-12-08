@@ -1118,3 +1118,68 @@ describe('a beginner\'s exercise swapped into an anchor is a main lift on a line
     });
   }
 });
+
+// D-102 (b) (final coach finding P7-S7-02): for D-091 a "loaded" anchor is one with a load step in the user's kit, and
+// recalculation's swap-ins read it as the build does (`swapInRule` passes `slotMethod` the grid the new track gets).
+// Negative Pull Up (toy, from the shipped entry): bodyweight_weighted, requiring a pull-up bar and nothing that adds
+// load, so its added-load kit is body weight alone ([0], D-067); swapped into a beginner's pull anchor it keeps the
+// entry's 5-8 double progression, never a fixed linear 8 with no load to step. The control lists plates or dumbbells,
+// which the gym has: its grid has a step, so it is linear 8 (D-091). The profile gives no added_load answer, so the
+// kit grids the added load (DESIGN.md 4.7).
+describe('a negative pull-up swapped into a beginner\'s pull anchor on body weight alone keeps rep progression (D-102 (b), P7-S7-02)', () => {
+  const PULLDOWN = `tr-${T('lat_pulldown_cable')}-1`;
+  const negative = (patch = {}) => {
+    const base = toyEntry('lat_pulldown_cable');
+    return {
+      ...base,
+      id: 'negative_pull_up_toy',
+      name: 'Negative Pull Up (toy)',
+      hevy: { ...base.hevy, templateId: 'F60BDDF8', title: 'Negative Pull Up', type: 'bodyweight_weighted' },
+      equipment: { class: 'bodyweight', requires: [['pull_up_bar']], loadClass: null },
+      bodyweightFraction: 0.95,
+      repsCap: 10,
+      smallestStep: { kg: null, lb: null, basis: 'No load step: body weight alone.' },
+      coaching: { ...base.coaching, defaults: { hypertrophy: { repRange: [5, 8], rir: [1, 2], restSec: 120 }, strength: { repRange: [5, 8], rir: [1, 2], restSec: 150 } } },
+      swaps: [],
+      ...patch,
+    };
+  };
+  const BEGINNER_NO_ADDED_LOAD = {
+    experience: { stated: 'beginner', confirmed: 'beginner', returning: false },
+    equipment: { ...makeProfile().equipment, grids: { dumbbell: clone(GRID_ANSWERS.dumbbell), machine: clone(GRID_ANSWERS.machine) } },
+  };
+  function pullPlan(db) {
+    const tracks = [
+      makeTrack({ templateId: '79D0BB3A', entryId: 'bench_press_barbell', method: 'linear', grid: GRID.BAR, range: [8, 8], effort: [2, 3], load: 6000, target: 8, slots: ['A0', 'B0', 'C0'], lastExposureAt: LAST }),
+      makeTrack({ templateId: T('lat_pulldown_cable'), entryId: 'lat_pulldown_cable', method: 'linear', grid: GRID.STACK, range: [8, 8], effort: [2, 3], load: 4000, target: 8, slots: ['A1', 'B1', 'C1'], role: 'accessory', lastExposureAt: LAST }),
+    ];
+    const sessions = ['A', 'B', 'C'].map((k) => makeSession(k, [
+      slot(`${k}0`, 'bench_press_barbell', { scheme: 'linear', slotType: 'anchor', anchor: 'push' }),
+      slot(`${k}1`, 'lat_pulldown_cable', { scheme: 'linear', slotType: 'anchor', anchor: 'pull' }),
+    ]));
+    return makePlan({ tracks, sessions, db, profile: BEGINNER_NO_ADDED_LOAD, ...SCHEDULE });
+  }
+  const swapIn = (entry) => {
+    const db = makeDatabase({}, [entry]);
+    const head = pullPlan(db);
+    const candidate = runRecalc({ plan: head, db, exposures: [], runAt: RUN_AT, requests: [{ kind: 'SWAP', slot: 'A1', reason: 'dislike', entryId: entry.id }] });
+    return { head, candidate, track: trackOfEntry(candidate, entry.id) };
+  };
+
+  test('body weight alone ([0]): a double track at the entry\'s 5-8, its slot double', () => {
+    const { head, candidate, track } = swapIn(negative());
+    assert.deepEqual(track.grid, { kind: 'list', unit: 'kg', loads: [0] });
+    assert.equal(track.method, 'double');
+    assert.deepEqual(track.base.repRange, [5, 8]);
+    assert.deepEqual(slotsOfEntry(candidate, 'negative_pull_up_toy').map((s) => s.scheme), ['double']);
+    assert.ok(candidate.plan.prescription.tracks[PULLDOWN], 'the pulldown keeps B1 and C1');
+    covered(head, candidate);
+  });
+
+  test('the control: plates or dumbbells listed, which the gym has, give the added load a step, so the anchor is linear 8 (D-091)', () => {
+    const { track } = swapIn(negative({ equipment: { class: 'bodyweight', requires: [['pull_up_bar'], ['weight_plates', 'dumbbells']], loadClass: null } }));
+    assert.notDeepEqual(track.grid, { kind: 'list', unit: 'kg', loads: [0] });
+    assert.equal(track.method, 'linear');
+    assert.deepEqual(track.base.repRange, [R.get('rx.linear').repsOther, R.get('rx.linear').repsOther]);
+  });
+});

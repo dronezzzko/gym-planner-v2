@@ -17,7 +17,7 @@ import {
   onGridEasier, painBuildBack, rangeCap, recordLoadSet, refreshBackoff, rpeStreakOf, scaleTrackLoad, setCeiling, shownRange,
 } from './decide.mjs';
 import {
-  RESERVE_OWED_MARK, TIMED_OVERLAY_KINDS, VOLUME_DOWN_SETS_LESS, coversTrack, easyWeekOverlay, nextOverlayId, overlayProgress, owedReserve, painOverlay, painReducedLoad, renderTrack, sparedTracks, volumeDownOverlay,
+  RESERVE_OWED_MARK, TIMED_OVERLAY_KINDS, coversTrack, easyWeekOverlay, nextOverlayId, overlayProgress, owedReserve, painOverlay, painReducedLoad, renderTrack, sparedTracks, volumeDownOverlay,
 } from './overlays.mjs';
 import { ALWAYS_SHOWN, compareTrackProposals, makeProposal, option, planPriority, proposalId, rankStall } from './proposals.mjs';
 import { planSignals, planWorkouts, stalledTracks } from './signals.mjs';
@@ -732,9 +732,22 @@ function droppedList(run) {
   return [...dropped].sort(([a], [b]) => cmp(a, b)).flatMap(([session, ids]) => [...ids].sort(cmp).map((entryId) => ({ session, entryId })));
 }
 
-function generatorProfile(run, profile, pinned) {
+// The profile a restructure is laid out under: the plan's, with each exercise the user dropped from a session that no
+// pinned slot holds banned (`droppedList`), and with `heldOnly` (a SKIP proposal's MOVE and DROP_AND_REDISTRIBUTE,
+// `skipGeneratorOption`) every database exercise that no active slot of the plan holds banned too, so the layout
+// works with the exercises the plan has (final coach finding P11F-02); an exercise the profile's own overrides pin or
+// force into a pair is never banned that way (the generator refuses an override outside the pool). The bans are the
+// call's input only, never the plan's profile.
+function generatorProfile(run, profile, pinned, heldOnly = false) {
   const held = new Set(arrayOf(pinned).map((p) => p.entryId));
   const bans = [...new Set(droppedList(run).map((d) => d.entryId))].filter((id) => !held.has(id));
+  if (heldOnly) {
+    const kept = new Set([
+      ...activeSessionsOf(run.plan).flatMap((s) => arrayOf(s.slots).map((slot) => slot?.entryId)),
+      ...arrayOf(profile.overrides?.pin).map((p) => p?.entryId), ...arrayOf(profile.overrides?.forcePair).flat(),
+    ].filter((id) => typeof id === 'string'));
+    for (const id of run.entries.keys()) if (!kept.has(id) && !held.has(id)) bans.push(id);
+  }
   if (bans.length === 0) return profile;
   const overrides = isObject(profile.overrides) ? profile.overrides : {};
   return { ...profile, overrides: { ...overrides, ban: [...new Set([...strings(overrides.ban), ...bans])].sort(cmp) } };
@@ -1720,7 +1733,7 @@ const PRICED_OPTIONS = new Set(['CHANGE_REP_RANGE', 'SET_COUNT', 'SWAP_VARIATION
 // again (`rerank`). Runs after the plan-level step (2.16 step 8), on the candidate holding every decision, so the
 // answers of step 9 meet the options as offered. A PAIN's SWAP is also held to the no-harsher rule
 // (`painSwapBlocked`), and every swap to a target no session of the track holds (`swapHeldBlocked`); neither needs the
-// validator.
+// validator. A SKIP's SWAP names the first of its candidates the validator accepts (`skipSwapFailure`).
 function priceOptions(run) {
   const ready = validatorReady(run);
   const base = ready ? candidateFailures(run) : null;
@@ -1734,8 +1747,9 @@ function priceOptions(run) {
     for (const o of priced.options) {
       if (priced.kind === 'PAIN' && o.id === 'KEEP_REDUCED') priceKeptLoad(run, priced, o);
       if (!PRICED_OPTIONS.has(o.id) || o.effect?.generated === true || !(o.validatorOk || repriceable(o))) continue;
-      if (painSwapBlocked(run, priced, o) || swapHeldBlocked(run, priced, o) || medicalRangeBlocked(run, o) || easyWeekBlocked(run, priced, o) || !ready) continue;
-      const failed = optionFailure(run, (trial) => applyOption(trial, priced, o), base);
+      const skipSwap = priced.kind === 'SKIP' && o.id === 'SWAP';
+      if (painSwapBlocked(run, priced, o) || (!skipSwap && swapHeldBlocked(run, priced, o)) || medicalRangeBlocked(run, o) || easyWeekBlocked(run, priced, o) || !ready) continue;
+      const failed = skipSwap ? skipSwapFailure(run, priced, o, base) : optionFailure(run, (trial) => applyOption(trial, priced, o), base);
       if (failed !== null) {
         o.validatorOk = false;
         o.blockedBy = failed.code;
@@ -3052,11 +3066,11 @@ function countSkips(run) {
   }
 }
 
+// [PRO 2.12] SKIP: SWAP, MOVE, and DROP or DROP_AND_REDISTRIBUTE. The SWAP names the track's first swap candidate
+// (`skipSwapCandidates`) here; pricing names the first one the validator accepts (`skipSwapFailure`), as a swap request
+// is priced, before the options are offered.
 function skipProposal(run, track, since) {
-  const entry = run.entries.get(track.entryId);
-  const slot = slotsOfTrack(run, track.trackId)[0];
-  const session = sessionsOfTrack(run, track.trackId)[0]?.session;
-  const swap = entry && session ? swapCandidates(run, entry, session, slot, 'preference', heldWithTrack(run, track.trackId))[0] ?? null : null;
+  const swap = skipSwapCandidates(run, track)[0] ?? null;
   const last = lastManaged(run, track);
   let drop;
   if (last) drop = option('DROP', {}, 'C6');
@@ -3073,22 +3087,81 @@ function skipProposal(run, track, since) {
   });
 }
 
+// The candidates of a SKIP's SWAP in order ([PRO 2.22] step 3, `swapCandidates` for a preference): the exercise's
+// database swaps, the slot's alternatives, then the generator's pick, none of them held in a session that holds the
+// track, since the swap replaces the exercise in all of them. Empty for a track outside the database or in no session.
+function skipSwapCandidates(run, track) {
+  const entry = run.entries.get(track.entryId);
+  const slot = slotsOfTrack(run, track.trackId)[0];
+  const session = sessionsOfTrack(run, track.trackId)[0]?.session;
+  return entry && session ? swapCandidates(run, entry, session, slot, 'preference', heldWithTrack(run, track.trackId)) : [];
+}
+
+// A SKIP's SWAP priced as a swap request is ([PRO 2.22] step 6, `applySwapRequests`; final coach finding P11F-01): of the
+// track's candidates in order (`skipSwapCandidates`), the first whose swap the validator accepts on the candidate is
+// the target, so a first candidate that fails (a machine's swap over the time cap) never blocks the option while a
+// later one passes, and the option names the target it prices (`swapEffect`, D-071). With none accepted the option
+// names the first candidate and is blocked by that candidate's failing check; with no candidate left (the pool or the
+// sessions changed since it was offered) its own target is priced, blocked when a session of the track now holds it
+// (`swapHeldBlocked`). Returns the failure that blocks it, else null; sets `o.effect` to the target it names.
+function skipSwapFailure(run, p, o, base) {
+  const track = run.plan.prescription.tracks[p.scope?.trackId];
+  const candidates = isObject(track) && track.state !== 'RETIRED' ? skipSwapCandidates(run, track) : [];
+  if (candidates.length === 0) {
+    if (swapHeldBlocked(run, p, o)) return { code: o.blockedBy, detail: null };
+    return optionFailure(run, (trial) => applyOption(trial, p, o), base);
+  }
+  const anchor = anchorOf(slotsOfTrack(run, track.trackId));
+  let first = null;
+  for (const e of candidates) {
+    const effect = swapEffect(run, e, anchor);
+    const failed = optionFailure(run, (trial) => applyOption(trial, p, { ...o, effect }), base);
+    if (failed === null) {
+      o.effect = effect;
+      return null;
+    }
+    first ??= { effect, failed };
+  }
+  o.effect = first.effect;
+  return first.failed;
+}
+
 // SKIP's MOVE ("the generator finds room in another session within the time cap") and DROP_AND_REDISTRIBUTE [PRO
 // 2.12] are generator runs [GEN 2.14]: the option is the generator's recommended passing layout for it, priced, and
-// the layout's id is kept so that an accepted option applies the layout offered while it still passes.
+// the layout's id is kept so that an accepted option applies the layout offered while it still passes. Neither puts in
+// a session an exercise that session does not hold now (`keepsExercises`, D-071; final coach finding P11F-02): the
+// option names no such exercise before the user chooses, so DROP_AND_REDISTRIBUTE gives the dropped sets to the
+// exercises the plan already has, and MOVE puts only the skipped exercise in another session. A layout that needs a
+// new exercise is not offered (the track's SWAP names one), and the generator is asked for layouts without one (the
+// exercises the plan does not hold banned, `generatorProfile`).
 function skipGeneratorOption(run, track, id) {
   if (typeof run.generator?.restructure !== 'function') return option(id, { generated: true }, 'NO_GENERATOR');
-  const generated = callRestructure(run, { kind: 'SKIP', option: id, trackId: track.trackId });
-  const picked = skipLayout(generated, null);
+  const generated = callRestructure(run, { kind: 'SKIP', option: id, trackId: track.trackId, heldOnly: true });
+  const picked = skipLayout(generated, null, keepsExercises(run, track.trackId));
   if (!picked) return option(id, { generated: true }, generated.options[0]?.blockedBy ?? 'NO_FITTING_RESTRUCTURE');
   return option(id, { ...(isObject(picked.effect) ? picked.effect : {}), generated: true, generatorOption: picked.id });
 }
 
 // The generator's layout of a SKIP option: the one with the `offered` id while it passes, otherwise the recommended
-// passing one, otherwise the first passing one; null when none passes.
-function skipLayout({ options, recommended }, offered) {
-  const passing = options.filter((o) => o.validatorOk !== false);
+// passing one, otherwise the first passing one; null when none passes. `admits` narrows the passing layouts (a SKIP's
+// own options: `keepsExercises`).
+function skipLayout({ options, recommended }, offered, admits = () => true) {
+  const passing = options.filter((o) => o.validatorOk !== false && admits(o));
   return passing.find((o) => o.id === offered) ?? passing.find((o) => o.id === recommended) ?? passing[0] ?? null;
+}
+
+// Whether a SKIP layout puts in each active session only exercises that session of the plan holds now, the skipped
+// track's own exercise apart (MOVE's, which the option moves): a managed slot's database entry, or its template for
+// an exercise outside the database (D-071; final coach finding P11F-02).
+function keepsExercises(run, trackId) {
+  const own = run.plan.prescription.tracks[trackId]?.entryId ?? null;
+  const keyOf = (slot) => (typeof slot?.entryId === 'string' ? slot.entryId : typeof slot?.templateId === 'string' ? `template:${slot.templateId}` : null);
+  const held = new Map(activeSessionsOf(run.plan).map((s) => [s.key, new Set(arrayOf(s.slots).map(keyOf).filter((k) => k !== null))]));
+  return (layout) => arrayOf(layout?.prescription?.sessions).every((s) => !isObject(s) || s.status === 'retired' || arrayOf(s.slots).every((slot) => {
+    if (!isObject(slot) || slot.managed === false) return true;
+    const key = keyOf(slot);
+    return key === null || key === own || held.get(s.key)?.has(key) === true;
+  }));
 }
 
 // SKIP's DROP only while volume and balance still pass the validator without the track [PRO 2.12]; unknown (so
@@ -3536,7 +3609,7 @@ function volumeChange(run, before, prescription) {
 function callRestructure(run, x) {
   const pinned = pinnedSlots(run, { poolSafe: x.poolSafe === true });
   const result = callGenerator(run, 'restructure', {
-    plan: run.plan, profile: generatorProfile(run, x.profile ?? run.plan.profile, pinned), head: run.head, reason: x.reason ?? x.kind, kind: x.kind,
+    plan: run.plan, profile: generatorProfile(run, x.profile ?? run.plan.profile, pinned, x.heldOnly === true), head: run.head, reason: x.reason ?? x.kind, kind: x.kind,
     ...(typeof x.option === 'string' ? { option: x.option } : {}), failing: [], pinned, exclude: droppedList(run), orders: userOrderList(run),
     ...(x.kind !== 'SKIP' ? { profileEffects: true } : {}),
     ...(Number.isInteger(x.days) ? { days: x.days } : {}), ...(typeof x.trackId === 'string' ? { trackId: x.trackId } : {}),
@@ -3617,15 +3690,16 @@ function applyReturnToLevel(run, p, chosen) {
   generatorOption(run, p, chosen, { code: `${p.kind}_${chosen.id}`, params: { proposalId: p.proposalId } });
 }
 
-// The reactive easy week's alternative when one ended within `easyWeek.minGapDays` [PRO 2.13]: one set fewer on the
-// affected tracks (every active track for poor recovery, the regressing ones for a broad drop, the stalled ones for
-// many stalls), leaving at least `sets.min` sets and every muscle within the volume checks it passes now (its band
-// floor, balance), counted through the shared volume module with the picks so far; none without the taxonomy. The
-// option's `tracks` give each pick's set count while the cut lasts; taking it adds a temporary overlay
-// (`addVolumeDown`), so the base keeps its sets and the run after the cut has run its course reverses it (BRIEF §9;
-// Stage 7 audit R-09-071).
+// The reactive easy week's alternative when one ended within `easyWeek.minGapDays` [PRO 2.13]: the rules file's
+// `progression.volumeDownSetsLess` sets fewer (one by default; R-06-001) on the affected tracks (every active track for
+// poor recovery, the regressing ones for a broad drop, the stalled ones for many stalls), leaving at least `sets.min`
+// sets and every muscle within the volume checks it passes now (its band floor, balance), counted through the shared
+// volume module with the picks so far; none without the taxonomy. The option's `tracks` give each pick's set count
+// while the cut lasts, the count `volumeDownOverlay` renders; taking it adds a temporary overlay (`addVolumeDown`), so
+// the base keeps its sets and the run after the cut has run its course reverses it (BRIEF §9; Stage 7 audit R-09-071).
 function fewerSetsProposal(run, reason, signals) {
   const setsMin = run.R.get('sets.min');
+  const setsLess = run.R.get('progression.volumeDownSetsLess');
   const tracks = activeTracks(run);
   let affected = null;
   if (reason === 'BROAD_DROP') affected = new Set(signals.broadDrop.tracks);
@@ -3634,8 +3708,8 @@ function fewerSetsProposal(run, reason, signals) {
   const base = validatorReady(run) ? candidateFailures(run) : null;
   for (const track of tracks) {
     if (affected !== null && !affected.has(track.trackId)) continue;
-    if (!Number.isInteger(track.rx.sets) || track.rx.sets - VOLUME_DOWN_SETS_LESS < setsMin) continue;
-    const pick = { trackId: track.trackId, sets: track.rx.sets - VOLUME_DOWN_SETS_LESS };
+    if (!Number.isInteger(track.rx.sets) || track.rx.sets - setsLess < setsMin) continue;
+    const pick = { trackId: track.trackId, sets: track.rx.sets - setsLess };
     if (!setsPass(run, [...picks, pick], base)) continue;
     picks.push(pick);
   }
@@ -4115,10 +4189,11 @@ function ownEasyWeekRecent(run, track) {
 
 // VOLUME_DOWN's REMOVE_SETS taken [PRO 2.13], [PRO 2.14] (BRIEF §9 "propose an easy week or a reduction, applied as a
 // temporary state that the next run reverses"; Stage 7 audit R-09-071): a `VOLUME_DOWN` overlay on the picked tracks
-// (`volumeDownOverlay`: `VOLUME_DOWN_SETS_LESS` working set fewer, the load and effort kept, for as long as an easy
-// week lasts), in one OVERLAY_ADDED item; each base keeps its sets, so the run after it expires reverses it with an
-// OVERLAY_REVERSED item and the payloads return to the base's, and every covered track then starts a new block
-// (`reverseOverlay`). A volume change all the same: VOLUME_UP waits its cooldown from it (`lastVolumeChange`).
+// (`volumeDownOverlay`: the rules file's `progression.volumeDownSetsLess` working sets fewer, the load and effort kept,
+// for as long as an easy week lasts), in one OVERLAY_ADDED item, which records the overlay's own `setsLess`; each base
+// keeps its sets, so the run after it expires reverses it with an OVERLAY_REVERSED item and the payloads return to the
+// base's, and every covered track then starts a new block (`reverseOverlay`). A volume change all the same: VOLUME_UP
+// waits its cooldown from it (`lastVolumeChange`).
 function addVolumeDown(run, effect, reason) {
   const p = run.plan.prescription;
   const tracks = [...new Set(arrayOf(effect?.tracks).map((pick) => pick?.trackId))]
@@ -4133,7 +4208,7 @@ function addVolumeDown(run, effect, reason) {
   p.planState.lastVolumeChange = run.writeAt;
   addItem(run, {
     kind: 'OVERLAY_ADDED', scope: { overlay: id, tracks }, paths: [`/overlays/${id}`], from: null,
-    to: { kind: 'VOLUME_DOWN', setsLess: VOLUME_DOWN_SETS_LESS }, reason, rule: 'progression.volumeDown', auto: false,
+    to: { kind: 'VOLUME_DOWN', setsLess: p.overlays[id].effects.setsLess }, reason, rule: 'progression.volumeDown', auto: false,
   });
 }
 
@@ -4154,7 +4229,7 @@ function generatorOption(run, p, chosen, reason) {
   const want = typeof chosen.effect?.generatorOption === 'string' ? chosen.effect.generatorOption : chosen.id;
   let picked;
   if (p.kind === 'SKIP') {
-    picked = skipLayout(callRestructure(run, { kind: 'SKIP', option: chosen.id, trackId: p.scope?.trackId }), want);
+    picked = skipLayout(callRestructure(run, { kind: 'SKIP', option: chosen.id, trackId: p.scope?.trackId, heldOnly: true }), want, keepsExercises(run, p.scope?.trackId));
   } else {
     let list = run.generated.get(p.proposalId) ?? null;
     if (!arrayOf(list).some((o) => o.id === want)) {
@@ -5215,12 +5290,16 @@ function prescribeSwapIn(run, entry, oldTrack, anchor = null) {
 // The method choice a swapped-in exercise gets under the run's profile: structure.mjs `slotMethod`, the generator's
 // own (a slot without a lock), with DESIGN.md 8.12 `medicalPrescription` under a medical conservative reason, and with
 // the anchor the exercise fills (`anchor`, null for any other slot), so a beginner's compound anchor lift is linear
-// whatever its database role (D-091, structure.mjs `compoundAnchor`), as in the build.
+// whatever its database role (D-091, structure.mjs `compoundAnchor`), as in the build. A lift is loaded only with a
+// load step in the user's kit (D-102 (b)): the rule reads the grid the exercise's new track gets (`gridForEntry` in
+// `unitFor`'s unit, as `swapSlot` creates it), so a negative pull-up whose added-load kit is body weight alone keeps
+// double progression.
 function swapInRule(run, entry, anchor = null) {
   const profile = run.plan.profile;
   return slotMethod({
     level: profile.experience?.confirmed ?? 'intermediate', goals: strings(profile.goals), medical: isMedical(profile.conservative?.reasons),
     entry, templateType: readSideType(entry?.hevy?.type), anchor, patternKind: taxonomyPattern(run, entry?.movementPattern)?.kind ?? null,
+    ...(isObject(entry) ? { grid: gridForEntry(run, entry, unitFor(run, entry)) } : {}),
   }, run.R);
 }
 

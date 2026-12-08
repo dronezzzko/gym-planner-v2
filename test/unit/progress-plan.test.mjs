@@ -17,7 +17,7 @@ import assert from 'node:assert/strict';
 
 import { contentHash } from '../../engine/util/canonical.mjs';
 import {
-  GRID, R, TAXONOMY, api, at, commit, ledgerEntry, makeExposure, makePlan, makeSession, makeSlot, makeTrack, recordingGenerator, runRecalc, s,
+  GRID, R, TAXONOMY, api, at, commit, ledgerEntry, makeExposure, makePlan, makeRules, makeSession, makeSlot, makeTrack, recordingGenerator, runRecalc, s,
   uncoveredPaths,
 } from './progress-harness.test.mjs';
 
@@ -617,6 +617,41 @@ describe('VOLUME_DOWN accepted: REMOVE_SETS is a temporary overlay, reversed by 
     assert.ok(run.changelog.some((c) => c.kind === 'OVERLAY_REVERSED' && c.reason.code === 'VOLUME_DOWN_EXPIRED' && c.reason.params.by === 'sessions'), 'expired by its sessions');
     assert.ok(!run.changelog.some((c) => c.kind === 'LOAD_UP' && c.scope.trackId === 'tr-79D0BB3A-1'), 'sets at the top under the cut do not load up: evidence only ([PRO 2.4] step 5)');
     assert.equal(run.plan.prescription.tracks['tr-79D0BB3A-1'].rx.load, head.prescription.tracks['tr-79D0BB3A-1'].rx.load);
+  });
+});
+
+// Stage 7 re-audit R-06-001 (DESIGN.md 16.4 #28: coaching values live in the rules file): the size of the set cut is
+// the rules file's progression.volumeDownSetsLess in the proposal as in the overlay. Before the fix recalculation
+// picked each track's count with a hard-coded one set fewer (overlays.mjs VOLUME_DOWN_SETS_LESS) and recorded that in
+// the OVERLAY_ADDED item, so at a rules value of 2 the option checked sets.min and the floors, and named counts, one set
+// above what the overlay then rendered. The steady three-day plan (3 sets a track) with recovery "poor" five days after
+// an easy week ended, as above.
+describe('VOLUME_DOWN reads the size of the cut from the rules file (R-06-001, progression.volumeDownSetsLess)', () => {
+  const built = () => planWith({ sessions: THREE, workouts: TWELVE, planState: { lastEasyWeekEnd: daysBefore(5, 9) } });
+
+  test('at 2 with sets.min 1: the option names 3 -> 1 set, the overlay renders 1, and the OVERLAY_ADDED item records setsLess 2', () => {
+    const rules = makeRules({ 'progression.volumeDownSetsLess': 2, 'sets.min': 1 });
+    const head = built();
+    const offer = recalc(head, { rules, checkin: { recovery: 'poor' } });
+    const p = planShown(offer).find((x) => x.kind === 'VOLUME_DOWN');
+    assert.ok(p, `VOLUME_DOWN is offered (${planShown(offer).map((x) => x.kind).join(', ') || 'none'})`);
+    const remove = p.options.find((o) => o.id === 'REMOVE_SETS');
+    assert.ok(remove.validatorOk);
+    assert.deepEqual(remove.effect.tracks.map((t) => [t.trackId, t.sets]).sort(), [['tr-79D0BB3A-1', 1], ['tr-D04AC939-1', 1]]);
+    const accepted = recalc(head, { rules, checkin: { recovery: 'poor' }, decisions: { [p.proposalId]: { action: 'accept', option: 'REMOVE_SETS' } } });
+    const [o] = Object.values(accepted.plan.prescription.overlays);
+    assert.equal(o.effects.setsLess, 2);
+    for (const pick of remove.effect.tracks) {
+      assert.equal(api('renderTrack')(accepted.plan.prescription.tracks[pick.trackId], accepted.plan.prescription.overlays, rules).sets, pick.sets, `${pick.trackId}: the count the option named`);
+    }
+    assert.deepEqual(accepted.changelog.filter((c) => c.kind === 'OVERLAY_ADDED').map((c) => c.to), [{ kind: 'VOLUME_DOWN', setsLess: 2 }]);
+  });
+
+  test('at 2 with sets.min 2: no 3-set track keeps sets.min after the cut, so nothing is picked and no VOLUME_DOWN is offered', () => {
+    const rules = makeRules({ 'progression.volumeDownSetsLess': 2 });
+    assert.equal(rules.get('sets.min'), 2);
+    const offer = recalc(built(), { rules, checkin: { recovery: 'poor' } });
+    assert.equal(planShown(offer).filter((x) => x.kind === 'VOLUME_DOWN').length, 0, 'a cut to 1 set is never offered');
   });
 });
 

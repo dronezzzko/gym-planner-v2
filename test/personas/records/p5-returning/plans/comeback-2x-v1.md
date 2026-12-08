@@ -143,7 +143,7 @@ STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it 
 ```text
 DO: 2 x 8-10 per side, stop 2-3 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 9 reps with 3 left.
 HOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.
-PROGRESS: all sets at 10 -> add 5 kg, restart at 8.
+PROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.
 SWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge
 ```
 
@@ -285,4 +285,4 @@ To undo a change, run recalculate-plan and ask it to roll back to an earlier ver
 
 ## Basis
 
-Every rating, caution and coaching rule here rests on general evidence-based practice unless the rules file or the exercise database names a verified expert claim for it (rules version 1.0.0, database version 1.1.0).
+Every rating, caution and coaching rule here rests on general evidence-based practice unless the rules file or the exercise database names a verified expert claim for it (rules version 1.0.0, database version 1.1.1).

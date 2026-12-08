@@ -13,7 +13,9 @@
 //   weight, at least one weight step, never past it; the share is read from the rules (or the engine) so the words
 //   "half" follow it.
 // - R-04-040 (H-EX-6): the custom-exercise consent says it is created with an exercise type that can never be edited
-//   and that the API cannot delete it.
+//   and that the API cannot delete it, and names the exercise's own type: the engine's `customType` (catalog-sync's
+//   `unavailable` items, exercise-search's hits) and a template write's `type` in the preview, each the create-side
+//   `exercise_type` its POST sends (D-015), in words building.md section 7 gives for every type Hevy can create.
 // - SUPERSET_OUT_OF_ORDER (D-092, D-098): building.md section 11 and docs/skills/engine.md word the trade-off with the
 //   scope and params the generator gives it (read from engine/plan/generate.mjs).
 
@@ -23,6 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { CREATABLE_TYPES } from '../../engine/hevy/config.mjs';
 import { renderExerciseNote } from '../../engine/notes/render.mjs';
 import { renderTrack } from '../../engine/progress/overlays.mjs';
 import { R, makeSlot, makeTrack } from '../unit/progress-harness.test.mjs';
@@ -355,6 +358,39 @@ describe('R-04-040: the custom-exercise consent states the type is fixed and the
     assert.match(custom, /that type can never be edited afterwards, not even in the app/);
     assert.match(custom, /the API cannot delete it \(only the app can\)/);
     assert.match(custom, /free accounts are capped at 7 custom exercises/);
+  });
+});
+
+describe('R-04-040: the consent names the exercise\'s own type, from the engine\'s customType (H-EX-2, H-EX-6, D-015)', () => {
+  const custom = section(read(BUILDING), '7. ', BUILDING);
+  const flat = collapse(custom);
+  /** The `customType` table rows of building.md section 7 (its header row left out): type to the words to say. */
+  const rows = new Map([...custom.matchAll(/^\| `(\w+)` \| ([^|]+?) \|$/gm)].filter((m) => m[2] !== 'Say').map((m) => [m[1], m[2]]));
+
+  test('the engine gives customType on catalog-sync\'s unavailable items and exercise-search\'s hits, and type on a template write', () => {
+    const view = read('engine/commands/_view.mjs');
+    assert.match(view, /export function customTypeOf\(entry, record, taxonomy\)/);
+    assert.match(view, /return buildCustomTemplateBody\(entry, taxonomy\)\.exercise\.exercise_type;/);
+    assert.match(read('engine/commands/catalog-sync.mjs'), /const customType = customTypeOf\(entry, record, taxonomy\);\s*return \{ entryId, reason: record\.reason, \.\.\.\(customType === null \? \{\} : \{ customType \}\) \};/);
+    assert.match(read('engine/commands/exercise-search.mjs'), /return customType === null \? hit : \{ \.\.\.hit, customType \};/);
+    assert.match(read('engine/commands/plan-preview.mjs'), /\.\.\.\(e\.kind === 'template' \? \{ type: customWriteType\(p\.requests\[i\]\) \} : \{\}\)/);
+  });
+
+  test(`${BUILDING} section 7 has words for every type Hevy can create, and for no other`, () => {
+    assert.deepEqual([...rows.keys()].sort(), [...CREATABLE_TYPES].sort());
+    for (const [type, words] of rows) assert.ok(words.trim().length > 0, `no words for ${type}`);
+  });
+
+  test(`${BUILDING} section 7 names the exercise's own type from customType, never one of its own`, () => {
+    assert.match(flat, /That `unavailable` item, and an `exercise-search` hit for the exercise, give `customType`: the exercise type it would be created with/);
+    assert.match(flat, /name its own type from `customType` in these words \(never another type, and never one you work out yourself\)/);
+    assert.match(flat, /An exercise with no `customType` cannot be created/);
+    assert.doesNotMatch(flat, /for example weight and reps, reps only, or a timed hold/);
+  });
+
+  test(`${SAVING} section 7: the save option names the type of each custom exercise the writes create`, () => {
+    const save = collapse(section(read(SAVING), '7. ', SAVING));
+    assert.match(save, /adding "and the custom exercise E, logged as T \(a type that can never be changed\)" for each custom exercise the writes create: its `writes\[\]` row has `kind` `template`, and T is that row's `type` in the words of building\.md section 7/);
   });
 });
 

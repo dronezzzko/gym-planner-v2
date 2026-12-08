@@ -190,6 +190,16 @@ accepted. The write-gate hook asked on the four `apply` forms, each approved as 
   The skill owner, until then: when SKIP's SWAP is blocked and the reason is a busy or missing station, run
   `shortlist --reason equipment` and offer its options as a SWAP request (checkin.md section 5), rather than saying
   no swap is possible.
+- **Resolution (Stage 7 last round, 2026-12-08).** Resolved (independent checker; checked on the code and the local
+  fake, not by a new persona run). `priceOptions` now prices SKIP's SWAP with `skipSwapFailure`
+  (`engine/progress/recalculate.mjs`): the track's candidates in order, the first the validator accepts named in
+  `swapTo`, blocked by the first candidate's check only when none passes, as a swap request is priced.
+  `reference/preview-apply.md` adds the busy-station route (`shortlist --reason equipment`, and never "no swap is
+  possible" from a blocked SWAP alone). Tests: `test/unit/progress-skips.test.mjs` "a SKIP's SWAP names the first
+  candidate the validator accepts" (2 of its 3 tests fail on the HEAD code). On the fake, a scratch beginner
+  full-body plan in which every candidate is over the cap gives SWAP blocked by C5 naming the cable fly, and SWAP
+  requests for each of the 4 shortlisted options give `SWAP_ENTRY_BLOCKED` C5, so the option agrees with the request
+  path. See P11F-02's resolution for a new problem in the same proposal (P11L-01).
 
 #### P11F-02 (correctness; engine `recalculate.mjs` SKIP `DROP_AND_REDISTRIBUTE` option effect and its changelog reasons, `engine/store/markdown.mjs`; preview-apply.md:155 wording): "drop and redistribute" put a new exercise in the dropped one's place without naming it before the choice, and the changelog gives the skip as the reason for a rest change on another exercise
 
@@ -211,6 +221,28 @@ accepted. The write-gate hook asked on the four `apply` forms, each approved as 
   besides `removed`, and side changes of the re-laid-out session carry a reason of their own ("re-laid out after
   dropping X"). The skill owner: describe `DROP_AND_REDISTRIBUTE` as "the session is laid out again without it, which
   may bring in another exercise for the same muscles", and quote the added exercise before the choice.
+- **Resolution (Stage 7 last round, 2026-12-08).** Resolved as reported (independent checker; checked on the code and
+  the local fake, not by a new persona run), with a new problem, P11L-01, in this line. `skipGeneratorOption` now asks
+  the generator with every exercise the plan does not hold banned (`generatorProfile` `heldOnly`) and offers no layout
+  that puts in a session an exercise that session does not hold (`keepsExercises`), and plan.md words a change the new
+  layout made to another exercise as "part of the new layout for your choice on <exercise>" (`engine/store/markdown.mjs`
+  `whyText`). Tests: `test/unit/progress-skips.test.mjs`, the P11F-02 describe and its changelog test (5 tests, all
+  fail on the HEAD code). On the fake, an accepted DROP_AND_REDISTRIBUTE on a scratch intermediate full-body plan added
+  no exercise and gave the dropped triceps sets to B's dumbbell triceps extension (2 to 4); it also re-set the sets of
+  ten other exercises (for example the dumbbell Romanian deadlift 5 to 3), which the option does not list before the
+  choice but the apply preview shows, as on HEAD (optional). **P11L-01 (requirement, new).** The shipped generator
+  re-lays out the whole plan for a SKIP option and fills the freed room (on HEAD, the beginner plan below got Face
+  Pull and C's Lateral Raise (Dumbbell) in A); with such layouts now refused, MOVE and DROP_AND_REDISTRIBUTE are often
+  blocked (NO_FITTING_RESTRUCTURE, or for MOVE its first variant's INPUT_INVALID, by code reading the pin refused in a
+  lower-body session, `engine/plan/structure.mjs` line 260, not confirmed), and a SKIP can be left with no passing
+  option. Scratch runs with the same profiles and workouts on the HEAD code and now: a beginner full-body plan at 45
+  and at 60 minutes with Rear Delt Reverse Fly (Machine) skipped had MOVE and DROP_AND_REDISTRIBUTE passing on HEAD;
+  now SWAP (C5, every candidate), MOVE and DROP_AND_REDISTRIBUTE are all blocked, DROP is not offered, and
+  `recommended` is the blocked SWAP. The same plan's Reverse Crunch keeps only SWAP, and an upper/lower 75-minute
+  plan's overhead triceps extension loses MOVE (INPUT_INVALID). R-09-065 (swapped, moved or dropped after the answer)
+  then cannot be met for that lifter. Owner: progression (`skipGeneratorOption`, `keepsExercises`) with the
+  generator's SKIP variants (`engine/commands/recalc-preview.mjs` `layoutVariants`); the new unit tests use a generator
+  double, and no test runs the shipped generator's SKIP layouts.
 
 #### P11F-03 (correctness; database `data/exercises/knee.json` `single_leg_press`; recurs P10F-01): the single-leg press steps 5 kg on the plate-loaded leg press that the plan's Leg Press steps 2.5 kg on
 
@@ -221,6 +253,11 @@ accepted. The write-gate hook asked on the four `apply` forms, each approved as 
     plates"). `single_leg_press` has `loadClass` null and 5 kg.
   - The user has 1.25 kg plates (174). §6 says "add the smallest available load".
 - **Owner:** the database (knee slice), as P10F-01.
+- **Resolution (Stage 7 last round, 2026-12-08).** Resolved, as p10-paste-key's P10F-01 (independent checker):
+  `single_leg_press` is `plate_loaded` with a 2.5 kg step (database 1.1.1), `test/db/station-steps.test.mjs` passes (it
+  fails on the HEAD data), `npm run validate` passes, and a scratch build on the local fake with the default 1.25 kg
+  plates prescribes "all sets at 8 -> add 2.5 kg next time." for the Single Leg Press in both sessions that hold it. A
+  plan saved before this release keeps its stored grid (code reading, unverified; see P10F-01's resolution).
 
 #### P11F-04 (optional; generator `engine/plan/select.mjs` `because` for the beginner variant cap, or build-plan `building.md`:396; recurs P1L-03): "variety" is given as the reason for C's chest press, the same machine as A's
 

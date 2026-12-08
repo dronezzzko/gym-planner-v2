@@ -49,6 +49,21 @@ Point the user to `plans/<id>/hevy-entry.md` and summarise the steps:
    file says to find it), rest timer and superset pairing as listed.
 4. Paste each exercise note from the file into the exercise's notes, and the session note into the routine's notes.
 
+## Stepping back on a lift with fixed reps
+
+`recalculate-plan` never sees the sets of a local-only plan, so it cannot take a lift back when the reps fall short;
+the user does it from the exercise's PROGRESS line. A lift with fixed reps (a beginner's main lift on linear loading)
+adds its step after every session in which all sets reach the reps, and in a local-only plan its line also says when
+to step back, for example "all sets at 8 -> add 2.5 kg per dumbbell next time; under 8 twice in a row -> drop about
+10%." (a long note shortens it to "...; under 8 twice -> drop 10%."). Say the rule in plain words: when any set falls
+short of those reps in two sessions in a row, the next session uses a weight about 10% lighter, at least one weight
+step, and the lift builds up again from there. On a weighted bodyweight exercise the 10% counts body weight plus the
+added weight ("counting body weight"); on assisted work the line says to use more assistance. The number of sessions
+and the size of the drop come from the rules file (`progression.linear`), so quote the user's own line rather than
+this example. At the lightest weight of the user's kit there is nothing to drop to, so the line says "ask for an
+easier one" instead: a swap at a check-in. A lift without a weight to take off, or with only one weight in the user's
+kit, has no such clause.
+
 ## Later, with a working key
 
 - `plan-preview --plan <id>` on a connected account offers to create the folder and routines for the same plan;

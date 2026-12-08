@@ -2053,6 +2053,16 @@ The smoke finding P1S-01 (safety, skill texts teaching D-038's SWAP line) was ch
   - recalculate-plan: when a refresh preview shows no changed HOW or SWAP line, say that nothing changed, never that
     lines were refreshed.
   - Once fixed, session 3's script reply can go back to answering only "Real reps".
+- **Resolution (Stage 7 last round, 2026-12-08).** Resolved (independent checker; checked on the code and the local
+  fake, not by a new persona run). Engine: `outdated()` (`engine/commands/recalc-preview.mjs`) renders the comparison
+  note with the STOP holder's placement (`safetyLine`, and `stopOutsideBudget` for `overBudget`), as this finding asks;
+  the test it asks for, `test/e2e/recalc-notes-outdated.test.mjs`, fails on the HEAD code (3) and passes now (0).
+  Skill: recalculate-plan `reference/preview-apply.md` section 6 ("The notes refresh") says to report after "Refresh
+  notes" only the HOW and SWAP changes the new preview's `notes` show and, when it shows none, that no line changed,
+  never that the lines were refreshed, and to give no reason the engine does not name
+  (`test/skills/coach-findings-wording.test.mjs` checks both sentences). Left as it is: session 3's script reply still
+  answers a refresh offer ("If you offer to refresh outdated note lines: Refresh notes."); it no longer hides anything,
+  since the offer now comes only when a refresh would change a line (optional; the persona runner's file).
 
 #### Optional
 

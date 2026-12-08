@@ -1,3 +1,4 @@
+import { buildCustomTemplateBody } from '../hevy/payload.mjs';
 import { displayLoad } from '../load/grid.mjs';
 import { readSideType } from '../load/history.mjs';
 import { backoffLoad, onGridEasier } from '../progress/decide.mjs';
@@ -10,7 +11,9 @@ import { slotSets } from '../store/writeplan.mjs';
  * (`swapTarget`). Each reads a slot through `slotSets`,
  * the function `desiredRoutine` builds the routine payload from, with the plan's overlays rendered, so what the user
  * is shown is what the write plan sends. Every load is text in the exercise's own unit ("62.5 kg", "25 kg per
- * dumbbell", "10 kg added", "30 kg assistance"), never a whole number of C (hundredths of the unit).
+ * dumbbell", "10 kg added", "30 kg assistance"), never a whole number of C (hundredths of the unit). Also the exercise
+ * type a custom exercise is created with (`customTypeOf`, `customWriteType`), which the skill names when it asks for
+ * consent (R-04-040).
  */
 
 /** The keys whose whole-number values are loads in C wherever they appear in a shown value. */
@@ -227,6 +230,39 @@ export function swapTarget(o, track, nameOf) {
   const from = isObject(track) ? track.method : undefined;
   if (typeof effect.method === 'string' && typeof from === 'string' && effect.method !== from) out.method = { from, to: effect.method };
   return out;
+}
+
+/**
+ * The exercise type the plan would create a database entry's custom exercise with (H-EX-6, R-04-040): the
+ * `exercise_type` of its `POST /v1/exercise_templates` body (`buildCustomTemplateBody`, D-015's create-side name, so
+ * `bodyweight_reps` for a weighted bodyweight entry), which can never be edited afterwards, not even in the app. Null
+ * when the plan cannot create one: the entry is not an unresolved one (`hevy.status`, no Hevy template of its own)
+ * whose resolution is `unavailable` with reason `not_found` (the custom templates `planWrites` creates, building.md
+ * section 7), or its body cannot be built (a type Hevy cannot create, no primary muscle, no Hevy equipment category).
+ * @param {object | null | undefined} entry the database entry
+ * @param {object | null | undefined} record its resolution record ([TAX 4.4])
+ * @param {object} taxonomy
+ * @returns {string | null}
+ */
+export function customTypeOf(entry, record, taxonomy) {
+  if (entry?.hevy?.status !== 'unresolved' || record?.status !== 'unavailable' || record.reason !== 'not_found') return null;
+  try {
+    return buildCustomTemplateBody(entry, taxonomy).exercise.exercise_type;
+  } catch (error) {
+    if (error instanceof TypeError) return null;
+    throw error;
+  }
+}
+
+/**
+ * The `type` of a custom-exercise write in a preview's `writes[]` (DESIGN.md 5.3; R-04-040): the `exercise_type` the
+ * staged request body sends, the type Hevy locks in for good, so the skill names it in the consent it asks for.
+ * @param {{body?: {exercise?: {exercise_type?: string}}} | null | undefined} request the write's staged request
+ * @returns {string | null} null for a request that creates no custom exercise
+ */
+export function customWriteType(request) {
+  const type = request?.body?.exercise?.exercise_type;
+  return typeof type === 'string' ? type : null;
 }
 
 /**

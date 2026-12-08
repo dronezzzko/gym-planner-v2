@@ -272,3 +272,55 @@ describe('a carried SWAP line with a harsher option 1 stays while its pain route
     assert.deepEqual(inputsB[slotOf(staged, 'rdl_bb').key].swapIds, [], 'the none line names no swap');
   });
 });
+
+// Final coach findings P2X-01, P4S7-01, P5S7-01 and P6S-01 (DESIGN.md 5.3 `notesOutdated`, 10.1, 10.2, 10.6): the
+// preview counts a carried HOW or SWAP line only when a refresh (`REFRESH_NOTES`) would write it differently, so the
+// refresh it offers can change what it counted. The toy entries have two cues each; here the deadlift and the goblet
+// squat have a third, as a database release may add one. The deadlift holds the routine's STOP line, and with that
+// line in the 400-character budget its HOW keeps two cues, the line the build wrote; a refresh renders the note with
+// the STOP line again and compacts it the same way. The goblet squat's note has room for the third cue, so a refresh
+// lengthens its HOW line.
+describe('notesOutdated counts only lines a refresh would change, never a HOW compacted for the STOP line (P2X-01)', () => {
+  const THIRD = {
+    rdl_bb: 'Keep the bar close to the legs on the way down and on the way up',
+    goblet_squat: 'Sit down between the heels and keep the chest up to the last rep',
+  };
+  const db = { ...DB, entries: new Map([...DB.entries].map(([id, e]) => [id, Object.hasOwn(THIRD, id) ? { ...e, note: { ...e.note, cues: [...e.note.cues, THIRD[id]] } } : e])) };
+  const BUDGET = RULES.get('notes.exerciseBudgetChars');
+  const slotOf = (plan, entryId) => session(plan, 'B').slots.find((slot) => slot.entryId === entryId);
+
+  function run(refreshNotes) {
+    const w = writtenHead();
+    const staged = structuredClone(w.head);
+    staged.header = { ...staged.header, version: 2, parentVersion: 1 };
+    const s = notesAndMerge({ plan: staged, head: w.head, I: { ...I, db }, report: w.report, rebased: w.rebased, answers: {}, refreshNotes, mode: 'recalc', draftLoads: [] });
+    return { stored: w.head.runtime.pushed.B.generatedLines, rdl: slotOf(staged, 'rdl_bb').key, goblet: slotOf(staged, 'goblet_squat').key, s };
+  }
+
+  test('the fixture: the deadlift holds the STOP line, which alone leaves no room for its third cue; the goblet squat has room for its own', () => {
+    const { stored, rdl, goblet } = run(false);
+    assert.equal(typeof stored[rdl].STOP, 'string', 'the deadlift\'s note carries the STOP line');
+    assert.equal(stored[rdl].HOW, 'HOW: Synthetic setup. Cue one. Cue two.');
+    const written = Object.values(stored[rdl]).join('\n').length;
+    const cue = THIRD.rdl_bb.length + 2;
+    assert.ok(written + cue > BUDGET, `with the STOP line the third cue does not fit (${written} + ${cue} > ${BUDGET})`);
+    assert.ok(written - stored[rdl].STOP.length - 1 + cue <= BUDGET, 'without the STOP line it would');
+    assert.equal(stored[goblet].STOP, undefined);
+    assert.ok(Object.values(stored[goblet]).join('\n').length + THIRD.goblet_squat.length + 2 <= BUDGET, 'the goblet squat\'s note has room for its third cue');
+  });
+
+  test('the deadlift\'s HOW, compacted only for the STOP line, is not counted; the goblet squat\'s, which a refresh lengthens, is', () => {
+    const { stored, rdl, goblet, s } = run(false);
+    assert.equal(s.lines.B[rdl].HOW, stored[rdl].HOW, 'the deadlift\'s HOW is carried over');
+    assert.equal(s.lines.B[goblet].HOW, stored[goblet].HOW, 'so is the goblet squat\'s');
+    assert.equal(s.notesOutdated, 1, 'only the goblet squat counts');
+  });
+
+  test('a refresh changes exactly the line counted: the goblet squat\'s HOW gains its cue, the deadlift\'s HOW and STOP stay', () => {
+    const { stored, rdl, goblet, s } = run(true);
+    assert.equal(s.lines.B[rdl].HOW, stored[rdl].HOW);
+    assert.equal(s.lines.B[rdl].STOP, stored[rdl].STOP);
+    assert.equal(s.lines.B[goblet].HOW, `HOW: Synthetic setup. Cue one. Cue two. ${THIRD.goblet_squat}.`);
+    assert.equal(s.notesOutdated, 0, 'nothing is carried over, so nothing is outdated');
+  });
+});

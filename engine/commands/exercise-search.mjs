@@ -4,6 +4,7 @@ import { searchEntries, searchTemplates } from '../catalog/search.mjs';
 import { loadCatalog } from '../catalog/sync.mjs';
 import { fail } from '../util/errors.mjs';
 import { LIST_CAPS, capList, warning } from './_output.mjs';
+import { customTypeOf } from './_view.mjs';
 
 const DATABASE_FILTERS = ['pattern', 'muscle', 'class'];
 
@@ -13,12 +14,15 @@ const DATABASE_FILTERS = ['pattern', 'muscle', 'class'];
  * (`.cache/hevy/catalog.json`, none in local-only mode) and the user's links, resolved as `catalog-sync` resolves them,
  * so `available` always matches the database, links and catalog in use.
  *
- * `data`: `{hits: [{entryId, name, pattern, class, skill, available}]}` (`searchEntries`: the slug's words matched
- * against the entry's name and Hevy titles, with the exact filters on movement pattern, primary muscle and equipment
- * class; unknown filter values match nothing). With `--templates` it searches the user's own Hevy templates by title
- * instead, `{hits: [{templateId, title, type, isCustom, inDatabase}]}` (`searchTemplates` with the resolution), for an
- * exercise outside the database; without a synced catalog that search has nothing to look in, so it gives no hits and
- * the warning `CATALOG_MISSING`. Hits are capped at 10 (`truncated.hits`).
+ * `data`: `{hits: [{entryId, name, pattern, class, skill, available, customType?}]}` (`searchEntries`: the slug's
+ * words matched against the entry's name and Hevy titles, with the exact filters on movement pattern, primary muscle
+ * and equipment class; unknown filter values match nothing). A hit the plan may create as a custom exercise once the
+ * user consents (`customTypeOf`: an unresolved entry whose resolution is `unavailable` with reason `not_found`) also
+ * gives `customType`, the exercise type it would be created with, which can never be edited afterwards, so the skill
+ * names it when it asks (R-04-040). With `--templates` it searches the user's own Hevy templates by title instead,
+ * `{hits: [{templateId, title, type, isCustom, inDatabase}]}` (`searchTemplates` with the resolution), for an exercise
+ * outside the database; without a synced catalog that search has nothing to look in, so it gives no hits and the
+ * warning `CATALOG_MISSING`. Hits are capped at 10 (`truncated.hits`).
  * @param {{q: string, pattern?: string, muscle?: string, class?: string, templates?: true}} flags
  * @param {import('./_context.mjs').CommandContext} ctx
  * @throws {import('../util/errors.mjs').EngineError} USAGE (`--templates` with a database filter); TAXONOMY_INVALID,
@@ -52,6 +56,9 @@ export async function run(flags, ctx) {
   if (typeof flags.pattern === 'string') query.pattern = flags.pattern;
   if (typeof flags.muscle === 'string') query.muscle = flags.muscle;
   if (typeof flags.class === 'string') query.equipmentClass = flags.class;
-  const hits = searchEntries(db, resolution, query, Infinity);
+  const hits = searchEntries(db, resolution, query, Infinity).map((hit) => {
+    const customType = customTypeOf(db.entries.get(hit.entryId), resolution.entries[hit.entryId], taxonomy);
+    return customType === null ? hit : { ...hit, customType };
+  });
   return { data: { hits: capList(hits, LIST_CAPS.search, 'hits', truncated) }, truncated };
 }

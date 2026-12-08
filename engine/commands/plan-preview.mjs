@@ -23,7 +23,7 @@ import { EngineError, fail } from '../util/errors.mjs';
 import { readJson, withLock, writeJsonAtomic } from '../util/fsx.mjs';
 import { writeAccount } from './_hevy.mjs';
 import { LIST_CAPS, capList, pausedResult, warning } from './_output.mjs';
-import { exerciseSets } from './_view.mjs';
+import { customWriteType, exerciseSets } from './_view.mjs';
 import { PLAN_PHRASEBOOK_FILE, entryTitle } from './plan-generate.mjs';
 import { normName, profileHash, readDraftFile, requirePlan, versionName } from './plan-new.mjs';
 
@@ -777,7 +777,8 @@ function refreshSkipped(sessions, held, warnings) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// The preview's data (DESIGN.md 5.3)
+// The preview's data (DESIGN.md 5.3). A custom-exercise write (`kind` "template") also gives `type`, the exercise type
+// its POST creates and Hevy never lets anyone change, so the skill names it when it asks for consent (R-04-040).
 
 function previewData(x) {
   const writes = [];
@@ -786,7 +787,7 @@ function previewData(x) {
   if (isObject(p)) {
     p.entries.forEach((e, i) => {
       const title = p.requests[i]?.title ?? e.title ?? null;
-      writes.push({ op: e.op, kind: e.kind, title, permanent: e.op === 'POST' });
+      writes.push({ op: e.op, kind: e.kind, title, permanent: e.op === 'POST', ...(e.kind === 'template' ? { type: customWriteType(p.requests[i]) } : {}) });
       if (e.kind === 'retire') retire.push(title);
     });
   }

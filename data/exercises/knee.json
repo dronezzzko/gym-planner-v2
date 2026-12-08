@@ -6077,7 +6077,7 @@
             "leg_press"
           ]
         ],
-        "loadClass": null
+        "loadClass": "plate_loaded"
       },
       "implements": 1,
       "bodyweightFraction": null,
@@ -6088,9 +6088,9 @@
       "stability": "high",
       "fatigue": "low",
       "smallestStep": {
-        "kg": 5,
-        "lb": 10,
-        "basis": "One stack plate, or the same 5 kg or 10 lb made of plates on a plate-loaded press."
+        "kg": 2.5,
+        "lb": 5,
+        "basis": "Two of the smallest plates, one on each side of the sled, as on the two-leg press it shares."
       },
       "failure": {
         "lowRisk": true,
@@ -6270,7 +6270,7 @@
         "draftedBy": "S3 knee slice owner (build agent)",
         "reviewedBy": "Independent slice reviewers (build agents): Stage 3 slice review rounds 1 to 3 (workflow wf_af74c343-117) and the Stage 3 close-round re-reviews (wf_0817b67f-962)",
         "reviewedAt": "2026-11-25",
-        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): the swaps now list bodyweight_reverse_lunge (knee 1, hip 1, single-leg pattern) before single_leg_extension (knee 2, open chain, an isolation that cannot fill the knee slot), so a knee-pain swap and the SWAP line's joint-friendly option offer real relief first (B4-RK5-04). coaching.rom and the knee caution use the leg_press wording of B3-K7-05 (the caution changes the default range instead of restating it), and the longLength note describes the coached depth. Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): The hypertrophy rationale is rewritten under the tier rule (DESIGN.md 6a \"Tier rule\", 8.1 change 119): the tier stays upper on the unilateral leg-press trial in trained lifters (SRC-larsen-2025-leg-press#1) and the unilateral and bilateral meta-analysis (SRC-xin-2026#1); stability is a practicality, and training to failure gives no extra growth (SRC-refalo-2023#1), so neither is its ground."
+        "notes": "Review record: independent slice review round 1 (2026-11-25, workflow wf_af74c343-117) covered every entry of this slice; review rounds 2 and 3 re-reviewed fix rounds 1 and 2, and the close-round re-reviews (2026-11-25, wf_0817b67f-962) re-reviewed the close-round changes, so every change dated 2026-11-25 below has been independently reviewed; reviewedAt is the date of the last review. Fix round 1 (2026-11-25, slice owner; re-reviewed in review round 2): the swaps now list bodyweight_reverse_lunge (knee 1, hip 1, single-leg pattern) before single_leg_extension (knee 2, open chain, an isolation that cannot fill the knee slot), so a knee-pain swap and the SWAP line's joint-friendly option offer real relief first (B4-RK5-04). coaching.rom and the knee caution use the leg_press wording of B3-K7-05 (the caution changes the default range instead of restating it), and the longLength note describes the coached depth. Stage 4d (2026-11-26, slice owner, made after the reviews above, so the next slice review checks it): The hypertrophy rationale is rewritten under the tier rule (DESIGN.md 6a \"Tier rule\", 8.1 change 119): the tier stays upper on the unilateral leg-press trial in trained lifters (SRC-larsen-2025-leg-press#1) and the unilateral and bilateral meta-analysis (SRC-xin-2026#1); stability is a practicality, and training to failure gives no extra growth (SRC-refalo-2023#1), so neither is its ground. Stage 7 (2026-12-08, database owner, after the reviews above and not covered by them; final coach findings P10F-01 and P11F-03, correctness): the entry requires the plate-loaded leg_press and shares its station, so its load class is plate_loaded and its step two of the smallest plates (2.5 kg or 5 lb by default), like leg_press and leg_press_calf_raise; it was a weight stack at 5 kg or 10 lb, so a lifter with 1.25 kg plates got 5 kg jumps here and 2.5 kg jumps on the two-leg press at the same machine (BRIEF §6 \"add the smallest available load\"). Entries sharing a loading station share its step rule (test/db/station-steps.test.mjs)."
       }
     },
     {

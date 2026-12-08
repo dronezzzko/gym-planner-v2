@@ -2198,6 +2198,14 @@ Every turn exited 0 with subtype `success`. None timed out or ended in an error,
     `stopOutsideBudget` when `placed.mode` is `overBudget`.
   - Add a test that fails on the current code: a recalc preview of a plan whose STOP-bearing note had its HOW compacted
     only for the STOP line reports `notesOutdated` 0.
+- **Resolution (Stage 7 last round, 2026-12-08).** Resolved (independent checker; checked on the code and the local
+  fake, not by a new persona run), by the fix this finding names: `outdated()` (`engine/commands/recalc-preview.mjs`)
+  renders the comparison note with the judged note's STOP placement (`safetyLine`, and `stopOutsideBudget` for
+  `overBudget`). The test it asks for is `test/e2e/recalc-notes-outdated.test.mjs`: on a plan whose STOP holders' HOW
+  lines left out a cue only for the STOP line, the first recalculation counts 0 (3 on the HEAD code) and a refresh
+  changes no HOW or SWAP line; the unit case in `test/unit/cli-notes.test.mjs` counts 1 (2 on the HEAD code). The
+  skill no longer calls the lines older (recalculate-plan `reference/preview-apply.md` section 6, "The notes refresh",
+  guarded by `test/skills/coach-findings-wording.test.mjs`). Details in p2-intermediate's P2X-01 resolution.
 
 #### P4S7-02 (optional): the build tells the user to go up 5 lb on a bench press already at the 50 lb dumbbell
 

@@ -31,7 +31,7 @@ Exercise notes, as written to Hevy:
 ```text
 DO: 2 x 8, 2 reps short. Rest 2 min. Find a weight for 8 reps, 2 left.
 HOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close.
-PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time.
+PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell; under 8 twice -> drop 10%.
 SWAP: Single Leg Romanian Deadlift (Dumbbell) / gentler: Glute Bridge
 STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.
 ```
@@ -41,7 +41,7 @@ STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it 
 ```text
 DO: 2 x 8 per side, stop 2 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 8 reps with 2 left.
 HOW: Longer stance, pain-free depth. Long split stance, back heel up. Back knee straight down. Torso tall. Push through front foot.
-PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time.
+PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time; under 8 twice in a row -> drop about 10%.
 SWAP: Squat (Bodyweight) / Reverse Lunge
 ```
 
@@ -50,7 +50,7 @@ SWAP: Squat (Bodyweight) / Reverse Lunge
 ```text
 DO: 2 x 8, stop 2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 8 reps with 2 left.
 HOW: On the floor, knees bent. Upper arms touch, pause. Elbows at 45 degrees.
-PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time.
+PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time; under 8 twice in a row -> drop about 10%.
 SWAP: Push Up / gentler: Incline Push Ups
 ```
 
@@ -66,9 +66,9 @@ SWAP: Rear Delt Reverse Fly (Dumbbell) / none gentler; if pain says stop, skip i
 **Chest Supported Incline Row (Dumbbell)**
 
 ```text
-DO: 2 x 8, stop 2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 8 reps with 2 left.
-HOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.
-PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time.
+DO: 2 x 8, 2 reps short. Rest 0 s. Find a weight for 8 reps, 2 left.
+HOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs.
+PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell; under 8 twice -> drop 10%.
 SWAP: Dumbbell Row / none gentler; if pain says stop, skip it today.
 ```
 
@@ -99,7 +99,7 @@ General guidance, not medical advice.
 | 1 | Goblet Squat | 2 x 8 | 8 | 10 kg | 3 RIR | off | pair 1 |
 | 2 | Crunch | 2 x 12-30 | 12 | bodyweight | 2 RIR | 1 min | pair 1 |
 | 3 | Shoulder Press (Dumbbell) | 2 x 8 | week 1: see note | empty | 2 RIR | 2 min 30 s | - |
-| 4 | Negative Pull Up | 2 x 8 | week 1: see note | empty | 2 RIR | 2 min | - |
+| 4 | Negative Pull Up | 2 x 5-8 | week 1: see note | empty | 2 RIR | 2 min | - |
 | 5 | Single Leg Romanian Deadlift (Dumbbell) | 2 x 8 | week 1: see note | empty | 2 RIR | off | pair 2 |
 | 6 | Standing Calf Raise | 2 x 15-30 | 15 | bodyweight | 2 RIR | 1 min | pair 2 |
 
@@ -108,9 +108,9 @@ Exercise notes, as written to Hevy:
 **Goblet Squat**
 
 ```text
-DO: 2 x 8, stop 3 reps before failure. Rest 0 s, go straight to the superset partner.
+DO: 2 x 8, 3 reps short. Rest 0 s.
 HOW: Squat to a box, pain-free depth. Dumbbell at the chest, toes out. Chest up, weight close. Drive through whole foot.
-PROGRESS: all sets at 8 -> add 2.5 kg next time.
+PROGRESS: all sets at 8 -> add 2.5 kg; under 8 twice -> drop 10%.
 SWAP: Squat (Bodyweight) / Split Squat (Dumbbell)
 STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.
 ```
@@ -128,26 +128,26 @@ SWAP: Crunch (Weighted) / gentler: Reverse Crunch
 
 ```text
 DO: 2 x 8, stop 2 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 8 reps with 2 left.
-HOW: Bench upright, back on the pad. Press up and slightly in. Back and head on the pad. Elbows a little forward.
-PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time.
+HOW: Bench upright, back on the pad. Press up and slightly in. Back and head on the pad.
+PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time; under 8 twice in a row -> drop about 10%.
 SWAP: Overhead Press (Dumbbell) / none gentler; if pain says stop, skip it today.
 ```
 
 **Negative Pull Up**
 
 ```text
-DO: 2 x 8, stop 2 reps before failure. Rest 2 min.
+DO: 2 x 5-8, stop 2 reps before failure. Rest 2 min.
 HOW: From a box, chin over the bar. Shoulders down at the top. Lower slowly, 3-5 s. Step up for each rep.
-PROGRESS: week 1 = calibration: set 1 over 8 -> keep it, add reps; under 8 -> ask for an easier one.
+PROGRESS: week 1 = calibration: set 1 over 8 -> keep it, add reps; under 5 -> ask for an easier one.
 SWAP: Chin Up / gentler: Chest Supported Incline Row (Dumbbell)
 ```
 
 **Single Leg Romanian Deadlift (Dumbbell)**
 
 ```text
-DO: 2 x 8 per side, stop 2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 8 reps with 2 left.
-HOW: Hold a support, soft knee. One leg, weight in the other hand. Hinge at the standing hip. Hips square to the floor. Stop at a big stretch.
-PROGRESS: all sets at 8 -> add 2.5 kg next time.
+DO: 2 x 8 per side, 2 reps short. Rest 0 s. Find a weight for 8 reps, 2 left.
+HOW: Hold a support, soft knee. One leg, weight in the other hand. Hinge at the standing hip. Hips square to the floor.
+PROGRESS: all sets at 8 -> add 2.5 kg; under 8 twice -> drop 10%.
 SWAP: Single Leg Hip Thrust (Dumbbell) / Glute Bridge
 ```
 
@@ -189,7 +189,7 @@ Exercise notes, as written to Hevy:
 ```text
 DO: 2 x 8, 2 reps short. Rest 2 min. Find a weight for 8 reps, 2 left.
 HOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close.
-PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time.
+PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell; under 8 twice -> drop 10%.
 SWAP: Single Leg Romanian Deadlift (Dumbbell) / gentler: Glute Bridge
 STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.
 ```
@@ -199,7 +199,7 @@ STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it 
 ```text
 DO: 2 x 8 per side, stop 2 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 8 reps with 2 left.
 HOW: Longer stance, pain-free depth. Long split stance, back heel up. Back knee straight down. Torso tall. Push through front foot.
-PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time.
+PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time; under 8 twice in a row -> drop about 10%.
 SWAP: Squat (Bodyweight) / Reverse Lunge
 ```
 
@@ -208,7 +208,7 @@ SWAP: Squat (Bodyweight) / Reverse Lunge
 ```text
 DO: 2 x 8, stop 2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 8 reps with 2 left.
 HOW: On the floor, knees bent. Upper arms touch, pause. Elbows at 45 degrees.
-PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time.
+PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time; under 8 twice in a row -> drop about 10%.
 SWAP: Push Up / gentler: Incline Push Ups
 ```
 
@@ -224,9 +224,9 @@ SWAP: Standing Calf Raise / Single Leg Standing Calf Raise
 **Chest Supported Incline Row (Dumbbell)**
 
 ```text
-DO: 2 x 8, stop 2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 8 reps with 2 left.
-HOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.
-PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time.
+DO: 2 x 8, 2 reps short. Rest 0 s. Find a weight for 8 reps, 2 left.
+HOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs.
+PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell; under 8 twice -> drop 10%.
 SWAP: Dumbbell Row / none gentler; if pain says stop, skip it today.
 ```
 
@@ -344,4 +344,4 @@ To undo a change, run recalculate-plan and ask it to roll back to an earlier ver
 
 ## Basis
 
-Every rating, caution and coaching rule here rests on general evidence-based practice unless the rules file or the exercise database names a verified expert claim for it (rules version 1.0.0, database version 1.1.0).
+Every rating, caution and coaching rule here rests on general evidence-based practice unless the rules file or the exercise database names a verified expert claim for it (rules version 1.0.0, database version 1.1.1).

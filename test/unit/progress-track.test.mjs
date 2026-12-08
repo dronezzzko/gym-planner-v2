@@ -19,6 +19,8 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { slotMethod } from '../../engine/plan/structure.mjs';
+import { generate, shippedContext } from './generator-harness.test.mjs';
 import { GRID, R, ZERO_COUNTERS, api, assertSchema, clone, deepFreeze } from './progress-harness.test.mjs';
 
 function entry(id, opts = {}) {
@@ -210,6 +212,88 @@ describe('methodFor: the [GEN 6.8] prescriptions ([PRO 2.3], [GEN 2.7])', () => 
     for (const e of [SQUAT_BB, BENCH_BB, LEG_PRESS, INCLINE_DB, PULL_UP, CURL_DB, PLANK, FARMER_WALK]) {
       assert.ok(['linear', 'top_backoff', 'double', 'duration', 'carry'].includes(method('intermediate', ['mass'], e)));
     }
+  });
+});
+
+// D-102 (b) (final coach finding P7-S7-02): for D-091 a "loaded" lift is one with a load step in the user's kit. A
+// bodyweight_weighted entry whose added-load grid holds only body weight ([0], D-067: a negative pull-up whose requires
+// list nothing that adds load) is not loaded and keeps rep progression; before D-102 methodFor read the type alone and
+// put it on a fixed linear rep target with no load to step. `grid` is the grid the slot's track gets; without it the
+// type alone decides, as before.
+describe('methodFor: "loaded" means a load step in the user\'s kit (D-102 (b), D-067)', () => {
+  const NEGATIVE_PULL_UP = entry('negative_pull_up', {
+    role: 'accessory', cls: 'bodyweight', type: 'bodyweight_weighted', templateId: 'F60BDDF8', pattern: 'pull_vertical', primary: ['lats'], bodyweightFraction: 0.95, repsCap: 10,
+  });
+  const BODY_WEIGHT_ALONE = { kind: 'list', unit: 'kg', loads: [0] };
+  const PLATES = { kind: 'linear', unit: 'kg', base: 0, step: 125, max: null };
+  const withGrid = (level, goals, e, grid, opts = {}) => api('methodFor')(deepFreeze(clone({
+    level, goals, entry: e, perf: opts.perf ?? null, strengthMain: opts.strengthMain ?? false, templateType: e.hevy.type, anchor: opts.anchor ?? false, grid,
+  })), R);
+
+  test('a beginner\'s negative pull-up in the pull anchor on body weight alone ([0]) is double, with or without a strength goal; with plates it is linear', () => {
+    assert.equal(withGrid('beginner', ['mass'], NEGATIVE_PULL_UP, BODY_WEIGHT_ALONE, { anchor: true }), 'double');
+    assert.equal(withGrid('beginner', ['strength'], NEGATIVE_PULL_UP, BODY_WEIGHT_ALONE, { anchor: true }), 'double');
+    assert.equal(withGrid('beginner', ['mass'], NEGATIVE_PULL_UP, PLATES, { anchor: true }), 'linear');
+    assert.equal(withGrid('beginner', ['mass'], NEGATIVE_PULL_UP, { kind: 'list', unit: 'kg', loads: [0, 200, 400] }, { anchor: true }), 'linear', 'dumbbells held: a step');
+    assert.equal(method('beginner', ['mass'], NEGATIVE_PULL_UP, { anchor: true }), 'linear', 'no grid given: the type decides, as before');
+  });
+
+  test('a database-main lift on a grid of one load is not loaded either: a beginner\'s weighted pull-up on body weight alone, a bench on one pair of dumbbells', () => {
+    assert.equal(withGrid('beginner', ['mass'], WEIGHTED_PULL_UP, BODY_WEIGHT_ALONE), 'double');
+    assert.equal(withGrid('beginner', ['strength'], INCLINE_DB, { kind: 'list', unit: 'kg', loads: [1500] }, { strengthMain: true }), 'double');
+    assert.equal(withGrid('beginner', ['strength'], INCLINE_DB, GRID.DB, { strengthMain: true }), 'linear');
+  });
+
+  test('a linear grid whose top is its lowest load holds one load; one without a top, or a top above it, has a step; no grid (load class none) has none', () => {
+    assert.equal(withGrid('beginner', ['mass'], LEG_PRESS, { kind: 'linear', unit: 'kg', base: 4000, step: 500, max: 4000 }, { anchor: true }), 'double');
+    assert.equal(withGrid('beginner', ['mass'], LEG_PRESS, { kind: 'linear', unit: 'kg', base: 4000, step: 500, max: 4500 }, { anchor: true }), 'linear');
+    assert.equal(withGrid('beginner', ['mass'], LEG_PRESS, GRID.BAR, { anchor: true }), 'linear');
+    assert.equal(withGrid('beginner', ['mass'], LEG_PRESS, null, { anchor: true }), 'double');
+  });
+
+  test('the grid decides only the beginner\'s linear rule: a trained lifter\'s top set, the other methods and the volume exposure are as before', () => {
+    assert.equal(withGrid('intermediate', ['strength'], BENCH_BB, { kind: 'list', unit: 'kg', loads: [6000] }), 'top_backoff');
+    assert.equal(withGrid('beginner', ['mass'], NEGATIVE_PULL_UP, PLATES, { anchor: true, perf: 'volume' }), 'double');
+    assert.equal(withGrid('beginner', ['mass'], PLANK, null), 'duration');
+    assert.equal(withGrid('beginner', ['mass'], FARMER_WALK, { kind: 'list', unit: 'kg', loads: [2000] }), 'carry');
+  });
+});
+
+// D-102 (b) through the build and recalculation's swap-ins (P7-S7-02): persona 7's home gym on the shipped database (a
+// beginner, mass, 3 full-body days, 45 minutes, dumbbells, an adjustable bench and a pull-up bar, no plates or dip
+// belt). The negative pull-up fills a pull anchor; its added-load kit is body weight alone ([0]), so its track keeps the
+// entry's 5-8 double progression, while the dumbbell anchors, which have a step, stay linear 8 (D-091). Before D-102 it
+// was a fixed linear 8 with no load to step. structure.mjs `slotMethod`, the rule recalculation's swap-ins read, gives
+// the same answer for the grid recalculation passes.
+describe('the home-gym negative pull-up keeps rep progression in the build and in a swap-in (D-102 (b), P7-S7-02)', () => {
+  const HOME = { location: 'home_gym', items: ['dumbbells', 'adjustable_bench', 'pull_up_bar'], confirmed: [] };
+  const built = () => {
+    const c = shippedContext();
+    return generate({ level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 45, equipment: HOME }, { db: c.db, rules: c.rules, resolution: c.resolution });
+  };
+
+  test('the build: the negative pull-up in a pull anchor is double at 5-8; every other loaded anchor with a step is linear 8', () => {
+    const { plan, db } = built();
+    const all = plan.sessions.flatMap((s) => s.exercises.map((x) => ({ s: s.key, x, e: db.entries.get(x.entryId) })));
+    const negative = all.filter((y) => y.x.entryId === 'negative_pull_up');
+    assert.ok(negative.length > 0, `the home gym's plan holds the negative pull-up: ${all.map((y) => y.x.entryId).join(', ')}`);
+    for (const y of negative) {
+      assert.equal(y.x.slot?.type, 'anchor', `${y.s}: it fills an anchor`);
+      assert.equal(y.x.slot.anchor, 'pull');
+      assert.equal(y.x.scheme, 'double', `${y.s} negative pull-up`);
+      assert.deepEqual([y.x.repRange.start, y.x.repRange.end], [5, 8], `${y.s} negative pull-up keeps the entry's 5-8`);
+    }
+    const stepped = all.filter((y) => y.x.slot?.type === 'anchor' && y.e.hevy.type === 'weight_reps' && y.e.equipment.requires.flat().includes('dumbbells'));
+    assert.ok(stepped.length > 0);
+    for (const y of stepped) assert.deepEqual([y.x.scheme, y.x.repRange.start, y.x.repRange.end], ['linear', 8, 8], `${y.s} ${y.x.entryId}`);
+  });
+
+  test('slotMethod: double on body weight alone, linear with a step, the type alone without a grid', () => {
+    const entryOf = shippedContext().db.entries.get('negative_pull_up');
+    const x = (grid) => ({ level: 'beginner', goals: ['mass'], medical: false, entry: entryOf, anchor: 'pull', patternKind: 'compound', ...(grid === undefined ? {} : { grid }) });
+    assert.equal(slotMethod(x({ kind: 'list', unit: 'kg', loads: [0] }), R).scheme, 'double');
+    assert.equal(slotMethod(x({ kind: 'linear', unit: 'kg', base: 0, step: 125, max: null }), R).scheme, 'linear');
+    assert.equal(slotMethod(x(undefined), R).scheme, 'linear');
   });
 });
 

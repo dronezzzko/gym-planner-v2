@@ -22,14 +22,6 @@ const MS_PER_DAY = 86_400_000;
  * reversed by the first run after it has expired. A pain reduction has no expiry: the lifter's report ends it.
  */
 export const TIMED_OVERLAY_KINDS = Object.freeze(['EASY_WEEK', 'VOLUME_DOWN']);
-/**
- * Deprecated: the DESIGN.md 6b default of `progression.volumeDownSetsLess`, the working sets the reactive set cut takes
- * off each covered track ([PRO 2.13] "SET_COUNT −1"; DESIGN.md 16.4 #28). `volumeDownOverlay` reads the rules key;
- * this binding stays only for the importers that do not read it yet (engine/progress/recalculate.mjs and
- * test/skills/requirement-wording.test.mjs, routed under R-06-001), and goes once they read
- * `R.get('progression.volumeDownSetsLess')`.
- */
-export const VOLUME_DOWN_SETS_LESS = 1;
 const OVERLAY_ID = /^ov-([0-9]{4,})$/;
 const ID_DIGITS = 4;
 

@@ -115,6 +115,7 @@ const RULE_VALUES = readRepoJson('data/rules.json').parameters;
 const RAMP = RULE_VALUES['warmup.ramp'].value.default;
 const WARMUP_MINUTES = RULE_VALUES['time.generalWarmupSec'].value / 60;
 const LOAD_UP_STEPS = RULE_VALUES['progression.loadUpSteps'].value;
+const LINEAR_RULES = RULE_VALUES['progression.linear'].value;
 const SHORT_CAP_MIN = 30;
 const UPPER_SIDES = new Set(['push', 'pull']);
 const LOWER_SIDES = new Set(['knee', 'hip']);
@@ -419,7 +420,49 @@ function harderStep(track, entry, load) {
   return harder === null ? null : Math.abs(harder - load);
 }
 
-function progressLine(track, entry, level, instruction) {
+/**
+ * The step-back clause a linear line carries in a local-only plan (final coach finding P7-S7-01; DESIGN 5.2
+ * "Local-only mode"; docs/skills/local-only.md "Stepping back on a lift with fixed reps"): recalculate-plan never sees
+ * such a plan's sets, so it never takes [PRO 2.8]'s `LINEAR_RESET`, and the line says when the lifter takes it: under
+ * the reps `failsToReset` sessions in a row ("once", "twice in a row", "3 times in a row"; from level 2 without "in a
+ * row") -> the load back to `resetBp` of itself, at least one step. The drop is a whole percent ("drop about 10%",
+ * from level 2 "drop 10%"); an added load counts the body weight it rides on ("..., counting body weight"); assisted
+ * work takes more assistance ("use more assistance, about 10% easier"); a share that rounds to no whole percent is
+ * the one step ("drop one weight step", "use one step more assistance"); with the load in force at the easiest load
+ * of its grid there is none to drop to, so the lifter asks for an easier exercise (`change.easier`). Only a loaded
+ * type has a load to take back (null otherwise); a grid of one load never gets here, since its line is at its ceiling.
+ * @param {{failsToReset: number, resetBp: number}} linear the rules' `progression.linear`
+ * @returns {{count: string, reset: string} | null}
+ */
+function stepBack(track, entry, short, linear) {
+  if (!LOADED_TYPES.has(entry.hevy.type)) return null;
+  const fails = linear.failsToReset;
+  const bp = linear.resetBp;
+  if (!Number.isInteger(fails) || fails < 1) throw new TypeError(`oracle: progression.linear.failsToReset ${fails} is not a whole number of sessions`);
+  if (!Number.isInteger(bp) || bp < 0 || bp > 10000) throw new TypeError(`oracle: progression.linear.resetBp ${bp} is not a share in basis points`);
+  let count;
+  if (fails === 1) count = NOTE.countOnce;
+  else if (fails === 2) count = short ? NOTE.countTwiceShort : NOTE.countTwice;
+  else count = fill(short ? NOTE.countTimesShort : NOTE.countTimes, { n: fails });
+  const assisted = entry.hevy.type === 'bodyweight_assisted';
+  const load = track.rx.load;
+  const easiest = load !== null && track.grid !== null && track.grid !== undefined
+    && (assisted ? gridAbove(track.grid, load) : gridBelow(track.grid, load)) === null;
+  const pct = Math.round((10000 - bp) / 100);
+  let reset;
+  if (easiest) reset = short ? NOTE.changeEasierShort : NOTE.changeEasier;
+  else if (pct === 0) reset = assisted ? NOTE.resetStepAssistance : NOTE.resetStep;
+  else if (assisted) reset = fill(short ? NOTE.resetMoreAssistanceShort : NOTE.resetMoreAssistance, { pct });
+  else if (entry.hevy.type === 'bodyweight_weighted') reset = fill(short ? NOTE.resetDropCountingShort : NOTE.resetDropCounting, { pct });
+  else reset = fill(short ? NOTE.resetDropShort : NOTE.resetDrop, { pct });
+  return { count, reset };
+}
+
+/**
+ * The PROGRESS line of 10.1. `localOnly`: the plan is saved locally only, where a linear line with a load to take back
+ * says when to step back (`stepBack`); `linear` is the rules' `progression.linear` (data/rules.json as shipped).
+ */
+function progressLine(track, entry, level, instruction, { localOnly = false, linear = LINEAR_RULES } = {}) {
   const load = track.rx.load;
   const short = level >= 2;
   const assisted = entry.hevy.type === 'bodyweight_assisted';
@@ -455,7 +498,10 @@ function progressLine(track, entry, level, instruction) {
   const atCeiling = entry.hevy.type === 'reps_only' || (load !== null && step === null);
   if (track.method === 'linear') {
     if (atCeiling) unsupported('a linear track without a heavier load');
-    return fill(NOTE.progressLinear, { reps: track.rx.repRange[0], change });
+    const reps = track.rx.repRange[0];
+    const back = localOnly ? stepBack(track, entry, short, linear) : null;
+    if (back === null) return fill(NOTE.progressLinear, { reps, change });
+    return fill(short ? NOTE.progressLinearLocalShort : NOTE.progressLinearLocal, { reps, change, ...back });
   }
   if (track.method !== 'double') unsupported(`the ${track.method} PROGRESS line`);
   const [lo, top] = track.rx.repRange;
@@ -468,10 +514,13 @@ function progressLine(track, entry, level, instruction) {
  * note fits the budget, and the STOP line on the first generated note that fits with it (else outside the budget on
  * the first generated note). `asHeld` names the notes whose merge passes `notes.hardCapChars` on a rebuild (10.2):
  * each is sent as Hevy holds it and takes the STOP line only when it already carries our intact copy (`hasStop`).
+ * `localOnly` renders the notes of a plan saved locally only (DESIGN 5.2 "Local-only mode"), by default when the plan's
+ * `hevy.mode` is `local-only`; the first Hevy save of such a plan renders the connected notes (false).
  * @param {Record<string, {text: string, hasStop: boolean}>} [asHeld] slot key to Hevy's current note
+ * @param {boolean} [localOnly]
  * @returns {Map<string, string>} slot key to note text
  */
-export function sessionNotes(plan, session, ctx, draftLoads = [], asHeld = {}) {
+export function sessionNotes(plan, session, ctx, draftLoads = [], asHeld = {}, localOnly = plan.hevy?.mode === 'local-only') {
   const budget = EXPECTED.noteBudgetChars.value;
   const draftKind = new Map(draftLoads.map((l) => [l.slot, l.instruction?.kind ?? null]));
   const managed = session.slots.filter((s) => s.managed);
@@ -482,7 +531,7 @@ export function sessionNotes(plan, session, ctx, draftLoads = [], asHeld = {}) {
     const entry = ctx.entries.get(slot.entryId);
     const instruction = instructionFor(track, entry, draftKind.get(slot.key));
     const swap = swapLine(slot, session, ctx);
-    render.set(slot.key, (level) => [doLine(slot, track, entry, level, instruction), howLine(slot, entry, level), progressLine(track, entry, level, instruction), swap]);
+    render.set(slot.key, (level) => [doLine(slot, track, entry, level, instruction), howLine(slot, entry, level), progressLine(track, entry, level, instruction, { localOnly }), swap]);
   }
   const fitting = (key, withStop) => {
     for (const level of LEVELS) {
@@ -539,11 +588,12 @@ export function expectedSets(slot, track, entry, profile) {
  * @param {object} plan the staged or committed plan/1
  * @param {string} sessionKey
  * @param {object} ctx `oracleContext`
- * @param {{folderId: number | null, draftLoads?: object[], asHeld?: Record<string, {text: string, hasStop: boolean}>}} x
+ * @param {{folderId: number | null, draftLoads?: object[], asHeld?: Record<string, {text: string, hasStop: boolean}>, localOnly?: boolean}} x
+ *   `localOnly` as `sessionNotes` takes it (default: the plan's `hevy.mode` is `local-only`)
  */
-export function expectedRoutineBody(plan, sessionKey, ctx, { folderId, draftLoads = [], asHeld = {} }) {
+export function expectedRoutineBody(plan, sessionKey, ctx, { folderId, draftLoads = [], asHeld = {}, localOnly = plan.hevy?.mode === 'local-only' }) {
   const session = plan.prescription.sessions.find((s) => s.key === sessionKey);
-  const notes = sessionNotes(plan, session, ctx, draftLoads, asHeld);
+  const notes = sessionNotes(plan, session, ctx, draftLoads, asHeld, localOnly);
   const groups = new Map();
   const fullBody = plan.prescription.sessions.filter((s) => s.status === 'active').every((s) => s.kind === 'FB');
   const routineNote = [
@@ -679,10 +729,16 @@ export function leaksOf(runs, state, key) {
 /**
  * A build harness: a fresh fake (synthetic seed, manual clock), a temporary state folder, and `cli(args)` running the
  * CLI the way the skill does, with the engine's clock set to the fake's (DESIGN 4.19 `GYM_PLANNER_NOW`).
- * @param {{seed?: string, start?: string, label?: string, withKey?: boolean, variants?: object}} [opts]
+ * `extraTemplates` lists more built-in templates besides the seed's 41 (test/fake-hevy/README.md, "Seeds").
+ * @param {{seed?: string, start?: string, label?: string, withKey?: boolean, variants?: object, extraTemplates?: object[]}} [opts]
  */
 export async function openBuild(opts = {}) {
-  const fake = await startFakeHevy({ seed: opts.seed ?? 'empty', clock: createFakeClock(opts.start ?? BUILD_START), variants: opts.variants });
+  const fake = await startFakeHevy({
+    seed: opts.seed ?? 'empty',
+    clock: createFakeClock(opts.start ?? BUILD_START),
+    variants: opts.variants,
+    ...(opts.extraTemplates === undefined ? {} : { extraTemplates: opts.extraTemplates }),
+  });
   const state = makeTempState({ label: opts.label ?? 'e2e-build' });
   const withKey = opts.withKey ?? true;
   const runs = [];
@@ -891,6 +947,29 @@ if (isMain) {
     assert.deepEqual(emptyLoadStep({ kind: 'linear', base: 0, step: 250, max: 250 }, 3), { min: 250, max: 250 }, 'a grid with fewer loads than the step spans the whole grid');
     assert.equal(progressLine(track('double', null), kind('weight_reps', 'machine'), 0, findWeight), 'PROGRESS: all sets at 8 -> add one weight step, restart at 5.', 'no grid: nothing tells the step');
     assert.throws(() => progressLine(track('double', { kind: 'list', loads: [0] }), kind('bodyweight_weighted', 'none'), 0, findWeight), OracleUnsupported, 'a grid of one load is at its ceiling, not modelled here');
+  });
+
+  test('oracle: a local-only linear line says when to step back, as docs/skills/local-only.md shows (P7-S7-01)', () => {
+    const findWeight = { kind: 'find_working_weight' };
+    const linear = (grid, load = null) => ({ method: 'linear', unit: 'kg', grid, linearSteps: 1, rx: { load, repRange: [8, 8] }, base: { repRange: [8, 8] } });
+    const kind = (type, cls, implements_ = 1) => ({ hevy: { type }, implements: implements_, equipment: { class: cls } });
+    const shipped = { failsToReset: 2, resetBp: 9000 };
+    const local = { localOnly: true, linear: shipped };
+    const dumbbells = { kind: 'list', loads: [250, 500, 750, 1000, 1250] };
+    const pair = kind('weight_reps', 'dumbbell', 2);
+    assert.equal(progressLine(linear(dumbbells), pair, 0, findWeight, local), ex.linearLocalLine);
+    assert.equal(progressLine(linear(dumbbells), pair, 1, findWeight, local), ex.linearLocalLine, 'levels 0 and 1 keep the long form');
+    assert.equal(progressLine(linear(dumbbells), pair, 2, findWeight, local), ex.linearLocalLineShort, 'from level 2 the short form');
+    assert.equal(progressLine(linear(dumbbells), pair, 0, findWeight), 'PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time.', 'a connected plan: recalculate-plan takes the reset');
+    const belt = { kind: 'linear', base: 0, step: 250, max: null };
+    assert.equal(progressLine(linear(belt), kind('bodyweight_weighted', 'none'), 0, findWeight, local), 'PROGRESS: all sets at 8 -> add 2.5 kg next time; under 8 twice in a row -> drop about 10%, counting body weight.');
+    const assistance = { kind: 'linear', base: 0, step: 500, max: 4000 };
+    assert.equal(progressLine(linear(assistance, 2000), kind('bodyweight_assisted', 'machine'), 2, {}, local), 'PROGRESS: all sets at 8 -> use 5 kg less assistance; under 8 twice -> more assistance, 10% easier.');
+    assert.equal(progressLine(linear(assistance, 4000), kind('bodyweight_assisted', 'machine'), 0, {}, local), 'PROGRESS: all sets at 8 -> use 5 kg less assistance next time; under 8 twice in a row -> ask for an easier one.', 'the most assistance: nothing easier to reset to');
+    const bar = { kind: 'linear', base: 2000, step: 250, max: null };
+    assert.equal(progressLine(linear(bar, 2000), kind('weight_reps', 'barbell'), 2, {}, local), 'PROGRESS: all sets at 8 -> add 2.5 kg; under 8 twice -> easier variation.', 'the empty bar: nothing lighter');
+    assert.equal(progressLine(linear(bar, 6000), kind('weight_reps', 'barbell'), 0, {}, { localOnly: true, linear: { failsToReset: 1, resetBp: 9960 } }), 'PROGRESS: all sets at 8 -> add 2.5 kg next time; under 8 once -> drop one weight step.', 'no whole percent: the one step');
+    assert.equal(progressLine(linear(bar, 6000), kind('weight_reps', 'barbell'), 2, {}, { localOnly: true, linear: { failsToReset: 3, resetBp: 8500 } }), 'PROGRESS: all sets at 8 -> add 2.5 kg; under 8 3 times -> drop 15%.');
   });
 
   test('oracle: the commercial-gym inventory holds the standard items closed under implies', () => {

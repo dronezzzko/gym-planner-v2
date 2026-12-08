@@ -18,7 +18,7 @@
 ```text
 DO: 2 x 8, 2 reps short. Rest 2 min. Find a weight for 8 reps, 2 left.
 HOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close.
-PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time.
+PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell; under 8 twice -> drop 10%.
 SWAP: Single Leg Romanian Deadlift (Dumbbell) / gentler: Glute Bridge
 STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.
 ```
@@ -34,7 +34,7 @@ STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it 
 ```text
 DO: 2 x 8 per side, stop 2 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 8 reps with 2 left.
 HOW: Longer stance, pain-free depth. Long split stance, back heel up. Back knee straight down. Torso tall. Push through front foot.
-PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time.
+PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time; under 8 twice in a row -> drop about 10%.
 SWAP: Squat (Bodyweight) / Reverse Lunge
 ```
 
@@ -50,7 +50,7 @@ SWAP: Squat (Bodyweight) / Reverse Lunge
 ```text
 DO: 2 x 8, stop 2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 8 reps with 2 left.
 HOW: On the floor, knees bent. Upper arms touch, pause. Elbows at 45 degrees.
-PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time.
+PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time; under 8 twice in a row -> drop about 10%.
 SWAP: Push Up / gentler: Incline Push Ups
 ```
 
@@ -81,9 +81,9 @@ SWAP: Rear Delt Reverse Fly (Dumbbell) / none gentler; if pain says stop, skip i
 - Note to paste:
 
 ```text
-DO: 2 x 8, stop 2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 8 reps with 2 left.
-HOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.
-PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time.
+DO: 2 x 8, 2 reps short. Rest 0 s. Find a weight for 8 reps, 2 left.
+HOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs.
+PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell; under 8 twice -> drop 10%.
 SWAP: Dumbbell Row / none gentler; if pain says stop, skip it today.
 ```
 
@@ -126,9 +126,9 @@ General guidance, not medical advice.
 - Note to paste:
 
 ```text
-DO: 2 x 8, stop 3 reps before failure. Rest 0 s, go straight to the superset partner.
+DO: 2 x 8, 3 reps short. Rest 0 s.
 HOW: Squat to a box, pain-free depth. Dumbbell at the chest, toes out. Chest up, weight close. Drive through whole foot.
-PROGRESS: all sets at 8 -> add 2.5 kg next time.
+PROGRESS: all sets at 8 -> add 2.5 kg; under 8 twice -> drop 10%.
 SWAP: Squat (Bodyweight) / Split Squat (Dumbbell)
 STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.
 ```
@@ -159,8 +159,8 @@ SWAP: Crunch (Weighted) / gentler: Reverse Crunch
 
 ```text
 DO: 2 x 8, stop 2 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 8 reps with 2 left.
-HOW: Bench upright, back on the pad. Press up and slightly in. Back and head on the pad. Elbows a little forward.
-PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time.
+HOW: Bench upright, back on the pad. Press up and slightly in. Back and head on the pad.
+PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time; under 8 twice in a row -> drop about 10%.
 SWAP: Overhead Press (Dumbbell) / none gentler; if pain says stop, skip it today.
 ```
 
@@ -168,14 +168,14 @@ SWAP: Overhead Press (Dumbbell) / none gentler; if pain says stop, skip it today
 
 - Rest timer: 2 min
 - Sets:
-  - Set 1 (normal): empty, 8 reps
-  - Set 2 (normal): empty, 8 reps
+  - Set 1 (normal): empty, 5-8 reps
+  - Set 2 (normal): empty, 5-8 reps
 - Note to paste:
 
 ```text
-DO: 2 x 8, stop 2 reps before failure. Rest 2 min.
+DO: 2 x 5-8, stop 2 reps before failure. Rest 2 min.
 HOW: From a box, chin over the bar. Shoulders down at the top. Lower slowly, 3-5 s. Step up for each rep.
-PROGRESS: week 1 = calibration: set 1 over 8 -> keep it, add reps; under 8 -> ask for an easier one.
+PROGRESS: week 1 = calibration: set 1 over 8 -> keep it, add reps; under 5 -> ask for an easier one.
 SWAP: Chin Up / gentler: Chest Supported Incline Row (Dumbbell)
 ```
 
@@ -189,9 +189,9 @@ SWAP: Chin Up / gentler: Chest Supported Incline Row (Dumbbell)
 - Note to paste:
 
 ```text
-DO: 2 x 8 per side, stop 2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 8 reps with 2 left.
-HOW: Hold a support, soft knee. One leg, weight in the other hand. Hinge at the standing hip. Hips square to the floor. Stop at a big stretch.
-PROGRESS: all sets at 8 -> add 2.5 kg next time.
+DO: 2 x 8 per side, 2 reps short. Rest 0 s. Find a weight for 8 reps, 2 left.
+HOW: Hold a support, soft knee. One leg, weight in the other hand. Hinge at the standing hip. Hips square to the floor.
+PROGRESS: all sets at 8 -> add 2.5 kg; under 8 twice -> drop 10%.
 SWAP: Single Leg Hip Thrust (Dumbbell) / Glute Bridge
 ```
 
@@ -235,7 +235,7 @@ General guidance, not medical advice.
 ```text
 DO: 2 x 8, 2 reps short. Rest 2 min. Find a weight for 8 reps, 2 left.
 HOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close.
-PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time.
+PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell; under 8 twice -> drop 10%.
 SWAP: Single Leg Romanian Deadlift (Dumbbell) / gentler: Glute Bridge
 STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today.
 ```
@@ -251,7 +251,7 @@ STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it 
 ```text
 DO: 2 x 8 per side, stop 2 reps before failure. Rest 2 min 30 s. Start light: find a weight for about 8 reps with 2 left.
 HOW: Longer stance, pain-free depth. Long split stance, back heel up. Back knee straight down. Torso tall. Push through front foot.
-PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time.
+PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time; under 8 twice in a row -> drop about 10%.
 SWAP: Squat (Bodyweight) / Reverse Lunge
 ```
 
@@ -267,7 +267,7 @@ SWAP: Squat (Bodyweight) / Reverse Lunge
 ```text
 DO: 2 x 8, stop 2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 8 reps with 2 left.
 HOW: On the floor, knees bent. Upper arms touch, pause. Elbows at 45 degrees.
-PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time.
+PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time; under 8 twice in a row -> drop about 10%.
 SWAP: Push Up / gentler: Incline Push Ups
 ```
 
@@ -297,9 +297,9 @@ SWAP: Standing Calf Raise / Single Leg Standing Calf Raise
 - Note to paste:
 
 ```text
-DO: 2 x 8, stop 2 reps before failure. Rest 0 s, go straight to the superset partner. Start light: find a weight for about 8 reps with 2 left.
-HOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs. Lower to straight arms.
-PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time.
+DO: 2 x 8, 2 reps short. Rest 0 s. Find a weight for 8 reps, 2 left.
+HOW: Chest down on a 30-degree bench. Chest stays on the pad. Dumbbells to lower ribs.
+PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell; under 8 twice -> drop 10%.
 SWAP: Dumbbell Row / none gentler; if pain says stop, skip it today.
 ```
 

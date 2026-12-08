@@ -123,8 +123,15 @@ const RECOVERY_POOR = 'poor';
  * progression"); an intermediate or advanced lifter's database-main `weight_reps` lift (barbell, Smith machine,
  * machine or free weight) when the goals include strength or the slot is the performance focus's heavy exposure
  * `top_backoff`; everything else `double`. Pure; the order of the goals does not matter.
+ *
+ * "Loaded" is a `weight_reps` or `bodyweight_weighted` lift with a load step in the user's kit (D-102 (b)): one whose
+ * grid (`grid`, the grid its track gets) holds a single load, such as a `bodyweight_weighted` entry whose added-load
+ * kit is body weight alone ([0], D-067) or one implement, has no load to add a step to, so it is not loaded and keeps
+ * rep progression (`double`) rather than a fixed linear rep target. Without a `grid` the type alone decides.
  * @param {{level: string, goals: string[], entry: object, perf: 'heavy' | 'volume' | null, strengthMain: boolean,
- *   templateType: string, anchor?: boolean}} x `anchor`: the caller's slot is a compound anchor lift (D-091)
+ *   templateType: string, anchor?: boolean, grid?: Grid | null}} x `anchor`: the caller's slot is a compound anchor
+ *   lift (D-091); `grid`: the grid the slot's track gets in the user's kit (null for load class none), absent when
+ *   the caller does not know it
  * @param {Rules} _R
  * @returns {'linear' | 'top_backoff' | 'double' | 'duration' | 'carry'}
  */
@@ -135,12 +142,24 @@ export function methodFor(x, _R) {
   if (CARRY_TYPES.has(type)) return 'carry';
   if (type === 'reps_only' || x?.perf === 'volume') return 'double';
   const main = entry?.role === 'main';
-  const loaded = LINEAR_LOADED.has(type);
+  const loaded = LINEAR_LOADED.has(type) && (x?.grid === undefined || hasLoadStep(x.grid));
   if (x?.level === 'beginner' && (main || x?.anchor === true) && loaded) return 'linear';
   const trained = x?.level === 'intermediate' || x?.level === 'advanced';
   const goals = Array.isArray(x?.goals) ? x.goals : [];
   if (trained && main && type === TOP_SET_TYPE && (goals.includes(GOAL_STRENGTH) || x?.perf === 'heavy')) return 'top_backoff';
   return 'double';
+}
+
+// Whether a track's grid has a load step (D-102 (b), D-067): a linear grid without a top or with its top above its
+// lowest load, a list of two loads or more. A grid of one load (body weight alone, no assistance only, one implement)
+// has none, and neither has no grid (load class none). A value that is not a grid's shape says nothing, so the type
+// decides as without one.
+function hasLoadStep(grid) {
+  if (grid === null) return false;
+  if (!isObject(grid)) return true;
+  if (grid.kind === 'linear') return !(Number.isInteger(grid.max) && Number.isInteger(grid.base) && grid.max <= grid.base);
+  if (grid.kind === 'list') return new Set(arrayOf(grid.loads)).size > 1;
+  return true;
 }
 
 /**

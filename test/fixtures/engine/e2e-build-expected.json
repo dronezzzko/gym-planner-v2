@@ -21,7 +21,7 @@
     "disclaimer": "General guidance, not medical advice."
   },
   "exerciseNote": {
-    "source": "DESIGN 10.1 table (templates, effort phrases, extras, the superset member's 0 s rest, PROGRESS forms including the ceiling, assistance, no-step and hold calibration examples, SWAP none line, STOP line); the SWAP line's option forms (`swapGentler`, `swapNoneGentler`) and the STOP line's wording are D-088's, data/notes/en.json's swap.gentler, swap.noneGentler and stop.line; `changeSmallest`, `changeLessSmallest`, `restSeconds`, `effortOne`, the short forms of the load, assistance and ceiling changes, and the short forms of the no-step and hold calibration lines are data/notes/en.json's wording (change.smallest, change.lessSmallest, rest.seconds, effort.stopOne, change.add.short, change.drop.short, change.less.short, change.more.short, change.ceiling.short, change.heaviest.short, change.leastAssistance.short, progress.calibrate.short with change.harder.short and change.easier.short, progress.calibrateAny.short), which 10.1 names as the wording's source; `holdStepSec` is STR 4.2's startingLoad.hold.stepSec (data/rules.json)",
+    "source": "DESIGN 10.1 table (templates, effort phrases, extras, the superset member's 0 s rest, PROGRESS forms including the ceiling, assistance, no-step and hold calibration examples, SWAP none line, STOP line); the SWAP line's option forms (`swapGentler`, `swapNoneGentler`) and the STOP line's wording are D-088's, data/notes/en.json's swap.gentler, swap.noneGentler and stop.line; `changeSmallest`, `changeLessSmallest`, `restSeconds`, `effortOne`, the short forms of the load, assistance and ceiling changes, and the short forms of the no-step and hold calibration lines are data/notes/en.json's wording (change.smallest, change.lessSmallest, rest.seconds, effort.stopOne, change.add.short, change.drop.short, change.less.short, change.more.short, change.ceiling.short, change.heaviest.short, change.leastAssistance.short, progress.calibrate.short with change.harder.short and change.easier.short, progress.calibrateAny.short), which 10.1 names as the wording's source; `holdStepSec` is STR 4.2's startingLoad.hold.stepSec (data/rules.json); the local-only linear line with its step-back clause (`progressLinearLocal`, `progressLinearLocalShort`, `count*`, `reset*`, and `changeEasier`, `changeEasierShort` at the easiest load) is DESIGN 5.2 'Local-only mode' (final coach finding P7-S7-01) in data/notes/en.json's wording (progress.linearLocal and .short, count.once, count.twice and .short, count.times and .short, reset.drop, reset.dropCounting and reset.moreAssistance with their short forms, reset.step, reset.stepAssistance, change.easier and .short); its count and drop come from data/rules.json's progression.linear (failsToReset, resetBp), which the oracle reads",
     "do": "DO: {sets} x {reps}{perSide}, {effort}. Rest {rest}.{extra}",
     "doSeconds": "DO: {sets} x {seconds} s{perSide}. Rest {rest}.{extra}",
     "perSide": " per side",
@@ -40,6 +40,21 @@
     "progressDouble": "PROGRESS: all sets at {top} -> {change}, restart at {lo}.",
     "progressAtTop": "PROGRESS: all sets at {top} -> {change}.",
     "progressLinear": "PROGRESS: all sets at {reps} -> {change} next time.",
+    "progressLinearLocal": "PROGRESS: all sets at {reps} -> {change} next time; under {reps} {count} -> {reset}.",
+    "progressLinearLocalShort": "PROGRESS: all sets at {reps} -> {change}; under {reps} {count} -> {reset}.",
+    "countOnce": "once",
+    "countTwice": "twice in a row",
+    "countTwiceShort": "twice",
+    "countTimes": "{n} times in a row",
+    "countTimesShort": "{n} times",
+    "resetDrop": "drop about {pct}%",
+    "resetDropShort": "drop {pct}%",
+    "resetDropCounting": "drop about {pct}%, counting body weight",
+    "resetDropCountingShort": "drop {pct}%, counting body weight",
+    "resetMoreAssistance": "use more assistance, about {pct}% easier",
+    "resetMoreAssistanceShort": "more assistance, {pct}% easier",
+    "resetStep": "drop one weight step",
+    "resetStepAssistance": "use one step more assistance",
     "progressSeconds": "PROGRESS: all sets at {seconds} s -> add 5 s.",
     "progressCalibrate": "PROGRESS: week 1 = calibration: set 1 over {hi} -> {up}; under {lo} -> {down}.",
     "progressCalibrateShort": "PROGRESS: week 1: set 1 over {hi} -> {up}; under {lo} -> {down}.",
@@ -57,6 +72,8 @@
     "changeMore": "use {step} more assistance",
     "changeMoreShort": "+{step} assistance",
     "changeHarder": "ask for a harder variation",
+    "changeEasier": "ask for an easier one",
+    "changeEasierShort": "easier variation",
     "changeCeiling": "stay there; recalculate-plan looks for a next step",
     "changeCeilingShort": "stay there",
     "changeHeaviest": "heaviest weight, so stay there; recalculate-plan looks for a next step",
@@ -73,7 +90,7 @@
     "stop": "STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it today."
   },
   "designExamples": {
-    "source": "DESIGN 10.1 worked example: 254 characters with line breaks, 341 with the STOP line in D-088's wording (310 with the earlier \"stop and swap.\"); the routine note of 10.3 for a plan named 'Full Body 3x' at version 2 is 270 characters",
+    "source": "DESIGN 10.1 worked example: 254 characters with line breaks, 341 with the STOP line in D-088's wording (310 with the earlier \"stop and swap.\"); the routine note of 10.3 for a plan named 'Full Body 3x' at version 2 is 270 characters; the local-only linear line of docs/skills/local-only.md 'Stepping back on a lift with fixed reps' (P7-S7-01), 8 reps on 2.5 kg dumbbell steps with progression.linear failsToReset 2 and resetBp 9000 as shipped, and its short form ('...; under 8 twice -> drop 10%.', without 'next time')",
     "exerciseNoteLines": [
       "DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min.",
       "HOW: Feet planted, shoulder blades pinched. Lower to mid-chest. Press up and slightly back.",
@@ -87,7 +104,9 @@
     "routineNoteLength": 328,
     "topSetDo": "DO: 1 x 3-5 top set, then 3 x 5-6 lighter, stop 1-2 reps before failure. Rest 3 min.",
     "durationDoRest": "Rest 1 min.",
-    "carryDoRest": "Rest 1 min 30 s."
+    "carryDoRest": "Rest 1 min 30 s.",
+    "linearLocalLine": "PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time; under 8 twice in a row -> drop about 10%.",
+    "linearLocalLineShort": "PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell; under 8 twice -> drop 10%."
   },
   "topOfRangeExamples": {
     "source": "progression-and-versions.md 2.2 and E4: a 60 kg bench in 8-12 with 2.5 kg steps keeps 8-12 (E1); Lateral Raise (Dumbbell) 10-15, RIR 1-2, repsCap 30 on 2 kg dumbbell steps: top(8) 21, top(10) 19, top(12) 17, top(20) 15; Incline Bench Press (Dumbbell) 8-12 at 6 kg (cap 15): need 21, top 15 (JUMP_TOO_LARGE); the same press 6-10 at 7.5 kg on a 2.5 kg grid: need 19, top 15",

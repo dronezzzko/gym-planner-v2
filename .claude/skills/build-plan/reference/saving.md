@@ -172,7 +172,9 @@ already in Hevy, so it stays a Hevy plan, and the engine refuses a local-only sa
 The "Save to Hevy" description says exactly what this preview's writes do, with the counts and titles from `writes`:
 
 - `kind` `create`: "Creates the folder X and N routines in your Hevy account now (permanent; only the app can
-  delete them)", adding "and the custom exercise E" for each custom exercise the writes create.
+  delete them)", adding "and the custom exercise E, logged as T (a type that can never be changed)" for each custom
+  exercise the writes create: its `writes[]` row has `kind` `template`, and T is that row's `type` in the words of
+  building.md section 7.
 - `kind` `replace`: "Overwrites your routines A, B and C in place with the new plan (changes you made to them in the
   Hevy app and their routine notes are replaced; text you added to exercise notes is kept)", then "creates routine D"
   for each new routine (POST, permanent) and "renames E as retired" for each title in `retire`; the old versions stay
@@ -324,7 +326,12 @@ proposes a change from them. Never promise otherwise:
   says `recalculate-plan` asks first: its big-step line names the next weight, the reps to restart at (the bottom of
   the range the set rows show) and when to step back, for example "all sets at 15 -> add 2.5 kg, restart at 8; a big
   step: under 8 twice -> step back.": once every set reaches the top they take that weight, restart at that number,
-  and go back to the earlier weight if the reps fall under it in two sessions in a row. Only a ceiling line ("stay
+  and go back to the earlier weight if the reps fall under it in two sessions in a row. A lift with fixed reps steps
+  back too (its line reads, for example, "all sets at 8 -> add 2.5 kg next time; under 8 twice in a row -> drop about
+  10%.", in a shorter note "under 8 twice -> drop 10%"), and the planner, which never sees their logged sets, cannot do it for them, so say the rule in plain words:
+  when any set falls short of those reps at a weight in two sessions in a row, they drop the weight by about 10% next
+  time (at least one weight step; on a weighted bodyweight exercise the 10% counts body weight, as its line says) and
+  build up again from there. Only a ceiling line ("stay
   there; recalculate-plan looks for a next step.") waits: say that `recalculate-plan` cannot look for that step from
   logs it does not see, so the exercise stays at that limit until the user asks for a swap at a check-in, or until the
   plan is created in Hevy (section 10).

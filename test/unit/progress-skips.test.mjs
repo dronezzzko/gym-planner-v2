@@ -16,8 +16,9 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { renderPlanMarkdown } from '../../engine/store/markdown.mjs';
 import {
-  GRID, TAXONOMY, api, at, commit, makeExposure, makePlan, makeSession, makeSlot, makeTrack, recordingGenerator, runRecalc,
+  GRID, R, TAXONOMY, api, at, commit, makeDatabase, makeExposure, makePlan, makeSession, makeSlot, makeTrack, recordingGenerator, runRecalc, toyEntry,
   uncoveredPaths,
 } from './progress-harness.test.mjs';
 
@@ -26,19 +27,22 @@ const SQUAT = 'tr-D04AC939-1';
 const INCLINE = 'tr-07B38369-1';
 const LAST = '2026-11-14T17:00:00Z';
 
-function head({ inclineSpec = {}, overlays = {} } = {}) {
+// `extraA` adds a slot (and its track) to session A.
+function head({ inclineSpec = {}, overlays = {}, db, profile, benchSets = 4, extraA = null } = {}) {
   const tracks = [
-    makeTrack({ templateId: '79D0BB3A', entryId: 'bench_press_barbell', grid: GRID.BAR, range: [8, 12], effort: [1, 2], load: 8000, target: 10, sets: 4, slots: ['A0', 'B0', 'C0'], lastExposureAt: LAST }),
+    makeTrack({ templateId: '79D0BB3A', entryId: 'bench_press_barbell', grid: GRID.BAR, range: [8, 12], effort: [1, 2], load: 8000, target: 10, sets: benchSets, slots: ['A0', 'B0', 'C0'], lastExposureAt: LAST }),
     makeTrack({ templateId: 'D04AC939', entryId: 'squat_barbell', grid: GRID.BAR, range: [6, 10], effort: [1, 2], load: 10000, target: 7, slots: ['A1', 'B1', 'C1'], lastExposureAt: LAST }),
     makeTrack({ templateId: '07B38369', entryId: 'incline_press_dumbbell', grid: GRID.DB, range: [8, 12], effort: [1, 2], load: 2400, target: 10, sets: 2, slots: ['A2', 'B2', 'C2'], role: 'accessory', lastExposureAt: LAST, ...inclineSpec }),
+    ...(extraA ? [extraA.track] : []),
   ];
   const sessions = ['A', 'B', 'C'].map((k) => makeSession(k, [
     makeSlot({ key: `${k}0`, entryId: 'bench_press_barbell', templateId: '79D0BB3A' }),
     makeSlot({ key: `${k}1`, entryId: 'squat_barbell', templateId: 'D04AC939' }),
     makeSlot({ key: `${k}2`, entryId: 'incline_press_dumbbell', templateId: '07B38369' }),
+    ...(extraA && k === 'A' ? [extraA.slot] : []),
   ]));
   return makePlan({
-    tracks, sessions, overlays, planState: { lastEasyWeekEnd: '2026-11-10T09:00:00Z' },
+    tracks, sessions, overlays, db, profile, planState: { lastEasyWeekEnd: '2026-11-10T09:00:00Z' },
     runtime: { activeFrom: '2026-09-01T10:00:00Z' }, header: { createdAt: '2026-11-15T09:00:00Z' },
   });
 }
@@ -180,5 +184,234 @@ describe('answers to SKIP ([PRO 2.12] SKIP and "Declines", T13, edge case 46)', 
     assert.equal(back.length, 1, 'the snooze is over and the lifter still skips: SKIP is back');
     assert.notEqual(back[0].proposalId, id, 'the declined id stays declined; this is a new episode');
     assert.equal(incline(after).state, 'SKIP_REVIEW');
+  });
+});
+
+// Final coach finding P11F-01 ([PRO 2.12] SKIP, 2.22 step 6): a SKIP's SWAP is priced as a swap request is, so it names
+// the first of the track's candidates (the incline press's database swaps in order: the chest press machine, then the
+// push-up) whose swap the validator accepts on the candidate. Before the fix it named the first candidate only, so a
+// first candidate over the time cap showed SWAP as blocked while the push-up passed, and the lifter was told no swap was
+// possible. The chest press here is made slow (unilateral, a high setup class); at a 40-minute cap it runs session A
+// over the cap's budget (C5) and the push-up does not.
+describe('a SKIP\'s SWAP names the first candidate the validator accepts (P11F-01; [PRO 2.12], 2.22 step 6)', () => {
+  const db = makeDatabase({ chest_press_machine: { unilateral: true, setup: 'high' } });
+  const offered = (cap) => {
+    const h = head({ db, profile: { sessionCapMin: cap } });
+    const candidate = run(h, [workout('w-1', 'A', '2026-11-17'), workout('w-2', 'B', '2026-11-19')], '2026-11-20T09:00:00Z', { db });
+    const [skip] = skipsOf(candidate);
+    assert.ok(skip, 'a SKIP proposal is shown');
+    return { h, candidate, skip, swap: skip.options.find((o) => o.id === 'SWAP') };
+  };
+
+  test('40 minutes: the chest press is over the cap, the push-up passes, so SWAP names the push-up and passes', () => {
+    const { swap } = offered(40);
+    assert.equal(swap.validatorOk, true, JSON.stringify(swap));
+    assert.equal(swap.effect.entryId, 'push_up');
+    assert.equal(swap.effect.templateId, toyEntry('push_up').hevy.templateId);
+    assert.equal(Object.hasOwn(swap, 'blockedBy'), false);
+    assert.equal(Object.hasOwn(swap.effect, 'overBudget'), false);
+  });
+
+  test('40 minutes, SWAP accepted: the push-up the option named takes the incline press\'s place in A, B and C', () => {
+    const { candidate: first, skip } = offered(40);
+    const swapped = runRecalc({
+      plan: commit(first), db, exposures: [], runAt: '2026-11-21T09:00:00Z', taxonomy: TAXONOMY, generator: skipGenerator(), decisions: { [skip.proposalId]: { action: 'accept', option: 'SWAP' } },
+    });
+    for (const s of swapped.plan.prescription.sessions) {
+      assert.ok(s.slots.some((x) => x.entryId === 'push_up'), `session ${s.key} holds the push-up`);
+      assert.ok(!s.slots.some((x) => x.entryId === 'incline_press_dumbbell' || x.entryId === 'chest_press_machine'), `session ${s.key}`);
+    }
+    assert.equal(incline(swapped).state, 'RETIRED');
+  });
+
+  test('45 minutes: both pass, so SWAP names the first, the chest press; 38 minutes: neither passes, so it names the first, blocked by C5', () => {
+    const roomy = offered(45).swap;
+    assert.deepEqual([roomy.validatorOk, roomy.effect.entryId], [true, 'chest_press_machine']);
+    const tight = offered(38).swap;
+    assert.deepEqual([tight.validatorOk, tight.blockedBy, tight.effect.entryId], [false, 'C5', 'chest_press_machine']);
+    assert.equal(tight.effect.overBudget.session, 'A', 'the first candidate\'s time estimate blocks it');
+  });
+});
+
+// Final coach finding P11F-02 (D-071: options name what they put in before the user chooses; [PRO 2.12] SKIP): a SKIP's
+// DROP_AND_REDISTRIBUTE gives the dropped sets to the exercises the plan already has, and MOVE puts only the skipped
+// exercise in another session. Before the fix the generator's layout could fill the dropped slot with a new exercise
+// (Face Pull in persona 11's plan) that the option never named. Now the generator is asked for layouts with every
+// exercise the plan does not hold banned, and a layout that still puts in a session an exercise that session does not
+// hold is not offered (the track's SWAP names such an exercise). Bench has 2 sets here, so chest keeps 6 weekly sets
+// without the incline press, below its floor: DROP does not pass and the SKIP offers DROP_AND_REDISTRIBUTE. The
+// generator double lays the options out as each test says.
+describe('a SKIP\'s DROP_AND_REDISTRIBUTE and MOVE put in no exercise the option does not name (P11F-02, D-071)', () => {
+  const CHEST_PRESS = 'tr-7EB3F7C3-1';
+  const without = (args) => {
+    const p = structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+    for (const s of p.sessions) {
+      s.slots = s.slots.filter((x) => x.trackId !== INCLINE);
+      s.agreedCount = s.slots.length;
+    }
+    delete p.tracks[INCLINE];
+    return p;
+  };
+  // The incline press's sets given to bench (4 -> 5): a redistribution with the exercises the plan has.
+  const redistributed = (args) => {
+    const p = without(args);
+    p.tracks[BENCH].rx.sets = 5;
+    p.tracks[BENCH].base.sets = 5;
+    return p;
+  };
+  // The dropped slots filled with Chest Press (Machine), which no session holds.
+  const filled = (args) => {
+    const p = without(args);
+    for (const s of p.sessions) {
+      s.slots.push(makeSlot({ key: `${s.key}2`, entryId: 'chest_press_machine', templateId: '7EB3F7C3', trackId: CHEST_PRESS }));
+      s.agreedCount = s.slots.length;
+    }
+    p.tracks[CHEST_PRESS] = makeTrack({ templateId: '7EB3F7C3', entryId: 'chest_press_machine', range: [8, 12], load: null, target: 8, sets: 2, slots: ['A2', 'B2', 'C2'], role: 'accessory' });
+    return p;
+  };
+  // Squat added to B as a second exercise of its own track: an exercise the plan holds, but not in that slot's session
+  // alone (it is in every session already), so this layout adds the incline press's sets to squat in place.
+  const layouts = (spec) => recordingGenerator({
+    restructure: (args) => {
+      const list = (spec[args.option] ?? []).map(([id, make]) => ({ id, prescription: make(args), validatorOk: true }));
+      return { options: list, recommended: list[0]?.id ?? null };
+    },
+  });
+  const offer = (generator) => {
+    const workouts = [workout('w-1', 'A', '2026-11-17'), workout('w-2', 'B', '2026-11-19')];
+    const candidate = runRecalc({
+      plan: head({ benchSets: 2 }), exposures: workouts.flatMap((w) => w.exposures), rebased: { skipped: workouts.map((w) => w.skipped) }, runAt: '2026-11-20T09:00:00Z', taxonomy: TAXONOMY, generator,
+    });
+    const [skip] = skipsOf(candidate);
+    assert.ok(skip, 'a SKIP proposal is shown');
+    return { candidate, skip, option: (id) => skip.options.find((o) => o.id === id) };
+  };
+
+  test('a layout that fills the dropped slot with a new exercise is not offered: DROP_AND_REDISTRIBUTE is blocked (NO_FITTING_RESTRUCTURE)', () => {
+    const generator = layouts({ DROP_AND_REDISTRIBUTE: [['FILLED', filled]], MOVE: [] });
+    const { option } = offer(generator);
+    const drop = option('DROP_AND_REDISTRIBUTE');
+    assert.deepEqual([drop.validatorOk, drop.blockedBy], [false, 'NO_FITTING_RESTRUCTURE']);
+  });
+
+  test('of the layouts, the one that gives the sets to the exercises the plan has is offered, and accepting it puts no new exercise in', () => {
+    const spec = { DROP_AND_REDISTRIBUTE: [['FILLED', filled], ['REDISTRIBUTED', redistributed]], MOVE: [] };
+    const { candidate: first, skip, option } = offer(layouts(spec));
+    const drop = option('DROP_AND_REDISTRIBUTE');
+    assert.deepEqual([drop.validatorOk, drop.effect.generatorOption], [true, 'REDISTRIBUTED'], 'the recommended layout fills the slot, so the next one is offered');
+    const applied = runRecalc({
+      plan: commit(first), exposures: [], runAt: '2026-11-21T09:00:00Z', generator: layouts(spec), decisions: { [skip.proposalId]: { action: 'accept', option: 'DROP_AND_REDISTRIBUTE' } },
+    });
+    for (const s of applied.plan.prescription.sessions) {
+      assert.deepEqual(s.slots.map((x) => x.entryId), ['bench_press_barbell', 'squat_barbell'], `session ${s.key}`);
+    }
+    assert.equal(applied.plan.prescription.tracks[BENCH].rx.sets, 5, 'the dropped sets went to the bench press');
+    assert.equal(incline(applied).state, 'RETIRED');
+  });
+
+  test('a layout that puts an exercise the plan holds into a session that does not hold it is not offered either; MOVE may put in the skipped exercise', () => {
+    // The head with Lat Pulldown (Cable) in A only (A3): a layout that gives the incline press's place in B to the
+    // pulldown puts in B an exercise B does not hold.
+    const PULLDOWN = 'tr-6A6C31A5-1';
+    const withPulldown = head({
+      benchSets: 2,
+      extraA: {
+        slot: makeSlot({ key: 'A3', entryId: 'lat_pulldown_cable', templateId: '6A6C31A5', trackId: PULLDOWN }),
+        track: makeTrack({ templateId: '6A6C31A5', entryId: 'lat_pulldown_cable', range: [8, 12], load: 4000, target: 8, slots: ['A3'], role: 'accessory', lastExposureAt: LAST }),
+      },
+    });
+    const pulldownInB = (args) => {
+      const p = without(args);
+      const b = p.sessions.find((x) => x.key === 'B');
+      b.slots.push(makeSlot({ key: 'B2', entryId: 'lat_pulldown_cable', templateId: '6A6C31A5', trackId: PULLDOWN }));
+      p.tracks[PULLDOWN].slots = ['A3', 'B2'];
+      return p;
+    };
+    // MOVE: the incline press out of B and C, kept in A, where it is already; nothing else changes.
+    const moveToA = (args) => {
+      const p = structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+      for (const x of p.sessions) if (x.key !== 'A') x.slots = x.slots.filter((y) => y.trackId !== INCLINE);
+      p.tracks[INCLINE].slots = ['A2'];
+      return p;
+    };
+    const generator = layouts({ DROP_AND_REDISTRIBUTE: [['PULLDOWN_IN_B', pulldownInB]], MOVE: [['FILLED', filled], ['MOVE_TO_A', moveToA]] });
+    const workouts = [workout('w-1', 'A', '2026-11-17'), workout('w-2', 'B', '2026-11-19')];
+    const candidate = runRecalc({
+      plan: withPulldown, exposures: workouts.flatMap((w) => w.exposures), rebased: { skipped: workouts.map((w) => w.skipped) }, runAt: '2026-11-20T09:00:00Z', taxonomy: TAXONOMY, generator,
+    });
+    const [skip] = skipsOf(candidate);
+    const drop = skip.options.find((o) => o.id === 'DROP_AND_REDISTRIBUTE');
+    assert.deepEqual([drop.validatorOk, drop.blockedBy], [false, 'NO_FITTING_RESTRUCTURE'], 'the pulldown is the plan\'s, but new to B');
+    const move = skip.options.find((o) => o.id === 'MOVE');
+    assert.deepEqual([move.validatorOk, move.effect.generatorOption], [true, 'MOVE_TO_A'], 'MOVE takes the layout that puts in no other exercise');
+  });
+
+  test('the generator is asked with every exercise the plan does not hold banned for MOVE and DROP_AND_REDISTRIBUTE, the plan\'s own exercises kept', () => {
+    const generator = layouts({ DROP_AND_REDISTRIBUTE: [['REDISTRIBUTED', redistributed]], MOVE: [] });
+    offer(generator);
+    const calls = generator.calls.filter((c) => c.member === 'restructure' && c.args.kind === 'SKIP');
+    assert.deepEqual(calls.map((c) => c.args.option).sort(), ['DROP_AND_REDISTRIBUTE', 'MOVE']);
+    for (const call of calls) {
+      const ban = call.args.profile.overrides.ban;
+      for (const id of ['bench_press_barbell', 'squat_barbell', 'incline_press_dumbbell']) assert.ok(!ban.includes(id), `${call.args.option}: ${id} is the plan's`);
+      for (const id of ['chest_press_machine', 'push_up', 'goblet_squat', 'lat_pulldown_cable']) assert.ok(ban.includes(id), `${call.args.option}: ${id} is not in the plan`);
+    }
+    assert.deepEqual(head().profile.overrides.ban, [], 'the bans are the call\'s input only, never the plan\'s profile');
+  });
+});
+
+// Final coach finding P11F-02, the changelog: plan.md's reasons for the changes an accepted SKIP option made. The
+// incline press's own line says it was left out and the user chose to drop it; a change the new layout made to another
+// exercise (here squat's rest, 120 -> 150 s, and bench's sets) is part of the new layout for the choice on the incline
+// press, and never reads as if that exercise had been left out (before the fix: "Squat (Barbell): rest timer 2 min ->
+// 2 min 30 s. Why: it was left out of its routine several times; you chose to drop it and give its sets to other
+// exercises").
+describe('plan.md\'s changelog after DROP_AND_REDISTRIBUTE names the exercise the choice was on (P11F-02)', () => {
+  test('the dropped exercise\'s line keeps the skip; squat\'s rest and bench\'s sets are part of the new layout for the choice on the incline press', () => {
+    const SPEC_LAYOUT = (args) => {
+      const p = structuredClone({ sessions: args.plan.prescription.sessions, tracks: args.plan.prescription.tracks });
+      for (const s of p.sessions) {
+        s.slots = s.slots.filter((x) => x.trackId !== INCLINE);
+        for (const x of s.slots) if (x.trackId === SQUAT) x.restSeconds = 150;
+        s.agreedCount = s.slots.length;
+      }
+      delete p.tracks[INCLINE];
+      p.tracks[BENCH].rx.sets = 5;
+      p.tracks[BENCH].base.sets = 5;
+      return p;
+    };
+    const generator = () => recordingGenerator({
+      restructure: (args) => (args.option === 'DROP_AND_REDISTRIBUTE' ? { options: [{ id: 'REDISTRIBUTED', prescription: SPEC_LAYOUT(args), validatorOk: true }], recommended: 'REDISTRIBUTED' } : { options: [], recommended: null }),
+    });
+    const workouts = [workout('w-1', 'A', '2026-11-17'), workout('w-2', 'B', '2026-11-19')];
+    const first = runRecalc({
+      plan: head({ benchSets: 2 }), exposures: workouts.flatMap((w) => w.exposures), rebased: { skipped: workouts.map((w) => w.skipped) }, runAt: '2026-11-20T09:00:00Z', taxonomy: TAXONOMY, generator: generator(),
+    });
+    const [skip] = skipsOf(first);
+    assert.equal(skip.options.find((o) => o.id === 'DROP_AND_REDISTRIBUTE')?.validatorOk, true);
+    const applied = runRecalc({
+      plan: commit(first), exposures: [], runAt: '2026-11-21T09:00:00Z', taxonomy: TAXONOMY, generator: generator(), decisions: { [skip.proposalId]: { action: 'accept', option: 'DROP_AND_REDISTRIBUTE' } },
+    });
+    assert.ok(applied.changelog.some((c) => c.kind === 'RESTRUCTURE' && c.reason.code === 'SKIP_DROP_AND_REDISTRIBUTE'), 'the layout is applied');
+    // The stored plan keeps the answered proposal in runtime.proposals, as apply records it.
+    const proposals = { ...applied.plan.runtime.proposals, [skip.proposalId]: { ...skip, status: 'accepted' } };
+    const plan = { ...applied.plan, changelog: applied.changelog, runtime: { ...applied.plan.runtime, proposals } };
+    const text = renderPlanMarkdown(plan, { db: makeDatabase(), taxonomy: TAXONOMY, R, rules: R, catalog: null, resolution: null, links: { links: {} }, phrasebook: null });
+    const lines = text.split('\n');
+    const changes = lines.slice(lines.indexOf('## Changes in this version'));
+    const own = 'Why: it was left out of its routine several times; you chose to drop it and give its sets to other exercises.';
+    const layout = 'Why: part of the new layout for your choice on Incline Bench Press (Dumbbell): drop it and give its sets to other exercises.';
+    const squat = changes.filter((l) => l.startsWith('- Squat (Barbell):') && l.includes('rest timer'));
+    assert.ok(squat.length > 0, changes.join('\n'));
+    for (const l of squat) assert.ok(l.endsWith(layout), l);
+    const bench = changes.filter((l) => l.startsWith('- Bench Press (Barbell):') && l.includes('sets'));
+    assert.ok(bench.length > 0, changes.join('\n'));
+    for (const l of bench) assert.ok(l.endsWith(layout), l);
+    const dropped = changes.filter((l) => l.includes('Incline Bench Press (Dumbbell) dropped'));
+    assert.ok(dropped.length > 0, changes.join('\n'));
+    for (const l of dropped) assert.ok(l.endsWith(own), l);
+    for (const l of changes.filter((x) => x.startsWith('- Squat (Barbell):') || x.startsWith('- Bench Press (Barbell):'))) {
+      assert.doesNotMatch(l, /Why: it was left out/, 'never said of squat or bench');
+    }
   });
 });

@@ -1,5 +1,6 @@
 import { fail } from '../util/errors.mjs';
-import { normType, repClassOf } from '../db/load.mjs';
+import { addedLoadKit, loadClassFor, normType, repClassOf } from '../db/load.mjs';
+import { gridFor } from '../load/grid.mjs';
 import { methodFor } from '../progress/decide.mjs';
 import { KEY_NAMES, SAFETY_FIRST_LOCKS, TIER, becauseOf, compareKeys, creditedPrimaries, creditedSecondaries, groupHolds, hardSetsOf, injuryAdjustability, injuryRank, rankCandidates, isObject, listOf, byCodeUnits } from './select.mjs';
 import { timedRepRange } from './layout.mjs';
@@ -918,7 +919,9 @@ export function noteUsage(usage, family, entryId, sessionIndex) {
  * pattern is a compound anchor lift (D-091): a beginner's loaded one is a main lift on a linear track whatever its
  * database role (`methodFor`), so the simpler, more stable exercise the selection prefers keeps the linear loading §6
  * gives beginners' main lifts; under a medical reason that track is linear at the medical rep floor, as every
- * beginner's main lift is.
+ * beginner's main lift is. "Loaded" means a load step in the user's kit (D-102 (b)): `methodFor` is given the grid
+ * the slot's track gets (`kitGrid`), so an entry whose grid holds one load (a negative pull-up whose added-load kit is
+ * body weight alone, D-067) keeps double progression.
  * @param {object} G
  * @param {object} entry
  * @param {{lock: object | null, anchor?: string | null}} spec `anchor`: the anchor the slot fills (knee, hip, push or
@@ -939,7 +942,7 @@ export function prescribeSlot(G, entry, spec) {
   const patternKind = G.ix.patterns.get(entry.movementPattern)?.kind;
   const kind = patternKind ?? 'compound';
   const anchor = compoundAnchor(spec.anchor, patternKind);
-  const scheme = methodFor({ level: G.level, goals: methodGoals, entry, perf, strengthMain: heavyLock, templateType: type, anchor }, R);
+  const scheme = methodFor({ level: G.level, goals: methodGoals, entry, perf, strengthMain: heavyLock, templateType: type, anchor, grid: kitGrid(G, entry) }, R);
   const repClass = repClassOf(entry, G.ix) ?? 'compound';
   const linear = R.get('rx.linear');
   const linearReps = !medical && (G.strengthGoal || heavyLock) ? linear.repsStrength : linear.repsOther;
@@ -1115,8 +1118,10 @@ export function compoundAnchor(anchor, patternKind) {
  * every rep range starts (`medicalRange`). Otherwise the profile's goals, `rx.linear.repsStrength` with the strength
  * goal, the compound row of the level, and no floor. A slot that fills a knee, hip, push or pull anchor (`anchor`) with
  * an entry of a compound pattern (`patternKind`) is a compound anchor lift (D-091, `compoundAnchor`), as in the build.
+ * `grid` is the grid the exercise's track gets in the user's kit, which `methodFor` reads for "loaded" (D-102 (b)), as
+ * the build gives it (`kitGrid`); absent when the caller does not know it.
  * @param {{level: string, goals: string[], medical: boolean, entry: object | null, templateType?: string | null,
- *   anchor?: string | null, patternKind?: string | null}} x
+ *   anchor?: string | null, patternKind?: string | null, grid?: object | null}} x
  * @param {Rules} R
  * @returns {{scheme: string, linearReps: number, compound: [number, number], floor: number | null}}
  */
@@ -1125,7 +1130,10 @@ export function slotMethod(x, R) {
   const goals = listOf(x.goals);
   const methodGoals = medical ? goals.filter((g) => g !== 'strength') : goals;
   const anchor = compoundAnchor(x.anchor, x.patternKind);
-  const scheme = methodFor({ level: x.level, goals: methodGoals, entry: x.entry, perf: null, strengthMain: false, templateType: x.templateType ?? x.entry?.hevy?.type, anchor }, R);
+  const scheme = methodFor({
+    level: x.level, goals: methodGoals, entry: x.entry, perf: null, strengthMain: false, templateType: x.templateType ?? x.entry?.hevy?.type, anchor,
+    ...(x.grid === undefined ? {} : { grid: x.grid }),
+  }, R);
   const linear = R.get('rx.linear');
   const comp = R.get('rx.doubleCompound');
   return {
@@ -1134,6 +1142,46 @@ export function slotMethod(x, R) {
     compound: [...(x.level === 'beginner' || medical ? comp.beginner : comp.other)],
     floor: medical ? comp.beginner[0] : null,
   };
+}
+
+// DESIGN.md 8.4: the answer whose unit an added load without its own answer takes, by its kit (4.16 `addedLoadKit`).
+const KIT_ANSWER_CLASS = { dumbbells: 'dumbbell', kettlebells: 'kettlebell' };
+const KIT_GRIDS = new WeakMap();
+
+/**
+ * The grid an entry's track gets in the user's kit, as `assembleDraft` grids it (DESIGN.md 4.7, 4.16, 8.4 [STR J2]):
+ * its load class's grid in the unit of that class's equipment answer (for an added load without an answer of its own,
+ * the answer of the class its kit holds), else the entry's history vote (`units.perEntry`), else the account's, an
+ * added load gridded by its kit (`addedLoadKit` on the pool's inventory: body weight alone gives [0], D-067). Null for
+ * load class none; undefined when the entry's load class is unknown, so `methodFor` reads its type alone. `methodFor`
+ * reads it for "loaded" (D-102 (b)). Cached per generator context and entry.
+ * @param {object} G
+ * @param {object} entry
+ * @returns {object | null | undefined}
+ */
+function kitGrid(G, entry) {
+  if (!KIT_GRIDS.has(G)) KIT_GRIDS.set(G, new Map());
+  const cache = KIT_GRIDS.get(G);
+  if (!cache.has(entry.id)) {
+    const loadClass = loadClassFor(entry, G.ix);
+    let grid;
+    if (loadClass === 'none') grid = null;
+    else if (typeof loadClass === 'string') {
+      const answers = isObject(G.profile?.equipment?.grids) ? G.profile.equipment.grids : null;
+      const kit = loadClass === 'added_load' ? addedLoadKit(entry, G.pool.inventory, G.ix) : null;
+      let answer = answers?.[loadClass];
+      if (loadClass === 'added_load' && !isObject(answer)) answer = answers?.[KIT_ANSWER_CLASS[kit]];
+      const unit = [answer?.unit, G.profile?.units?.perEntry?.[entry.id], G.profile?.units?.weight].map(unitName).find((u) => u !== null) ?? 'kg';
+      grid = gridFor(loadClass, unit, answers, G.R, kit);
+    }
+    cache.set(entry.id, grid);
+  }
+  return cache.get(entry.id);
+}
+
+function unitName(u) {
+  if (u === 'kg') return 'kg';
+  return u === 'lb' || u === 'lbs' ? 'lb' : null;
 }
 
 function narrowed(range, limits) {

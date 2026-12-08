@@ -463,7 +463,7 @@ function changelogSection(plan, c) {
     if (split.removals.has(item)) return;
     x.stale = i < layoutAt;
     const { subject, what } = describeChange(plan, item, x);
-    const why = whyText(item, plan);
+    const why = whyText(item, plan, c);
     if (what !== null) {
       const later = x.stale && c.parent !== null && touchesSessions(item) ? ` ${LAYOUT_LATER[items[layoutAt].kind]}` : '';
       lines.push(`${subject}: ${what}.${why === '' ? '' : ` Why: ${why}.`}${later}`);
@@ -1299,12 +1299,16 @@ const FIELD_WORDS = Object.freeze({
 
 // Why, in words: an accepted proposal option names the proposal and the user's choice; an answered question says so;
 // any other reason by its code. An item is never called the user's answer from its `auto` flag alone, which is also
-// false for an edit adopted from the app with no question.
-function whyText(item, plan) {
+// false for an edit adopted from the app with no question. An item a track proposal's option made to another exercise
+// than the proposal's own names the proposal's exercise (`otherExercise`; final coach finding P11F-02): a change a new
+// layout made to an exercise that continues is "part of the new layout" for the choice on that exercise, and never
+// reads as if the exercise it is about was the one left out, in pain or stalled.
+function whyText(item, plan, c) {
   if (item.kind === 'PROPOSAL_OPENED') return '';
   const code = typeof item.reason?.code === 'string' ? item.reason.code : '';
   const params = isObject(item.reason?.params) ? item.reason.params : {};
-  let why = typeof params.proposalId === 'string' ? choiceWords(code, proposalOf(plan, params.proposalId)) : '';
+  const proposal = typeof params.proposalId === 'string' ? proposalOf(plan, params.proposalId) : null;
+  let why = typeof params.proposalId === 'string' ? choiceWords(code, proposal, otherExercise(plan, item, proposal, c), layoutSlotItem(item)) : '';
   if (why === '') {
     const words = REASON_WORDS[code];
     why = typeof words === 'function' ? words(params) : words ?? codeWords(code);
@@ -1331,14 +1335,47 @@ function askedInSync(code, params) {
 const ASKED_CLASSES = new Set(['ambiguous', 'auto-range', 'stale']);
 
 // An accepted proposal option's reason, `<KIND>_<OPTION>` (or the kind alone), as the proposal and the choice; the
-// proposal record (`proposalOf`) words a `PROGRESS_BEYOND` by what held the exercise (`aboutWords`).
-function choiceWords(code, proposal = null) {
+// proposal record (`proposalOf`) words a `PROGRESS_BEYOND` by what held the exercise (`aboutWords`). `exercise`, the
+// proposal's exercise for an item about another one (`otherExercise`), is named in the words: a slot change of a new
+// layout (`layout`) as part of that layout, any other item with what the proposal was about said of that exercise.
+function choiceWords(code, proposal = null, exercise = null, layout = false) {
   const kind = Object.keys(PROPOSAL_WORDS).filter((k) => code === k || code.startsWith(`${k}_`)).sort((x, y) => y.length - x.length)[0];
   if (kind === undefined) return code === '' ? 'you chose this' : `you chose: ${codeWords(code)}`;
-  const about = aboutWords(kind, proposal);
+  const about = exercise === null ? aboutWords(kind, proposal) : aboutExercise(aboutWords(kind, proposal), exercise);
   const option = code.slice(kind.length + 1);
-  if (option === '' || option === kind) return `${about}; you accepted it`;
+  const accepted = option === '' || option === kind;
+  if (exercise !== null && layout) return `part of the new layout for your choice on ${exercise}: ${accepted ? 'you accepted it' : optionWords(option)}`;
+  if (accepted) return `${about}; you accepted it`;
   return `${about}; you chose to ${optionWords(option)}`;
+}
+
+// What a proposal was about, said of the exercise named (`title`) rather than of the item's own: "this exercise" and
+// "the exercise" become the title, a leading "it" the title, and words that name no exercise gain it in brackets.
+function aboutExercise(about, title) {
+  if (/\bthis exercise\b/.test(about)) return about.replace(/\bthis exercise\b/, title);
+  if (/^the exercise\b/.test(about)) return about.replace(/^the exercise\b/, title);
+  if (/^it\b/.test(about)) return about.replace(/^it\b/, title);
+  return `${about} (${title})`;
+}
+
+// The exercise of the track proposal an item records the choice on (`proposal`, its `scope.trackId`), by its exact
+// Hevy title, when the item is about another exercise: its own track is another, and neither its `from` nor its `to`
+// names the proposal's exercise. Null when the item is the proposal's own exercise's, when it is a swap or a retirement
+// (`SWAP`, `RETIRED`: its own words name the exercise the choice took out), when the proposal has no track, or when the
+// plan no longer holds that track.
+function otherExercise(plan, item, proposal, c) {
+  const trackId = proposal?.scope?.trackId;
+  const track = typeof trackId === 'string' ? trackOf(plan, trackId) : null;
+  if (track === null || item.kind === 'SWAP' || item.kind === 'RETIRED' || item.scope?.trackId === trackId) return null;
+  const named = [item.from, item.to].filter(isObject).map((ref) => ref.entryId).filter((id) => typeof id === 'string');
+  if (typeof track.entryId === 'string' && named.includes(track.entryId)) return null;
+  return trackTitle(track, c);
+}
+
+// A per-slot item of a new layout an accepted option adopted (recalculation's `addSlotItems`, rule `<rule>.slot`): a
+// slot the layout added, removed or changed (sets, rest, superset, position).
+function layoutSlotItem(item) {
+  return item.kind === 'OPTION_APPLIED' && typeof item.rule === 'string' && item.rule.endsWith('.slot');
 }
 
 function proposalWords(kind, code, proposal = null) {

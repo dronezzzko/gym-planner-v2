@@ -1534,6 +1534,154 @@ describe('renderExerciseNote: a coarse step names the jump, never a harder varia
   });
 });
 
+// Final coach finding P7-S7-01: a linear track steps up after each session with every set at the reps, however large
+// the step (A16: a 10 kg goblet squat moves to 12.5 kg), and its protection is LINEAR_RESET ([PRO 2.8]:
+// `progression.linear.failsToReset` sessions in a row with a set short of the reps take the load to `resetBp` of
+// itself, at least one step lighter). recalculate-plan applies it from logged sets, which a local-only plan never
+// gives it, so a local-only linear line says the rule in plain words with the rules' values (BRIEF §9 "below the range
+// in consecutive sessions: reduce the load"). P7's empty-load dumbbell Romanian deadlift at 2 x 8: data/notes/en.json's
+// progress.linearLocal and its short form, count.* and reset.* filled by hand, lengths by node as a calculator.
+describe('renderExerciseNote: a local-only linear line says when to step back ([PRO 2.8] LINEAR_RESET; final coach finding P7-S7-01)', () => {
+  const rdl = makeEntry({
+    id: 'toy_romanian_deadlift_dumbbell',
+    title: 'Romanian Deadlift (Dumbbell)',
+    equipmentClass: 'dumbbell',
+    implementsCount: 2,
+    role: 'accessory',
+    setup: 'Dumbbells at thighs, soft knees',
+    cues: ['Push the hips back', 'Back flat, weights close'],
+  });
+  const DB_KG = { kind: 'list', unit: 'kg', loads: [250, 500, 750, 1000, 1250] };
+  const DB_LB = { kind: 'list', unit: 'lb', loads: [500, 1000, 1500, 2000, 2500] };
+  const FIND = { kind: 'find_working_weight', reps: 8, rir: 2 };
+  const linearSlot = (entry, templateType) => makeSlot({ entry, scheme: 'linear', templateType });
+  // renderTrack's empty-load linear track ([PRO 4.8] nextStep): no next load, the grid's step in C.
+  const emptyRx = (grid, stepC) => straightRx({ sets: 2, lo: 8, hi: 8, rirMin: 2, rirMax: 2, load: null, grid, next: { allSetsAt: 8, load: null, restartAt: 8, step: { min: stepC, max: stepC } } });
+  const rdlNote = (ctx = {}) => render(linearSlot(rdl), { entry: rdl, rx: emptyRx(DB_KG, 250), swaps: ['Glute Bridge'], instruction: FIND, ...ctx });
+  const withLinear = (linear, budget = 400) => makeRules({
+    'progression.linear': { stepsLowerBody: 1, stepsOther: 1, failsToReset: 2, resetBp: 9000, resetsToStall: 2, ...linear },
+    'notes.exerciseBudgetChars': budget,
+  });
+  const LINES = {
+    DO: 'DO: 2 x 8, stop 2 reps before failure. Rest 2 min. Start light: find a weight for about 8 reps with 2 left.',
+    HOW: 'HOW: Dumbbells at thighs, soft knees. Push the hips back. Back flat, weights close.',
+    PROGRESS: 'PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time; under 8 twice in a row -> drop about 10%.',
+    SWAP: 'SWAP: Glute Bridge',
+  };
+  const SHORT_LINES = {
+    ...LINES,
+    DO: 'DO: 2 x 8, 2 reps short. Rest 2 min. Find a weight for 8 reps, 2 left.',
+    PROGRESS: 'PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell; under 8 twice -> drop 10%.',
+  };
+  const CONNECTED = 'PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time.';
+
+  test('local-only: "all sets at 8 -> add 2.5 kg per dumbbell next time; under 8 twice in a row -> drop about 10%." (314 characters, level 0); the connected plan keeps "...next time." (272)', () => {
+    const local = rdlNote({ localOnly: true });
+    expectNote(local, { lines: LINES, level: 0 });
+    assert.equal(local.length, 314);
+    for (const connected of [rdlNote(), rdlNote({ localOnly: false })]) {
+      expectNote(connected, { lines: { ...LINES, PROGRESS: CONNECTED }, level: 0 });
+      assert.equal(connected.length, 272);
+    }
+  });
+
+  test('from level 2 the short form leaves out "next time", "in a row" and "about": "all sets at 8 -> add 2.5 kg per dumbbell; under 8 twice -> drop 10%." (252 characters)', () => {
+    expectNote(rdlNote({ localOnly: true, R: withBudget(313) }), { lines: SHORT_LINES, level: 2 });
+    assert.equal(rdlNote({ localOnly: true, R: withBudget(313) }).length, 252);
+    expectNote(rdlNote({ localOnly: true, R: withBudget(251) }), { lines: SHORT_LINES, level: 3, overBudget: true });
+  });
+
+  test('the count and the drop are progression.linear\'s failsToReset and resetBp, never fixed words', () => {
+    const cases = [
+      [{ failsToReset: 3 }, 'under 8 3 times in a row -> drop about 10%.', 'under 8 3 times -> drop 10%.'],
+      [{ failsToReset: 1 }, 'under 8 once -> drop about 10%.', 'under 8 once -> drop 10%.'],
+      [{ resetBp: 8500 }, 'under 8 twice in a row -> drop about 15%.', 'under 8 twice -> drop 15%.'],
+      // 12.5% reads as a whole percent, "about 13%"; a share above 9950 rounds to no percent, so the step is the drop.
+      [{ resetBp: 8750 }, 'under 8 twice in a row -> drop about 13%.', 'under 8 twice -> drop 13%.'],
+      [{ resetBp: 9960 }, 'under 8 twice in a row -> drop one weight step.', 'under 8 twice -> drop one weight step.'],
+      [{ resetBp: 10000, failsToReset: 4 }, 'under 8 4 times in a row -> drop one weight step.', 'under 8 4 times -> drop one weight step.'],
+    ];
+    for (const [linear, long, short] of cases) {
+      const label = JSON.stringify(linear);
+      assert.equal(rdlNote({ localOnly: true, R: withLinear(linear) }).lines.PROGRESS, `PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time; ${long}`, label);
+      const compact = rdlNote({ localOnly: true, R: withLinear(linear, 1) });
+      assert.equal(compact.level, 3, label);
+      assert.equal(compact.lines.PROGRESS, `PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell; ${short}`, label);
+    }
+  });
+
+  test('a rules value the reset cannot be read from is refused, not rendered: failsToReset 0 or 1.5, resetBp -1, 10001 or 9000.5', () => {
+    for (const linear of [{ failsToReset: 0 }, { failsToReset: 1.5 }]) assert.throws(() => rdlNote({ localOnly: true, R: withLinear(linear) }), TypeError, JSON.stringify(linear));
+    for (const linear of [{ resetBp: -1 }, { resetBp: 10001 }, { resetBp: 9000.5 }]) assert.throws(() => rdlNote({ localOnly: true, R: withLinear(linear) }), RangeError, JSON.stringify(linear));
+  });
+
+  test('pounds: "all sets at 8 -> add 5 lb per dumbbell next time; under 8 twice in a row -> drop about 10%."', () => {
+    const result = rdlNote({ localOnly: true, unit: 'lb', rx: emptyRx(DB_LB, 500) });
+    assert.equal(result.lines.PROGRESS, 'PROGRESS: all sets at 8 -> add 5 lb per dumbbell next time; under 8 twice in a row -> drop about 10%.');
+    assert.ok(!result.text.includes('kg'), 'no kilogram value in a pounds note');
+  });
+
+  test('with a load in force the line names the same rule: 7.5 kg dumbbells, 10 kg next', () => {
+    const rx = straightRx({ sets: 2, lo: 8, hi: 8, rirMin: 2, rirMax: 2, load: 750, grid: DB_KG, next: { allSetsAt: 8, load: 1000, restartAt: 8 } });
+    assert.equal(rdlNote({ localOnly: true, rx, instruction: null }).lines.PROGRESS, LINES.PROGRESS);
+    assert.equal(rdlNote({ rx, instruction: null }).lines.PROGRESS, CONNECTED);
+  });
+
+  test('a weighted bodyweight exercise counts the body weight, as the reset scales body weight plus the added load: "...drop about 10%, counting body weight."', () => {
+    const added = { kind: 'linear', unit: 'kg', base: 0, step: 125, max: null };
+    const note = (ctx) => render(linearSlot(WEIGHTED_DIP, 'bodyweight_weighted'), { entry: WEIGHTED_DIP, rx: emptyRx(added, 125), swaps: ['Chest Dip'], instruction: FIND, localOnly: true, ...ctx });
+    assert.equal(note().lines.PROGRESS, 'PROGRESS: all sets at 8 -> add 1.25 kg next time; under 8 twice in a row -> drop about 10%, counting body weight.');
+    assert.equal(note({ R: withBudget(1) }).lines.PROGRESS, 'PROGRESS: all sets at 8 -> add 1.25 kg; under 8 twice -> drop 10%, counting body weight.');
+  });
+
+  test('assisted work steps back with more assistance: "...use more assistance, about 10% easier."; a share above 9950 "use one step more assistance"', () => {
+    const rx = straightRx({ sets: 2, lo: 8, hi: 8, rirMin: 2, rirMax: 2, load: 2000, grid: ASSIST_KG, next: { allSetsAt: 8, load: 1500, restartAt: 8 } });
+    const note = (ctx) => render(linearSlot(ASSISTED_PULL_UP, 'bodyweight_assisted'), { entry: ASSISTED_PULL_UP, rx, swaps: ['Lat Pulldown (Cable)'], localOnly: true, ...ctx });
+    assert.equal(note().lines.PROGRESS, 'PROGRESS: all sets at 8 -> use 5 kg less assistance next time; under 8 twice in a row -> use more assistance, about 10% easier.');
+    assert.equal(note({ R: withBudget(1) }).lines.PROGRESS, 'PROGRESS: all sets at 8 -> use 5 kg less assistance; under 8 twice -> more assistance, 10% easier.');
+    assert.equal(note({ R: withLinear({ resetBp: 10000 }) }).lines.PROGRESS, 'PROGRESS: all sets at 8 -> use 5 kg less assistance next time; under 8 twice in a row -> use one step more assistance.');
+  });
+
+  test('at the heaviest dumbbell the ceiling line says the same rule: "...heaviest weight, so stay there; recalculate-plan looks for a next step; under 8 twice in a row -> drop about 10%."', () => {
+    const rx = straightRx({ sets: 2, lo: 8, hi: 8, rirMin: 2, rirMax: 2, load: 1250, grid: DB_KG, next: null });
+    assert.equal(rdlNote({ localOnly: true, rx, instruction: null }).lines.PROGRESS, 'PROGRESS: all sets at 8 -> heaviest weight, so stay there; recalculate-plan looks for a next step; under 8 twice in a row -> drop about 10%.');
+    assert.equal(rdlNote({ localOnly: true, rx, instruction: null, R: withBudget(1) }).lines.PROGRESS, 'PROGRESS: all sets at 8 -> heaviest weight, stay there; under 8 twice -> drop 10%.');
+    assert.equal(rdlNote({ rx, instruction: null }).lines.PROGRESS, 'PROGRESS: all sets at 8 -> heaviest weight, so stay there; recalculate-plan looks for a next step.');
+  });
+
+  test('at the easiest load of the grid there is nothing to drop to, so the line asks for an easier exercise ([PRO 2.8] AT_MINIMUM_LOAD): 2.5 kg dumbbells, 0 kg added, the most assistance', () => {
+    const lightest = straightRx({ sets: 2, lo: 8, hi: 8, rirMin: 2, rirMax: 2, load: 250, grid: DB_KG, next: { allSetsAt: 8, load: 500, restartAt: 8 } });
+    assert.equal(rdlNote({ localOnly: true, rx: lightest, instruction: null }).lines.PROGRESS, 'PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell next time; under 8 twice in a row -> ask for an easier one.');
+    assert.equal(rdlNote({ localOnly: true, rx: lightest, instruction: null, R: withBudget(1) }).lines.PROGRESS, 'PROGRESS: all sets at 8 -> add 2.5 kg per dumbbell; under 8 twice -> easier variation.');
+    const added = { kind: 'linear', unit: 'kg', base: 0, step: 125, max: null };
+    const bodyOnly = straightRx({ sets: 2, lo: 8, hi: 8, rirMin: 2, rirMax: 2, load: 0, grid: added, next: { allSetsAt: 8, load: 125, restartAt: 8 } });
+    const dip = render(linearSlot(WEIGHTED_DIP, 'bodyweight_weighted'), { entry: WEIGHTED_DIP, rx: bodyOnly, swaps: ['Chest Dip'], localOnly: true });
+    assert.equal(dip.lines.PROGRESS, 'PROGRESS: all sets at 8 -> add 1.25 kg next time; under 8 twice in a row -> ask for an easier one.');
+    const most = straightRx({ sets: 2, lo: 8, hi: 8, rirMin: 2, rirMax: 2, load: 5000, grid: ASSIST_KG, next: { allSetsAt: 8, load: 4500, restartAt: 8 } });
+    const assisted = render(linearSlot(ASSISTED_PULL_UP, 'bodyweight_assisted'), { entry: ASSISTED_PULL_UP, rx: most, swaps: ['Lat Pulldown (Cable)'], localOnly: true });
+    assert.equal(assisted.lines.PROGRESS, 'PROGRESS: all sets at 8 -> use 5 kg less assistance next time; under 8 twice in a row -> ask for an easier one.');
+  });
+
+  test('no load to take back, no rule: a kit of one dumbbell pair and an exercise without a weight keep the connected line', () => {
+    const one = { kind: 'list', unit: 'kg', loads: [1000] };
+    const rx = straightRx({ sets: 2, lo: 8, hi: 8, rirMin: 2, rirMax: 2, load: 1000, grid: one, next: null });
+    assert.equal(rdlNote({ localOnly: true, rx, instruction: null }).lines.PROGRESS, rdlNote({ rx, instruction: null }).lines.PROGRESS);
+    assert.doesNotMatch(rdlNote({ localOnly: true, rx, instruction: null }).lines.PROGRESS, /under 8/);
+    const bodyweight = (ctx) => render(linearSlot(PUSH_UP, 'reps_only'), { entry: PUSH_UP, rx: { ...pushUpRx(), repRange: [8, 8], target: 8 }, swaps: ['Push Up (Knees)'], ...ctx });
+    assert.equal(bodyweight({ localOnly: true }).lines.PROGRESS, bodyweight({}).lines.PROGRESS);
+    assert.doesNotMatch(bodyweight({ localOnly: true }).lines.PROGRESS, /under 8/);
+  });
+
+  test('a held line and week one\'s calibration read as in a connected plan: no step is taken under an overlay, and calibration states its own step down', () => {
+    const held = { ...emptyRx(DB_KG, 250), load: 750, overlays: ['ov-0003'], lighter: true };
+    assert.equal(rdlNote({ localOnly: true, rx: held, instruction: null }).lines.PROGRESS, 'PROGRESS: while lighter, hold steady: no step up yet.');
+    const calibrate = { kind: 'calibrate', upIfRepsAbove: 8, downIfRepsBelow: 8, rir: 2, step: 2.5, unit: 'kg' };
+    const rx = { ...emptyRx(DB_KG, 250), load: 750 };
+    assert.equal(rdlNote({ localOnly: true, rx, instruction: calibrate }).lines.PROGRESS, rdlNote({ rx, instruction: calibrate }).lines.PROGRESS);
+    assert.match(rdlNote({ localOnly: true, rx, instruction: calibrate }).lines.PROGRESS, /^PROGRESS: week 1 = calibration: /);
+  });
+});
+
 describe('renderExerciseNote: the compaction levels of DESIGN.md 10.2', () => {
   // Fresh render of the toy bench note: level 0 is 365, level 1 (two cues) 341, level 2 (DO's short effort) 327 and
   // level 3 (only the shoulder caution, the region of highest stress) 289 characters.

@@ -1725,6 +1725,18 @@ and t6 (turn 4 answered the shoulder and the equipment together) and s5 t2 (no b
   - Add a test: a fresh build whose STOP holder is at the budget gives `notesOutdated` 0 at the first recalculation
     with nothing else changed. The p9 record's LR-03 (optional) is the same root with one note; here it repeats and
     misleads.
+- **Resolution (Stage 7 last round, 2026-12-08).** Resolved (independent checker; checked on the code and the local
+  fake, not by a new persona run). `outdated()` (`engine/commands/recalc-preview.mjs`) now renders the comparison note
+  with the STOP placement of the note it judges (`safetyLine` on the STOP holder, `stopOutsideBudget` when
+  `placed.mode` is `overBudget`), so a HOW compacted only for the STOP line is no longer counted. recalculate-plan's
+  `reference/preview-apply.md` section 6 ("The notes refresh") asks with the count and no reason the engine does not
+  name (never "older planner text" or a safety reason) and, after "Refresh notes", reports only the HOW and SWAP
+  changes the new preview shows. Tests: `test/unit/cli-notes.test.mjs` ("notesOutdated counts only lines a refresh
+  would change ...") and `test/e2e/recalc-notes-outdated.test.mjs` fail on the HEAD code (2 for 1, 3 for 0) and pass
+  now; `test/skills/coach-findings-wording.test.mjs` guards the wording. On the fake, a scratch beginner full-body
+  build counted 3 at its first recalculation, and a refresh changed exactly those 3 HOW lines (each STOP holder gained
+  its third cue once the week-one DO line was gone) and then counted 0: the count now matches what a refresh changes.
+  `npm test`: 10388 tests, 10375 pass, 1 fail (the settings file, D-050), 12 skipped.
 
 #### Optional
 

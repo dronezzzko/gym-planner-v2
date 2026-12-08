@@ -1,46 +1,32 @@
-The preview passed the planner's checks. Nothing goes to Hevy: this save only writes files on this computer.
+The preview passed every check and is ready. You didn't answer the negative pull-up question, so it stays in session B. You can swap it at any check-in.
 
-## What will be saved
+### What will be saved (on this computer only, nothing goes to Hevy)
 Three files in `plans/home-start-3x/`:
-- **`hevy-entry.md`**: everything to type into Hevy, including each exercise's exact title, sets, reps, rest, superset pairs and the full text of every note.
-- **`plan.md`**: a readable copy of the plan for you.
-- **`plan.json`**: the planner's own record of the plan, which it uses when you ask for changes later.
+- **`hevy-entry.md`**: what to type into Hevy, with every exercise's exact Hevy title, sets, reps, starting weight, rest, pairs and notes
+- **`plan.md`**: the readable plan
+- **`plan.json`**: the planner's own record, version 1
 
-When you enter it in Hevy, you'll make:
-- **Folder:** Home Start 3x
-- **Routines:** A - Full Body, B - Full Body, C - Full Body
+**For you to create in Hevy:** a folder **Home Start 3x** with three routines, **A - Full Body**, **B - Full Body** and **C - Full Body**. Each one has the exercises, sets × reps, rests and pairs from my explanation above:
+- every set stops 2 reps before failure
+- the goblet squat starts at 12.5 kg
+- every other loaded exercise starts with "find your working weight"
+- the crunches and calf raises use your body weight
 
-## What's in each routine
-Every set stops 2 reps before failure. "+" marks a superset: no rest after the first exercise, then the rest shown after the pair.
-- **A - Full Body**
-  - Romanian Deadlift (Dumbbell) 2 × 8, rest 2 min
-  - Split Squat (Dumbbell) 2 × 8, rest 2 min 30 s
-  - Floor Press (Dumbbell) 3 × 8 + Chest Supported Reverse Fly (Dumbbell) 3 × 12-20, rest 70 s
-  - Chest Supported Incline Row (Dumbbell) 3 × 8 + Reverse Crunch 3 × 10-20, rest 75 s
-- **B - Full Body**
-  - Goblet Squat 2 × 8 at 12.5 kg + Crunch 2 × 12-30, rest 60 s
-  - Shoulder Press (Dumbbell) 3 × 8 + Standing Calf Raise 4 × 15-30, rest 60 s (last calf set on its own)
-  - Negative Pull Up 2 × 8, rest 2 min
-  - Single Leg Romanian Deadlift (Dumbbell) 2 × 8, rest 2 min
-- **C - Full Body**
-  - Romanian Deadlift (Dumbbell) 2 × 8, rest 2 min
-  - Split Squat (Dumbbell) 2 × 8, rest 2 min
-  - Floor Press (Dumbbell) 3 × 8 + Lateral Raise (Dumbbell) 4 × 12-20, rest 70 s (last raise set on its own)
-  - Chest Supported Incline Row (Dumbbell) 2 × 8 + Single Leg Standing Calf Raise (Dumbbell) 2 × 12-20, rest 60 s
+**The notes** (the exact text will be in `hevy-entry.md`):
+- **Each routine note** has:
+  - the plan name and version
+  - the 5-minute easy warm-up, naming the lifts that get the two light ramp-up sets
+  - what to do after a missed day
+  - the pain rule
+  - the general-guidance line
+- **Each exercise note** has these lines:
+  - DO: sets, reps, effort and rest
+  - HOW: setup and cues
+  - PROGRESS: when to add weight
+  - SWAP: up to two other exercises. The first is for when you can't do that one, and the second, marked "gentler", is the one to take for pain.
+- **One exercise in each routine** also carries the STOP line: sharp, rising or lingering pain means stop, and take the gentler swap or skip that exercise for the day.
+- **Nothing personal is in the notes.** Your note about the flat, your health answers and your body weight stay in the local files.
 
-The Goblet Squat is the only exercise with a starting weight. For every other loaded exercise, you find your working weight in the first session. You didn't say whether you can do 8 negative pull-ups, so the plan keeps them. If they're too hard, do the reps you can with good control, and see my earlier note about swapping to the Chest Supported Incline Row.
-
-## The notes
-- **Routine notes:** each starts with the plan name and version. Then comes the warm-up: 5 easy minutes, plus 2 light build-up sets before the lifts the note names. It also says what to do after a missed day, gives the short pain rule, and repeats that this is general guidance.
-- **Exercise notes** have four lines:
-  - **DO:** sets, reps, effort and rest.
-  - **HOW:** setup and form tips.
-  - **PROGRESS:** your next step.
-  - **SWAP:** up to two replacement exercises. The first is for when you can't do the exercise as planned, and may be harder on a joint. The second is the gentler one, the one to take if something hurts.
-- **STOP line:** one exercise in each routine carries it: stop if pain is sharp, rising or lingering.
-- **Where to read them:** you'll see the exact wording in `hevy-entry.md` once the files are saved.
-- **Exercise titles:** these are Hevy's built-in exercise names. No Hevy account was checked, so when you add each exercise, pick the one with exactly that title.
-
-**Save: what would you like to do?** Reply with the label or number:
+**How do you want to go ahead?** Reply with a label:
 1. **Change something.** Nothing is saved, and you tell me what to change.
-2. **Save locally only.** Nothing goes to Hevy. The plan is saved as files you can type into Hevy by hand, or send to Hevy later.
+2. **Save locally only.** Nothing goes to Hevy. The plan is saved as files you can enter by hand, or send to Hevy later.

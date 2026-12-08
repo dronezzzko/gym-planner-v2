@@ -118,7 +118,7 @@ General guidance, not medical advice.
 | # | Exercise | Sets x reps | Target reps | Load | Effort | Rest | Superset |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Bench Press (Barbell) | 2 x 6-10 | 6 | 52.5 kg | 1-2 RIR | 2 min | - |
-| 2 | Single Leg Press (Machine) | 2 x 8-10 | 8 | 125 kg | 1-2 RIR | 2 min | - |
+| 2 | Single Leg Press (Machine) | 2 x 8-10 | 8 | 115 kg | 1-2 RIR | 2 min | - |
 | 3 | Back Extension (Weighted Hyperextension) | 3 x 8-10 | 8 | 5 kg added | 1-2 RIR | 2 min | - |
 | 4 | Lat Pulldown (Cable) | 4 x 8-13 | 12 | 40 kg | 1-2 RIR | off | pair 1 |
 | 5 | Plank | 4 x 50 s | - | bodyweight | 1-2 RIR | 1 min | pair 1 |
@@ -143,7 +143,7 @@ STOP: sharp, rising or lingering pain -> stop; take the gentler swap or skip it 
 ```text
 DO: 2 x 8-10 per side, stop 1-2 reps before failure. Rest 2 min.
 HOW: One foot mid-platform, stops set. Lower under control. Hips square on the pad. Press through whole foot.
-PROGRESS: all sets at 10 -> add 5 kg, restart at 8.
+PROGRESS: all sets at 10 -> add 2.5 kg, restart at 8.
 SWAP: Split Squat (Dumbbell) / gentler: Reverse Lunge
 ```
 
@@ -287,7 +287,7 @@ You choose on these the next time you run recalculate-plan.
 - Back Extension (Weighted Hyperextension) in B - Full Body: added weight 3.75 kg -> 5 kg. Why: every set reached the top of the rep range.
 - Back Extension (Weighted Hyperextension) in A - Full Body: added weight 1.25 kg -> 2.5 kg. Why: every set reached the top of the rep range.
 - Bicep Curl (Dumbbell): target reps 17 -> 20. Why: you reached the rep target.
-- Single Leg Press (Machine): weight 120 kg -> 125 kg. Why: every set reached the top of the rep range.
+- Single Leg Press (Machine): weight 112.5 kg -> 115 kg. Why: every set reached the top of the rep range.
 - Lateral Raise (Dumbbell): target reps 19 -> 22. Why: you reached the rep target.
 - Bent Over Row (Barbell): weight 45 kg -> 47.5 kg, target reps 10 -> 6. Why: every set reached the top of the rep range.
 - Lat Pulldown (Cable): target reps 9 -> 12. Why: you reached the rep target.
@@ -307,4 +307,4 @@ To undo a change, run recalculate-plan and ask it to roll back to an earlier ver
 
 ## Basis
 
-Every rating, caution and coaching rule here rests on general evidence-based practice unless the rules file or the exercise database names a verified expert claim for it (rules version 1.0.0, database version 1.1.0).
+Every rating, caution and coaching rule here rests on general evidence-based practice unless the rules file or the exercise database names a verified expert claim for it (rules version 1.0.0, database version 1.1.1).
