@@ -2488,3 +2488,34 @@ No safety and no requirement finding. Two correctness findings.
 - **Open correctness findings:** P7-S7-04 (a local-only plan's light-dumbbell rep-range lines: no widening and no
   step-back), P7-S7-05 (the chin-up as the negative pull-up's option 1).
 - **Optional:** the four points above.
+
+- **P7-S7-04 Resolution (Stage 7 micro-round, 2026-12-08).** Resolved in code, tests and skill text (independent
+  checker; checked on the code, the tests and a scratch local-only build with no key on the local fake, not by a new
+  persona run, so this record's plan files still hold the old lines). `doubleBody` (`engine/notes/render.mjs`) gives
+  every local-only double line with a load to take back the down rule and the widening, from `progression.belowToReduce`,
+  `progression.loadDownBp` and the entry's `repsCap` (`progress.doubleLocal`, `progress.doubleLocal.short`,
+  `progress.doubleLocalDown` in `data/notes/en.json`); from level 2 a note too long for it leaves out the widening, then
+  the clause, never a caution or a carried line. The scratch P7-like build (beginner, full body, 3 days, 45 minutes,
+  2.5-30 kg dumbbells, bench, bar) reads "all sets at 20 -> add 2.5 kg per dumbbell, restart at 12; under 12 twice ->
+  drop 10%, up to 30 reps first." on the chest supported reverse fly and the lateral raise, the full form ("under 12
+  twice in a row -> drop about 10%, then work up to 30 reps before the next step.") on the rear delt reverse fly, and
+  "up to 25 reps first" on the single-leg dumbbell calf raise (its `repsCap`). `saving.md` item 3 and
+  `docs/skills/local-only.md` state the rule, and that a heavier weight that still drops the lifter under the range
+  after that is a swap to ask for at a check-in, which covers the 2.5 and 5 kg steps that stay `JUMP_TOO_LARGE` even at
+  30 reps. Tests: `test/unit/notes-double-local.test.mjs` (6 of its 7) and the local-only block of `notes-render.test.mjs` fail on
+  the HEAD code and pass now. Not clean: the change breaks `test/e2e/build-local-only.test.mjs` (2 tests pass on HEAD
+  and fail now: its oracle, `test/e2e/build-harness.test.mjs` `progressLine`, renders the plain line, and DESIGN.md 5.2
+  and 10.1-10.2 do not describe the double local form or its level-2 fallback); routed to the owners of the e2e oracle
+  and the design. `npm test`: 10438 tests, 10423 pass, 3 fail (the settings file, D-050, and those two), 12 skipped.
+- **P7-S7-05 Resolution (Stage 7 micro-round, 2026-12-08).** Resolved (independent checker; checked on the code, the
+  tests and the same scratch build, not by a new persona run). `isHarderSwap` (`engine/plan/select.mjs`) keeps the
+  entry's own record for the exercises it lists and ranks an unlisted one harder when it lists the entry as `easier`
+  with no reason but `joint_friendlier` besides, or along a chain of such rankings; `noteSwapIds`, `noteSwapOptions`
+  and `carriedSwapSafe` (`engine/plan/validate.mjs`) all use it, so a stored "SWAP: Chin Up / ..." line is rendered
+  again. The scratch build's negative pull-up reads "SWAP: Chest Supported Incline Row (Dumbbell)" (the row serves both
+  roles); the chin-up and the weighted pull-up are never named. Skill tier alone ranks nothing (a deliberate, tested
+  choice: a busy-station option of higher skill with no ranking stays). Tests: the new `generator-select.test.mjs`
+  tests (toy cases, `isHarderSwap`, a shipped-database sweep, rendered lines of shipped plans) and the
+  `validator.test.mjs` `carriedSwapSafe` test fail on the HEAD code and pass now. Comparing `noteSwapOptions` on HEAD
+  and now over every shipped entry (alternatives: every entry of its pattern or primary muscle) changes one line: the
+  machine reverse fly with its own swaps out of the pool loses the chest supported Y raise, which lists it as easier.

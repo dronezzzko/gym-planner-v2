@@ -3,8 +3,8 @@
 Synthetic persona run of docs/DESIGN.md 13.5, driven by test/personas/driver/run.mjs against the local fake of
 Hevy's API. Every user message below is the script's reply, sent as written.
 
-- Started: 2026-12-07T21:41:23.370Z
-- Source: worktree of 2ba2ca6d54e9e1f5b48a9780647b852f3fe1cd69 (the source had uncommitted changes)
+- Started: 2026-12-08T05:40:53.806Z
+- Source: worktree of 6d2af343bd17b638674938573af6ec07b9f005a9 (the source had uncommitted changes)
 - Claude Code: 2.1.337 (Claude Code)
 - Settings: given (from .tmp/stage5/settings.json, sha256 13651807128179f96d1ef417ce47347c272e0f86495119e41d8c82394fa77d1c)
 - Hevy catalog at the fake: the seed's templates and the 192 built-ins the database maps (199 built-in templates listed)
@@ -20,41 +20,39 @@ Hevy's API. Every user message below is the script's reply, sent as written.
 
 **Claude:**
 
-So läuft das ab: Ich stelle dir ein paar Fragen, erstelle deinen Plan und erkläre ihn dir. Danach zeige ich dir eine Vorschau von allem, was gespeichert wird. In Hevy landet nichts, bevor du es sagst. Das ist allgemeine Fitnessberatung, keine medizinische Beratung.
+So läuft das ab: Ich stelle dir ein paar Fragen, baue deinen Plan und erkläre ihn dir. Danach zeige ich dir eine Vorschau von allem, was gespeichert wird. Nichts landet in Hevy, bevor du es sagst. Das ist allgemeine Fitnessberatung, keine medizinische Beratung.
 
-Dein Hevy-Konto ist verbunden (Pro, Gewichte in kg). In Hevy sind noch keine Workouts gespeichert, also frage ich alles direkt.
+Hallo! Dein Hevy-Konto ist verbunden (Pro-Konto, Gewichte in kg). In deinem Verlauf sind noch keine Trainings, deshalb frage ich alles direkt bei dir ab. Wir fangen mit den Grundlagen an. Sie legen fest, wie oft du trainierst und wie viel pro Einheit ansteht.
 
-Die erste Runde: Diese vier Antworten legen fest, wie viel und wie oft du trainierst.
+**1. Erfahrung:** Wie viel Erfahrung hast du mit Krafttraining?
+1. **Anfänger**: Empfohlen, weil es ohne Verlauf der Standard ist. Weniger als etwa sechs Monate regelmäßiges Training, oder du lernst die Grundübungen noch.
+2. **Fortgeschritten**: Sechs Monate bis einige Jahre regelmäßiges Training. Du machst jetzt von Woche zu Woche Fortschritte, nicht mehr von Einheit zu Einheit.
+3. **Sehr erfahren**: Mehrere Jahre strukturiertes Training. Fortschritte dauern bei dir Monate.
+4. **Wiedereinsteiger**: Du hast früher regelmäßig trainiert und kommst nach einer Pause von mehreren Wochen oder länger zurück.
 
-**1. Wie viel Erfahrung hast du mit Krafttraining?**
-1. **Anfänger** (empfohlen): weniger als etwa sechs Monate regelmäßiges Training, oder du lernst die Grundübungen noch.
-2. **Fortgeschritten**: sechs Monate bis einige Jahre regelmäßiges Training. Du kommst von Woche zu Woche voran, nicht mehr von Einheit zu Einheit.
-3. **Sehr erfahren**: mehrere Jahre strukturiertes Training. Fortschritt dauert Monate.
-4. **Wiedereinstieg**: Du hast früher regelmäßig trainiert und fängst nach einer Pause von mehreren Wochen oder mehr wieder an.
+**2. Ziele** (mehrere möglich):
+1. **Muskelaufbau**: Empfohlen. Du baust Muskelmasse auf. Damit starten die meisten Pläne.
+2. **Kraft**: Du willst bei den Grundübungen schwerer heben. Dafür gibt es schwerere Sätze mit weniger Wiederholungen. Eine Wiederholung heißt, das Gewicht einmal zu bewegen. Ein Satz ist eine Reihe von Wiederholungen ohne Pause.
+3. **Definition**: Du behältst deine Muskeln, während du Fett verlierst. Die Gewichte bleiben schwer, das Pensum so, dass du dich gut erholst. Den Fettverlust selbst steuert die Ernährung, und die plant dieser Planer nicht.
+4. **Nicht sicher**: Dann plane ich für Muskelaufbau.
 
-**2. Was ist dein Ziel?** (mehrere möglich)
-1. **Muskelaufbau** (empfohlen): mehr Muskelmasse. Damit fangen die meisten Pläne an.
-2. **Kraft**: schwerere Gewichte bei den Hauptübungen, also schwerere Sätze mit weniger Wiederholungen.
-3. **Definition**: Muskeln halten, während du Fett verlierst. Die Gewichte bleiben schwer, die Menge so, dass du dich gut erholst. Fett verlierst du über die Ernährung, und die plant dieser Plan nicht.
-4. **Weiß nicht**: Dann plane ich Muskelaufbau.
-
-**3. An wie vielen Tagen pro Woche willst du trainieren?**
-1. **3 Tage** (empfohlen)
+**3. Tage pro Woche:** An wie vielen Tagen pro Woche möchtest du trainieren?
+1. **3 Tage**: Empfohlen, ein guter Start für die meisten.
 2. **2 Tage**
 3. **4 Tage**
 4. **5 Tage**
 
 Jede andere Zahl von 1 bis 7 geht auch.
 
-**4. Wie zuverlässig kannst du diese Tage einhalten?**
-1. **Manchmal fällt was aus** (empfohlen): Der Plan kommt mit einem verpassten Tag klar, du machst einfach die nächste Einheit.
-2. **Sehr zuverlässig**: Du verpasst einen geplanten Tag nur selten.
-3. **Schwer planbar**: Deine Tage ändern sich von Woche zu Woche.
+**4. Verlässlichkeit:** Wie zuverlässig klappen deine Trainingstage?
+1. **Manchmal fällt was aus**: Empfohlen. Der Plan verkraftet einen verpassten Tag, du machst dann einfach die nächste Einheit.
+2. **Sehr zuverlässig**: Du verpasst selten einen geplanten Tag.
+3. **Schwer vorherzusagen**: Deine Trainingstage ändern sich von Woche zu Woche.
 
-Antworte einfach kurz, zum Beispiel „1: Anfänger, 2: Muskelaufbau, 3: 3 Tage, 4: Manchmal fällt was aus“.
+Antworte einfach kurz, zum Beispiel: „1 Anfänger, 2 Muskelaufbau, 3 drei Tage, 4 manchmal fällt was aus“. Eigene Worte gehen genauso.
 
 > Hevy requests (fake): GET /v1/user/info; GET /v1/exercise_templates x2; GET /v1/workouts/count; GET /v1/workouts; GET /v1/body_measurements
-> Fake clock 2026-11-16T07:00:00.000Z; 30.4 s; exit 0; 8 agent turns; session cost so far $0.4273
+> Fake clock 2026-11-16T07:00:00.000Z; 45.9 s; exit 0; 7 agent turns; session cost so far $0.4001
 
 ### Turn 1 (interview)
 
@@ -62,42 +60,38 @@ Antworte einfach kurz, zum Beispiel „1: Anfänger, 2: Muskelaufbau, 3: 3 Tage,
 
 **Claude:**
 
-Alles klar: **Anfänger**, Ziel **Muskelaufbau**, **3 Tage pro Woche**, **sehr zuverlässig**. Mit knapp sechs Monaten passt „Anfänger“ gut. Du kommst damit noch schnell voran, und der Plan steigert sich entsprechend zügig.
+Danke! Ich plane also für einen Anfänger (knapp sechs Monate, das passt) mit dem Ziel Muskelaufbau, an 3 Tagen pro Woche und mit sehr zuverlässigem Zeitplan.
 
-Jetzt zu den Einheiten selbst. Diese Antworten bestimmen, wie lang jede Einheit wird und wie die Woche aufgeteilt ist.
+Jetzt geht es darum, wie deine Einheiten aussehen sollen. Davon hängt ab, wie viel in jede Einheit passt und wie sich die Woche aufteilt.
 
-**1. Wie lange darf eine Einheit höchstens dauern?**
-Das ist eine Obergrenze inklusive Aufwärmen und Satzpausen. Jede Einheit wird etwas darunter geplant.
-1. **60 Minuten** (empfohlen)
+**5. Dauer einer Einheit:** Wie lange darf eine Einheit höchstens dauern? Aufwärmen und Pausen zählen mit, und ich plane jede Einheit etwas darunter.
+1. **60 Minuten**: Empfohlen.
 2. **45 Minuten**
 3. **75 Minuten**
 4. **90 Minuten**
 
-Jeder andere Wert von 15 bis 180 Minuten geht auch.
+Andere Längen zwischen 15 und 180 Minuten gehen auch.
 
-**2. Wie viele Übungen pro Einheit?**
-1. **Du entscheidest** (empfohlen): Ich wähle die Anzahl, die zu deiner Zeit, deinem Level und deinem Ziel passt.
-2. **4 Übungen**: weniger, dafür fokussierte Einheiten.
-3. **6 Übungen**: eine typische volle Einheit.
-4. **8 Übungen**: mehr Abwechslung, braucht mehr Zeit.
+**6. Übungen pro Einheit:**
+1. **Du entscheidest**: Empfohlen. Ich wähle die Zahl, die zu deiner Zeit, deinem Niveau und deinem Ziel passt.
+2. **4 Übungen**: Weniger Übungen, dafür konzentrierte Einheiten.
+3. **6 Übungen**: Eine typische volle Einheit.
+4. **8 Übungen**: Mehr Abwechslung, braucht aber mehr Zeit.
 
-Jede andere Zahl von 3 bis 12 geht auch.
+**7. Aufteilung der Woche:** Wie soll deine Trainingswoche aufgeteilt werden? Gemeint ist der „Split“, also wie sich die Einheiten einer Woche auf die Körperbereiche verteilen. Du kannst auch einen eigenen Aufbau nennen, also was jeder Tag trainieren soll.
+1. **Ausgewogen**: Empfohlen. Ich wähle die Aufteilung, die am besten zu deinen Tagen passt, und verteile das Training gleichmäßig auf die Muskelgruppen.
+2. **Ganzkörper**: Jede Einheit trainiert den ganzen Körper. Die Einheiten sind austauschbar, ein verpasster Tag kostet also nichts.
+3. **Oberkörper und Unterkörper**: Einheiten für Oberkörper und Unterkörper im Wechsel.
+4. **Drücken Ziehen Beine**: Je eine Einheit für Drücken (Brust, Schultern, Trizeps), Ziehen (Rücken, Bizeps) und Beine.
 
-**3. Wie soll deine Trainingswoche aufgeteilt werden?**
-Ein „Split“ ist die Aufteilung der Wocheneinheiten auf die Körperbereiche. Du kannst auch dein eigenes Schema beschreiben, also was jeder Trainingstag trainieren soll.
-1. **Ausgewogen** (empfohlen): Ich wähle den Split, der am besten zu deinen Tagen passt, und verteile die Arbeit gleichmäßig auf alle Muskelgruppen.
-2. **Ganzkörper**: Jede Einheit trainiert den ganzen Körper. Die Einheiten sind austauschbar, ein verpasster Tag kostet nichts.
-3. **Oberkörper und Unterkörper**: Oberkörper- und Unterkörper-Einheiten im Wechsel.
-4. **Push Pull Beine**: Drück-Einheit (Brust, Schultern, Trizeps), Zug-Einheit (Rücken, Bizeps) und Bein-Einheit.
+**8. Schwerpunkt:**
+1. **Kein besonderer Schwerpunkt**: Empfohlen. Der ganze Körper wird ausgewogen entwickelt.
+2. **Eine Muskelgruppe**: Mehr Sätze pro Woche und der Platz am Anfang der Einheit, wenn du am frischesten bist. Zum Beispiel Arme oder Po.
+3. **Eine Übung**: Du übst eine bestimmte Übung öfter, dazu kommen unterstützende Übungen. Zum Beispiel Bankdrücken.
 
-**4. Gibt es einen Schwerpunkt?**
-1. **Kein besonderer Fokus** (empfohlen): ausgewogene Entwicklung des ganzen Körpers.
-2. **Eine Muskelgruppe**: mehr Sätze pro Woche für sie, und sie kommt dran, solange du noch frisch bist, zum Beispiel Arme oder Po.
-3. **Eine Übung**: mehr Übung in einer Bewegung plus passende Ergänzungsübungen, zum Beispiel Bankdrücken.
+Wenn du bei 8 eine Muskelgruppe oder eine Übung wählst, schreib gleich dazu, welche.
 
-Wenn du 2 oder 3 wählst, schreib gleich dazu, welche Muskelgruppe oder Übung du meinst.
-
-> Fake clock 2026-11-16T07:00:00.000Z; 15.2 s; exit 0; 1 agent turns; session cost so far $0.4876
+> Fake clock 2026-11-16T07:00:00.000Z; 15.6 s; exit 0; 1 agent turns; session cost so far $0.4703
 
 ### Turn 2 (interview)
 
@@ -105,34 +99,32 @@ Wenn du 2 oder 3 wählst, schreib gleich dazu, welche Muskelgruppe oder Übung d
 
 **Claude:**
 
-Notiert: **45 Minuten**, die Zahl der Übungen wähle ich, **Ganzkörper** in jeder Einheit, **kein Schwerpunkt**.
+Danke, notiert: höchstens 45 Minuten pro Einheit, die Zahl der Übungen wähle ich, jede Einheit Ganzkörper, kein besonderer Schwerpunkt.
 
-Jetzt ein paar Fragen zur Gesundheit. So kann der Plan um mögliche Probleme herum gebaut werden. Deine Antworten bleiben auf deinem Computer und kommen nicht nach Hevy. Hier gibt es keine „richtige“ Antwort, also empfehle ich keine Option.
+Jetzt ein paar Fragen zu Gesundheit und Alter. Sie sorgen dafür, dass der Plan zu deinem Körper passt. Deine Antworten bleiben auf deinem Computer, und nichts davon landet in Hevy. Hier gibt es keine empfohlene Antwort, denn das weißt nur du. Wenn du etwas nicht beantworten möchtest, sag es einfach.
 
-**1. Hast du gerade Schmerzen oder eine Verletzung, die dein Training oder deinen Alltag beeinträchtigt?**
-1. **Ja, habe ich**
+**9. Schmerzen:** Hast du gerade Schmerzen oder eine Verletzung, die dein Training oder deinen Alltag beeinträchtigt?
+1. **Ja da ist etwas**
 2. **Keine Schmerzen oder Verletzung**
 
-**2. Trifft eines davon gerade auf dich zu?** (mehrere möglich)
-1. **Herzerkrankung**: eine Herzerkrankung, die ein Arzt festgestellt hat.
-2. **Brustschmerz oder Schwindel**: bei Anstrengung oder körperlicher Aktivität.
-3. **Sport einschränken**: Ein Arzt oder eine andere Fachperson hat dir geraten, weniger Sport zu machen.
+**10. Gesundheit** (mehrere möglich): Trifft davon gerade etwas auf dich zu?
+1. **Herzerkrankung**: Eine Herzerkrankung, die ein Arzt festgestellt hat.
+2. **Brustschmerz oder Schwindel**: Bei Anstrengung oder körperlicher Aktivität.
+3. **Rat Sport einzuschränken**: Ein Arzt oder eine andere Fachkraft hat dir das geraten.
 4. **Nichts davon**
 
-**3. Und trifft eines dieser beiden zu?** (mehrere möglich)
+**11. Noch zur Gesundheit** (mehrere möglich): Trifft eins davon zu?
 1. **Schwanger**: Du bist zurzeit schwanger.
-2. **Kürzliche Operation**: eine OP, von der du dich noch erholst.
+2. **Kürzliche Operation**: Eine OP, von der du dich noch erholst.
 3. **Nichts davon**
 
-**4. Wie alt bist du?**
+**12. Alter:** In welchem Altersbereich bist du? Danach richte ich mich, weil für unter 18 und ab 65 eigene Regeln gelten.
 1. **Unter 18**
 2. **18 bis 39**
 3. **40 bis 64**
 4. **65 oder älter**
 
-Wenn du eine Frage lieber nicht beantworten möchtest, sag es einfach.
-
-> Fake clock 2026-11-16T07:00:00.000Z; 11.0 s; exit 0; 1 agent turns; session cost so far $0.5344
+> Fake clock 2026-11-16T07:00:00.000Z; 16.4 s; exit 0; 2 agent turns; session cost so far $0.6004
 
 ### Turn 3 (interview)
 
@@ -140,34 +132,30 @@ Wenn du eine Frage lieber nicht beantworten möchtest, sag es einfach.
 
 **Claude:**
 
-Danke, das ist notiert: keine Schmerzen, keine Verletzungen, bei den Gesundheitsfragen jeweils „nichts davon“, Alter 18 bis 39.
+Danke, alles notiert: keine Schmerzen oder Verletzungen, bei den Gesundheitsfragen nichts davon, Alter 18 bis 39.
 
-Jetzt zur Ausstattung. Der Plan nutzt nur Geräte, die du wirklich hast, und die Gewichtssprünge müssen zu deinen Scheiben und Hanteln passen.
+Jetzt zu deiner Ausstattung. Der Plan nimmt nur Übungen auf, die du dort wirklich machen kannst, und die Gewichtssprünge richten sich nach deinen Scheiben und Hanteln.
 
-**1. Wo trainierst du?**
-1. **Fitnessstudio** (empfohlen): ein normales Studio mit Langhanteln, Racks, Kurzhanteln, Kabelzügen und den üblichen Maschinen.
-2. **Heim-Gym**: deine eigene Ausrüstung. Dann frage ich genauer nach.
-3. **Wenig Ausrüstung**: ein paar Dinge wie Bänder, Kurzhanteln oder eine Klimmzugstange.
+**13. Wo trainierst du?**
+1. **Fitnessstudio**: Empfohlen. Ein normales Studio mit Langhanteln, Racks, Kurzhanteln, Kabelzügen und den üblichen Maschinen.
+2. **Heim-Gym**: Deine eigene Ausstattung. Dann frage ich genauer nach, was du hast.
+3. **Wenig Ausstattung**: Ein paar Teile, etwa Bänder, Kurzhanteln oder eine Klimmzugstange.
 
-**Wenn Fitnessstudio**, dann noch drei kurze Fragen:
+**Falls du im Fitnessstudio trainierst**, beantworte bitte gleich noch diese drei. Bei Heim-Gym oder wenig Ausstattung frage ich danach anders nach.
 
-**2. Welche Hantelscheiben sind die kleinsten?** Die kleinste Scheibe bestimmt den kleinsten Schritt, um den du die Stange schwerer machen kannst (eine Scheibe pro Seite).
-1. **1,25-kg-Scheiben** (empfohlen): die übliche kleinste Scheibe im Studio.
+**14. Kleinste Hantelscheiben:** Die kleinste Scheibe bestimmt, um wie viel du die Langhantel mindestens steigern kannst (je eine Scheibe pro Seite).
+1. **1,25-kg-Scheiben**: Empfohlen, das ist im Studio die übliche kleinste Scheibe.
 2. **2,5-kg-Scheiben**
-3. **Weiß nicht**
+3. **Nicht sicher**
 
-**3. In welchen Schritten gehen die Kurzhanteln hoch?**
-1. **2,5-kg-Schritte** (empfohlen): der übliche Hantelständer.
+**15. Kurzhanteln:** In welchen Schritten steigen die Kurzhanteln im Regal?
+1. **2,5-kg-Schritte**: Empfohlen, so ist das übliche Hantelregal aufgebaut.
 2. **2-kg-Schritte**
-3. **Weiß nicht**
+3. **Nicht sicher**
 
-**4. Was hat dein Studio, und was fehlt?** Ich gehe von der üblichen Ausstattung aus. Dazu zählen auch eine Multipresse (Smith-Maschine), Beinbeuger-Maschinen liegend und sitzend, Wadenmaschinen stehend und sitzend, Abduktoren- und Adduktorenmaschine, eine Klimmzug-Assistenzmaschine, eine Scott-Curl-Bank, eine Hyperextension-Bank und Kettlebells.
-- **Fehlt davon etwas?**
-- **Gibt es Extras?** Zum Beispiel eine Hackenschmidt-Maschine (Hack Squat), eine Hip-Thrust-Maschine, eine Belt-Squat-Maschine, ein T-Bar-Rudergerät, eine Trap Bar (Hexbar) oder eine Landmine.
+**16. Geräte:** Ich gehe von der üblichen Ausstattung aus. Dazu gehören auch eine Multipresse (Smith-Maschine), Beinbeuger-Maschinen liegend und sitzend, Wadenheben-Maschinen stehend und sitzend, Abduktoren- und Adduktorenmaschine, eine Klimmzugmaschine mit Unterstützung, eine Scott-Curl-Bank, eine Hyperextension-Bank und Kettlebells. **Fehlt davon etwas?** Und **hat dein Studio Extras**, etwa eine Hackenschmidt-Maschine (Hack Squat), eine Hip-Thrust-Maschine, eine Belt-Squat-Maschine, eine T-Bar-Rudermaschine, eine Trap Bar (sechseckige Langhantel) oder einen Landmine-Aufsatz?
 
-Wenn du bei einem Gerät nicht sicher bist, sag es einfach.
-
-> Fake clock 2026-11-16T07:00:00.000Z; 22.2 s; exit 0; 2 agent turns; session cost so far $0.6279
+> Fake clock 2026-11-16T07:00:00.000Z; 21.3 s; exit 0; 2 agent turns; session cost so far $0.6976
 
 ### Turn 4 (interview)
 
@@ -175,35 +163,35 @@ Wenn du bei einem Gerät nicht sicher bist, sag es einfach.
 
 **Claude:**
 
-Perfekt: normales **Fitnessstudio**, 1,25-kg-Scheiben, Kurzhanteln in 2,5-kg-Schritten, nichts fehlt, keine Extras.
+Danke! Ein normales Studio mit der üblichen Ausstattung, 1,25-kg-Scheiben, Kurzhanteln in 2,5-kg-Schritten, nichts fehlt, keine Extras. Damit gelten die Standardschritte, und ich muss nichts Besonderes eintragen.
 
-Fast geschafft. Zum Schluss geht es um deine Vorlieben und ein paar Details, die den Plan feiner abstimmen.
+Zum Schluss noch ein paar Vorlieben und Feinheiten. Damit passe ich den Plan an dich an.
 
-**1. Übungen:** Gibt es Übungen, die du **liebst**, **nicht magst**, die unbedingt **rein** sollen oder die du **auf keinen Fall** willst? Wenn nicht, schreib einfach „keine“.
+**17. Übungen:** Gibt es Übungen, die du **gern machst**, die du **nicht magst**, die du **unbedingt im Plan** haben willst oder die **auf keinen Fall** vorkommen sollen? Wenn dir keine einfällt, ist das auch in Ordnung.
 
-**2. Wie sind Schlaf und Stress in letzter Zeit?**
-1. **Okay** (empfohlen): ändert nichts.
+**18. Schlaf und Stress in letzter Zeit:**
+1. **Okay**: Empfohlen, ändert nichts am Plan.
 2. **Gut**
-3. **Schlecht**: etwas weniger Umfang und mehr Puffer, bis die Erholung besser wird.
+3. **Schlecht**: Etwas weniger Pensum und mehr Reserve, bis die Erholung besser wird.
 
-**3. Was für eine Arbeit hast du?**
-1. **Meist sitzend oder leicht** (empfohlen)
-2. **Körperlich anstrengend**: etwas weniger Umfang, damit du dich erholst.
+**19. Deine Arbeit:**
+1. **Meist sitzend oder leicht**: Empfohlen.
+2. **Körperlich anstrengend**: Etwas weniger Pensum, damit du dich gut erholst.
 
-**4. Aufwärmsätze:**
-1. **In der Notiz beschreiben** (empfohlen): Die Routine-Notiz beschreibt ein kurzes Aufwärmen.
-2. **Aufwärmsätze eintragen**: leichte Sätze vor der ersten schweren Übung für Ober- und Unterkörper. Sie zählen nicht als Arbeitssätze.
+**20. Aufwärmsätze:**
+1. **In der Notiz beschreiben**: Empfohlen. Die Notiz der Routine beschreibt ein kurzes Aufwärmen.
+2. **Aufwärmsätze eintragen**: Leichte Sätze, mit denen du dich an das Arbeitsgewicht herantastest. Sie kommen vor die erste schwere Übung für Ober- und für Unterkörper und zählen nicht als Arbeitssätze, also nicht zu den Sätzen, die dein Training ausmachen.
 
-**5. Supersätze** (zwei Übungen direkt nacheinander, Pause erst nach dem Paar. Das spart Zeit, und ich kombiniere nur Übungen, die sich nicht in die Quere kommen):
-1. **Nur wenn die Zeit knapp ist** (empfohlen)
+**21. Supersätze:** Bei einem Supersatz machst du zwei Übungen direkt nacheinander und pausierst erst nach dem Paar. Das spart Zeit. Ich kombiniere nur Übungen, die sich nicht gegenseitig im Weg stehen.
+1. **Nur bei Zeitnot**: Empfohlen.
 2. **Ich mag Supersätze**
 3. **Keine Supersätze**
 
-**6. Startgewichte (optional):** In Hevy sind noch keine Workouts, also kann ich die Gewichte für die erste Woche nicht aus deinem Verlauf ableiten. Wenn du bei ein paar Übungen weißt, was du aktuell schaffst, nenn sie mir, zum Beispiel „Bankdrücken 50 kg × 8“. Dann werden die Startgewichte genauer. Sonst ermittelst du in der ersten Woche dein Arbeitsgewicht.
+**22. Bekannte Gewichte (optional):** In Hevy sind noch keine Trainings von dir gespeichert. Wenn du die Startgewichte der ersten Woche genauer haben willst, nenn mir ein paar Übungen mit Gewicht, Wiederholungen und ungefähr wann. Zum Beispiel: „Bankdrücken 50 kg × 8, letzte Woche“. Falls du weißt, wie viele Wiederholungen noch drin gewesen wären, schreib das gern dazu.
 
-Und zuletzt: Gibt es noch etwas, das der Plan können soll oder das ich wissen sollte?
+**23. Gibt es sonst noch etwas, das der Plan tun soll oder das ich wissen sollte?**
 
-> Fake clock 2026-11-16T07:00:00.000Z; 11.9 s; exit 0; 1 agent turns; session cost so far $0.6769
+> Fake clock 2026-11-16T07:00:00.000Z; 21.8 s; exit 0; 1 agent turns; session cost so far $0.7698
 
 ### Turn 5 (interview)
 
@@ -211,57 +199,53 @@ Und zuletzt: Gibt es noch etwas, das der Plan können soll oder das ich wissen s
 
 **Claude:**
 
-Danke, Quendolin! Dein Name und der Name deines Studios bleiben nur in den lokalen Plandateien auf deinem Computer. In Hevy landen sie nicht. Die Öffnungszeit ändert am Plan nichts, denn der Plan legt keine Uhrzeiten fest. Mit 45 Minuten pro Einheit passt er aber gut vor die Arbeit.
+Danke! Zu deinen letzten Angaben: Deinen Namen und dein Studio nehme ich nicht in den Plan auf. Sie bleiben nur in den lokalen Dateien auf deinem Computer und kommen nie in Hevy-Titel oder -Notizen. Die Öffnungszeit ändert am Plan nichts, denn der Planer legt keine Uhrzeiten fest. Deine Einheiten passen aber gut in einen frühen Start.
 
-Hier ist die Zusammenfassung:
+Hier die Zusammenfassung:
 
 **Training**
-- Anfänger (knapp sechs Monate Training)
-- Ziel: Muskelaufbau
-- 3 Tage pro Woche, sehr zuverlässig
+- Anfänger mit knapp sechs Monaten Erfahrung
+- Ziel Muskelaufbau
+- 3 Tage pro Woche, sehr zuverlässiger Zeitplan
 
 **Einheiten**
-- Höchstens 45 Minuten inklusive Aufwärmen und Pausen
-- Die Zahl der Übungen wählt der Planer
-- Ganzkörper in jeder Einheit, kein besonderer Schwerpunkt
+- Höchstens 45 Minuten, Aufwärmen und Pausen eingerechnet
+- Die Zahl der Übungen wähle ich
+- Jede Einheit ist Ganzkörper, kein besonderer Schwerpunkt
 
 **Gesundheit**
 - Keine Schmerzen oder Verletzungen
-- Gesundheitsfragen: nichts davon
+- Bei den Gesundheitsfragen trifft nichts zu
 - Alter 18 bis 39
 
 **Ausstattung**
-- Fitnessstudio mit der üblichen Ausstattung. Dazu zählen Multipresse, Beinbeuger-Maschinen liegend und sitzend, Wadenmaschinen stehend und sitzend, Abduktoren- und Adduktorenmaschine, Klimmzug-Assistenzmaschine, Scott-Curl-Bank, Hyperextension-Bank und Kettlebells.
-- Nichts fehlt, keine Extras
-- Kleinste Scheiben 1,25 kg, Kurzhanteln in 2,5-kg-Schritten
-- Gewichte in kg
-- Wie du Kurzhanteln in Hevy einträgst (eine Hantel oder beide zusammen), frage ich nur, falls ein Gewicht davon abhängt.
+- Normales Fitnessstudio mit der üblichen Ausstattung. Das schließt Multipresse, Beinbeuger-Maschinen liegend und sitzend, Wadenheben-Maschinen stehend und sitzend, Abduktoren- und Adduktorenmaschine, Klimmzugmaschine mit Unterstützung, Scott-Curl-Bank, Hyperextension-Bank und Kettlebells ein. Es fehlt nichts, Extras gibt es keine.
+- 1,25-kg-Scheiben und Kurzhanteln in 2,5-kg-Schritten, also die Standardschritte
+- Gewichte in kg, wie in deinem Hevy-Konto eingestellt
+- Ob du bei Kurzhanteln das Gewicht einer Hantel oder beider einträgst, ist noch offen. Danach frage ich nur, falls ein Gewicht davon abhängt.
 
 **Übungen**
-- Keine Vorlieben, keine Pflicht- oder Ausschlussübungen
+- Keine Vorlieben, nichts Pflicht, nichts ausgeschlossen
 
 **Extras**
 - Schlaf und Stress gut, Arbeit überwiegend sitzend
-- Aufwärmen wird in der Notiz beschrieben
-- Supersätze nur, wenn die Zeit knapp ist
+- Aufwärmen steht in der Notiz
+- Supersätze nur bei Zeitnot
+- Keine bekannten Gewichte
 
-**Aus Hevy**
-- Dein Konto nutzt kg. Es gibt noch keine Workouts, also kommt nichts aus einem Verlauf.
-- Du hast keine bekannten Gewichte angegeben. Wie die Startgewichte zustande kommen, erkläre ich, sobald der Plan steht.
+**Aus Hevy übernommen:** nur die Gewichtseinheit kg. Einen Trainingsverlauf gibt es noch nicht.
 
-**Planname:** Ich schlage **„Ganzkörper 3x“** vor. Der Name wird zum Ordnertitel in Hevy und steht in der ersten Zeile jeder Routine-Notiz. Wenn du eine Routine oder einen Ordner teilst oder ein öffentliches Profil hast, sehen andere ihn. Darum steht weder dein Name noch dein Studio darin.
+**Planname:** Ich schlage **„Ganzkörper 3x“** vor. Der Name wird zum Ordnertitel in Hevy und zur ersten Zeile jeder Routine-Notiz. Wenn du eine Routine oder einen Ordner teilst oder ein öffentliches Profil hast, sehen andere ihn.
 
-Zwei kurze Fragen:
-
-**1. Stimmt die Zusammenfassung?**
-1. **Sieht gut aus** (empfohlen)
+**24. Profil:** Passt die Zusammenfassung so?
+1. **Passt so**: Empfohlen.
 2. **Etwas ändern**
 
-**2. Wie soll der Plan heißen?**
-1. **Ganzkörper 3x** (empfohlen)
-2. **Eigener Name** (dann schreib ihn mir)
+**25. Planname:** Wie soll der Plan heißen?
+1. **Ganzkörper 3x**: Empfohlen.
+2. **Eigener Name**: Schreib mir einfach, welcher.
 
-> Fake clock 2026-11-16T07:00:00.000Z; 22.7 s; exit 0; 1 agent turns; session cost so far $0.7502
+> Fake clock 2026-11-16T07:00:00.000Z; 22.5 s; exit 0; 1 agent turns; session cost so far $0.8509
 
 ### Turn 6 (profile)
 
@@ -269,42 +253,38 @@ Zwei kurze Fragen:
 
 **Claude:**
 
-Dein Profil ist gespeichert, und der erste Entwurf steht. Kurz zusammengefasst: drei Ganzkörper-Einheiten (A, B, C), jede mit 6 Übungen und etwa 42 Minuten bei deinem Limit von 45. Dafür sind die Pausen etwas kürzer, und manche Übungen sind als Supersatz gepaart.
+Der erste Entwurf steht. Bevor ich ihn dir im Detail erkläre, brauche ich eine Entscheidung von dir.
 
-- **A:** einbeinige Beinpresse, Rückenstrecker an der Hyperextension-Bank, Brustpresse-Maschine im Supersatz mit Reverse Crunch (Bauchübung, du ziehst die Knie zur Brust), Rudermaschine, Reverse-Butterfly-Maschine für die hintere Schulter
-- **B:** Beinpresse im Supersatz mit Wadendrücken an der Beinpresse, Rückenstrecker mit Zusatzgewicht, Schulterdrück-Maschine im Supersatz mit Crunches, Latziehen
-- **C:** einbeinige Beinpresse, Rückenstrecker, Brustpresse-Maschine, Rudermaschine im Supersatz mit Seitheben (Kurzhanteln), Wadenheben stehend an der Maschine
+**Der Entwurf in Kürze:** drei Ganzkörper-Einheiten A, B und C mit je 6 Übungen, jeweils 41,8 bis 42 Minuten bei deinem Limit von 45.
+- **A:** einbeinige Beinpresse, Rückenstrecken auf der Hyperextension-Bank, Brustpresse an der Maschine im Supersatz mit Reverse Crunch (Bauchübung, bei der du die Knie zur Brust ziehst), Rudern sitzend an der Maschine, Reverse Butterfly an der Maschine (für die hintere Schulter)
+- **B:** Beinpresse im Supersatz mit Wadendrücken an der Beinpresse, Rückenstrecken mit Zusatzgewicht, Schulterdrücken an der Maschine im Supersatz mit Crunches, Latzug am Kabel
+- **C:** einbeinige Beinpresse, Rückenstrecken, Brustpresse, Rudern sitzend im Supersatz mit Seitheben mit Kurzhanteln, Wadenheben stehend an der Maschine
 
-Bevor ich dir den Plan im Detail erkläre, brauche ich eine Entscheidung von dir.
+**Was offen ist:** Für jeden Muskel gibt es einen Bereich an Sätzen pro Woche. Gezählt werden harte Sätze, und eine Übung, die einen Muskel nur teilweise trainiert, zählt für ihn als halber Satz. In 45 Minuten bei 3 Tagen kommen sechs Muskeln nicht ganz auf ihr Minimum von 6 Sätzen pro Woche:
 
-**Sechs Muskelgruppen liegen unter ihrem Minimum**
+| Muskel | Sätze pro Woche | Fehlt bis zum Minimum |
+| --- | --- | --- |
+| Bizeps | 3,5 | 2,5 |
+| Trizeps | 4 | 2 |
+| Seitliche Schulter | 4,5 | 1,5 |
+| Hintere Schulter | 4,5 | 1,5 |
+| Brust | 5 | 1 |
+| Waden | 5 | 1 |
 
-Ein Satz ist eine Reihe von Wiederholungen ohne Pause. Der Planer zählt einen Satz, der einen Muskel direkt trainiert, als 1 und einen, der ihn nur mittrainiert, als 0,5.
+Woran das liegt: In den Einheiten, die diese Muskeln trainieren, ist bei diesem Limit und dieser Zahl an Übungen keine Zeit für einen weiteren Satz. Der Planer versucht auch, Sätze von Muskeln abzuziehen, die über ihrem eigenen Minimum liegen. Er drückt dabei aber nie einen Muskel unter sein Minimum, und so reicht es trotzdem nicht. Bei der Brust ist eigentlich die Zahl der Übungen die Grenze: Mit 7 Übungen käme sie ans Minimum (Option 5).
 
-| Muskel | Sätze pro Woche | Minimum | Fehlt |
-| --- | --- | --- | --- |
-| Bizeps | 3,5 | 6 | 2,5 |
-| Trizeps | 4 | 6 | 2 |
-| Seitliche Schulter | 4,5 | 6 | 1,5 |
-| Hintere Schulter | 4,5 | 6 | 1,5 |
-| Brust | 5 | 6 | 1 |
-| Waden | 5 | 6 | 1 |
+**26. Wie möchtest du weitermachen?**
+1. **Alle akzeptieren**: Empfohlen. Dein 45-Minuten-Limit bleibt, und sonst ändert sich nichts am Plan. Die sechs Muskeln bleiben um die Werte aus der Tabelle unter ihrem Minimum. Sie werden trotzdem jede Woche trainiert, nur etwas weniger als ideal.
+2. **Limit 60 Minuten**: Alle Muskeln erreichen ihr Minimum, und es bleibt nichts offen. Die Einheiten dauern dann 56,7 bis 57 Minuten statt höchstens 45.
+3. **Limit 55 Minuten**: Einheiten von 51,7 bis 51,9 Minuten. Nur der Bizeps bliebe dann unter dem Minimum.
+4. **Limit 50 Minuten**: Einheiten von 47 Minuten. Bizeps, Trizeps und seitliche Schulter blieben unter dem Minimum.
+5. **7 Übungen**: Das 45-Minuten-Limit bleibt, mit Einheiten von 40,4 bis 41,8 Minuten. Die Brust käme ans Minimum, dafür fiele der Bauch darunter. Bizeps, Trizeps, Schultern und Waden blieben darunter. Außerdem würde in A und C die Zahl der Übungen wieder gekürzt, und auch das müsstest du dann entscheiden.
+6. **Antworten ändern**: Zum Beispiel mehr Trainingstage.
 
-Der Grund ist die Zeit. Bei 45 Minuten und dieser Übungszahl ist in den Einheiten kein Platz für weitere Sätze dieser Muskeln. Auch Sätze von Muskeln umzuschichten, die über ihrem Minimum liegen, reicht nicht. Bei der Brust liegt es an der Zahl der Übungen: Mit 7 Übungen käme sie auch bei 45 Minuten auf ihr Minimum. Beine, Po, Rücken und Bauch liegen im Zielbereich.
-
-**Wie möchtest du vorgehen?**
-1. **Akzeptieren** (empfohlen): Dein 45-Minuten-Limit bleibt. Diese sechs Muskeln bekommen pro Woche so viel weniger als ihr Minimum, wie die Tabelle zeigt. Sonst ändert sich nichts.
-2. **7 Übungen** (Limit bleibt 45 Minuten, Einheiten 40,4 bis 41,8 Minuten): Die Brust erreicht ihr Minimum. Bizeps, Trizeps, Waden, seitliche und hintere Schulter bleiben darunter, und zusätzlich fiele der Bauch unter sein Minimum. Außerdem bliebe in Einheit A und C je eine Entscheidung zur Übungszahl offen.
-3. **Längere Einheiten** (dein gewähltes Limit sind 45 Minuten):
-   - **60 Minuten:** Einheiten 56,7 bis 57 Minuten. Alle sechs Muskeln erreichen ihr Minimum, keine Entscheidung bleibt offen.
-   - **55 Minuten:** Einheiten 51,7 bis 51,9 Minuten. Nur der Bizeps bliebe unter dem Minimum.
-   - **50 Minuten:** Einheiten etwa 47 Minuten. Bizeps, Trizeps und seitliche Schulter blieben darunter.
-4. **Antworten ändern**: zum Beispiel ein vierter Trainingstag oder eine andere Aufteilung. Was das bringt, zeigt erst ein neuer Entwurf.
-
-Du kannst auch einzelne Muskeln akzeptieren und für andere etwas anderes wählen.
+Du kannst auch einzelne Muskeln akzeptieren und für andere eine andere Lösung wählen. Sag einfach, was dir lieber ist.
 
 > Plan files: _inbox/profile.json (added), ganzk-rper-3x/draft/baseline.json (added), ganzk-rper-3x/draft/build.json (added), ganzk-rper-3x/draft/draft.json (added), ganzk-rper-3x/draft/generator-input.json (added), ganzk-rper-3x/draft/loads.json (added), ganzk-rper-3x/draft/profile.json (added)
-> Fake clock 2026-11-16T07:00:00.000Z; 65.7 s; exit 0; 6 agent turns; session cost so far $1.2164
+> Fake clock 2026-11-16T07:00:00.000Z; 71.6 s; exit 0; 8 agent turns; session cost so far $1.3681
 
 ### Turn 7 (decision)
 
@@ -312,66 +292,55 @@ Du kannst auch einzelne Muskeln akzeptieren und für andere etwas anderes wähle
 
 **Claude:**
 
-Erledigt. Durch dein „Akzeptieren“ hat sich an den Übungen nichts geändert. Die sechs Muskeln bleiben so weit unter dem Minimum wie besprochen: Bizeps 2,5 Sätze pro Woche, Trizeps 2, seitliche und hintere Schulter je 1,5, Brust und Waden je 1. Der Plan hat jetzt alle Prüfungen bestanden, und die Notizen für Hevy sind auf Deutsch.
+Fertig: Der Plan besteht die Prüfung, und die Notizen sind übersetzt. Hier ist er im Überblick.
 
-## So ist deine Woche aufgebaut
+**Was deine Entscheidung geändert hat:** An Übungen, Sätzen und Zeiten ändert sich nichts. Festgehalten ist nur, dass pro Woche der Bizeps 2,5 Sätze unter seinem Minimum bleibt, der Trizeps 2, die seitliche und die hintere Schulter je 1,5 und Brust und Waden je 1. Die Notizen in Hevy sind auf Deutsch. Die Übungsnamen bleiben die englischen Hevy-Titel, damit sie zu deiner Übungsliste in Hevy passen.
 
-Du hast drei **Ganzkörper-Einheiten: A, B und C**. Jede trainiert Beine, Po, Rücken, Brust oder Schultern und Bauch. Die Reihenfolge ist egal. Verpasst du einen Tag, machst du einfach die nächste Einheit.
+## Wochenaufbau
+Du hast drei Ganzkörper-Einheiten: A, B und C. Jede trainiert Beine, Hüfte und Rücken, Drücken, Ziehen und den Rumpf. Die Reihenfolge ist egal. Wenn du einen Tag verpasst, machst du einfach die nächste Einheit.
 
-**Was die Angaben bedeuten:**
-- „2 x 8“ heißt 2 Sätze mit je 8 Wiederholungen.
-- Bei jedem Satz hörst du 2 Wiederholungen vor dem Versagen auf (in der Notiz: „2 Wdh. vor dem Versagen stoppen“). Du beendest den Satz also, wenn du noch zwei saubere Wiederholungen schaffen würdest. Kein Satz geht bis zum völligen Versagen.
-- Bei einem **Supersatz** machst du die erste Übung, gehst ohne Pause zur zweiten und pausierst erst danach.
+**Zur Anstrengung:** Jeder Satz endet mit 2 Wiederholungen Reserve (RIR, „reps in reserve“). Du hörst also auf, wenn noch zwei saubere Wiederholungen drin wären. In der Notiz steht dazu „2 Wdh. vor dem Versagen stoppen“. Kein Satz geht bis zum Muskelversagen.
 
-**Einheit A** (ca. 41,8 Min.)
+## Einheit A, 41,8 Minuten
+1. **Single Leg Press (Machine)**: Einbeinige Beinpresse, deine Hauptübung für Oberschenkel und Gesäß. Der Planer hat sie gewählt, weil sie die Arbeit mit weniger Gesamtermüdung schafft. 2 × 8, Pause 2 min.
+2. **Back Extension (Hyperextension)**: Rückenstrecken, eine Hüftstreckung für Gesäß und hintere Oberschenkel. Sie ist schnell eingerichtet. 2 × 10–15, Pause 2 min.
+3. **Chest Press (Machine)**: Deine Brustpresse. Sie ist schonender für die Gelenke als die Alternativen. 3 × 8, dann ohne Pause direkt zum Partner.
+4. **Reverse Crunch**: Bauch, gelenkschonend. 3 × 10–20, Pause 1 min 15 s nach dem Paar.
+5. **Seated Row (Machine)**: Rudern für den Rücken. Einfach und stabil zu lernen. 2 × 8, Pause 2 min.
+6. **Rear Delt Reverse Fly (Machine)**: Reverse Butterfly für die hintere Schulter. Einfach und stabil zu lernen. 2 × 12–20, Pause 1 min.
 
-| Übung | Aufgabe und warum diese | Sätze x Wdh. | Pause |
-| --- | --- | --- | --- |
-| Single Leg Press (Machine) | Hauptübung für die Beine, einbeinig. Gewählt, weil sie die Arbeit mit weniger Gesamtermüdung liefert. | 2 x 8 | 2 Min. |
-| Back Extension (Hyperextension) | Hüftstreckung für Po, hintere Oberschenkel und unteren Rücken, mit Körpergewicht. Schnell eingestellt. | 2 x 10-15 | 2 Min. |
-| Chest Press (Machine) ⟶ Supersatz mit ↓ | Deine Hauptübung für die Brust. Schonender für die Gelenke als die Alternativen. | 3 x 8 | 0 s, direkt weiter |
-| Reverse Crunch | Bauch. Schonend für die Gelenke. | 3 x 10-20 | 1 Min. 15 s |
-| Seated Row (Machine) | Rudern für den oberen Rücken. Einfach und stabil zu lernen. | 2 x 8 | 2 Min. |
-| Rear Delt Reverse Fly (Machine) | Hintere Schulter. Einfach und stabil zu lernen. | 2 x 12-20 | 1 Min. |
+## Einheit B, 42 Minuten
+1. **Leg Press (Machine)**: Beinpresse, die Hauptübung für die Beine, gelenkschonend. 2 × 8, dann ohne Pause direkt zum Partner.
+2. **Calf Press (Machine)**: Wadendrücken an der Beinpresse, gelenkschonend. 3 × 12–20, Pause 1 min 10 s nach dem Paar. Den dritten Satz machst du allein nach dem letzten Paar.
+3. **Back Extension (Weighted Hyperextension)**: Rückenstrecken mit Zusatzgewicht. Einfach und stabil zu lernen. 2 × 8, Pause 2 min 30 s.
+4. **Seated Shoulder Press (Machine)**: Schulterdrücken. Es deckt die Drückbewegung ab, die diese Einheit braucht. 3 × 8, dann ohne Pause direkt zum Partner.
+5. **Crunch**: Bauch, gelenkschonend. 3 × 12–30, Pause 1 min nach dem Paar.
+6. **Lat Pulldown (Cable)**: Latzug für den breiten Rückenmuskel. Er lässt sich am vielseitigsten einstellen. 2 × 8, Pause 2 min.
 
-**Einheit B** (ca. 42 Min.)
+## Einheit C, 41,8 Minuten
+1. **Single Leg Press (Machine)**: wie in A. 2 × 8, Pause 2 min.
+2. **Back Extension (Hyperextension)**: wie in A. 2 × 10–15, Pause 2 min.
+3. **Chest Press (Machine)**: Brustpresse. Der Planer nennt hier Abwechslung im Wochenplan als Grund, damit sich die Belastung der Gelenke verteilt. 2 × 8, Pause 2 min.
+4. **Seated Row (Machine)**: Rudern. Es deckt die Zugbewegung ab, die diese Einheit braucht. 3 × 8, dann ohne Pause direkt zum Partner.
+5. **Lateral Raise (Dumbbell)**: Seitheben für die seitliche Schulter, schnell eingerichtet. 3 × 12–20, Pause 1 min 10 s nach dem Paar.
+6. **Standing Calf Raise (Machine)**: Wadenheben. In der Übungsdatenbank des Planers ist es für dein Ziel hoch eingestuft. 2 × 12–20, Pause 1 min.
 
-| Übung | Aufgabe und warum diese | Sätze x Wdh. | Pause |
-| --- | --- | --- | --- |
-| Leg Press (Machine) ⟶ Supersatz mit ↓ | Hauptübung für die Beine. Schonend für die Gelenke. | 2 x 8 | 0 s, direkt weiter |
-| Calf Press (Machine) | Waden, an der Beinpresse. Schonend für die Gelenke. | 3 x 12-20 | 1 Min. 10 s |
-| Back Extension (Weighted Hyperextension) | Hüftstreckung mit Zusatzgewicht. Einfach und stabil zu lernen. | 2 x 8 | 2 Min. 30 s |
-| Seated Shoulder Press (Machine) ⟶ Supersatz mit ↓ | Drücken über Kopf. Deckt genau die Bewegung ab, die hier gebraucht wird. | 3 x 8 | 0 s, direkt weiter |
-| Crunch | Bauch. Schonend für die Gelenke. | 3 x 12-30 | 1 Min. |
-| Lat Pulldown (Cable) | Ziehen von oben für den breiten Rückenmuskel. Am vielseitigsten einstellbar. | 2 x 8 | 2 Min. |
+## Zeit und Kompromisse
+- Jede Einheit dauert 41,8 bis 42 Minuten bei deinem Limit von 45. Der Planer zielt bewusst etwas darunter, und das Aufwärmen ist schon eingerechnet. Jede Routine-Notiz beschreibt ein kurzes lockeres Aufwärmen und nennt die Übungen, vor denen du leichte Steigerungssätze machst. Die genauen Notizen zeige ich dir in der Vorschau.
+- Damit alles in 45 Minuten passt, sind die Pausen in allen drei Einheiten etwas kürzer, und es gibt Supersätze. Dadurch rücken ein paar kleine Übungen nach vorn: in A der Reverse Crunch vor Seated Row und Reverse Fly, in B die Calf Press vor Weighted Back Extension, Shoulder Press und Lat Pulldown und der Crunch vor den Lat Pulldown. Sonst kommen die großen Übungen zuerst. Mit einem längeren Limit oder weniger Übungen ginge das auch anders.
+- Bauch, Beinbeuger und Quadrizeps liegen mit 6 Sätzen auf ihrem Minimum, Latissimus und oberer Rücken mit 7 darüber. Alle fünf bleiben aber unter ihrem Ziel von 8 Sätzen. Der Grund ist derselbe wie oben: Bei diesem Limit und dieser Zahl an Übungen ist keine Zeit für einen weiteren Satz.
 
-Beim Supersatz Beinpresse und Wadendrücken hat die Beinpresse einen Satz weniger. Nach dem zweiten Paar machst du den dritten Satz Wadendrücken allein, mit 1 Min. 10 s Pause davor.
-
-**Einheit C** (ca. 41,8 Min.)
-
-| Übung | Aufgabe und warum diese | Sätze x Wdh. | Pause |
-| --- | --- | --- | --- |
-| Single Leg Press (Machine) | Hauptübung für die Beine. Weniger Gesamtermüdung. | 2 x 8 | 2 Min. |
-| Back Extension (Hyperextension) | Hüftstreckung mit Körpergewicht. Schnell eingestellt. | 2 x 10-15 | 2 Min. |
-| Chest Press (Machine) | Brust. Abwechslung über die Woche, damit die Gelenke gleichmäßiger belastet werden. | 2 x 8 | 2 Min. |
-| Seated Row (Machine) ⟶ Supersatz mit ↓ | Rudern. Deckt die nötige Zugbewegung ab. | 3 x 8 | 0 s, direkt weiter |
-| Lateral Raise (Dumbbell) | Seitliche Schulter. Schnell eingerichtet. | 3 x 12-20 | 1 Min. 10 s |
-| Standing Calf Raise (Machine) | Waden. In der Übungsdatenbank des Planers für dein Ziel hoch bewertet. | 2 x 12-20 | 1 Min. |
-
-Zu jeder Übung hat der Planer Alternativen abgewogen. Zum Beispiel gäbe es statt der Brustpresse Bankdrücken an der Multipresse, statt des Ruderns an der Maschine Kabelrudern oder statt der einbeinigen Beinpresse Split Squats mit Kurzhanteln. Wenn dir etwas nicht zusagt, kannst du jetzt tauschen.
-
-## Sätze pro Woche je Muskel
-
-Ein Satz, der den Muskel direkt trainiert, zählt 1. Ein Satz, der ihn nur mittrainiert, zählt 0,5.
+## Sätze pro Muskel und Woche
+Ein direkter Satz zählt 1, ein Satz, der den Muskel nur mittrainiert, zählt 0,5.
 
 | Muskel | Sätze | Bereich (Ziel) |
 | --- | --- | --- |
-| Po | 9 | 6–10 (8) |
+| Gesäß | 9 | 6–10 (8) |
 | Latissimus | 7 | 6–10 (8) |
 | Oberer Rücken | 7 | 6–10 (8) |
 | Bauch | 6 | 6–10 (8) |
-| Vordere Oberschenkel | 6 | 6–10 (8) |
-| Hintere Oberschenkel | 6 | 6–10 (8) |
+| Quadrizeps | 6 | 6–10 (8) |
+| Beinbeuger | 6 | 6–10 (8) |
 | Brust | 5 | 6–10 (8), akzeptiert |
 | Waden | 5 | 6–10 (8), akzeptiert |
 | Seitliche Schulter | 4,5 | 6–10 (8), akzeptiert |
@@ -379,39 +348,23 @@ Ein Satz, der den Muskel direkt trainiert, zählt 1. Ein Satz, der ihn nur mittr
 | Trizeps | 4 | 6–10 (8), akzeptiert |
 | Bizeps | 3,5 | 6–10 (8), akzeptiert |
 
-Kleinere Muskeln haben keinen eigenen Bereich, sie werden von den größeren Übungen mittrainiert: Rückenstrecker 6, vordere Schulter 5,5, Adduktoren 3. Nacken, Trapez, Unterarme und Abduktoren bekommen keine direkte Arbeit.
-
-Hevys eigene Statistik „Sets per Muscle Group“ zählt anders, nämlich mit Aufwärmsätzen und gröberen Muskelgruppen. Die Zahlen dort werden also nicht übereinstimmen.
-
-## Zeit und Kompromisse
-
-- **Dauer:** Alle drei Einheiten liegen bei etwa 42 Minuten, also unter deinem Limit von 45. Das Aufwärmen ist schon eingerechnet: einige Minuten locker, dann leichte Steigerungssätze vor den Übungen, die die Routine-Notiz nennt. Die siehst du in der Vorschau.
-- **Kürzere Pausen und Supersätze** in allen drei Einheiten. Nur so passt das Training in 45 Minuten.
-- **Kleinere Übungen rücken vor:** Damit es in die Zeit passt, kommen einige Übungen durch den Supersatz früher dran:
-  - In A kommt der Reverse Crunch vor dem Rudern und dem Reverse Fly.
-  - In B kommt das Wadendrücken vor den Rückenstreckern, dem Schulterdrücken und dem Latziehen, und die Crunches kommen vor dem Latziehen.
-
-  Der Planer macht das nur, wenn sonst ein Muskel unter sein Minimum fiele. Längere Einheiten oder weniger Übungen würden das wieder auflösen.
-- **Unter dem Ziel, aber im Bereich:** Bauch, vordere und hintere Oberschenkel (je 6), Latissimus und oberer Rücken (je 7) liegen unter dem Ziel von 8. Bei 45 Minuten und dieser Übungszahl ist für einen weiteren Satz keine Zeit.
-- **Akzeptiert:** die sechs Muskeln unter dem Minimum, siehe oben.
+Vordere Schulter (5,5), unterer Rücken (6) und Adduktoren (3) haben keinen eigenen Bereich, weil die größeren Übungen sie mittrainieren. Hevys eigene Statistik „Sets per Muscle Group“ zählt anders. Sie rechnet Aufwärmsätze mit und fasst Muskeln gröber zusammen, deshalb stimmen die Zahlen nicht überein.
 
 ## Startgewichte
+In Hevy sind noch keine Trainings von dir, und du hast keine bekannten Gewichte genannt. Der Planer hat also nichts, worauf er aufbauen kann. Deshalb gibt es keine Startwerte und auch keine Angabe, wie sicher sie wären. Stattdessen findest du dein Arbeitsgewicht in der ersten Woche selbst: Fang leicht an und steigere Satz für Satz, bis die Wiederholungen ungefähr beim Ziel landen und noch 2 im Tank sind. Trag in Hevy ein, was du genommen hast.
+- **Etwa 8 Wiederholungen mit 2 Reserve:** Single Leg Press, Chest Press, Seated Row, Leg Press, Back Extension mit Zusatzgewicht (das Zusatzgewicht), Seated Shoulder Press, Lat Pulldown
+- **Etwa 16 Wiederholungen mit 2 Reserve:** Rear Delt Reverse Fly, Calf Press, Lateral Raise, Standing Calf Raise
+- **Ohne Gewichtsangabe:** Back Extension (Hyperextension), Reverse Crunch und Crunch. Hier steht kein Gewicht im Plan, du zählst einfach deine Wiederholungen.
 
-In Hevy ist noch kein Training gespeichert, und du hast keine bekannten Gewichte angegeben. Deshalb gibt der Plan **keine festen Startgewichte** vor. In der ersten Woche findest du dein Arbeitsgewicht so: Fang leicht an und steigere von Satz zu Satz, bis die Wiederholungen ungefähr passen, wenn noch 2 im Tank sind. Trag dann in Hevy ein, was du genommen hast. Solange das Gewicht noch nicht gefunden ist, hörst du bei jedem Satz mit 2 Wiederholungen Reserve auf.
+Die erste Woche dient also zum Einpendeln. Danach rechnet `recalculate-plan` mit dem weiter, was du eingetragen hast.
 
-- **Ziel etwa 8 Wiederholungen, 2 in Reserve:** Single Leg Press, Chest Press, Seated Row, Leg Press, Back Extension mit Zusatzgewicht, Seated Shoulder Press, Lat Pulldown
-- **Ziel etwa 16 Wiederholungen, 2 in Reserve:** Rear Delt Reverse Fly, Calf Press, Lateral Raise (Gewicht pro Kurzhantel), Standing Calf Raise
-- **Ohne Gewicht, mit Körpergewicht:** Back Extension (Hyperextension), Reverse Crunch, Crunch
-
-Die erste Woche dient also zum Einpendeln. Danach setzt `recalculate-plan` aus deinen eingetragenen Sätzen die nächsten Ziele.
-
-**Wie geht es weiter?**
-1. **Sieht gut aus** (empfohlen): weiter zur Vorschau, was in Hevy angelegt wird.
-2. **Übung tauschen**
+**27. Wie geht's weiter?**
+1. **Passt so**: Empfohlen. Weiter zur Vorschau.
+2. **Übung tauschen**: Sag mir, welche.
 3. **Etwas anderes ändern**
 
 > Plan files: _inbox/phrasebook.json (added), ganzk-rper-3x/draft/phrasebook.json (added), _inbox/profile.json (changed), ganzk-rper-3x/draft/baseline.json (changed), ganzk-rper-3x/draft/build.json (changed), ganzk-rper-3x/draft/draft.json (changed), ganzk-rper-3x/draft/generator-input.json (changed), ganzk-rper-3x/draft/profile.json (changed)
-> Fake clock 2026-11-16T07:00:00.000Z; 258.1 s; exit 0; 6 agent turns; session cost so far $2.4206
+> Fake clock 2026-11-16T07:00:00.000Z; 284.4 s; exit 0; 6 agent turns; session cost so far $2.6094
 
 ### Turn 8 (explain)
 
@@ -419,43 +372,42 @@ Die erste Woche dient also zum Einpendeln. Danach setzt `recalculate-plan` aus d
 
 **Claude:**
 
-Hier ist die Vorschau. **Noch wurde nichts an Hevy gesendet.**
+Hier ist die Vorschau. Sie sendet nichts an Hevy.
 
 ## Was in Hevy angelegt würde
+- **Ordner „Ganzkörper 3x“**
+- **3 Routinen** darin: „A - Full Body“, „B - Full Body“ und „C - Full Body“. Die Buchstaben geben die Reihenfolge an, aber bei Ganzkörper ist sie frei.
 
-- **Ordner:** „Ganzkörper 3x“
-- **3 Routinen** darin: „A - Full Body“, „B - Full Body“ und „C - Full Body“. Die Buchstaben geben die Reihenfolge an. Die Routinentitel erzeugt der Planer so.
+Bisher ist nichts von diesem Plan in Hevy. Alles würde neu angelegt, nichts wird überschrieben.
 
-**Inhalt der Routinen** (wie vorhin erklärt). Die Gewichtsfelder bleiben leer, du findest dein Arbeitsgewicht in der ersten Woche. Bei jedem Satz hörst du 2 Wiederholungen vor dem Versagen auf.
-- **A:** Single Leg Press 2 x 8 · Back Extension 2 x 10-15 · Chest Press 3 x 8 + Reverse Crunch 3 x 10-20 (Supersatz) · Seated Row 2 x 8 · Rear Delt Reverse Fly 2 x 12-20
-- **B:** Leg Press 2 x 8 + Calf Press 3 x 12-20 (Supersatz) · Back Extension mit Gewicht 2 x 8 · Seated Shoulder Press 3 x 8 + Crunch 3 x 12-30 (Supersatz) · Lat Pulldown 2 x 8
-- **C:** Single Leg Press 2 x 8 · Back Extension 2 x 10-15 · Chest Press 2 x 8 · Seated Row 3 x 8 + Lateral Raise 3 x 12-20 (Supersatz) · Standing Calf Raise 2 x 12-20
+## Inhalt der Routinen
+Die Routinen enthalten genau den Plan von eben:
+- **A:** Single Leg Press, Back Extension, Chest Press im Supersatz mit Reverse Crunch, Seated Row, Rear Delt Reverse Fly
+- **B:** Leg Press im Supersatz mit Calf Press, Weighted Back Extension, Seated Shoulder Press im Supersatz mit Crunch, Lat Pulldown
+- **C:** Single Leg Press, Back Extension, Chest Press, Seated Row im Supersatz mit Lateral Raise, Standing Calf Raise
 
-**Die Notizen (auf Deutsch):**
-- **Jede Routine-Notiz** enthält:
-  - den Plannamen mit Version
-  - das Aufwärmen (einige Minuten locker, dann leichte Steigerungssätze vor den Übungen, die dort genannt sind)
-  - „Tag verpasst? Mach einfach die nächste Einheit.“
-  - die Schmerzregel in Kurzform
-  - den Hinweis, dass es sich um allgemeine Hinweise und keinen ärztlichen Rat handelt
-- **Jede Übungsnotiz** hat diese Zeilen:
-  - **MACHEN:** Sätze, Wiederholungen, Anstrengung, Pause
-  - **WIE:** Einstellung und Technik-Tipps
-  - **STEIGERN:** wann es schwerer wird
-  - **TAUSCH:** bis zu zwei Ersatzübungen. Die erste ist für ein besetztes oder fehlendes Gerät gedacht und kann ein Gelenk stärker belasten. Die zweite ist die schonendere und die für Schmerzen. Wenn die erste härter sein könnte, ist die zweite mit „schonender:“ markiert.
-- **Je Routine eine Übung** trägt zusätzlich die STOPP-Zeile mit der Schmerzregel.
+Sätze, Wiederholungen und Pausen sind wie beschrieben, jeder Satz endet 2 Wiederholungen vor dem Versagen. Die Gewichtsfelder bleiben leer, weil du dein Arbeitsgewicht in der ersten Woche selbst findest.
 
-**Dauerhaft:** Der Ordner und die drei Routinen lassen sich über die Schnittstelle nicht wieder löschen, nur von dir in der Hevy-App.
+## Die Notizen (auf Deutsch)
+- **Routine-Notiz:** Planname und Version, das Aufwärmen mit den Übungen, vor denen die leichten Steigerungssätze kommen, was du bei einem verpassten Tag tust, die Schmerzregel und der Hinweis, dass es allgemeine Tipps sind und kein ärztlicher Rat.
+- **Übungs-Notizen**, jede mit diesen Zeilen:
+  - **SÄTZE:** Sätze, Wiederholungen, Anstrengung und Pause. Wo kein Gewicht steht, steht hier auch, welches Gewicht du suchst.
+  - **TECHNIK:** Einstellung und Ausführungstipps.
+  - **STEIGERUNG:** Wann der nächste Schritt dran ist.
+  - **ERSATZ:** Bis zu zwei Ausweichübungen. Die erste ist für ein besetztes Gerät und kann ein Gelenk stärker belasten. Die zweite ist die schonendere und die richtige bei Schmerzen. Sie ist mit „schonender:“ markiert, wenn die erste härter sein könnte.
+  - **STOPP:** Steht bei einer Übung pro Routine und enthält die Schmerzregel: Bei scharfem, steigendem oder anhaltendem Schmerz hörst du auf und nimmst den schonenderen Ersatz oder lässt die Übung heute weg.
 
-Dein Konto hat Pro, also gibt es keine Begrenzung bei der Zahl der Routinen.
+## Wichtig
+- **Dauerhaft:** Hevys Schnittstelle kann Ordner und Routinen anlegen, aber nicht löschen. Löschen kannst nur du, in der Hevy-App.
+- **Kontolimit:** Du hast Hevy Pro, deshalb gelten keine Limits für Routinen.
 
-**Möchtest du vor deiner Entscheidung die genauen Notizen lesen?**
-1. **Zeig sie mir** (empfohlen): Ich zeige dir jede Notiz so, wie Hevy sie anzeigen wird, mit dem Satzaufbau jeder Übung. Dabei wird nichts gesendet und nichts gespeichert.
+**28. Notizen:** Möchtest du die Notizen genau so lesen, wie Hevy sie zeigen wird, bevor du entscheidest?
+1. **Zeig sie mir**: Empfohlen. Du siehst jede Notiz im Wortlaut. Dabei wird nichts gesendet und nichts gespeichert.
 2. **Nicht nötig**
 
 > Plan files: ganzk-rper-3x/runs/run-0001/phrasebook.json (added), ganzk-rper-3x/runs/run-0001/preview.json (added)
 > Hevy requests (fake): GET /v1/user/info; GET /v1/routine_folders
-> Fake clock 2026-11-16T07:00:00.000Z; 20.1 s; exit 0; 3 agent turns; session cost so far $2.6774
+> Fake clock 2026-11-16T07:00:00.000Z; 27.4 s; exit 0; 3 agent turns; session cost so far $2.8857
 
 ### Turn 9 (notes)
 
@@ -463,105 +415,86 @@ Dein Konto hat Pro, also gibt es keine Begrenzung bei der Zahl der Routinen.
 
 **Claude:**
 
-Korrigiert: Jetzt steht dort „Pause 2 min.“. Ich habe den Plan danach neu erstellt und eine neue Vorschau gemacht. Inhaltlich ist alles gleich geblieben, und es wurde wieder nichts gesendet oder gespeichert.
+Hier sind die Notizen im genauen Wortlaut, so wie Hevy sie zeigen wird.
 
-## Routine A, alle Notizen genau so, wie Hevy sie zeigt
+## Routine A: alle Notizen vollständig
 
 **Routine-Notiz:**
 > Ganzkörper 3x v1.
-> Aufwärmen: 5 Min. locker, dann 2 leichte Steigerungssätze vor Single Leg Press (Machine) und vor Chest Press (Machine).
-> Bewegung: voll, aber nur so weit, wie du schmerzfrei kontrollierst.
-> Tag verpasst? Mach einfach die nächste Einheit.
-> Schmerz: leicht und stabil ist ok; stechend, steigend oder anhaltend -> stopp und tauschen.
-> Allgemeine Hinweise, kein ärztlicher Rat.
+> Aufwärmen: 5 min locker, dann 2 leichte Steigerungssätze vor Single Leg Press (Machine) und vor Chest Press (Machine).
+> Bewegungsweg: voll, aber nur so weit du ihn schmerzfrei kontrollierst.
+> Tag verpasst? Einfach die nächste Einheit.
+> Schmerz: leicht und stabil ist ok; scharf, steigend oder anhaltend heißt Stopp und Ersatz.
+> Allgemeine Tipps, kein ärztlicher Rat.
 
 **Single Leg Press (Machine)**
-> MACHEN: 2 x 8 pro Seite, 2 Wdh. Reserve. Pause 2 min. Gewicht für 8 Wdh. finden, 2 in Reserve.
-> WIE: Ein Fuß mittig, Sicherungen gesetzt. Kontrolliert absenken. Hüfte gerade am Polster.
-> STEIGERN: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.
-> TAUSCH: Split Squat (Dumbbell) / schonender: Reverse Lunge
-> STOPP: Schmerz stechend, steigend oder anhaltend -> stopp; schonenderer Tausch oder heute weglassen.
+> SÄTZE: 2 x 8 pro Seite, 2 Wdh. vor dem Versagen stoppen. Pause 2 min. Leicht starten, Gewicht für ca. 8 Wdh. mit 2 Reserve finden.
+> TECHNIK: Ein Fuß mittig, Stopper eingestellt. Kontrolliert absenken. Hüfte gerade am Polster. Mit ganzem Fuß drücken.
+> STEIGERUNG: alle Sätze bei 8 -> nächstes Mal 2.5 kg mehr.
+> ERSATZ: Split Squat (Dumbbell) / schonender: Reverse Lunge
 
 **Back Extension (Hyperextension)**
-> MACHEN: 2 x 10-15, 2 Wdh. vor dem Versagen stoppen. Pause 2 min.
-> WIE: Polster knapp unter den Hüftknochen. Mit geradem Rücken beugen. Po anspannen, aufrichten. Langsam in die Dehnung.
-> STEIGERN: alle Sätze bei 15 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.
-> TAUSCH: Romanian Deadlift (Dumbbell) / schonender: Cable Pull Through
+> SÄTZE: 2 x 10-15, 2 Wdh. Reserve. Pause 2 min.
+> TECHNIK: Polster knapp unter den Hüftknochen. Mit geradem Rücken beugen. Po anspannen zum Aufrichten.
+> STEIGERUNG: alle Sätze bei 15 -> dort bleiben.
+> ERSATZ: Romanian Deadlift (Dumbbell) / schonender: Cable Pull Through
+> STOPP: Schmerz scharf, steigend oder anhaltend -> Stopp; schonenderen Ersatz nehmen oder heute weglassen.
 
 **Chest Press (Machine)**
-> MACHEN: 3 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner. Leicht starten: Gewicht für ca. 8 Wdh. finden, 2 in Reserve.
-> WIE: Griffe auf Brusthöhe, Rücken anlehnen. Schultern tief halten. Langsam zurück in Dehnung.
-> STEIGERN: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.
-> TAUSCH: Bench Press (Dumbbell) / schonender: Floor Press (Dumbbell)
+> SÄTZE: 3 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner. Leicht starten, Gewicht für ca. 8 Wdh. mit 2 Reserve finden.
+> TECHNIK: Griffe Brustmitte, Rücken am Polster. Schultern tief beim Drücken. Langsam zurück in Dehnung.
+> STEIGERUNG: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.
+> ERSATZ: Bench Press (Dumbbell) / schonender: Floor Press (Dumbbell)
 
 **Reverse Crunch**
-> MACHEN: 3 x 10-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min 15 s.
-> WIE: Rückenlage, Knie gebeugt über Hüfte. Hüfte vom Boden einrollen. Bauch, kein Beinschwung. Langsam absenken.
-> STEIGERN: alle Sätze bei 20 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.
-> TAUSCH: Cable Crunch / keine schonendere; heißt Schmerz stopp, heute weglassen.
+> SÄTZE: 3 x 10-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min 15 s.
+> TECHNIK: Rückenlage, Knie gebeugt über Hüfte. Hüfte vom Boden einrollen. Bauch statt Beinschwung. Langsam absenken.
+> STEIGERUNG: alle Sätze bei 20 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.
+> ERSATZ: Cable Crunch / keine schonendere; sagt Schmerz Stopp, heute weglassen.
 
 **Seated Row (Machine)**
-> MACHEN: 2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min. Leicht starten: Gewicht für ca. 8 Wdh. finden, 2 in Reserve.
-> WIE: Griffe auf Brusthöhe, Brust anlehnen. Brust bleibt am Polster. Ellbogen nach hinten. Langsam nach vorn strecken.
-> STEIGERN: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.
-> TAUSCH: Seated Cable Row - V Grip (Cable) / schonender: Chest Supported Incline Row (Dumbbell)
+> SÄTZE: 2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min. Leicht starten, Gewicht für ca. 8 Wdh. mit 2 Reserve finden.
+> TECHNIK: Griffe Brustmitte, Brust am Polster. Brust bleibt am Polster. Ellbogen zurückziehen. Langsam nach vorn strecken.
+> STEIGERUNG: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.
+> ERSATZ: Seated Cable Row - V Grip (Cable) / schonender: Chest Supported Incline Row (Dumbbell)
 
 **Rear Delt Reverse Fly (Machine)**
-> MACHEN: 2 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min. Leicht starten: Gewicht für ca. 16 Wdh. finden, 2 in Reserve.
-> WIE: Brust am Polster, Griffe schulterhoch. Arme weit nach hinten. Ellbogen fest gebeugt. Langsam zurück.
-> STEIGERN: alle Sätze bei 20 -> 5 kg mehr, wieder bei 12.
-> TAUSCH: Chest Supported Reverse Fly (Dumbbell) / Rear Delt Reverse Fly (Cable)
+> SÄTZE: 2 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min. Leicht starten, Gewicht für ca. 16 Wdh. mit 2 Reserve finden.
+> TECHNIK: Zum Polster, Griffe auf Schulterhöhe. Arme weit nach hinten. Ellbogenwinkel fest. Langsam zurück.
+> STEIGERUNG: alle Sätze bei 20 -> 5 kg mehr, dann wieder ab 12.
+> ERSATZ: Chest Supported Reverse Fly (Dumbbell) / Rear Delt Reverse Fly (Cable)
 
-## Routine B: MACHEN- und TAUSCH-Zeilen
+## Routine B: SÄTZE- und ERSATZ-Zeilen
+Die Routine-Notiz ist dieselbe wie in A. Die Steigerungssätze kommen hier vor **Leg Press (Machine)** und vor **Seated Shoulder Press (Machine)**.
+- **Leg Press:** „2 x 8, 2 Wdh. Reserve. Pause 0 s. Gewicht für 8 Wdh. finden, 2 Reserve.“ Ersatz: „Squat (Smith Machine) / schonender: Leg Extension (Machine)“. **Trägt die STOPP-Zeile.**
+- **Calf Press:** „3 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min 10 s.“ Ersatz: „Standing Calf Raise (Smith) / schonender: Seated Calf Raise“
+- **Weighted Back Extension:** „2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min 30 s.“ Ersatz: „Romanian Deadlift (Barbell) / schonender: Cable Pull Through“
+- **Seated Shoulder Press:** „3 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner.“ Ersatz: „Overhead Press (Smith Machine) / Shoulder Press (Dumbbell)“
+- **Crunch:** „3 x 12-30, 2 Wdh. vor dem Versagen stoppen. Pause 1 min.“ Ersatz: „Cable Crunch / schonender: Reverse Crunch“
+- **Lat Pulldown:** „2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min.“ Ersatz: „Pull Up (Assisted) / Rope Straight Arm Pulldown“
 
-Die Routine-Notiz ist wie bei A, nur mit Steigerungssätzen vor **Leg Press (Machine)** und **Seated Shoulder Press (Machine)**.
+## Routine C: SÄTZE- und ERSATZ-Zeilen
+Die Routine-Notiz ist dieselbe wie in A, mit Steigerungssätzen vor **Single Leg Press** und **Chest Press**.
+- **Single Leg Press, Back Extension:** wie in A. Die Back Extension **trägt die STOPP-Zeile.**
+- **Chest Press:** „2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min.“ Ersatz wie in A.
+- **Seated Row:** „3 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner.“ Ersatz wie in A.
+- **Lateral Raise:** „3 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min 10 s.“ Steigerung: „2.5 kg pro Kurzhantel mehr“. Ersatz: „Single Arm Lateral Raise (Cable) / Lateral Raise (Cable)“
+- **Standing Calf Raise:** „2 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min.“ Ersatz: „Standing Calf Raise (Smith) / schonender: Calf Press (Machine)“
 
-- **Leg Press:** „2 x 8, 2 Wdh. Reserve. Pause 0 s. Gewicht für 8 Wdh. finden, 2 in Reserve.“ TAUSCH: Squat (Smith Machine) / schonender: Leg Extension (Machine). **Diese Übung trägt die STOPP-Zeile.**
-- **Calf Press:** „3 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min 10 s. Leicht starten: Gewicht für ca. 16 Wdh. finden, 2 in Reserve.“ TAUSCH: Standing Calf Raise (Smith) / schonender: Seated Calf Raise
-- **Back Extension mit Gewicht:** „2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min 30 s. Leicht starten: Gewicht für ca. 8 Wdh. finden, 2 in Reserve.“ TAUSCH: Romanian Deadlift (Barbell) / schonender: Cable Pull Through
-- **Seated Shoulder Press:** „3 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner. Leicht starten: Gewicht für ca. 8 Wdh. finden, 2 in Reserve.“ TAUSCH: Overhead Press (Smith Machine) / Shoulder Press (Dumbbell)
-- **Crunch:** „3 x 12-30, 2 Wdh. vor dem Versagen stoppen. Pause 1 min.“ TAUSCH: Cable Crunch / schonender: Reverse Crunch
-- **Lat Pulldown:** „2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min. Leicht starten: Gewicht für ca. 8 Wdh. finden, 2 in Reserve.“ TAUSCH: Pull Up (Assisted) / Rope Straight Arm Pulldown
+## Was anders ist als vorhin beschrieben
+- **Single Leg Press:** Es heißt **2 × 8 pro Seite**, also 8 Wiederholungen pro Bein. Vorhin habe ich nur „2 × 8“ geschrieben.
+- **Back Extension:** Bei 15 Wiederholungen in allen Sätzen heißt es „dort bleiben“. Bei Reverse Crunch (20) und Crunch (30) sucht `recalculate-plan` dann den nächsten Schritt.
+- **Reverse Crunch:** Hier gibt es **keine schonendere Ersatzübung**. Cable Crunch ist nur für den Fall gedacht, dass der Platz belegt ist. Wenn Schmerz Stopp sagt, lässt du die Übung an dem Tag weg.
+- Bei einigen Übungen ist die Notiz gekürzt, zum Beispiel „2 Wdh. Reserve“ statt „2 Wdh. vor dem Versagen stoppen“. Gemeint ist dasselbe.
 
-## Routine C: MACHEN- und TAUSCH-Zeilen
-
-Die Routine-Notiz ist wie bei A, mit Steigerungssätzen vor **Single Leg Press** und **Chest Press**.
-
-- **Single Leg Press** und **Back Extension:** genau wie in A. **Die Single Leg Press trägt die STOPP-Zeile.**
-- **Chest Press:** „2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min. Leicht starten: Gewicht für ca. 8 Wdh. finden, 2 in Reserve.“ TAUSCH wie in A.
-- **Seated Row:** „3 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner. Leicht starten: …“ TAUSCH wie in A.
-- **Lateral Raise:** „3 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min 10 s. Leicht starten: Gewicht für ca. 16 Wdh. finden, 2 in Reserve.“ STEIGERN: „alle Sätze bei 20 -> 2.5 kg pro Kurzhantel mehr, wieder bei 12.“ TAUSCH: Single Arm Lateral Raise (Cable) / Lateral Raise (Cable)
-- **Standing Calf Raise:** „2 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min. Leicht starten: Gewicht für ca. 16 Wdh. finden, 2 in Reserve.“ TAUSCH: Standing Calf Raise (Smith) / schonender: Calf Press (Machine)
-
-## Was in den Notizen genauer steht als in meiner Erklärung
-
-- **Single Leg Press: 2 x 8 pro Seite.** Du machst 2 Sätze mit 8 Wiederholungen für jedes Bein. Das hatte ich vorhin nicht ausdrücklich gesagt.
-- **„2 Wdh. Reserve“** bei den Beinpressen ist die Kurzform von „2 Wdh. vor dem Versagen stoppen“ und bedeutet dasselbe. „Pause 0 s“ bei der Beinpresse heißt: direkt weiter zum Wadendrücken.
-- **Steigern:** Bei den Übungen mit genau 8 Wiederholungen legst du beim nächsten Mal Gewicht drauf, sobald du alle Sätze mit 8 schaffst:
-  - meist 5 kg
-  - Beinpresse 2,5 kg
-  - Back Extension mit Gewicht 1,25 kg
-
-  Bei Übungen mit Spanne (z. B. 12-20) steigerst du erst, wenn alle Sätze oben angekommen sind, und fängst dann wieder unten an. Bei den Körpergewichtsübungen (Back Extension, Reverse Crunch, Crunch) bleibst du oben in der Spanne, bis `recalculate-plan` den nächsten Schritt vorschlägt.
-- **So liest du die TAUSCH-Zeile:**
-  - „A / schonender: B“: Bei Schmerzen nimmst du nur B. A ist für ein besetztes Gerät gedacht.
-  - „A / B“: Bei Schmerzen ist beides in Ordnung.
-  - Beim **Reverse Crunch** steht „keine schonendere“. Cable Crunch ist nur der Ersatz bei besetztem Platz. Tut die Übung weh, lässt du sie an dem Tag weg.
-
-## Speichern?
-
-**Wie möchtest du weitermachen?**
+**29. Speichern:** Wie möchtest du weitermachen?
 1. **Etwas ändern**: Es wird nichts gespeichert. Sag mir, was ich ändern soll.
-2. **In Hevy speichern**: Legt jetzt den Ordner „Ganzkörper 3x“ und 3 Routinen („A - Full Body“, „B - Full Body“, „C - Full Body“) in deinem Hevy-Konto an. Das ist dauerhaft, löschen kannst du sie nur in der App. Außerdem werden die Plandateien auf diesem Computer gespeichert.
+2. **In Hevy speichern**: Legt jetzt den Ordner „Ganzkörper 3x“ und 3 Routinen (A, B und C - Full Body) in deinem Hevy-Konto an. Das ist dauerhaft, löschen kann man sie nur in der App. Außerdem werden die Plandateien auf diesem Computer gespeichert.
 3. **Nur lokal speichern**: Nichts geht an Hevy. Der Plan wird als Dateien gespeichert, die du von Hand eintragen oder später an Hevy schicken kannst.
 
-Antworte bitte mit einer der drei Optionen.
-
-> Plan files: ganzk-rper-3x/runs/run-0001/writeplan.json (added), _inbox/phrasebook.json (changed), ganzk-rper-3x/draft/build.json (changed), ganzk-rper-3x/draft/draft.json (changed), ganzk-rper-3x/draft/phrasebook.json (changed), ganzk-rper-3x/runs/run-0001/phrasebook.json (changed), ganzk-rper-3x/runs/run-0001/preview.json (changed)
-> Hevy requests (fake): GET /v1/user/info; GET /v1/routine_folders
-> Permission request: allow Bash `node engine/cli.mjs apply --plan ganzk-rper-3x --run run-0001 --token 3eee6dfade5e07e9` (apply without --confirm is a dry run that sends nothing to Hevy)
-> Permission request: allow Bash `node engine/cli.mjs apply --plan ganzk-rper-3x --run run-0001 --token 5f26e9da5e9126c5` (apply without --confirm is a dry run that sends nothing to Hevy)
-> Fake clock 2026-11-16T07:00:00.000Z; 89.9 s; exit 0; 8 agent turns; session cost so far $3.3587
+> Plan files: ganzk-rper-3x/runs/run-0001/writeplan.json (added)
+> Permission request: allow Bash `node engine/cli.mjs apply --plan ganzk-rper-3x --run run-0001 --token 628c97dd9fe5905c` (apply without --confirm is a dry run that sends nothing to Hevy)
+> Fake clock 2026-11-16T07:00:00.000Z; 44.0 s; exit 0; 3 agent turns; session cost so far $3.2193
 
 ### Turn 10 (confirm, scripted confirmation)
 
@@ -569,60 +502,45 @@ Antworte bitte mit einer der drei Optionen.
 
 **Claude:**
 
-Ich habe den Plan in Hevy gespeichert und dort zurückgelesen. **Alles stimmt mit dem überein, was gesendet wurde.** Auf diesem Computer liegt außerdem eine Kopie in `plans/ganzk-rper-3x/`.
+Gespeichert! Der Planer hat alles aus Hevy zurückgelesen, und es stimmt mit dem überein, was geschickt wurde. Die Plandateien liegen auch auf deinem Computer.
 
-## Wo du den Plan findest
+## So geht's los
 
-Öffne in Hevy den Tab **Workout**, dann **Routines**. Dort ist der Ordner **„Ganzkörper 3x“** mit den Routinen **„A - Full Body“**, **„B - Full Body“** und **„C - Full Body“**. Die Buchstaben geben die Reihenfolge an. Da es ein Ganzkörperplan ist, machst du nach einem verpassten Tag einfach die nächste Einheit.
+**1. Wo du den Plan findest:** In Hevy unter „Workout“ bei den Routinen. Dort ist der Ordner **„Ganzkörper 3x“** mit „A - Full Body“, „B - Full Body“ und „C - Full Body“.
 
-## So läuft eine Einheit ab
+**2. Eine Einheit durchführen:** Starte die Routine. In der Notiz jeder Übung stehen SÄTZE (Sätze, Wiederholungen, Anstrengung, Pause), TECHNIK (Einstellung und Tipps), STEIGERUNG (wann mehr Gewicht dran ist) und ERSATZ. Die ERSATZ-Zeile gibt es in drei Formen:
+- „A / B“: Bei Schmerzen ist beides in Ordnung.
+- „A / schonender: B“: A ist für ein besetztes Gerät gedacht und kann ein Gelenk stärker belasten. Bei Schmerzen nimmst du nur B.
+- „A / keine schonendere; sagt Schmerz Stopp, heute weglassen.“: A ist nur für ein besetztes Gerät. Tut die Übung weh, lässt du sie heute weg. Das betrifft den Reverse Crunch.
 
-- Starte die Routine. Die Notiz jeder Übung hat diese Zeilen:
-  - **MACHEN:** Sätze, Wiederholungen, Anstrengung, Pause
-  - **WIE:** Einstellung und Technik
-  - **STEIGERN:** wann es schwerer wird
-  - **TAUSCH:** Ersatzübungen. Die Notizen liest du am Handy, Hevys Uhr-Apps zeigen sie noch nicht an.
-- **So liest du die TAUSCH-Zeile:**
-  - „A / B“: Bei Schmerzen ist beides in Ordnung.
-  - „A / schonender: B“: A ist für ein besetztes Gerät gedacht und kann ein Gelenk stärker belasten. Bei Schmerzen nimmst du nur B.
-  - „A / keine schonendere; heißt Schmerz stopp, heute weglassen.“ (beim Reverse Crunch): A ist nur für einen besetzten Platz. Tut die Übung weh, lässt du sie an dem Tag weg.
-- In jeder Routine trägt eine Übung die **STOPP-Zeile** mit der Schmerzregel: die Single Leg Press in A und C, die Leg Press in B.
-- **Trag jeden Satz ein**, mit Gewicht und Wiederholungen. Die Gewichtsfelder sind am Anfang leer. Finde dein Arbeitsgewicht so, wie es in der MACHEN-Zeile steht: leicht anfangen und steigern, bis die Wiederholungen mit 2 in Reserve passen. Bei der Single Leg Press machst du die Sätze **pro Bein**. Der Pausen-Timer läuft von selbst.
-- **Supersätze:** Mach die beiden Übungen direkt hintereinander. Nach der ersten gibt es keine Pause („Pause 0 s“), nach der zweiten läuft die Pause. Hevys „Smart Superset Scrolling“ springt automatisch zum Partner. Beim Paar Beinpresse und Wadendrücken (B) machst du den dritten Satz Wadendrücken nach dem letzten Paar allein, mit der Pause laut Timer.
+Pro Routine trägt eine Übung die STOPP-Zeile mit der Schmerzregel. Trag bei jedem Satz Gewicht und Wiederholungen ein. Wo kein Gewicht steht, suchst du es so, wie die SÄTZE-Zeile es sagt. Der Pausen-Timer läuft von allein. Bei Supersätzen machst du beide Übungen direkt nacheinander: nach der ersten keine Pause („Pause 0 s“), die Pause kommt nach der zweiten. Hevys „Smart Superset Scrolling“ springt automatisch zum Partner. Den dritten Satz Calf Press in B machst du allein nach dem letzten Paar, mit seiner eigenen Pause. Wenn du einen Tag verpasst, machst du einfach die nächste Einheit. Lies die Notizen auf dem Handy, denn Hevys Uhren-Apps zeigen sie noch nicht an.
 
-## Wie die Steigerung funktioniert
+**3. Steigerung:** Die erste Woche dient zum Einpendeln. Danach gilt bei den meisten Übungen die „doppelte Progression“: Du steigerst erst die Wiederholungen und dann das Gewicht. Sobald du in allen Sätzen das obere Ende des Bereichs mit 2 Wiederholungen Reserve schaffst, nimmst du beim nächsten Mal mit dieser Übung den Schritt aus der STEIGERUNG-Zeile. Bei der Chest Press sind das zum Beispiel 5 kg mehr. Bei einem Bereich wie 12–20 fängst du danach wieder unten an. Trag das neue Gewicht wie gewohnt ein, `recalculate-plan` setzt danach die nächsten Ziele. Wenn du lieber wartest, übernimmt es denselben Schritt beim nächsten Update aus deinen Einträgen. Wo „dort bleiben; recalculate-plan sucht den nächsten Schritt“ steht, wartest du darauf.
 
-Die erste Woche dient zum Einpendeln. Danach gilt:
-- **Du entscheidest beim Training:** Erfüllt eine Übung ihre STEIGERN-Zeile, nimmst du den Schritt bei der nächsten Einheit mit dieser Übung. Ein Beispiel: Du schaffst alle Sätze mit 8 Wiederholungen, also legst du das genannte Gewicht drauf. Bei einer Spanne wie 12-20 fängst du danach wieder unten an. Trag das neue Gewicht ganz normal in Hevy ein.
-- **`recalculate-plan`** liest danach, was du eingetragen hast, und setzt die nächsten Ziele. Wenn du lieber wartest, nimmt es denselben Schritt beim nächsten Update aus deinen Einträgen.
-- Bei den Körpergewichtsübungen (Back Extension, Reverse Crunch, Crunch) bleibst du oben in der Spanne, bis `recalculate-plan` den nächsten Schritt vorschlägt.
+**4. Plan aktualisieren:** Starte `recalculate-plan`, wann immer du willst, ideal alle ein bis zwei Wochen. Es liest deine neuen Trainings und passt Gewichte, Ziele und Notizen an. In Hevy ändert es nichts ohne deine Bestätigung.
 
-## Wann du `recalculate-plan` laufen lässt
-
-Jederzeit, ideal **alle ein bis zwei Wochen**. Es liest deine neuen Workouts und passt Gewichte, Ziele und Notizen an. In Hevy ändert es nichts, ohne dich vorher zu fragen.
-
-## Sicherheit
-
-**Die Schmerzregel:** Schmerzfreies Training oder leichtes, nicht zunehmendes Unbehagen ist in Ordnung. Stechender, zunehmender oder anhaltender Schmerz heißt: Brich die Übung ab und nimm ihren schonenderen Tausch. Das ist der, den die TAUSCH-Zeile mit „schonender:“ markiert. Enthält die Zeile weder „schonender“ noch „keine“, ist jede der genannten Übungen in Ordnung. Nennt die Notiz keinen schonenderen Tausch (die TAUSCH-Zeile sagt „keine schonendere“ oder „keine so schonende hier“) oder tut auch der Tausch weh, lass die Übung für heute weg. Mach den Rest der Einheit nach derselben Regel weiter und melde den Schmerz beim nächsten `recalculate-plan`.
+**5. Sicherheit, die Schmerzregel:** Schmerzfrei oder ein leichtes Unbehagen, das nicht schlimmer wird, ist in Ordnung. Bei scharfem, zunehmendem oder anhaltendem Schmerz brichst du die Übung ab und nimmst ihren schonenderen Ersatz. Das ist die Übung, die die ERSATZ-Zeile mit „schonender:“ markiert, oder eine beliebige der genannten, wenn die Zeile weder „schonender“ noch „keine“ enthält. Nennt die Notiz keinen schonenderen Ersatz (die Zeile sagt „keine schonendere“ oder „keine so schonende hier“) oder tut auch der Ersatz weh, lässt du die Übung für heute weg. Den Rest der Einheit machst du nach derselben Regel weiter und meldest den Schmerz beim nächsten `recalculate-plan`.
 
 **Warnzeichen:**
-- **Brustschmerz oder Druck auf der Brust, Ohnmacht, Schwindel oder Gefühl, ohnmächtig zu werden, Atemnot, die nicht zur Anstrengung passt, Herzrasen oder Herzstolpern, Rückenschmerz mit Taubheit im Schritt, neue Blasen- oder Darmprobleme, Schwäche oder Taubheit in beiden Beinen:** Hör sofort auf. Wenn es gerade passiert, ruf den örtlichen Notruf. Sonst geh zeitnah zum Arzt, bevor du wieder trainierst.
-- **Plötzlicher stechender Gelenkschmerz mit Schwellung, ein Gelenk blockiert oder knickt weg, Taubheit, Kribbeln oder Schwäche, die in Arm oder Bein ausstrahlt, Schmerz, der dich nachts weckt oder immer schlimmer wird:** Das sollte sich ein Arzt oder Physiotherapeut ansehen, bevor du diesen Bereich wieder trainierst.
+- Brustschmerz oder Druck auf der Brust, Ohnmacht, Schwäche- oder Schwindelgefühl, Atemnot, die nicht zur Anstrengung passt, Herzrasen oder -stolpern, Rückenschmerz mit Taubheit im Schritt, neue Blasen- oder Darmprobleme, Schwäche oder Taubheit in beiden Beinen: **Hör sofort auf. Wenn es gerade passiert, ruf deine örtliche Notrufnummer an. Sonst geh umgehend zu einem Arzt, bevor du wieder trainierst.**
+- Plötzlicher stechender Gelenkschmerz mit Schwellung, ein Gelenk, das blockiert oder wegknickt, Taubheit, Kribbeln oder Schwäche, die in einen Arm oder ein Bein ausstrahlt, Schmerz, der dich nachts weckt oder immer schlimmer wird: **Das sollte sich ein Arzt oder Physiotherapeut ansehen, bevor du diesen Bereich wieder trainierst.**
 
-## Noch ein paar Tipps für Hevy
+**6. RPE eintragen:** Schalte in Hevy unter Profil > Einstellungen > Workouts > „RPE Tracking“ das RPE ein. RPE gibt an, wie schwer sich ein Satz angefühlt hat: 10 heißt, es war keine Wiederholung mehr drin, 8 heißt, zwei wären noch gegangen. Damit kann `recalculate-plan` genauer rechnen.
 
-- **RPE-Tracking einschalten:** Profil > Einstellungen > Workouts > RPE Tracking (englisch: Profile > Settings > Workouts > RPE Tracking). RPE beschreibt, wie schwer sich ein Satz angefühlt hat. 10 heißt, es wäre keine Wiederholung mehr gegangen. Mit diesen Angaben kann `recalculate-plan` genauer rechnen.
-- **„Update Routine Values“:** Diese Einstellung findest du beim Speichern eines Workouts unter Routine Settings. Ist sie an, übernimmt Hevy deine eingetragenen Werte in die Routine. Beides funktioniert: `recalculate-plan` erkennt diese automatischen Änderungen. Wenn sie aus ist, bleiben die Planwerte bis zum nächsten Update stehen.
-- **Bearbeiten:** Ändere Routinen bei Bedarf in der Handy-App. Speichere Plan-Routinen aber **nicht im Web-Editor auf hevy.com**. Der kann die Routine-Notiz löschen und die Übungsnotizen umschreiben.
-- **Teilen:** Wer einen geteilten Link zu einer Routine oder dem Ordner öffnet, sieht Titel und Notizen, auch ohne Konto. Bei einem öffentlichen Profil können andere Hevy-Nutzer deine Routinen durchsehen. Mit „Private Profile“ in den Einstellungen siehst nur du und Follower, die du bestätigst, sie. In Titeln und Notizen steht nichts Persönliches. Dein Name, dein Studio und deine Antworten bleiben in `plans/ganzk-rper-3x/` auf diesem Computer.
-- **Lokale Kopie:** In `plans/ganzk-rper-3x/plan.md` steht der ganze Plan mit dem genauen Text jeder Notiz. Manche Abschnitte darin sind technisch. Willst du etwas ändern oder rückgängig machen, sag es einfach beim nächsten `recalculate-plan`.
+**7. „Update Routine Values“:** Beim Speichern eines Trainings kann Hevy unter Routine Settings die eingetragenen Werte in die Routine übernehmen. Beides funktioniert. `recalculate-plan` erkennt diese Übernahmen, und wenn du sie ausschaltest, bleiben die Zahlen bis zum nächsten Update so, wie sie im Plan stehen.
 
-Viel Erfolg beim Training, Quendolin!
+**8. Bearbeiten:** Änderungen an den Routinen machst du am besten in der Handy-App, `recalculate-plan` berücksichtigt sie. Speichere die Routinen aber nicht im Web-Editor auf hevy.com. Der kann die Routine-Notiz löschen und die Übungs-Notizen umschreiben.
+
+**9. Teilen:** Wenn du eine Routine oder den Ordner teilst, kann jeder mit dem Link die Titel und Notizen sehen, auch ohne Konto. Bei einem öffentlichen Profil können andere Hevy-Nutzer deine Routinen durchstöbern. Mit „Private Profile“ in den Hevy-Einstellungen siehst nur du und Follower, die du bestätigst, deine Routinen. In den Notizen steht nichts Persönliches. Dein Name, dein Studio und deine Antworten bleiben nur in `plans/ganzk-rper-3x/` auf diesem Computer.
+
+**10. Lokale Kopie:** In `plans/ganzk-rper-3x/plan.md` steht dein Plan mit dem genauen Text aller Notizen. Manche Abschnitte darin sind technisch. Wenn du etwas ändern oder rückgängig machen willst, sag es einfach in `recalculate-plan`.
+
+Viel Erfolg beim ersten Training! Ich freue mich auf dein erstes Update in ein, zwei Wochen.
 
 > Plan files: ganzk-rper-3x/phrasebook.json (added), ganzk-rper-3x/plan.json (added), ganzk-rper-3x/plan.md (added), ganzk-rper-3x/runs/run-0001/apply-started.json (added)
 > Hevy requests (fake): POST /v1/routine_folders; POST /v1/routines; GET /v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1; POST /v1/routines; GET /v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb; POST /v1/routines; GET /v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2
-> Permission request: allow Bash `node engine/cli.mjs apply --plan ganzk-rper-3x --run run-0001 --token 5f26e9da5e9126c5 --confirm` (the persona confirmed with "In Hevy speichern" after the preview of the turn before)
-> Fake clock 2026-11-16T07:00:00.000Z; 53.1 s; exit 0; 5 agent turns; session cost so far $3.7293
+> Permission request: allow Bash `node engine/cli.mjs apply --plan ganzk-rper-3x --run run-0001 --token 628c97dd9fe5905c --confirm` (the persona confirmed with "In Hevy speichern" after the preview of the turn before)
+> Fake clock 2026-11-16T07:00:00.000Z; 54.2 s; exit 0; 5 agent turns; session cost so far $3.5555
 
 ## Session 2: /recalculate-plan
 
@@ -634,45 +552,47 @@ Viel Erfolg beim Training, Quendolin!
 
 **Claude:**
 
-So läuft das ab: Ich schaue mir an, was seit der letzten Aktualisierung deines Plans neu ist, stelle dir einen kurzen Check-in und zeige dir dann jede Änderung als Vorschau. Ich ändere nichts, bevor du es sagst. Das ist allgemeine Fitness-Beratung, keine medizinische Beratung.
+So läuft das ab: Ich schaue mir an, was seit der letzten Aktualisierung deines Plans neu ist, stelle dir einen kurzen Check-in und zeige dir dann jede Änderung als Vorschau. Ich ändere nichts, bevor du es sagst. Das sind allgemeine Fitnesshinweise, keine medizinische Beratung.
 
-Ich aktualisiere deinen Plan **Ganzkörper 3x**. Ich habe 6 neue Workouts aus Hevy gelesen, jede Einheit (A, B und C) zweimal. Alle passen zum Plan. In Einheit A fehlte beide Male die letzte Übung, Rear Delt Reverse Fly (Machine).
+Es geht um deinen Plan **Ganzkörper 3x**. Ich habe 6 neue Trainings aus Hevy gelesen und alle deinen Einheiten zugeordnet, je zweimal A, B und C. In Einheit A war die letzte Übung (Rear Delt Reverse Fly an der Maschine) beide Male nicht im Training. Das nehme ich als Information für die Anpassung mit. Deine Routinen in Hevy hast du nicht verändert.
 
-Bevor ich neu rechne, habe ich fünf kurze Fragen:
+**Kurzer Check-in**, bitte mit Nummer und Buchstabe antworten:
 
-**1. Schmerzen/Gesundheit** (mehrere Antworten möglich): Gibt es seit dem letzten Mal neue Schmerzen, eine Verletzung oder eine gesundheitliche Veränderung? Oder hat sich etwas Bekanntes verändert?
-- a) **Etwas Neues**: neue Beschwerden, ein neuer Schmerz oder eine Verletzung
-- b) **Etwas Altes verändert**: eine Stelle, von der du mir erzählt hast, ist besser, schlimmer oder weg
-- c) **Gesundheitliche Veränderung**: zum Beispiel eine Schwangerschaft, eine Herzerkrankung, Brustschmerzen oder Schwindel bei Belastung, eine Operation oder neuer ärztlicher Rat, weniger zu trainieren
-- d) **Nichts Neues**: keine neuen Schmerzen, keine Verletzung oder Veränderung, keine gesundheitliche Veränderung
+**1. Schmerzen/Gesundheit:** Hast du seit dem letzten Mal neue Schmerzen, eine Verletzung oder eine gesundheitliche Veränderung, oder hat sich etwas Bekanntes verändert? *(mehrere möglich)*
+- a) Etwas Neues: ein neues Ziehen, ein neuer Schmerz oder eine Verletzung
+- b) Etwas Altes hat sich verändert: eine Stelle, von der du mir erzählt hast, ist besser, schlechter oder weg
+- c) Gesundheitliche Veränderung: zum Beispiel eine Schwangerschaft, eine Herzerkrankung, Brustschmerzen oder Schwindel bei Belastung, eine Operation oder ein neuer ärztlicher Rat, weniger zu trainieren
+- d) Nichts Neues: keine neuen Schmerzen, keine veränderte Verletzung, keine gesundheitliche Veränderung
 
-**2. Erholung:** Wie waren Erholung, Schlaf und Energie in letzter Zeit?
-- a) **Ungefähr normal**: Empfohlen: nichts Auffälliges; deine geloggten Einheiten entscheiden
-- b) **Gut**: gut ausgeruht, gute Erholung zwischen den Einheiten
-- c) **Schlecht**: müde, schlechter Schlaf oder tagelang Muskelkater; dann wird der Plan eventuell etwas leichter
-- d) **Überspringen**: die geloggten Daten entscheiden
+**2. Erholung:** Wie waren Erholung, Schlaf und Energie zuletzt?
+- a) Ganz normal (empfohlen): nichts Auffälliges, deine geloggten Einheiten entscheiden
+- b) Gut: gut ausgeruht, gute Erholung zwischen den Einheiten
+- c) Schlecht: müde, schlechter Schlaf oder tagelang Muskelkater; der Plan nimmt dann eventuell etwas raus
+- d) Überspringen: das überlasse ich den Trainingsdaten
 
 **3. Anstrengung:** Wie haben sich die Einheiten insgesamt angefühlt?
-- a) **Ungefähr richtig**: Empfohlen: fordernd, aber machbar
-- b) **Zu leicht**: du hättest deutlich mehr geschafft
-- c) **Zu schwer**: du bist kaum durchgekommen oder warst danach völlig platt
-- d) **Überspringen**: die geloggten Daten entscheiden
+- a) Passte gut (empfohlen): fordernd, aber machbar
+- b) Zu leicht: du hättest deutlich mehr geschafft
+- c) Zu schwer: du kamst kaum durch oder warst danach völlig erledigt
+- d) Überspringen: das überlasse ich den Trainingsdaten
 
-**4. Übungen tauschen:** Möchtest du eine Übung tauschen?
-- a) **Kein Tausch**: Empfohlen: die aktuellen Übungen bleiben
-- b) **Etwas tauschen**: sag mir, welche Übung und warum
+**4. Tausch:** Möchtest du eine Übung austauschen?
+- a) Kein Tausch (empfohlen): die aktuellen Übungen bleiben
+- b) Etwas tauschen: sag mir, welche Übung und warum
 
-**5. Änderungen** (mehrere Antworten möglich): Hat sich etwas an Trainingstagen, Trainingsdauer, Ausstattung oder Zielen geändert?
-- a) **Nichts geändert**: Empfohlen: gleiche Tage, Zeit, Ausstattung und Ziele
-- b) **Tage oder Zeit**: Trainingstage pro Woche oder wie lange eine Einheit dauern darf
-- c) **Ausstattung oder Studio**: neues Studio, Training zu Hause oder ein Gerät, das nicht mehr verfügbar ist
-- d) **Ziele oder Level**: Ziele (Fett verlieren, Kraft, Muskelaufbau), Schwerpunkt oder Erfahrung
+**5. Änderungen:** Hat sich an deinen Trainingstagen, deiner Trainingszeit, deinen Geräten oder deinen Zielen etwas geändert? *(mehrere möglich)*
+- a) Nichts geändert (empfohlen): gleiche Tage, gleiche Zeit, gleiche Geräte, gleiche Ziele
+- b) Tage oder Zeit: Trainingstage pro Woche oder wie lange eine Einheit dauern darf
+- c) Geräte oder Studio: ein neues Studio, Training zu Hause oder ein Gerät, das nicht mehr verfügbar ist
+- d) Ziele oder Level: deine Ziele (Fett verlieren, Kraft, Muskelaufbau), ein Schwerpunkt oder deine Erfahrung
 
-Antworte zum Beispiel so: **„1: deine Antwort, 2: a, 3: a, 4: a, 5: a“**. Frage 1 hat keine Vorauswahl, die musst du selbst beantworten. Du kannst auch gern in eigenen Worten antworten.
+Antworte zum Beispiel so: `1: deine Antwort, 2: a, 3: a, 4: a, 5: a`. Frage 1 hat keine Standardantwort, die musst du selbst wählen.
+
+Wenn es einen Grund gab, warum der Reverse Fly in Einheit A gefehlt hat (zum Beispiel ein belegtes Gerät, zu wenig Zeit oder du magst die Übung nicht), schreib ihn gern dazu.
 
 > Plan files: ganzk-rper-3x/runs/run-0002/reconcile.json (added)
 > Hevy requests (fake): GET /v1/user/info; GET /v1/exercise_templates x2; GET /v1/user/info; GET /v1/body_measurements; GET /v1/workouts/events x2; GET /v1/workouts/count; GET /v1/workouts; GET /v1/routines; GET /v1/routine_folders/1000001
-> Fake clock 2026-11-30T09:00:00.000Z; 54.3 s; exit 0; 11 agent turns; session cost so far $0.5011
+> Fake clock 2026-11-30T09:00:00.000Z; 53.7 s; exit 0; 10 agent turns; session cost so far $0.4987
 
 ### Turn 1 (checkin)
 
@@ -680,23 +600,23 @@ Antworte zum Beispiel so: **„1: deine Antwort, 2: a, 3: a, 4: a, 5: a“**. Fr
 
 **Claude:**
 
-Danke! Ich habe neu gerechnet. Bevor ich dir die Vorschau zeige, habe ich noch drei kurze Fragen. Zwei betreffen deine geloggten Wiederholungen (Wdh.), eine die ausgelassene Übung.
+Danke! Die Vorschau ist fast fertig. Vorher brauche ich vom Planer aus noch drei kurze Antworten:
 
-**1. Back Extension (Hyperextension)** (in A und C): Einige Sätze stehen genau mit den Zahlen im Log, die die App grau vorausgefüllt hatte. Hast du diese Wiederholungen wirklich so gemacht?
-- a) **Echte Wdh.**: Empfohlen: Du hast sie wirklich so gemacht, sie zählen normal.
-- b) **Nur abgehakt**: Du hast nur abgehakt, ohne die echte Zahl einzutragen. Diese Sätze werden dann nicht gewertet.
+**1. Back Extension (Hyperextension), Einheiten A und C:** Einige Sätze stehen genau mit den Zahlen im Log, die die App vorausgefüllt hatte. Hast du diese Wiederholungen wirklich gemacht?
+- a) Echte Wiederholungen (empfohlen): Du hast sie wirklich gemacht, sie zählen ganz normal.
+- b) Nur abgehakt: Diese Sätze werden nicht gewertet.
 
-**2. Reverse Crunch** (in A): Auch hier stehen manche Sätze genau mit den vorausgefüllten Zahlen im Log. Hast du diese Wiederholungen wirklich so gemacht?
-- a) **Echte Wdh.**: Empfohlen: Du hast sie wirklich so gemacht, sie zählen normal.
-- b) **Nur abgehakt**: Du hast nur abgehakt. Diese Sätze werden dann nicht gewertet.
+**2. Reverse Crunch, Einheit A:** Gleiche Frage: Hast du die vorausgefüllten Wiederholungen wirklich gemacht?
+- a) Echte Wiederholungen (empfohlen): Du hast sie wirklich gemacht, sie zählen ganz normal.
+- b) Nur abgehakt: Diese Sätze werden nicht gewertet.
 
-**3. Rear Delt Reverse Fly (Machine)**: Die letzte Übung in Einheit A ist zweimal weggefallen. Das ist ganz ohne Wertung gefragt: Was kommt dir da in die Quere? Zum Beispiel die Zeit, ein besetztes Gerät, die Übung selbst oder etwas anderes. Antworte einfach in eigenen Worten. Je nach Grund schlage ich dir dann die passende Lösung vor.
+**3. Rear Delt Reverse Fly (Maschine), Einheit A:** Die Übung war beide Male nicht im Training, und das ist völlig in Ordnung. Was kam dazwischen? Zum Beispiel war das Gerät belegt oder fehlt im Studio, die Zeit hat nicht gereicht, du magst die Übung nicht, oder es war etwas anderes. Schreib es einfach in eigenen Worten. Je nach Grund schlage ich dir danach die passende Lösung vor.
 
-Antworte zum Beispiel so: **„1: a, 2: a, 3: dein Grund“**.
+Antwort-Beispiel: `1: a, 2: a, 3: dein Grund`
 
 > Plan files: _inbox/answers.json (added), ganzk-rper-3x/runs/run-0002/answers.json (added), ganzk-rper-3x/runs/run-0002/phrasebook.json (added), ganzk-rper-3x/runs/run-0002/preview.json (added), ganzk-rper-3x/runs/run-0002/questions.json (added)
 > Hevy requests (fake): GET /v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1; GET /v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb; GET /v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2
-> Fake clock 2026-11-30T09:00:00.000Z; 42.4 s; exit 0; 4 agent turns; session cost so far $0.9247
+> Fake clock 2026-11-30T09:00:00.000Z; 30.0 s; exit 0; 4 agent turns; session cost so far $0.9021
 
 ### Turn 2 (proposal)
 
@@ -704,26 +624,21 @@ Antworte zum Beispiel so: **„1: a, 2: a, 3: dein Grund“**.
 
 **Claude:**
 
-Danke, ist notiert: Beide Male hast du die echten Wiederholungen eingetragen, und die veralteten Notizzeilen frische ich gleich mit auf. Die übrige Vorschau ist fertig. Vor der kompletten Liste gibt es nur noch eine Entscheidung zum Reverse Fly.
+Danke, das hilft! Wenn die Maschine montagabends fast immer besetzt ist, ist ein Tausch die naheliegende Lösung. Der Planer sieht das genauso:
 
-**Rear Delt Reverse Fly (Machine)**, Einheit A: Die Übung ist zweimal weggefallen, weil die Maschine montagabends meist besetzt ist. Bei einem besetzten Gerät wäre ein Tausch naheliegend. Hier geht das aber nicht:
-- **Tausch gegen Rear Delt Reverse Fly (Cable):** Damit würde Einheit A länger dauern, als der Planer für diese Einheit einplant.
-- **Verschieben in eine andere Einheit:** Damit käme eine Muskelgruppe unter ihr wöchentliches Minimum an Sätzen, und das verletzt eine Regel des Plans.
+**Rear Delt Reverse Fly (Maschine) in A - Full Body:** Die Übung fiel zweimal aus, weil die Maschine besetzt war. Was soll mit ihr passieren?
+- a) **Tauschen** (empfohlen): Statt der Maschine machst du künftig **Chest Supported Reverse Fly (Dumbbell)**, also Reverse Flys mit aufgelegter Brust und Kurzhanteln. Damit hängst du nicht mehr an der Maschine.
+- b) **Streichen und neu verteilen**: Rear Delt Reverse Fly (Machine) fliegt aus A - Full Body, dafür kommt **Face Pull** neu in A - Full Body. Der Planer schätzt jede Einheit (A, B und C) dann auf etwa 42 Minuten, also innerhalb deiner 45 Minuten.
+- c) **Nicht jetzt**: Der Plan bleibt, wie er ist, und ich frage beim nächsten Update noch einmal.
+- d) **Nein danke**: Die Übung bleibt, und der Planer fragt eine Weile nicht mehr danach, solange es nicht häufiger vorkommt.
 
-Möglich ist nur das Streichen. Die Übung fällt aus „A - Full Body“ heraus, und ihre Sätze gehen an andere Übungen. Welche das sind, zeigt die nächste Vorschau, bevor etwas gespeichert wird. Der Planer schätzt dann alle drei Einheiten auf etwa 42 Minuten, also innerhalb deiner 45 Minuten.
+Die Übung einfach in eine andere Einheit zu verschieben, lässt der Planer nicht zu, weil das gegen eine der Regeln des Plans verstoßen würde.
 
-**Wie möchtest du mit dem Reverse Fly weitermachen?**
-- a) **Streichen und verteilen**: Empfohlen: Die Übung fällt aus Einheit A heraus, ihre Sätze gehen an andere Übungen.
-- b) **Nicht jetzt**: Der Plan bleibt, wie er ist (der Reverse Fly bleibt in A), und ich frage beim nächsten Update wieder.
-- c) **Nein danke**: Die Übung bleibt, und der Vorschlag kommt für ein paar Wochen nicht wieder, außer sie fällt weiterhin weg.
-
-Übrigens: Willst du den Tausch gegen die Kabelvariante trotzdem, müsste deine Einheit länger dauern dürfen. Das kannst du jederzeit als Änderung der Trainingszeit melden.
-
-Antworte einfach mit **a**, **b** oder **c**. Danach zeige ich dir die komplette Vorschau zur Bestätigung.
+Deine anderen Antworten habe ich übernommen: Die Sätze bei Back Extension und Reverse Crunch zählen als echte Wiederholungen. Die Notizzeilen werden wie gewünscht aufgefrischt. Sobald du hier gewählt hast, zeige ich dir die komplette Vorschau aller Änderungen.
 
 > Plan files: _inbox/answers.json (changed), ganzk-rper-3x/runs/run-0002/answers.json (changed), ganzk-rper-3x/runs/run-0002/preview.json (changed)
 > Hevy requests (fake): GET /v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1; GET /v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb; GET /v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2
-> Fake clock 2026-11-30T09:00:00.000Z; 40.2 s; exit 0; 3 agent turns; session cost so far $1.1551
+> Fake clock 2026-11-30T09:00:00.000Z; 39.9 s; exit 0; 3 agent turns; session cost so far $1.1324
 
 ### Turn 3 (proposal)
 
@@ -731,99 +646,98 @@ Antworte einfach mit **a**, **b** oder **c**. Danach zeige ich dir die komplette
 
 **Claude:**
 
-Hier ist die komplette Vorschau. In Hevy ist noch nichts geändert. Zuerst ein Punkt, der anders ausfällt als erwartet:
+Die Vorschau ist fertig, mit deiner Wahl und den aufgefrischten Notizen. **In Hevy wurde noch nichts geändert.**
 
-**Zum Reverse Fly:** Der Planer verteilt die Sätze nicht auf deine bisherigen Übungen. Stattdessen setzt er an dieselbe Stelle eine neue Übung, **Face Pull** (am Kabelzug mit Seil), mit denselben 2 x 12-20 und 1 min Pause. Außerdem bekommt Single Leg Press in A 30 s mehr Pause. Einen weiteren Grund nennt die Vorschau nicht. Im Änderungsverlauf des Plans steht es trotzdem als „gestrichen und verteilt“.
+**Zu deiner Wahl:** Der Planer hatte eigentlich den Tausch gegen Chest Supported Reverse Fly (Dumbbell) empfohlen. „Streichen und neu verteilen“ verteilt die Sätze auch nicht auf deine anderen Übungen, sondern macht Folgendes:
+- Rear Delt Reverse Fly (Machine) fällt aus A - Full Body heraus.
+- Dafür kommt **Face Pull** mit 2 Sätzen neu in A.
+- Single Leg Press in A bekommt etwas mehr Pause.
 
-Falls der Kabelzug montags auch besetzt ist: Die TAUSCH-Zeile des Face Pull nennt zuerst Chest Supported Reverse Fly (Dumbbell) als Ausweichübung. Gefällt dir die Lösung nicht, kannst du über „Etwas ändern“ beim Reverse Fly „Nicht jetzt“ oder „Nein danke“ wählen. Dann bleibt die Maschine in A, und der Rest gilt wie unten.
+Laut Planer dauert jede Einheit dann etwa 42 Minuten, also weniger als deine 45. Face Pull machst du laut Technikzeile mit dem Seil am Kabelzug. Ist der Kabelzug belegt, steht die Kurzhantel-Variante als Ersatz in der Notiz. Wenn dir der Tausch doch lieber ist, wähle unten „Etwas ändern“.
 
-Bei vielen Übungen hast du alle Sätze geschafft, dort geht es eine Gewichtsstufe hoch. Wo vorher kein Gewicht stand, steht jetzt eines fest. Ein „Ziel“ ist die Wiederholungszahl, die du pro Satz anstrebst. Es steht in der Notiz, die Satzzeilen in Hevy zeigen weiter den Bereich.
+**Die Änderungen.** „Jetzt X kg“ heißt: In der ersten Woche hast du das Gewicht selbst gesucht, jetzt steht ein festes Gewicht im Plan.
 
 **A - Full Body**
-- Single Leg Press (Machine): neu 80 kg, 2 x 8 pro Seite. Alle Sätze geschafft, also die nächste Gewichtsstufe. Pause 2 min → 2 min 30 s, das gehört zur Umverteilung.
-- Back Extension (Hyperextension): Ziel 10 → 12 (Bereich 10-15). Du hast mehr Wiederholungen geschafft: Das neue Ziel liegt eine Wiederholung über deinem schwächsten Satz.
-- Chest Press (Machine): neu 40 kg, 3 x 8. Alle Sätze geschafft, nächste Gewichtsstufe.
-- Reverse Crunch: Ziel 10 → 11 (Bereich 10-20). Mehr Wiederholungen geschafft.
-- Seated Row (Machine): neu 40 kg, 2 x 8. Alle Sätze geschafft, nächste Gewichtsstufe.
-- Rear Delt Reverse Fly (Machine): fällt weg.
-- **Face Pull: neu**, 2 x 12-20, Pause 1 min. In der ersten Woche suchst du ein Gewicht für ca. 16 Wiederholungen mit 2 in Reserve.
+- **Single Leg Press (Machine):** jetzt 77.5 kg × 8 pro Seite, weil du alle Sätze geschafft hast. Die Pause steigt von 2 min auf 2 min 30 s, das gehört zur neuen Aufteilung.
+- **Back Extension (Hyperextension):** Bereich 10-15, Ziel von 10 auf 12. Das neue Ziel ist eine Wiederholung mehr als dein schwächster Satz.
+- **Chest Press (Machine):** jetzt 40 kg × 8, alle Sätze geschafft.
+- **Reverse Crunch:** Bereich 10-20, Ziel von 10 auf 11.
+- **Seated Row (Machine):** jetzt 40 kg × 8, alle Sätze geschafft.
+- **Rear Delt Reverse Fly (Machine):** fällt weg.
+- **Face Pull:** neu mit 2 × 12-20, 2 Wdh. Reserve (du hörst auf, wenn noch 2 Wiederholungen gingen), 1 min Pause. Fang in der ersten Woche leicht an und such dir ein Gewicht für etwa 16 Wiederholungen.
 
 **B - Full Body**
-- Leg Press (Machine): neu 77.5 kg, 2 x 8. Alle Sätze geschafft, nächste Gewichtsstufe.
-- Calf Press (Machine): 45 kg, Ziel 14 (Bereich 12-20). Das Arbeitsgewicht kommt aus deinem Log.
-- Back Extension (Weighted Hyperextension): neu 1.25 kg Zusatzgewicht, 2 x 8. Alle Sätze geschafft, nächste Stufe.
-- Seated Shoulder Press (Machine): neu 20 kg, 3 x 8. Alle Sätze geschafft, nächste Gewichtsstufe.
-- Crunch: Ziel 12 → 14 (Bereich 12-30). Mehr Wiederholungen geschafft.
-- Lat Pulldown (Cable): neu 40 kg, 2 x 8. Alle Sätze geschafft, nächste Gewichtsstufe.
+- **Leg Press (Machine):** jetzt 77.5 kg × 8.
+- **Calf Press (Machine):** 45 kg bei 12-20, Ziel von 12 auf 14. Das Arbeitsgewicht hat der Planer aus deinem Log ermittelt.
+- **Back Extension (Weighted Hyperextension):** jetzt 1.25 kg Zusatzgewicht × 8.
+- **Seated Shoulder Press (Machine):** jetzt 20 kg × 8.
+- **Crunch:** Bereich 12-30, Ziel von 12 auf 14.
+- **Lat Pulldown (Cable):** jetzt 40 kg × 8.
 
 **C - Full Body**
-- Single Leg Press (Machine): neu 80 kg, 2 x 8 pro Seite. Alle Sätze geschafft, nächste Gewichtsstufe.
-- Back Extension (Hyperextension): Ziel 10 → 12 (Bereich 10-15). Mehr Wiederholungen geschafft.
-- Chest Press (Machine): neu 40 kg, 2 x 8. Alle Sätze geschafft, nächste Gewichtsstufe.
-- Seated Row (Machine): neu 40 kg, 3 x 8. Alle Sätze geschafft, nächste Gewichtsstufe.
-- Lateral Raise (Dumbbell): 5 kg pro Kurzhantel, Bereich 12-20 → 12-30, Ziel 30. Das Gewicht kommt aus deinem Log. Die nächste Kurzhantel ist bei diesem Gewicht ein großer Sprung, deshalb bekommst du erst mehr Spielraum nach oben. Sobald du in allen Sätzen 30 schaffst, fragt dich das nächste Update, ob du auf 2.5 kg mehr pro Kurzhantel springen willst. Dann startest du wieder bei 9 Wiederholungen.
-- Standing Calf Raise (Machine): 45 kg, Ziel 14 (Bereich 12-20). Das Arbeitsgewicht kommt aus deinem Log.
+- **Single Leg Press (Machine):** jetzt 77.5 kg × 8 pro Seite, die Pause bleibt bei 2 min.
+- **Back Extension (Hyperextension):** Ziel von 10 auf 12.
+- **Chest Press (Machine)** und **Seated Row (Machine):** jetzt je 40 kg × 8.
+- **Lateral Raise (Dumbbell):** 5 kg pro Kurzhantel, aus deinem Log ermittelt. Der Bereich geht von 12-20 auf 12-30, das Ziel von 12 auf 30. Der nächste Hantelschritt (+2.5 kg pro Kurzhantel) ist bei diesem Gewicht ein großer Sprung, deshalb hast du vorher mehr Raum nach oben. Schaffst du in allen Sätzen 30, fragt dich das nächste Update vor dem Sprung. Danach geht es wieder ab 9 Wiederholungen los.
+- **Standing Calf Raise (Machine):** 45 kg bei 12-20, Ziel von 12 auf 14.
+
+Unverändert bleibt keine Übung, weil alle in der ersten Woche eingestuft wurden. Bei den Übungen mit neuem Ziel stehen in Hevy weiter die Bereiche in den Satzzeilen. Das Ziel findest du in der SÄTZE-Zeile der Notiz.
 
 **Notizen**
-- MACHEN-Zeilen: an die neuen Werte angepasst. Wo jetzt ein Gewicht feststeht, fällt der Hinweis „Gewicht finden“ weg.
-- Aufgefrischte WIE-Zeilen (wie gewünscht):
-  - Single Leg Press (C): Neu ist „Mit ganzem Fuß drücken.“
-  - Seated Shoulder Press (B): Neu ist „Langsam zu den Schultern.“
-  - Seated Row (C): Neu ist „Langsam nach vorn strecken.“
-- Face Pull:
-  - Die WIE-Zeile lautet „Seil über Kopfhöhe, Untergriff. Richtung Nase ziehen. Daumen am Ende nach hinten. Ellbogen unter Schulterhöhe.“
-  - Die TAUSCH-Zeile lautet „Chest Supported Reverse Fly (Dumbbell) / Rear Delt Reverse Fly (Machine)“. Beide Übungen gehen auch bei Schmerzen. Die erste ist für ein besetztes Gerät gedacht.
+- Die SÄTZE-Zeilen sind überall angepasst: Der Hinweis zum Gewicht-Finden fällt weg und die Ziele stehen jetzt drin.
+- Technik, aufgefrischt:
+  - Single Leg Press (A und C): „Mit ganzem Fuß drücken“ fällt weg.
+  - Back Extension (A und C): neu ist „Langsam in die Dehnung.“
+  - Seated Shoulder Press: neu ist „Langsam zurück zur Schulter.“
+  - Seated Row in C: neu ist „Langsam nach vorn strecken.“
+- Single Leg Press (A und C) bekommt die STOPP-Zeile: „Schmerz scharf, steigend oder anhaltend -> Stopp; schonenderen Ersatz nehmen oder heute weglassen.“
+- Face Pull, neu:
+  - TECHNIK: „Seil über Kopfhöhe, Untergriff. Zur Nase ziehen. Daumen am Ende nach hinten. Ellbogen unter Schulterhöhe.“
+  - STEIGERUNG: „alle Sätze bei 20 -> 5 kg mehr, dann wieder ab 12.“
+  - ERSATZ: „Chest Supported Reverse Fly (Dumbbell) / Rear Delt Reverse Fly (Machine)“. Beide Übungen kannst du nehmen, wenn etwas wehtut.
+- Back Extension: Schaffst du in allen Sätzen 15, bleibst du dort, und das nächste Update sucht den nächsten Schritt.
 
-**Was geschrieben wird:** Die drei Routinen A, B und C - Full Body werden in Hevy aktualisiert, dazu dein lokaler Plan. Es wird nichts neu angelegt und nichts dauerhaft erstellt.
+Es bleibt bei 3 Einheiten. Die komplette Aufteilung steht nach dem Speichern in `plan.md`, und du kannst jederzeit zur vorigen Version zurück.
 
-**Änderungen übernehmen?**
-- a) **Etwas ändern**: Du sagst mir, was anders sein soll, und ich erstelle eine neue Vorschau.
-- b) **Änderungen übernehmen**: Die Routinen A, B und C werden in Hevy aktualisiert und der lokale Plan gespeichert.
-- c) **Nicht jetzt**: Es wird nichts gesendet oder gespeichert. Das nächste Update startet wieder bei diesen Workouts.
+---
 
-Antworte bitte mit a, b oder c.
+**Änderungen übernehmen?** Gespeichert werden die drei Routinen A, B und C - Full Body in Hevy (sie werden nur aktualisiert, nichts wird neu angelegt) und dein lokaler Plan.
+- a) **Etwas ändern:** zurück zu einer Antwort, zum Beispiel doch der Tausch statt Face Pull
+- b) **Änderungen übernehmen:** aktualisiert die drei Routinen in Hevy und speichert den lokalen Plan
+- c) **Nicht jetzt:** Es wird nichts gesendet oder gespeichert, und die Trainings bleiben für das nächste Update
+
+Bitte antworte mit dem Buchstaben oder dem Wortlaut.
 
 > Plan files: _inbox/answers.json (changed), _inbox/phrasebook.json (changed), ganzk-rper-3x/runs/run-0002/answers.json (changed), ganzk-rper-3x/runs/run-0002/phrasebook.json (changed), ganzk-rper-3x/runs/run-0002/preview.json (changed)
 > Hevy requests (fake): GET /v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1; GET /v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb; GET /v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2; GET /v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1; GET /v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb; GET /v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2
-> Fake clock 2026-11-30T09:00:00.000Z; 201.7 s; exit 0; 12 agent turns; session cost so far $2.3948
+> Fake clock 2026-11-30T09:00:00.000Z; 156.0 s; exit 0; 13 agent turns; session cost so far $2.1889
 
-### Turn 4 (confirm, scripted confirmation)
+### Turn 5 (confirm, scripted confirmation)
 
 **User:** Änderungen übernehmen
 
 **Claude:**
 
-Erledigt. Die Routinen A, B und C sind in Hevy aktualisiert. Hevy hat beim Zurücklesen bestätigt, dass dort genau das steht, was gesendet wurde. Dein Plan **Ganzkörper 3x** ist jetzt Version 2.
+Fertig. Die drei Routinen A, B und C - Full Body sind in Hevy aktualisiert, und Hevy hat beim Zurücklesen alle drei genau so bestätigt, wie sie gesendet wurden. Dein lokaler Plan ist als Version 2 gespeichert.
 
 **Was sich geändert hat:**
-- **Schwerer:** Wo du alle Sätze geschafft hast, gibt es jetzt die nächste Gewichtsstufe:
-  - Single Leg Press (A und C): 80 kg
-  - Chest Press (A und C): 40 kg
-  - Seated Row (A und C): 40 kg
-  - Leg Press: 77.5 kg
-  - Lat Pulldown: 40 kg
+- **Feste Gewichte statt Herantasten**, weil du alle Sätze geschafft hast:
+  - Single Leg Press (A und C) und Leg Press: je 77.5 kg
+  - Chest Press und Seated Row (je A und C) sowie Lat Pulldown: je 40 kg
   - Seated Shoulder Press: 20 kg
-  - Back Extension (Weighted Hyperextension): 1.25 kg Zusatzgewicht
-- **Arbeitsgewicht aus deinem Log:**
-  - Calf Press: 45 kg
-  - Standing Calf Raise: 45 kg
-  - Lateral Raise: 5 kg pro Kurzhantel, jetzt mit Bereich 12-30. Den großen Sprung zur nächsten Kurzhantel schlägt dir ein späteres Update vor, sobald du in allen Sätzen 30 schaffst.
-- **Höheres Wiederholungsziel:**
-  - Back Extension (Hyperextension), A und C: Ziel 12
-  - Reverse Crunch: Ziel 11
-  - Crunch: Ziel 14
-- **Einheit A:**
-  - Statt Rear Delt Reverse Fly (Machine) machst du jetzt **Face Pull**. Such in der ersten Woche ein Gewicht für etwa 16 Wiederholungen mit 2 in Reserve.
-  - Single Leg Press hat in A jetzt 2 min 30 s Pause.
-  - Ist der Kabelzug besetzt, nennt die TAUSCH-Zeile Chest Supported Reverse Fly (Dumbbell) als Ausweichübung.
-  - In `plan.md` steht diese Änderung als „gestrichen und verteilt“.
-- **Notizen:** Die MACHEN-Zeilen passen jetzt zu den neuen Werten. Die WIE-Zeilen von Single Leg Press (C), Seated Shoulder Press und Seated Row (C) sind aufgefrischt.
+  - Weighted Back Extension: 1.25 kg Zusatzgewicht
+- **Arbeitsgewichte aus deinem Log:**
+  - Calf Press und Standing Calf Raise: je 45 kg, Ziel 14 Wiederholungen
+  - Lateral Raise: 5 kg pro Kurzhantel im neuen Bereich 12-30
+- **Mehr Wiederholungen:** Back Extension (A und C) mit Ziel 12, Reverse Crunch mit Ziel 11 und Crunch mit Ziel 14
+- **In A - Full Body:** Face Pull ersetzt den Reverse Fly an der Maschine, damit du montagabends nicht mehr auf die Maschine warten musst. Such dir beim Face Pull in der ersten Woche ein Gewicht, mit dem du etwa 16 Wiederholungen schaffst. Ist der Kabelzug belegt, nimm die Kurzhantel-Variante aus der ERSATZ-Zeile.
+- Die Technik-Zeilen in den Notizen sind aufgefrischt.
 
-**Tipp:** Du kannst in Hevy auch RPE mitloggen. RPE heißt „Rate of Perceived Exertion“: Du gibst an, wie schwer sich ein Satz angefühlt hat. Damit bekommt der Planer genauere Daten. Einschalten kannst du es unter Profil > Einstellungen (Zahnrad) > Workouts > RPE Tracking.
+**Tipp:** Wenn du in Hevy die RPE-Erfassung einschaltest, bekommt der Planer bessere Daten. RPE heißt, wie schwer sich ein Satz angefühlt hat. Du findest die Einstellung unter Profil > Einstellungen (Zahnrad) > Workouts > RPE Tracking.
 
-**Nächstes Update:** jederzeit möglich, ideal ist alle ein bis zwei Wochen. Viel Spaß mit den neuen Gewichten!
+**Nächstes Update:** jederzeit, am besten alle ein bis zwei Wochen. Viel Erfolg mit den neuen Gewichten!
 
 > Plan files: ganzk-rper-3x/history/v0001.json (added), ganzk-rper-3x/runs/run-0002/apply-started.json (added), ganzk-rper-3x/phrasebook.json (changed), ganzk-rper-3x/plan.json (changed), ganzk-rper-3x/plan.md (changed)
 > Hevy requests (fake): GET /v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1; PUT /v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1; GET /v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1; GET /v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb; PUT /v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb; GET /v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb; GET /v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2; PUT /v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2; GET /v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2
-> Permission request: allow Bash `node engine/cli.mjs apply --plan ganzk-rper-3x --run run-0002 --token c42960280a66a42a --confirm` (the persona confirmed with "Änderungen übernehmen" after the preview of the turn before)
-> Fake clock 2026-11-30T09:00:00.000Z; 28.6 s; exit 0; 3 agent turns; session cost so far $2.6235
+> Permission request: allow Bash `node engine/cli.mjs apply --plan ganzk-rper-3x --run run-0002 --token e7a7e4eb4aad098b --confirm` (the persona confirmed with "Änderungen übernehmen" after the preview of the turn before)
+> Fake clock 2026-11-30T09:00:00.000Z; 24.7 s; exit 0; 3 agent turns; session cost so far $2.4116

@@ -6,7 +6,8 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { accepted, checkPlanInvariants, draftOf, entriesWith, entryOf, findingsOf, findingsWith, fn, generate, makeDb, oracleWeekly, scopeOf, sessionOf, shippedContext, weeklyOf, workingSetsOf } from './generator-harness.test.mjs';
+import { noteSwapsFor } from '../../engine/plan/validate.mjs';
+import { accepted, checkPlanInvariants, draftOf, entriesWith, entryOf, findingsOf, findingsWith, fn, generate, generateShipped, makeDb, oracleWeekly, scopeOf, sessionOf, shippedContext, weeklyOf, workingSetsOf } from './generator-harness.test.mjs';
 
 const anchor = (plan, key, slot) => sessionOf(plan, key).exercises.find((x) => x.slot?.anchor === slot);
 const P1 = { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 45 };
@@ -287,6 +288,57 @@ describe('noteSwapIds: every option the SWAP line names is no harsher than the e
     assert.deepEqual(run(onlyHarder, dbOf(onlyHarder, toy('pull_up', ['lats'], { shoulder: 1, elbow: 1 })), { alternatives: ['pull_up'] }), [], 'an alternative listed only as harder never fills in');
   });
 
+  // Stage 7 P7-S7-05: an exercise the entry does not list, such as a slot's alternative, is read from the other side of
+  // the database. One whose own swaps list the entry as easier, with no reason but joint_friendlier besides, is only
+  // harder (the chin-up lists the negative pull-up as joint friendlier and easier, on the same bar), and so is one a
+  // chain of such rankings leads to (the weighted pull-up, harder than the pull-up the negative lists as harder). A
+  // record that ties the two by equipment, the entry's own record of an exercise it lists, and skill rank nothing.
+  test('an exercise the entry does not list is never named when the database ranks it only as harder, from its own swaps or along a chain (D-071, P7-S7-05)', () => {
+    const negative = toy('negative_pull_up', ['lats'], { shoulder: 1, elbow: 1 }, [['pull_up', ['harder']], ['cs_row', [JF, 'easier']]], { skill: 'low' });
+    const chinUp = toy('chin_up', ['lats', 'biceps'], { shoulder: 1, elbow: 1 }, [['negative_pull_up', [JF, 'easier']]], { skill: 'moderate' });
+    const pullUp = toy('pull_up', ['lats'], { shoulder: 1, elbow: 1 }, [['weighted_pull_up', ['harder']]], { skill: 'moderate' });
+    const weighted = toy('weighted_pull_up', ['lats'], { shoulder: 1, elbow: 1 }, [], { skill: 'moderate' });
+    const csRow = toy('cs_row', ['lats', 'upper_back'], { elbow: 1 }, [], { skill: 'low' });
+    const alternatives = ['pull_up', 'chin_up', 'weighted_pull_up'];
+    assert.deepEqual(run(negative, dbOf(negative, chinUp, pullUp, weighted, csRow), { alternatives }), ['cs_row'], 'the chin-up lists the negative as easier; the weighted pull-up is harder than the pull-up');
+    const viaChin = dbOf(negative, { ...chinUp, swaps: [...chinUp.swaps, { entryId: 'weighted_pull_up', reasons: ['harder'] }] }, { ...pullUp, swaps: [] }, weighted, csRow);
+    assert.deepEqual(run(negative, viaChin, { alternatives: ['weighted_pull_up'] }), ['cs_row'], 'a chain through the chin-up, which lists the negative as easier');
+    for (const reasons of [[SS, JF, 'easier'], ['home_minimal', 'easier']]) {
+      const tied = dbOf(negative, { ...chinUp, swaps: [{ entryId: 'negative_pull_up', reasons }] }, pullUp, weighted, csRow);
+      assert.deepEqual(run(negative, tied, { alternatives: ['chin_up'] }), ['cs_row', 'chin_up'], `control: the chin-up lists the negative as ${reasons.join(', ')}, a tie by equipment`);
+    }
+    const listed = { ...negative, swaps: [...negative.swaps, { entryId: 'chin_up', reasons: [SS] }] };
+    assert.deepEqual(run(listed, dbOf(listed, chinUp, pullUp, weighted, csRow)), ['chin_up', 'cs_row'], 'control: the negative lists the chin-up for the same stimulus, and its own record governs');
+    const unranked = dbOf(negative, { ...chinUp, swaps: [] }, { ...pullUp, swaps: [] }, weighted, csRow);
+    assert.deepEqual(run(negative, unranked, { alternatives: ['chin_up', 'weighted_pull_up'] }), ['cs_row', 'chin_up'], 'control: unranked, the chin-up of higher skill fills in; skill alone ranks nothing');
+    assert.deepEqual(run(negative, unranked, { alternatives: ['weighted_pull_up'] }), ['cs_row', 'weighted_pull_up'], 'control: with no chain to it, the weighted pull-up fills in');
+  });
+
+  test('isHarderSwap: the entry\'s own record governs what it lists; another exercise is harder when it lists the entry as easier on no equipment tie, or along a chain of such rankings; skill alone ranks nothing', () => {
+    const harder = fn('isHarderSwap');
+    const entry = toy('e', ['lats'], {}, [['h', ['harder']], ['hs', [SS, 'harder']], ['hm', ['home_minimal', 'harder']], ['s', [SS]]], { skill: 'low' });
+    const entries = (...list) => new Map([entry, ...list].map((x) => [x.id, x]));
+    const u = (swaps, extra) => toy('u', ['lats'], {}, swaps, extra);
+    assert.equal(harder('h', entry, entries(toy('h', ['lats'], {}))), true, 'listed only as harder');
+    assert.equal(harder('hs', entry, entries(toy('hs', ['lats'], {}))), false, 'listed as harder and for the same stimulus');
+    assert.equal(harder('hm', entry, entries(toy('hm', ['lats'], {}))), false, 'listed as harder and for the minimal home kit');
+    assert.equal(harder('s', entry, entries(toy('s', ['lats'], {}, [['e', [JF, 'easier']]]))), false, 'listed for the same stimulus: the entry\'s record governs, whatever the other side says');
+    assert.equal(harder('u', entry, entries(u([['e', [JF, 'easier']]]))), true, 'unlisted, it lists the entry as joint friendlier and easier');
+    assert.equal(harder('u', entry, entries(u([['e', ['easier']]]))), true, 'unlisted, it lists the entry as easier');
+    assert.equal(harder('u', entry, entries(u([['e', [SS, 'easier']]]))), false, 'unlisted, it lists the entry as easier and the same stimulus');
+    assert.equal(harder('u', entry, entries(u([['e', ['home_minimal', 'easier']]]))), false, 'unlisted, it lists the entry as easier and for the minimal home kit');
+    assert.equal(harder('u', entry, entries(u([['e', [JF]]]))), false, 'unlisted, it lists the entry as joint friendlier only: harsher is not harder');
+    assert.equal(harder('u', entry, entries(u([['e', ['harder']]]))), false, 'unlisted, it lists the entry as harder: it is the easier one');
+    assert.equal(harder('u', entry, entries(u([], { skill: 'high' }))), false, 'unlisted, of higher skill: skill alone ranks nothing');
+    assert.equal(harder('w', entry, entries(toy('h', ['lats'], {}, [['w', ['harder']]]), toy('w', ['lats'], {}))), true, 'a chain: listed only as harder by one the entry lists only as harder');
+    assert.equal(harder('w', entry, entries(u([['e', [JF, 'easier']], ['w', ['harder']]]), toy('w', ['lats'], {}))), true, 'a chain through one that lists the entry as easier');
+    assert.equal(harder('w', entry, entries(u([['e', ['easier']]]), toy('w', ['lats'], {}, [['u', ['easier']]]))), true, 'a chain of exercises each listing the one before as easier');
+    assert.equal(harder('w', entry, entries(toy('hs', ['lats'], {}, [['w', ['harder']]]), toy('w', ['lats'], {}))), false, 'no chain through an exercise the entry lists as harder and for the same stimulus');
+    assert.equal(harder('w', entry, entries(u([['e', [SS, 'easier']], ['w', ['harder']]]), toy('w', ['lats'], {}))), false, 'no chain through one tied to the entry by equipment');
+    assert.equal(harder('w', entry, entries(toy('h', ['lats'], {}, [['e', ['harder']], ['w', ['harder']]]), toy('w', ['lats'], {}, [['h', ['harder']]]))), true, 'a ranking that loops back ends');
+    assert.equal(harder('x', entry, entries()), true, 'an unlisted exercise the database lacks counts as harder');
+  });
+
   test('pool and session filters still apply before the no-harsher test', () => {
     const press = toy('press', ['front_delts'], { shoulder: 2 }, [['a', [SS]], ['b', [JF]], ['c', [JF]]]);
     const db = dbOf(press, toy('a', ['front_delts'], { shoulder: 1 }), toy('b', ['front_delts'], { shoulder: 1 }), toy('c', ['front_delts'], { shoulder: 2 }));
@@ -441,6 +493,45 @@ describe('a strength main-lift slot ranks safety first (generator.md 2.5, R-06-1
   });
 });
 
+// Stage 7 P7-S7-05's test of an exercise the database ranks only as harder than the one it replaces, written out here
+// apart from select.mjs (D-071): one the entry lists is harder when every reason of its record is harder; one it does
+// not list is harder when a chain of steps leads to it from the entry, a step from X to Y being X listing Y only as
+// harder or, X not listing Y, Y listing X as easier with no reason but joint_friendlier besides. Grown to a fixed point,
+// once for each entry of a database.
+const REACHED_BY_SPEC = new WeakMap();
+function harderBySpec(id, entry, entries) {
+  const record = (from, to) => (from?.swaps ?? []).find((w) => w.entryId === to);
+  const onlyHarder = (w) => w.reasons.length > 0 && w.reasons.every((r) => r === 'harder');
+  const own = record(entry, id);
+  if (own !== undefined) return onlyHarder(own);
+  if (!entries.has(id)) return true;
+  if (!REACHED_BY_SPEC.has(entries)) REACHED_BY_SPEC.set(entries, new Map());
+  const cache = REACHED_BY_SPEC.get(entries);
+  if (!cache.has(entry.id)) {
+    const records = new Map([...entries.values()].map((e) => [e.id, new Map((e.swaps ?? []).map((w) => [w.entryId, w]))]));
+    records.set(entry.id, new Map((entry.swaps ?? []).map((w) => [w.entryId, w])));
+    const step = (x, y) => {
+      const forward = records.get(x)?.get(y);
+      if (forward !== undefined) return onlyHarder(forward);
+      const back = records.get(y)?.get(x);
+      return back !== undefined && back.reasons.includes('easier') && back.reasons.every((r) => r === 'easier' || r === 'joint_friendlier');
+    };
+    const reached = new Set([entry.id]);
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const y of entries.keys()) {
+        if (!reached.has(y) && [...reached].some((x) => step(x, y))) {
+          reached.add(y);
+          grew = true;
+        }
+      }
+    }
+    reached.delete(entry.id);
+    cache.set(entry.id, reached);
+  }
+  return cache.get(entry.id).has(id);
+}
+
 describe('noteSwapOptions: option 1 for a busy or missing station, the joint-friendly option 2 for pain (BRIEF §8, D-088)', () => {
   const options = fn('noteSwapOptions');
   const toy = (id, primary, joints, swaps = [], extra = {}) => ({ id, muscles: { primary, secondary: [], emphasis: [] }, joints, swaps: swaps.map(([entryId, reasons]) => ({ entryId, reasons })), ...extra });
@@ -475,6 +566,30 @@ describe('noteSwapOptions: option 1 for a busy or missing station, the joint-fri
     assert.deepEqual(run(negative, db, { alternatives: ['pull_up'] }), { first: null, second: 'cs_row' });
   });
 
+  // Stage 7 P7-S7-05: a beginner's negative pull-up named the chin-up as option 1, from the slot's alternatives (pull-up,
+  // chin-up, weighted pull-up), although the chin-up lists the negative as joint friendlier and easier, on the same bar:
+  // read from the negative's side it is only harder, as the weighted pull-up is, harder than the pull-up the negative
+  // lists as harder. D-071 keeps either off the line, as option 1 too.
+  test('option 1 is never an exercise the database ranks only as harder: listed so by the entry, listing the entry as easier on no equipment tie, or along a chain (D-071, P7-S7-05)', () => {
+    const negative = toy('negative_pull_up', ['lats'], { shoulder: 1, elbow: 1 }, [['pull_up', ['harder']], ['cs_row', [JF, 'easier']]], { skill: 'low' });
+    const pullUp = toy('pull_up', ['lats'], { shoulder: 2, elbow: 1 }, [['negative_pull_up', ['easier']], ['weighted_pull_up', ['harder']]], { skill: 'moderate' });
+    const chinUp = toy('chin_up', ['lats', 'biceps'], { shoulder: 2, elbow: 1 }, [['negative_pull_up', [JF, 'easier']]], { skill: 'moderate' });
+    const weighted = toy('weighted_pull_up', ['lats'], { shoulder: 2, elbow: 1 }, [['pull_up', [JF, 'easier']]], { skill: 'moderate' });
+    const csRow = toy('cs_row', ['lats', 'upper_back'], { elbow: 1 }, [], { skill: 'low' });
+    const db = dbOf(negative, pullUp, chinUp, weighted, csRow);
+    const alternatives = ['pull_up', 'chin_up', 'weighted_pull_up'];
+    assert.deepEqual(run(negative, db, { alternatives }), { first: null, second: 'cs_row' }, 'the record\'s line names the row alone, never "Chin Up / gentler: ..."');
+    assert.deepEqual(run(negative, db, { alternatives: ['weighted_pull_up'] }), { first: null, second: 'cs_row' }, 'the weighted pull-up alone: harder than the pull-up');
+    // Controls: the chin-up tied to the negative by equipment, the negative's own record of it, and no ranking at all.
+    const tied = dbOf(negative, pullUp, { ...chinUp, swaps: [{ entryId: 'negative_pull_up', reasons: [SS, JF, 'easier'] }] }, weighted, csRow);
+    assert.deepEqual(run(negative, tied, { alternatives }), { first: 'chin_up', second: 'cs_row' }, 'listing the negative for the same stimulus too, the chin-up is option 1, harsher or not');
+    const listed = { ...negative, swaps: [...negative.swaps, { entryId: 'chin_up', reasons: [SS, 'harder'] }] };
+    assert.deepEqual(run(listed, dbOf(listed, pullUp, chinUp, weighted, csRow), { alternatives }), { first: 'chin_up', second: 'cs_row' }, 'the negative lists it as harder and the same stimulus, and its own record governs (D-071)');
+    const unranked = dbOf(negative, { ...pullUp, swaps: [] }, { ...chinUp, swaps: [] }, { ...weighted, swaps: [] }, csRow);
+    assert.deepEqual(run(negative, unranked, { alternatives }), { first: 'chin_up', second: 'cs_row' }, 'unranked, a chin-up of higher skill is option 1: skill alone ranks nothing');
+    assert.deepEqual(run(negative, unranked, { alternatives: ['weighted_pull_up'] }), { first: 'weighted_pull_up', second: 'cs_row' }, 'with no chain to it, the weighted pull-up is option 1');
+  });
+
   test('alternatives fill option 1 and a gentle option 2 when the swaps leave them open; pool and session filters apply first', () => {
     const row = toy('row', ['upper_back'], { elbow: 1 }, [['row_cable', [SS]]]);
     const db = dbOf(row, toy('row_cable', ['upper_back'], { elbow: 1 }), toy('row_db', ['lats', 'upper_back'], { elbow: 1, lower_back: 1 }), toy('row_machine', ['upper_back', 'lats'], {}));
@@ -505,5 +620,75 @@ describe('noteSwapOptions: option 1 for a busy or missing station, the joint-fri
       if (r.second !== null) assert.equal(fn('isNoHarsher')(db.entries.get(r.second), entry), true, `${entry.id}: option 2 ${r.second} is no harsher`);
     }
     assert.equal(named, withSwaps);
+  });
+
+  // Every entry of the shipped database, offered its own swaps and, as the slot's alternatives, every other entry of its
+  // movement pattern or sharing a primary muscle: with the whole database in the pool, and with the entry's own swaps
+  // out of it so the alternatives fill both options. Neither option of the line (`noteSwapsFor`, what the note step
+  // renders) nor the D-038 list (`noteSwapIds`) names an exercise the database ranks only as harder than the entry.
+  test('shipped-database sweep: no SWAP line names an exercise the database ranks only as harder than the one it replaces, from the swaps or the alternatives (D-071, P7-S7-05)', () => {
+    const { db } = shippedContext();
+    const list = fn('noteSwapIds');
+    const all = [...db.entries.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    let named = 0;
+    let harderMet = 0;
+    for (const entry of all) {
+      const primaries = new Set(entry.muscles.primary);
+      const alternatives = all.filter((e) => e.id !== entry.id && (e.movementPattern === entry.movementPattern || e.muscles.primary.some((m) => primaries.has(m)))).map((e) => e.id);
+      const own = new Set((entry.swaps ?? []).map((w) => w.entryId));
+      harderMet += [...new Set([...own, ...alternatives])].filter((id) => db.entries.has(id) && harderBySpec(id, entry, db.entries)).length;
+      for (const inPool of [(id) => db.entries.has(id), (id) => db.entries.has(id) && !own.has(id)]) {
+        const x = { selfId: entry.id, alternatives, sessionEntryIds: [entry.id], inPool, db };
+        const o = noteSwapsFor(entry, x, (id) => db.entries.get(id).hevy.title);
+        for (const id of [o.first?.entryId, o.second?.entryId, ...list(entry, x)].filter((v) => v !== undefined)) {
+          named += 1;
+          assert.equal(harderBySpec(id, entry, db.entries), false, `${entry.id}'s SWAP line names ${id}, which is harder`);
+        }
+      }
+    }
+    assert.ok(harderMet > 0 && named > 0, `the sweep meets harder candidates (${harderMet}) and names swaps (${named})`);
+  });
+
+  // The rendered lines of plans built on the shipped database, read back by name: no exercise a SWAP line names is one
+  // the database ranks only as harder than the slot's own, in a home gym (the Stage 7 p7 beginner: dumbbells, an
+  // adjustable bench and a pull-up bar, whose negative pull-up named the chin-up, and could name the weighted pull-up,
+  // both among its slot's alternatives) and in a commercial gym.
+  test('shipped-database plans: no rendered SWAP line names an exercise the database ranks only as harder than its slot\'s (D-071, P7-S7-05)', () => {
+    const { db } = shippedContext();
+    const byName = new Map();
+    for (const e of db.entries.values()) for (const n of [e.hevy.title, e.name]) if (typeof n === 'string') byName.set(n, [...(byName.get(n) ?? []), e.id]);
+    const home = { location: 'home_gym', items: ['dumbbells', 'adjustable_bench', 'pull_up_bar'] };
+    const profiles = [
+      { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 45, equipment: home },
+      { level: 'beginner', goals: ['mass'], days: 3, planType: 'full_body', cap: 60 },
+      { level: 'intermediate', goals: ['mass'], days: 4, planType: 'upper_lower', cap: 75 },
+      { level: 'advanced', goals: ['strength', 'mass'], days: 5, planType: 'balanced', cap: 90 },
+    ];
+    let lines = 0;
+    let negative = null;
+    for (const o of profiles) {
+      const out = generateShipped(o);
+      const notes = draftOf(out).draft.notes;
+      for (const s of out.plan.sessions) {
+        for (const x of s.exercises) {
+          const entry = db.entries.get(x.entryId);
+          const line = notes?.[s.key]?.[x.key]?.lines?.SWAP;
+          if (entry === undefined || typeof line !== 'string') continue;
+          lines += 1;
+          const names = line.replace(/^SWAP: /, '').split(' / ').map((n) => n.replace(/^gentler: /, '')).filter((n) => !n.startsWith('none '));
+          for (const n of names) {
+            const ids = byName.get(n);
+            assert.ok(ids !== undefined, `${JSON.stringify(o)} ${s.key} ${x.key}: "${n}" of "${line}" names a database entry`);
+            for (const id of ids) assert.equal(harderBySpec(id, entry, db.entries), false, `${x.entryId}'s line "${line}" names ${id}, which is harder`);
+          }
+          if (o.equipment === home && x.entryId === 'negative_pull_up') negative = { line, alternatives: x.alternatives };
+        }
+      }
+    }
+    assert.ok(lines > 0);
+    assert.ok(negative !== null, 'the home beginner plan holds the negative pull-up');
+    assert.ok(['chin_up', 'weighted_pull_up'].every((id) => negative.alternatives.includes(id)), `the chin-up and the weighted pull-up are among the slot's alternatives: ${negative.alternatives}`);
+    assert.ok(['pull_up', 'chin_up', 'weighted_pull_up'].every((id) => harderBySpec(id, db.entries.get('negative_pull_up'), db.entries)), 'the shipped database ranks each only as harder than the negative');
+    assert.doesNotMatch(negative.line, /Chin Up|Pull Up \(Weighted\)|SWAP: Pull Up/, negative.line);
   });
 });

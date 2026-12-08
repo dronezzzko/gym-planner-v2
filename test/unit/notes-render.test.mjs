@@ -160,6 +160,7 @@ function makeEntry({
   joints = {},
   distanceCapM = null,
   durationCapSec = null,
+  repsCap = 15,
 }) {
   return {
     id,
@@ -194,7 +195,7 @@ function makeEntry({
     failure: { lowRisk: false, note: 'Toy entry.' },
     portable: false,
     station: null,
-    repsCap: 15,
+    repsCap,
     durationCapSec,
     distanceCapM,
     adjustments: [],
@@ -1497,9 +1498,12 @@ describe('renderExerciseNote: a coarse step names the jump, never a harder varia
     assert.equal(render(slot, { entry: goblet, rx, swaps: ['Squat (Bodyweight)'] }).lines.PROGRESS, 'PROGRESS: all sets at 15 -> add 2.5 kg, restart at 5; a big step, so recalculate-plan asks first.');
   });
 
-  test('local-only changes only the coarse step: a plain step, a ceiling and a held line read as in a connected plan', () => {
+  // Final coach finding P7-S7-04 changed the plain step: in a local-only plan it carries the down rule too (the next
+  // describe block); the ceiling and the held line still read as in a connected plan.
+  test('local-only: a ceiling and a held line read as in a connected plan; a plain step at the cap carries the down rule alone (P7-S7-04)', () => {
     const plain = pressRx({ next: { allSetsAt: 15, load: 1000, restartAt: 8 } });
-    assert.equal(pressNote({ rx: plain, localOnly: true }).lines.PROGRESS, pressNote({ rx: plain }).lines.PROGRESS);
+    assert.equal(pressNote({ rx: plain }).lines.PROGRESS, 'PROGRESS: all sets at 15 -> add 2.5 kg per dumbbell, restart at 8.');
+    assert.equal(pressNote({ rx: plain, localOnly: true }).lines.PROGRESS, 'PROGRESS: all sets at 15 -> add 2.5 kg per dumbbell, restart at 8; under 8 twice in a row -> drop about 10%.');
     assert.equal(pressNote({ rx: pressRx({ load: 1250, next: null }), localOnly: true }).lines.PROGRESS, pressNote({ rx: pressRx({ load: 1250, next: null }) }).lines.PROGRESS);
     const held = { ...pressRx(), lighter: true, overlays: ['ov-0003'] };
     assert.equal(pressNote({ rx: held, localOnly: true }).lines.PROGRESS, 'PROGRESS: while lighter, hold steady: no step up yet.');
@@ -1679,6 +1683,205 @@ describe('renderExerciseNote: a local-only linear line says when to step back ([
     const rx = { ...emptyRx(DB_KG, 250), load: 750 };
     assert.equal(rdlNote({ localOnly: true, rx, instruction: calibrate }).lines.PROGRESS, rdlNote({ rx, instruction: calibrate }).lines.PROGRESS);
     assert.match(rdlNote({ localOnly: true, rx, instruction: calibrate }).lines.PROGRESS, /^PROGRESS: week 1 = calibration: /);
+  });
+});
+
+// Final coach finding P7-S7-04: a double track's protection is [PRO 2.7]'s down rule (`progression.belowToReduce`
+// exposures in a row below the range take the load to `progression.loadDownBp` of itself, at least one step lighter),
+// and on a coarse step [PRO 2.2]'s widened top (`top(L)`, up to the entry's `repsCap`). recalculate-plan applies both
+// from logged sets and a known load, which a local-only plan never gives it, so a local-only double line with a load to
+// take back says both in plain words with the rules' values (BRIEF §6 "widen the rep range before adding load", §9
+// "below the range in consecutive sessions: reduce the load"). P7's empty-load dumbbell lateral raise at 3 x 12-20:
+// data/notes/en.json's progress.doubleLocal and its short form, progress.doubleLocalDown, count.* and reset.* filled by
+// hand, lengths by node as a calculator.
+describe('renderExerciseNote: a local-only double line says when to step back and to widen first ([PRO 2.2, 2.7]; final coach finding P7-S7-04)', () => {
+  const raise = makeEntry({
+    id: 'toy_lateral_raise_dumbbell',
+    title: 'Lateral Raise (Dumbbell)',
+    equipmentClass: 'dumbbell',
+    implementsCount: 2,
+    role: 'accessory',
+    setup: 'Dumbbells at sides, elbows soft',
+    cues: ['Raise to shoulder height', 'Lower slowly'],
+    repsCap: 30,
+  });
+  const DB_KG = { kind: 'list', unit: 'kg', loads: [250, 500, 750, 1000, 1250] };
+  const DB_LB = { kind: 'list', unit: 'lb', loads: [500, 1000, 1500, 2000, 2500] };
+  const FIND = { kind: 'find_working_weight', reps: 16, rir: 2 };
+  // renderTrack's empty-load double track ([PRO 4.8] nextStep): no next load, the grid's step in C.
+  const emptyRx = (grid = DB_KG, stepC = 250) => straightRx({ lo: 12, hi: 20, rirMin: 2, rirMax: 2, load: null, grid, next: { allSetsAt: 20, load: null, restartAt: 12, step: { min: stepC, max: stepC } } });
+  const raiseNote = (ctx = {}) => render(makeSlot({ entry: raise, restSeconds: 60 }), { entry: raise, rx: emptyRx(), swaps: ['Upright Row (Dumbbell)'], instruction: FIND, ...ctx });
+  const withDown = (values, budget = 400) => makeRules({ 'progression.belowToReduce': 2, 'progression.loadDownBp': 9000, ...values, 'notes.exerciseBudgetChars': budget });
+  const LINES = {
+    DO: 'DO: 3 x 12-20, stop 2 reps before failure. Rest 1 min. Start light: find a weight for about 16 reps with 2 left.',
+    HOW: 'HOW: Dumbbells at sides, elbows soft. Raise to shoulder height. Lower slowly.',
+    PROGRESS: 'PROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12; under 12 twice in a row -> drop about 10%, then work up to 30 reps before the next step.',
+    SWAP: 'SWAP: Upright Row (Dumbbell)',
+  };
+  const SHORT_LINES = {
+    ...LINES,
+    DO: 'DO: 3 x 12-20, 2 reps short. Rest 1 min. Find a weight for 16 reps, 2 left.',
+    PROGRESS: 'PROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12; under 12 twice -> drop 10%, up to 30 reps first.',
+  };
+  const CONNECTED = 'PROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12.';
+
+  test('local-only: "...restart at 12; under 12 twice in a row -> drop about 10%, then work up to 30 reps before the next step." (376 characters, level 0); the connected plan keeps "...restart at 12." (287)', () => {
+    const local = raiseNote({ localOnly: true });
+    expectNote(local, { lines: LINES, level: 0 });
+    assert.equal(local.length, 376);
+    for (const connected of [raiseNote(), raiseNote({ localOnly: false })]) {
+      expectNote(connected, { lines: { ...LINES, PROGRESS: CONNECTED }, level: 0 });
+      assert.equal(connected.length, 287);
+    }
+  });
+
+  test('from level 2 the short form: "...; under 12 twice -> drop 10%, up to 30 reps first." (299 characters)', () => {
+    expectNote(raiseNote({ localOnly: true, R: withBudget(375) }), { lines: SHORT_LINES, level: 2 });
+    assert.equal(raiseNote({ localOnly: true, R: withBudget(375) }).length, 299);
+  });
+
+  // The clause gives way at level 2, before level 3 drops a caution (the toy raise has none, so its level 3 frees
+  // nothing more and the note stays at level 2).
+  test('a note that does not fit at level 2 leaves out the widening (278 characters), then the step-back clause (250), still at level 2, and is over budget only when the plain line does not fit either', () => {
+    const down = 'PROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12; under 12 twice -> drop 10%.';
+    expectNote(raiseNote({ localOnly: true, R: withBudget(298) }), { lines: { ...SHORT_LINES, PROGRESS: down }, level: 2 });
+    expectNote(raiseNote({ localOnly: true, R: withBudget(278) }), { lines: { ...SHORT_LINES, PROGRESS: down }, level: 2 });
+    expectNote(raiseNote({ localOnly: true, R: withBudget(277) }), { lines: { ...SHORT_LINES, PROGRESS: CONNECTED }, level: 2 });
+    expectNote(raiseNote({ localOnly: true, R: withBudget(250) }), { lines: { ...SHORT_LINES, PROGRESS: CONNECTED }, level: 2 });
+    expectNote(raiseNote({ localOnly: true, R: withBudget(249) }), { lines: SHORT_LINES, level: 3, overBudget: true });
+    // A connected note has no clause to leave out: over budget at level 3 as before.
+    expectNote(raiseNote({ R: withBudget(249) }), { lines: { ...SHORT_LINES, PROGRESS: CONNECTED }, level: 3, overBudget: true });
+  });
+
+  // The clause takes only the room levels 1 and 2 free from this run's own lines (the third cue, the long phrases). It
+  // gives way before level 3 drops the caution of a reported region and before a carried line is rendered again
+  // (10.2, 10.6), so a local-only note keeps every caution and every carried line its connected note keeps. The toy
+  // bench of the measured-as-written cases (two cautions, three cues), its load empty: data/notes/en.json filled by
+  // hand, lengths by wc as a calculator (DO 113 and short 76; HOW_L0 202, HOW_L1 178, HOW_L3 140; PROGRESS 141 in
+  // full, short 101, without the widening 80, plain 53; SWAP 52).
+  const BENCH_FIND = { kind: 'find_working_weight', reps: 10, rir: 2 };
+  const benchEmpty = () => straightRx({ load: null, next: { allSetsAt: 12, load: null, restartAt: 8, step: { min: 250, max: 250 } } });
+  const benchNote = (ctx = {}) => render(benchSlot(), benchCtx({ rx: benchEmpty(), instruction: BENCH_FIND, ...ctx }));
+  const BENCH_DO = 'DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min. Start light: find a weight for about 10 reps with 2 left.';
+  const BENCH_DO_SHORT = 'DO: 3 x 8-12, 1-2 reps short. Rest 2 min. Find a weight for 10 reps, 2 left.';
+  const BENCH_DOWN = 'PROGRESS: all sets at 12 -> add 2.5 kg, restart at 8; under 8 twice -> drop 10%.';
+
+  test('the clause never costs a caution: at 400 the two-caution bench leaves out the widening at level 2, both cautions kept (389 characters), where level 3 would have fitted it with one (372); the connected note is at level 1 (399)', () => {
+    const local = benchNote({ localOnly: true });
+    expectNote(local, { lines: { DO: BENCH_DO_SHORT, HOW: HOW_L1, PROGRESS: BENCH_DOWN, SWAP: SWAP_52 }, level: 2 });
+    assert.equal(local.length, 389);
+    const connected = benchNote();
+    expectNote(connected, { lines: { DO: BENCH_DO, HOW: HOW_L1, PROGRESS: PROGRESS_A, SWAP: SWAP_52 }, level: 1 });
+    assert.equal(connected.length, 399);
+  });
+
+  test('a note that needs level 3 without the clause takes it back there when it fits: at 361 the plain line is over at level 2 (362), so level 3 keeps the shoulder caution and the step-back clause (351), as the connected note is at level 3 (324)', () => {
+    const local = benchNote({ localOnly: true, R: withBudget(361) });
+    expectNote(local, { lines: { DO: BENCH_DO_SHORT, HOW: HOW_L3, PROGRESS: BENCH_DOWN, SWAP: SWAP_52 }, level: 3 });
+    assert.equal(local.length, 351);
+    const connected = benchNote({ R: withBudget(361) });
+    expectNote(connected, { lines: { DO: BENCH_DO_SHORT, HOW: HOW_L3, PROGRESS: PROGRESS_A, SWAP: SWAP_52 }, level: 3 });
+    assert.equal(connected.length, 324);
+  });
+
+  test('the clause never renders a carried line again: with the stored HOW (202) the note leaves out the clause at level 2 (386) and keeps that HOW, both cautions and three cues, rather than render it again at level 3 with one caution', () => {
+    const local = benchNote({ localOnly: true, carried: { HOW: HOW_L0 } });
+    expectNote(local, { lines: { DO: BENCH_DO_SHORT, HOW: HOW_L0, PROGRESS: PROGRESS_A, SWAP: SWAP_52 }, level: 2, renderedAgain: [] });
+    assert.equal(local.length, 386);
+    expectNote(benchNote({ carried: { HOW: HOW_L0 } }), { lines: { DO: BENCH_DO_SHORT, HOW: HOW_L0, PROGRESS: PROGRESS_A, SWAP: SWAP_52 }, level: 2, renderedAgain: [] });
+  });
+
+  test('the count, the drop and the cap are progression.belowToReduce, progression.loadDownBp and the entry\'s repsCap, never fixed words', () => {
+    const cases = [
+      [{ 'progression.belowToReduce': 3 }, 'under 12 3 times in a row -> drop about 10%, then work up to 30 reps before the next step.', 'under 12 3 times -> drop 10%, up to 30 reps first.'],
+      [{ 'progression.belowToReduce': 1 }, 'under 12 once -> drop about 10%, then work up to 30 reps before the next step.', 'under 12 once -> drop 10%, up to 30 reps first.'],
+      [{ 'progression.loadDownBp': 8500 }, 'under 12 twice in a row -> drop about 15%, then work up to 30 reps before the next step.', 'under 12 twice -> drop 15%, up to 30 reps first.'],
+      // 12.5% reads as a whole percent, "about 13%"; a share above 9950 rounds to no percent, so the step is the drop.
+      [{ 'progression.loadDownBp': 8750 }, 'under 12 twice in a row -> drop about 13%, then work up to 30 reps before the next step.', 'under 12 twice -> drop 13%, up to 30 reps first.'],
+      [{ 'progression.loadDownBp': 9960 }, 'under 12 twice in a row -> drop one weight step, then work up to 30 reps before the next step.', 'under 12 twice -> drop one weight step, up to 30 reps first.'],
+      [{ 'progression.loadDownBp': 10000, 'progression.belowToReduce': 4 }, 'under 12 4 times in a row -> drop one weight step, then work up to 30 reps before the next step.', 'under 12 4 times -> drop one weight step, up to 30 reps first.'],
+    ];
+    for (const [values, long, short] of cases) {
+      const label = JSON.stringify(values);
+      assert.equal(raiseNote({ localOnly: true, R: withDown(values) }).lines.PROGRESS, `PROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12; ${long}`, label);
+      const compact = raiseNote({ localOnly: true, R: withDown(values, 299 + short.length - SHORT_LINES.PROGRESS.length + 'PROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12; '.length) });
+      assert.equal(compact.level, 2, label);
+      assert.equal(compact.lines.PROGRESS, `PROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12; ${short}`, label);
+    }
+    const capped = (repsCap) => makeEntry({ ...raise, id: raise.id, title: 'Lateral Raise (Dumbbell)', equipmentClass: 'dumbbell', implementsCount: 2, setup: 'Dumbbells at sides, elbows soft', cues: ['Raise to shoulder height', 'Lower slowly'], repsCap });
+    assert.match(raiseNote({ localOnly: true, entry: capped(25) }).lines.PROGRESS, /, then work up to 25 reps before the next step\.$/);
+    assert.match(raiseNote({ localOnly: true, entry: capped(21) }).lines.PROGRESS, /, then work up to 21 reps before the next step\.$/);
+  });
+
+  test('a rules value the down rule cannot be read from is refused, not rendered: belowToReduce 0 or 1.5, loadDownBp -1, 10001 or 9000.5', () => {
+    for (const values of [{ 'progression.belowToReduce': 0 }, { 'progression.belowToReduce': 1.5 }]) assert.throws(() => raiseNote({ localOnly: true, R: withDown(values) }), TypeError, JSON.stringify(values));
+    for (const values of [{ 'progression.loadDownBp': -1 }, { 'progression.loadDownBp': 10001 }, { 'progression.loadDownBp': 9000.5 }]) {
+      assert.throws(() => raiseNote({ localOnly: true, R: withDown(values) }), RangeError, JSON.stringify(values));
+    }
+  });
+
+  test('with the top of the range at the cap, or no entry to read the cap from, the line states the down rule alone: "...restart at 10; under 10 twice in a row -> drop about 10%."', () => {
+    const atCap = straightRx({ lo: 10, hi: 30, rirMin: 2, rirMax: 2, load: null, grid: DB_KG, next: { allSetsAt: 30, load: null, restartAt: 10, step: { min: 250, max: 250 } } });
+    assert.equal(raiseNote({ localOnly: true, rx: atCap }).lines.PROGRESS, 'PROGRESS: all sets at 30 -> add 2.5 kg per dumbbell, restart at 10; under 10 twice in a row -> drop about 10%.');
+    assert.equal(raiseNote({ localOnly: true, rx: atCap, R: withBudget(1) }).lines.PROGRESS, 'PROGRESS: all sets at 30 -> add 2.5 kg per dumbbell, restart at 10; under 10 twice -> drop 10%.');
+    // A transient slot (8.11) has no entry, so no cap to widen to; its step reads without "per dumbbell".
+    const transient = render(makeSlot({ restSeconds: 60 }), { rx: emptyRx(), instruction: FIND, localOnly: true });
+    assert.equal(transient.lines.PROGRESS, 'PROGRESS: all sets at 20 -> add 2.5 kg, restart at 12; under 12 twice in a row -> drop about 10%.');
+  });
+
+  test('pounds: "all sets at 20 -> add 5 lb per dumbbell, restart at 12; under 12 twice in a row -> drop about 10%, then work up to 30 reps before the next step."', () => {
+    const result = raiseNote({ localOnly: true, unit: 'lb', rx: emptyRx(DB_LB, 500) });
+    assert.equal(result.lines.PROGRESS, 'PROGRESS: all sets at 20 -> add 5 lb per dumbbell, restart at 12; under 12 twice in a row -> drop about 10%, then work up to 30 reps before the next step.');
+    assert.ok(!result.text.includes('kg'), 'no kilogram value in a pounds note');
+  });
+
+  test('with a load in force the line names the same rule at the range [PRO 2.2] widened there: 7.5 kg dumbbells in 12-27, 10 kg next', () => {
+    const rx = straightRx({ lo: 12, hi: 27, rirMin: 2, rirMax: 2, load: 750, grid: DB_KG, next: { allSetsAt: 27, load: 1000, restartAt: 12 } });
+    assert.equal(raiseNote({ localOnly: true, rx, instruction: null }).lines.PROGRESS, 'PROGRESS: all sets at 27 -> add 2.5 kg per dumbbell, restart at 12; under 12 twice in a row -> drop about 10%, then work up to 30 reps before the next step.');
+    assert.equal(raiseNote({ rx, instruction: null }).lines.PROGRESS, 'PROGRESS: all sets at 27 -> add 2.5 kg per dumbbell, restart at 12.');
+  });
+
+  test('at the easiest load of the grid there is nothing to drop to, so the line asks for an easier exercise and names no widening ([PRO 2.7] AT_MINIMUM_LOAD): 2.5 kg dumbbells', () => {
+    const lightest = straightRx({ lo: 12, hi: 20, rirMin: 2, rirMax: 2, load: 250, grid: DB_KG, next: { allSetsAt: 20, load: 500, restartAt: 12 } });
+    assert.equal(raiseNote({ localOnly: true, rx: lightest, instruction: null }).lines.PROGRESS, 'PROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12; under 12 twice in a row -> ask for an easier one.');
+    assert.equal(raiseNote({ localOnly: true, rx: lightest, instruction: null, R: withBudget(1) }).lines.PROGRESS, 'PROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12; under 12 twice -> easier variation.');
+  });
+
+  test('a weighted bodyweight exercise counts the body weight, as the drop scales body weight plus the added load; assisted work steps back with more assistance', () => {
+    const added = { kind: 'linear', unit: 'kg', base: 0, step: 125, max: null };
+    const dipRx = straightRx({ lo: 8, hi: 12, load: null, grid: added, next: { allSetsAt: 12, load: null, restartAt: 8, step: { min: 125, max: 125 } } });
+    const dip = (ctx) => render(makeSlot({ entry: WEIGHTED_DIP, templateType: 'bodyweight_weighted' }), { entry: WEIGHTED_DIP, rx: dipRx, swaps: ['Chest Dip'], localOnly: true, ...ctx });
+    assert.equal(dip().lines.PROGRESS, 'PROGRESS: all sets at 12 -> add 1.25 kg, restart at 8; under 8 twice in a row -> drop about 10%, counting body weight, then work up to 15 reps before the next step.');
+    // Over budget even without the clause, the level-3 note keeps the short form in full.
+    assert.equal(dip({ R: withBudget(1) }).lines.PROGRESS, 'PROGRESS: all sets at 12 -> add 1.25 kg, restart at 8; under 8 twice -> drop 10%, counting body weight, up to 15 reps first.');
+    const pullRx = straightRx({ lo: 6, hi: 10, load: 2000, grid: ASSIST_KG, next: { allSetsAt: 10, load: 1500, restartAt: 6 } });
+    const pull = (ctx) => render(makeSlot({ entry: ASSISTED_PULL_UP, templateType: 'bodyweight_assisted' }), { entry: ASSISTED_PULL_UP, rx: pullRx, swaps: ['Lat Pulldown (Cable)'], localOnly: true, ...ctx });
+    assert.equal(pull().lines.PROGRESS, 'PROGRESS: all sets at 10 -> use 5 kg less assistance, restart at 6; under 6 twice in a row -> use more assistance, about 10% easier, then work up to 15 reps before the next step.');
+    const most = straightRx({ lo: 6, hi: 10, load: 5000, grid: ASSIST_KG, next: { allSetsAt: 10, load: 4500, restartAt: 6 } });
+    assert.equal(pull({ rx: most }).lines.PROGRESS, 'PROGRESS: all sets at 10 -> use 5 kg less assistance, restart at 6; under 6 twice in a row -> ask for an easier one.');
+  });
+
+  test('no load to take back, no clause: a kit of one dumbbell pair and an exercise without a weight keep the connected line', () => {
+    const one = { kind: 'list', unit: 'kg', loads: [1000] };
+    const rx = straightRx({ lo: 12, hi: 20, rirMin: 2, rirMax: 2, load: 1000, grid: one, next: null });
+    assert.equal(raiseNote({ localOnly: true, rx, instruction: null }).lines.PROGRESS, raiseNote({ rx, instruction: null }).lines.PROGRESS);
+    assert.doesNotMatch(raiseNote({ localOnly: true, rx, instruction: null }).lines.PROGRESS, /under 12/);
+    const bodyweight = (ctx) => render(pushUpSlot(), { entry: PUSH_UP, rx: pushUpRx(), swaps: ['Push Up (Knees)'], ...ctx });
+    assert.equal(bodyweight({ localOnly: true }).lines.PROGRESS, bodyweight({}).lines.PROGRESS);
+    assert.doesNotMatch(bodyweight({ localOnly: true }).lines.PROGRESS, /under 8/);
+  });
+
+  test('a held line and week one\'s calibration read as in a connected plan; a coarse step keeps the big-step line, its count also from progression.belowToReduce', () => {
+    const held = { ...emptyRx(), load: 750, overlays: ['ov-0003'], lighter: true };
+    assert.equal(raiseNote({ localOnly: true, rx: held, instruction: null }).lines.PROGRESS, 'PROGRESS: while lighter, hold steady: no step up yet.');
+    const calibrate = { kind: 'calibrate', upIfRepsAbove: 20, downIfRepsBelow: 12, rir: 2, step: 2.5, unit: 'kg' };
+    const rx = { ...emptyRx(), load: 750 };
+    assert.equal(raiseNote({ localOnly: true, rx, instruction: calibrate }).lines.PROGRESS, raiseNote({ rx, instruction: calibrate }).lines.PROGRESS);
+    assert.match(raiseNote({ localOnly: true, rx, instruction: calibrate }).lines.PROGRESS, /^PROGRESS: week 1 = calibration: /);
+    const coarse = straightRx({ lo: 12, hi: 30, rirMin: 2, rirMax: 2, load: 500, grid: DB_KG, next: { allSetsAt: 30, load: 750, restartAt: 12, coarse: 'JUMP_TOO_LARGE' } });
+    assert.equal(raiseNote({ localOnly: true, rx: coarse, instruction: null }).lines.PROGRESS, 'PROGRESS: all sets at 30 -> add 2.5 kg per dumbbell, restart at 12; a big step: under 12 twice -> step back.');
+    assert.equal(raiseNote({ localOnly: true, rx: coarse, instruction: null, R: withDown({ 'progression.belowToReduce': 3 }) }).lines.PROGRESS, 'PROGRESS: all sets at 30 -> add 2.5 kg per dumbbell, restart at 12; a big step: under 12 3 times -> step back.');
+    assert.equal(raiseNote({ localOnly: true, rx: coarse, instruction: null, R: withDown({ 'progression.belowToReduce': 3 }, 1) }).lines.PROGRESS, 'PROGRESS: all sets at 30 -> add 2.5 kg per dumbbell, restart at 12; under 12 3 times -> back.');
   });
 });
 

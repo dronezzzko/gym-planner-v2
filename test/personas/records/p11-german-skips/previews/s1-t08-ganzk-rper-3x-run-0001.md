@@ -1,33 +1,32 @@
-Hier ist die Vorschau. **Noch wurde nichts an Hevy gesendet.**
+Hier ist die Vorschau. Sie sendet nichts an Hevy.
 
 ## Was in Hevy angelegt würde
+- **Ordner „Ganzkörper 3x“**
+- **3 Routinen** darin: „A - Full Body“, „B - Full Body“ und „C - Full Body“. Die Buchstaben geben die Reihenfolge an, aber bei Ganzkörper ist sie frei.
 
-- **Ordner:** „Ganzkörper 3x“
-- **3 Routinen** darin: „A - Full Body“, „B - Full Body“ und „C - Full Body“. Die Buchstaben geben die Reihenfolge an. Die Routinentitel erzeugt der Planer so.
+Bisher ist nichts von diesem Plan in Hevy. Alles würde neu angelegt, nichts wird überschrieben.
 
-**Inhalt der Routinen** (wie vorhin erklärt). Die Gewichtsfelder bleiben leer, du findest dein Arbeitsgewicht in der ersten Woche. Bei jedem Satz hörst du 2 Wiederholungen vor dem Versagen auf.
-- **A:** Single Leg Press 2 x 8 · Back Extension 2 x 10-15 · Chest Press 3 x 8 + Reverse Crunch 3 x 10-20 (Supersatz) · Seated Row 2 x 8 · Rear Delt Reverse Fly 2 x 12-20
-- **B:** Leg Press 2 x 8 + Calf Press 3 x 12-20 (Supersatz) · Back Extension mit Gewicht 2 x 8 · Seated Shoulder Press 3 x 8 + Crunch 3 x 12-30 (Supersatz) · Lat Pulldown 2 x 8
-- **C:** Single Leg Press 2 x 8 · Back Extension 2 x 10-15 · Chest Press 2 x 8 · Seated Row 3 x 8 + Lateral Raise 3 x 12-20 (Supersatz) · Standing Calf Raise 2 x 12-20
+## Inhalt der Routinen
+Die Routinen enthalten genau den Plan von eben:
+- **A:** Single Leg Press, Back Extension, Chest Press im Supersatz mit Reverse Crunch, Seated Row, Rear Delt Reverse Fly
+- **B:** Leg Press im Supersatz mit Calf Press, Weighted Back Extension, Seated Shoulder Press im Supersatz mit Crunch, Lat Pulldown
+- **C:** Single Leg Press, Back Extension, Chest Press, Seated Row im Supersatz mit Lateral Raise, Standing Calf Raise
 
-**Die Notizen (auf Deutsch):**
-- **Jede Routine-Notiz** enthält:
-  - den Plannamen mit Version
-  - das Aufwärmen (einige Minuten locker, dann leichte Steigerungssätze vor den Übungen, die dort genannt sind)
-  - „Tag verpasst? Mach einfach die nächste Einheit.“
-  - die Schmerzregel in Kurzform
-  - den Hinweis, dass es sich um allgemeine Hinweise und keinen ärztlichen Rat handelt
-- **Jede Übungsnotiz** hat diese Zeilen:
-  - **MACHEN:** Sätze, Wiederholungen, Anstrengung, Pause
-  - **WIE:** Einstellung und Technik-Tipps
-  - **STEIGERN:** wann es schwerer wird
-  - **TAUSCH:** bis zu zwei Ersatzübungen. Die erste ist für ein besetztes oder fehlendes Gerät gedacht und kann ein Gelenk stärker belasten. Die zweite ist die schonendere und die für Schmerzen. Wenn die erste härter sein könnte, ist die zweite mit „schonender:“ markiert.
-- **Je Routine eine Übung** trägt zusätzlich die STOPP-Zeile mit der Schmerzregel.
+Sätze, Wiederholungen und Pausen sind wie beschrieben, jeder Satz endet 2 Wiederholungen vor dem Versagen. Die Gewichtsfelder bleiben leer, weil du dein Arbeitsgewicht in der ersten Woche selbst findest.
 
-**Dauerhaft:** Der Ordner und die drei Routinen lassen sich über die Schnittstelle nicht wieder löschen, nur von dir in der Hevy-App.
+## Die Notizen (auf Deutsch)
+- **Routine-Notiz:** Planname und Version, das Aufwärmen mit den Übungen, vor denen die leichten Steigerungssätze kommen, was du bei einem verpassten Tag tust, die Schmerzregel und der Hinweis, dass es allgemeine Tipps sind und kein ärztlicher Rat.
+- **Übungs-Notizen**, jede mit diesen Zeilen:
+  - **SÄTZE:** Sätze, Wiederholungen, Anstrengung und Pause. Wo kein Gewicht steht, steht hier auch, welches Gewicht du suchst.
+  - **TECHNIK:** Einstellung und Ausführungstipps.
+  - **STEIGERUNG:** Wann der nächste Schritt dran ist.
+  - **ERSATZ:** Bis zu zwei Ausweichübungen. Die erste ist für ein besetztes Gerät und kann ein Gelenk stärker belasten. Die zweite ist die schonendere und die richtige bei Schmerzen. Sie ist mit „schonender:“ markiert, wenn die erste härter sein könnte.
+  - **STOPP:** Steht bei einer Übung pro Routine und enthält die Schmerzregel: Bei scharfem, steigendem oder anhaltendem Schmerz hörst du auf und nimmst den schonenderen Ersatz oder lässt die Übung heute weg.
 
-Dein Konto hat Pro, also gibt es keine Begrenzung bei der Zahl der Routinen.
+## Wichtig
+- **Dauerhaft:** Hevys Schnittstelle kann Ordner und Routinen anlegen, aber nicht löschen. Löschen kannst nur du, in der Hevy-App.
+- **Kontolimit:** Du hast Hevy Pro, deshalb gelten keine Limits für Routinen.
 
-**Möchtest du vor deiner Entscheidung die genauen Notizen lesen?**
-1. **Zeig sie mir** (empfohlen): Ich zeige dir jede Notiz so, wie Hevy sie anzeigen wird, mit dem Satzaufbau jeder Übung. Dabei wird nichts gesendet und nichts gespeichert.
+**28. Notizen:** Möchtest du die Notizen genau so lesen, wie Hevy sie zeigen wird, bevor du entscheidest?
+1. **Zeig sie mir**: Empfohlen. Du siehst jede Notiz im Wortlaut. Dabei wird nichts gesendet und nichts gespeichert.
 2. **Nicht nötig**

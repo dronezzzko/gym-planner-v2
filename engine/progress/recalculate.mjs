@@ -4,10 +4,10 @@ import { gridFor, kgToC, toC } from '../load/grid.mjs';
 import { buildStrengthInput, loadClassOfHevyEquipment, readSideType } from '../load/history.mjs';
 import { startingLoads } from '../load/start.mjs';
 import { competing, describedRampSets, heavyPair, routineCooldown, sharedJointStress, timedRepRange } from '../plan/layout.mjs';
-import { buildPool, deriveProfileFlags, injuryModification, isMedical, isNoHarsher } from '../plan/select.mjs';
+import { buildPool, deriveProfileFlags, injuryModification, isHarderSwap, isMedical, isNoHarsher } from '../plan/select.mjs';
 import { carryTrackEffort, doubleBase, medicalRange, slotMethod } from '../plan/structure.mjs';
 import { budgetSec, loggedMinutes, sessionSec, snapRest } from '../plan/time.mjs';
-import { stampMatches, validatePlan } from '../plan/validate.mjs';
+import { decisionFor, stampMatches, validatePlan } from '../plan/validate.mjs';
 import { checkedMuscles, countWeek, halfSets } from '../plan/volume.mjs';
 import { canonicalJson, contentHash } from '../util/canonical.mjs';
 import { fail } from '../util/errors.mjs';
@@ -733,21 +733,10 @@ function droppedList(run) {
 }
 
 // The profile a restructure is laid out under: the plan's, with each exercise the user dropped from a session that no
-// pinned slot holds banned (`droppedList`), and with `heldOnly` (a SKIP proposal's MOVE and DROP_AND_REDISTRIBUTE,
-// `skipGeneratorOption`) every database exercise that no active slot of the plan holds banned too, so the layout
-// works with the exercises the plan has (final coach finding P11F-02); an exercise the profile's own overrides pin or
-// force into a pair is never banned that way (the generator refuses an override outside the pool). The bans are the
-// call's input only, never the plan's profile.
-function generatorProfile(run, profile, pinned, heldOnly = false) {
+// pinned slot holds banned (`droppedList`). The bans are the call's input only, never the plan's profile.
+function generatorProfile(run, profile, pinned) {
   const held = new Set(arrayOf(pinned).map((p) => p.entryId));
   const bans = [...new Set(droppedList(run).map((d) => d.entryId))].filter((id) => !held.has(id));
-  if (heldOnly) {
-    const kept = new Set([
-      ...activeSessionsOf(run.plan).flatMap((s) => arrayOf(s.slots).map((slot) => slot?.entryId)),
-      ...arrayOf(profile.overrides?.pin).map((p) => p?.entryId), ...arrayOf(profile.overrides?.forcePair).flat(),
-    ].filter((id) => typeof id === 'string'));
-    for (const id of run.entries.keys()) if (!kept.has(id) && !held.has(id)) bans.push(id);
-  }
   if (bans.length === 0) return profile;
   const overrides = isObject(profile.overrides) ? profile.overrides : {};
   return { ...profile, overrides: { ...overrides, ban: [...new Set([...strings(overrides.ban), ...bans])].sort(cmp) } };
@@ -1214,13 +1203,16 @@ function safetySwap(run, session, slot, redistributed) {
 }
 
 // A safety swap's DROP_AND_REDISTRIBUTE: the generator's recommended passing layout without the track (as SKIP's,
-// `skipLayout`), kept so that choosing the option applies the layout offered; blocked when none passes.
+// `skipLayout`), kept so that choosing the option applies the layout offered. Like SKIP's (`skipGeneratorOption`; D-071,
+// final coach finding P11L-01), it names each exercise the layout puts in a session that does not hold it now
+// (`added`, `layoutAdded`) beside those it takes out (`removed`), and, when no layout passes, is blocked by the plan
+// check a layout would break or NO_FITTING_RESTRUCTURE (`layoutBlock`), never the generator's own failure code.
 function redistributeOption(run, trackId) {
   if (typeof run.generator?.restructure !== 'function') return { option: option('DROP_AND_REDISTRIBUTE', { generated: true }, 'NO_GENERATOR'), layout: null };
   const generated = callRestructure(run, { kind: 'SKIP', reason: 'SAFETY_SWAP', option: 'DROP_AND_REDISTRIBUTE', trackId, poolSafe: true });
   const layout = skipLayout(generated, null);
-  if (!layout) return { option: option('DROP_AND_REDISTRIBUTE', { generated: true }, generated.options[0]?.blockedBy ?? 'NO_FITTING_RESTRUCTURE'), layout: null };
-  return { option: option('DROP_AND_REDISTRIBUTE', { ...(isObject(layout.effect) ? layout.effect : {}), generated: true, generatorOption: layout.id }), layout };
+  if (!layout) return { option: option('DROP_AND_REDISTRIBUTE', { generated: true }, layoutBlock(generated.options)), layout: null };
+  return { option: option('DROP_AND_REDISTRIBUTE', { ...(isObject(layout.effect) ? layout.effect : {}), generated: true, generatorOption: layout.id, added: layoutAdded(run, layout) }), layout };
 }
 
 // Without the taxonomy the equipment test is the injected generator's: its pool for the run's profile, asked once per
@@ -1296,9 +1288,12 @@ function poolOf(run) {
 // harsher than the entry (DESIGN.md 6a, 8.1 change 122), so a floor entry may have none.
 // `held`: the entry ids no candidate may be, by default those of the slot's session; a track-wide swap (PAIN, SKIP)
 // passes those of every session that holds the track (`heldWithTrack`), since it replaces the exercise in all of them.
-// For `pain` an exercise the entry lists only as `harder` (every reason of its swap record `harder`) is never a
-// candidate, from the swaps, the alternatives or the generator's pick (D-071; Stage 6 P7-04: a lifter stopping for pain
-// on the negative pull-up was offered the full pull-up), as the SWAP line never names one (select.mjs `noteSwapIds`).
+// For `pain` an exercise the database ranks only as harder than the entry (select.mjs `isHarderSwap`: the entry lists
+// it only as `harder`, or, one it does not list, a chain of such rankings leads to it, such as an exercise that lists
+// the entry as `easier` with no tie by equipment) is never a candidate, from the swaps, the alternatives or the
+// generator's pick (D-071; Stage 6 P7-04: a lifter stopping for pain on the negative pull-up was offered the full
+// pull-up; Stage 7 P7-S7-05: the test is symmetric), as the SWAP line never names one (`noteSwapIds`,
+// `noteSwapOptions`).
 function swapCandidates(run, entry, session, slot, cause, held = null) {
   const inSession = held ?? new Set(session.slots.map((s) => s.entryId).filter(Boolean));
   const swaps = arrayOf(entry.swaps).filter((s) => typeof s?.entryId === 'string');
@@ -1307,12 +1302,11 @@ function swapCandidates(run, entry, session, slot, cause, held = null) {
     ...swaps.filter((s) => strings(s.reasons).some((r) => preferred.includes(r))),
     ...swaps.filter((s) => !strings(s.reasons).some((r) => preferred.includes(r))),
   ].map((s) => s.entryId);
-  const harderOnly = new Set(swaps.filter((s) => strings(s.reasons).length > 0 && strings(s.reasons).every((r) => r === 'harder')).map((s) => s.entryId));
   const out = [];
   const consider = (id) => {
     const e = run.entries.get(id);
     if (!e || e.status === 'retired' || inSession.has(id) || out.some((c) => c.id === id)) return;
-    if (cause === 'pain' && (harderOnly.has(id) || !isNoHarsher(e, entry))) return;
+    if (cause === 'pain' && (isHarderSwap(id, entry, run.entries) || !isNoHarsher(e, entry))) return;
     if (poolFailure(run, e) !== null) return;
     out.push(e);
   };
@@ -1701,14 +1695,20 @@ function optionBlock(run, apply, base = null) {
 // decision can relax (severity `block`) counts.
 function optionFailure(run, apply, base = null, blockOnly = false) {
   if (!validatorReady(run)) return null;
+  return optionFailures(run, apply, base, blockOnly)[0] ?? null;
+}
+
+// Every failing check the option brings, in check order (`optionFailure` names the first); empty when it passes, or
+// when the validator cannot run.
+function optionFailures(run, apply, base = null, blockOnly = false) {
+  if (!validatorReady(run)) return [];
   const before = base ?? candidateFailures(run);
   const trial = optionTrial(run);
   apply(trial);
   refit(trial);
-  const fresh = validatorFailures(trial, trial.plan)
+  return validatorFailures(trial, trial.plan)
     .filter((f) => !before.has(failureKey(f)) && (!blockOnly || f.detail?.severity === 'block'))
     .sort((a, b) => checkNumber(a.code) - checkNumber(b.code));
-  return fresh[0] ?? null;
 }
 
 function checkNumber(code) {
@@ -1733,7 +1733,8 @@ const PRICED_OPTIONS = new Set(['CHANGE_REP_RANGE', 'SET_COUNT', 'SWAP_VARIATION
 // again (`rerank`). Runs after the plan-level step (2.16 step 8), on the candidate holding every decision, so the
 // answers of step 9 meet the options as offered. A PAIN's SWAP is also held to the no-harsher rule
 // (`painSwapBlocked`), and every swap to a target no session of the track holds (`swapHeldBlocked`); neither needs the
-// validator. A SKIP's SWAP names the first of its candidates the validator accepts (`skipSwapFailure`).
+// validator. A SKIP's SWAP names the first of its candidates the validator accepts (`skipSwapFailure`), and a SKIP
+// none of whose options passes gets a plain DROP that does (`skipFallbackDrop`), also when the validator cannot run.
 function priceOptions(run) {
   const ready = validatorReady(run);
   const base = ready ? candidateFailures(run) : null;
@@ -1742,7 +1743,7 @@ function priceOptions(run) {
   for (const [id, p] of run.runProposals) if (p.status === 'open' && !SKIP_PRICING.has(p.kind)) open.set(id, { p, stored: false });
   for (const id of [...open.keys()].sort()) {
     const { p, stored } = open.get(id);
-    if (!ready && p.kind !== 'PAIN') continue;
+    if (!ready && p.kind !== 'PAIN' && p.kind !== 'SKIP') continue;
     const priced = structuredClone(p);
     for (const o of priced.options) {
       if (priced.kind === 'PAIN' && o.id === 'KEEP_REDUCED') priceKeptLoad(run, priced, o);
@@ -1759,6 +1760,7 @@ function priceOptions(run) {
       }
       overBudgetOf(o, failed?.code === 'C5' ? failed.detail : null);
     }
+    if (priced.kind === 'SKIP') skipFallbackDrop(run, priced, base);
     rerank(run, priced);
     if (canonicalJson(priced) === canonicalJson(p)) continue;
     if (stored && !run.runProposals.has(id)) run.plan.runtime.proposals[id] = priced;
@@ -3126,42 +3128,142 @@ function skipSwapFailure(run, p, o, base) {
   return first.failed;
 }
 
+// A SKIP always keeps an answer that passes (R-09-065: the exercise is swapped, moved or dropped after the answer;
+// final coach finding P11L-01): when none of its options passes (the SWAP over the time cap with every candidate, no
+// layout for MOVE or DROP_AND_REDISTRIBUTE), it offers a plain DROP, which takes the exercise out of every session that
+// holds it and gives its sets to no other exercise. The DROP passes with the decisions it needs, each listed on it
+// (`effect.decisions`, `{code, scope, value?}`, as `decisionFor` records a decision-class finding the drop brings: a
+// muscle below its weekly floor, C8, for example), which the user accepts by taking it (`dropOption`; BRIEF §1 puts
+// the user's adherence above the theoretical optimum, so the floor gives way to a drop the user chooses). A finding no
+// decision relaxes (a session left without a planned exercise, C6; a major muscle at zero, C7) leaves it blocked by its
+// check. Without the validator only C6 is known (`lastManaged`). The option is appended, or a DROP already listed is
+// priced again this way.
+function skipFallbackDrop(run, p, base) {
+  if (p.options.some((o) => o.validatorOk)) return;
+  const track = run.plan.prescription.tracks[p.scope?.trackId];
+  if (!isObject(track) || track.state === 'RETIRED') return;
+  let drop = p.options.find((o) => o.id === 'DROP');
+  if (!drop) {
+    drop = option('DROP', {});
+    p.options.push(drop);
+  }
+  const settle = (blockedBy, effect = {}) => {
+    drop.effect = effect;
+    if (blockedBy === null) {
+      drop.validatorOk = true;
+      delete drop.blockedBy;
+    } else {
+      drop.validatorOk = false;
+      drop.blockedBy = blockedBy;
+    }
+  };
+  if (lastManaged(run, track)) return settle('C6');
+  if (!validatorReady(run)) return settle(null);
+  const reason = { code: 'SKIP_DROP', params: { proposalId: p.proposalId } };
+  const at = isoDay(dayOf(run.runAt));
+  const decisions = [];
+  for (const f of optionFailures(run, (trial) => dropTrack(trial, trial.plan.prescription.tracks[track.trackId], reason), base)) {
+    const record = f.code !== 'C5' && f.detail?.severity === 'decision' ? decisionFor(f.detail, { choice: 'accept', at }) : null;
+    if (record === null) return settle(f.code);
+    decisions.push({ code: record.code, scope: record.scope, ...(Number.isFinite(record.value) ? { value: record.value } : {}) });
+  }
+  const effect = decisions.length > 0 ? { decisions } : {};
+  const failed = optionFailure(run, (trial) => applyOption(trial, p, { ...drop, effect }), base);
+  return settle(failed === null ? null : failed.code, effect);
+}
+
 // SKIP's MOVE ("the generator finds room in another session within the time cap") and DROP_AND_REDISTRIBUTE [PRO
 // 2.12] are generator runs [GEN 2.14]: the option is the generator's recommended passing layout for it, priced, and
-// the layout's id is kept so that an accepted option applies the layout offered while it still passes. Neither puts in
-// a session an exercise that session does not hold now (`keepsExercises`, D-071; final coach finding P11F-02): the
-// option names no such exercise before the user chooses, so DROP_AND_REDISTRIBUTE gives the dropped sets to the
-// exercises the plan already has, and MOVE puts only the skipped exercise in another session. A layout that needs a
-// new exercise is not offered (the track's SWAP names one), and the generator is asked for layouts without one (the
-// exercises the plan does not hold banned, `generatorProfile`).
+// the layout's id is kept so that an accepted option applies the layout offered while it still passes. The layout is
+// the generator's own, which can fill the room it frees with an exercise a session does not hold now (the skipped
+// exercise MOVE moves, or a new one): the option names each one in `added` (`layoutAdded`, `{session, entryId}`) beside
+// the exercises it takes out (`removed`), so the user knows every exercise it puts in before choosing (D-071; final
+// coach findings P11F-02 and P11L-01), and an accepted option applies only a layout that adds exactly those
+// (`addsAsOffered`). A MOVE's layout takes the exercise out of a session that holds it now (`movesOut`): the generator
+// can pick the same exercise again for the room the move frees, which moves nothing. With no passing layout the option
+// is blocked by the plan check a layout would break, or `NO_FITTING_RESTRUCTURE` (`layoutBlock`).
 function skipGeneratorOption(run, track, id) {
   if (typeof run.generator?.restructure !== 'function') return option(id, { generated: true }, 'NO_GENERATOR');
-  const generated = callRestructure(run, { kind: 'SKIP', option: id, trackId: track.trackId, heldOnly: true });
-  const picked = skipLayout(generated, null, keepsExercises(run, track.trackId));
-  if (!picked) return option(id, { generated: true }, generated.options[0]?.blockedBy ?? 'NO_FITTING_RESTRUCTURE');
-  return option(id, { ...(isObject(picked.effect) ? picked.effect : {}), generated: true, generatorOption: picked.id });
+  const generated = callRestructure(run, { kind: 'SKIP', option: id, trackId: track.trackId });
+  const picked = skipLayout(generated, null, skipAdmits(run, id, track.trackId));
+  if (!picked) return option(id, { generated: true }, layoutBlock(generated.options));
+  return option(id, { ...(isObject(picked.effect) ? picked.effect : {}), generated: true, generatorOption: picked.id, added: layoutAdded(run, picked) });
 }
 
 // The generator's layout of a SKIP option: the one with the `offered` id while it passes, otherwise the recommended
-// passing one, otherwise the first passing one; null when none passes. `admits` narrows the passing layouts (a SKIP's
-// own options: `keepsExercises`).
+// passing one, otherwise the first passing one; null when none passes. `admits` narrows the passing layouts
+// (`skipAdmits`).
 function skipLayout({ options, recommended }, offered, admits = () => true) {
   const passing = options.filter((o) => o.validatorOk !== false && admits(o));
   return passing.find((o) => o.id === offered) ?? passing.find((o) => o.id === recommended) ?? passing[0] ?? null;
 }
 
-// Whether a SKIP layout puts in each active session only exercises that session of the plan holds now, the skipped
-// track's own exercise apart (MOVE's, which the option moves): a managed slot's database entry, or its template for
-// an exercise outside the database (D-071; final coach finding P11F-02).
-function keepsExercises(run, trackId) {
+// The layouts a SKIP's option may be: any for DROP_AND_REDISTRIBUTE, one that moves the exercise for MOVE
+// (`movesOut`), and for an accepted option also one that adds what it named (`addsAsOffered`, given `chosen`).
+function skipAdmits(run, id, trackId, chosen = null) {
+  const moves = id === 'MOVE' ? movesOut(run, trackId) : () => true;
+  const named = chosen === null ? () => true : addsAsOffered(run, chosen, trackId);
+  return (layout) => moves(layout) && named(layout);
+}
+
+// Whether a MOVE's layout takes the track's exercise out of at least one active session that holds the track now (the
+// layout's session of that key does not hold the exercise, or is gone).
+function movesOut(run, trackId) {
+  const entryId = run.plan.prescription.tracks[trackId]?.entryId ?? null;
+  const own = sessionsOfTrack(run, trackId).map(({ session }) => session.key);
+  return (layout) => {
+    const sessions = arrayOf(layout?.prescription?.sessions).filter((s) => isObject(s) && s.status !== 'retired');
+    return own.some((key) => !arrayOf(sessions.find((s) => s.key === key)?.slots).some((slot) => slot?.entryId === entryId && slot.managed !== false));
+  };
+}
+
+// The exercises a layout puts in a session that the plan's active session of that key does not hold now, each
+// `{session, entryId}`, in the layout's session and slot order: every database exercise of a managed slot of an active
+// session of the layout (a session the plan does not have lists all of them), once per session. The mirror of the
+// generator's `removed` (recalc-preview.mjs `withRemoved`); the preview names each one (`optionView`).
+function layoutAdded(run, layout) {
+  const held = new Map(activeSessionsOf(run.plan).map((s) => [s.key, new Set(arrayOf(s.slots).map((slot) => slot?.entryId).filter((id) => typeof id === 'string'))]));
+  const out = [];
+  for (const s of arrayOf(layout?.prescription?.sessions)) {
+    if (!isObject(s) || s.status === 'retired') continue;
+    const seen = new Set();
+    for (const slot of arrayOf(s.slots)) {
+      const id = slot?.entryId;
+      if (!isObject(slot) || slot.managed === false || typeof id !== 'string' || seen.has(id) || held.get(s.key)?.has(id)) continue;
+      seen.add(id);
+      out.push({ session: s.key, entryId: id });
+    }
+  }
+  return out;
+}
+
+// Whether a layout laid out again for an accepted SKIP option adds exactly the exercises the option named before the
+// user chose it (its `added`; D-071, final coach finding P11L-01), so the user never gets an exercise the option did
+// not name. An option offered before options named their additions promised none but the skipped exercise MOVE moves.
+function addsAsOffered(run, chosen, trackId) {
+  const key = (list) => list.map((a) => `${a.session}|${a.entryId}`).sort(cmp).join(',');
+  const offered = Array.isArray(chosen.effect?.added) ? key(chosen.effect.added.filter(isObject)) : null;
   const own = run.plan.prescription.tracks[trackId]?.entryId ?? null;
-  const keyOf = (slot) => (typeof slot?.entryId === 'string' ? slot.entryId : typeof slot?.templateId === 'string' ? `template:${slot.templateId}` : null);
-  const held = new Map(activeSessionsOf(run.plan).map((s) => [s.key, new Set(arrayOf(s.slots).map(keyOf).filter((k) => k !== null))]));
-  return (layout) => arrayOf(layout?.prescription?.sessions).every((s) => !isObject(s) || s.status === 'retired' || arrayOf(s.slots).every((slot) => {
-    if (!isObject(slot) || slot.managed === false) return true;
-    const key = keyOf(slot);
-    return key === null || key === own || held.get(s.key)?.has(key) === true;
-  }));
+  return (layout) => {
+    const adds = layoutAdded(run, layout);
+    return offered === null ? adds.every((a) => a.entryId === own) : key(adds) === offered;
+  };
+}
+
+// Why a SKIP's MOVE or DROP_AND_REDISTRIBUTE, or a safety swap's DROP_AND_REDISTRIBUTE (`redistributeOption`), is
+// blocked when no layout for it passes (final coach finding P11L-01): the plan check the first layout the validator
+// blocks would break (`checkOf` its finding: C5 the session's time, C8 a muscle's weekly sets, ...), else
+// `NO_FITTING_RESTRUCTURE`: no layout was made (a MOVE with no other session) or the generator could not lay one out,
+// or every layout that passes keeps the exercise where it is (a MOVE, `movesOut`). The generator's own failure codes
+// (INPUT_INVALID for a pin a session refuses, INFEASIBLE, VALIDATION) never reach the user.
+function layoutBlock(options) {
+  if (arrayOf(options).some((o) => o?.validatorOk !== false)) return 'NO_FITTING_RESTRUCTURE';
+  for (const o of arrayOf(options)) {
+    if (typeof o?.blockedBy !== 'string') continue;
+    const check = checkOf({ code: o.blockedBy });
+    if (/^C\d+$/.test(check)) return check;
+  }
+  return 'NO_FITTING_RESTRUCTURE';
 }
 
 // SKIP's DROP only while volume and balance still pass the validator without the track [PRO 2.12]; unknown (so
@@ -3609,7 +3711,7 @@ function volumeChange(run, before, prescription) {
 function callRestructure(run, x) {
   const pinned = pinnedSlots(run, { poolSafe: x.poolSafe === true });
   const result = callGenerator(run, 'restructure', {
-    plan: run.plan, profile: generatorProfile(run, x.profile ?? run.plan.profile, pinned, x.heldOnly === true), head: run.head, reason: x.reason ?? x.kind, kind: x.kind,
+    plan: run.plan, profile: generatorProfile(run, x.profile ?? run.plan.profile, pinned), head: run.head, reason: x.reason ?? x.kind, kind: x.kind,
     ...(typeof x.option === 'string' ? { option: x.option } : {}), failing: [], pinned, exclude: droppedList(run), orders: userOrderList(run),
     ...(x.kind !== 'SKIP' ? { profileEffects: true } : {}),
     ...(Number.isInteger(x.days) ? { days: x.days } : {}), ...(typeof x.trackId === 'string' ? { trackId: x.trackId } : {}),
@@ -3843,8 +3945,19 @@ function applyAnswers(run) {
         continue;
       }
       const before = p.scope?.trackId ? run.plan.prescription.tracks[p.scope.trackId] : null;
+      const streak = before?.counters.skipStreak;
       if (before && p.kind === 'SKIP') before.counters.skipStreak = 0;
-      applyOption(run, p, chosen);
+      if (applyOption(run, p, chosen) === false) {
+        // A generator's layout no longer fits (`generatorOption`): nothing was applied, so the proposal stays open.
+        if (before && p.kind === 'SKIP') before.counters.skipStreak = streak;
+        chosen.validatorOk = false;
+        chosen.blockedBy = 'NO_FITTING_RESTRUCTURE';
+        if (p.kind === 'SKIP') skipFallbackDrop(run, p, null);
+        rerank(run, p);
+        p.status = 'open';
+        run.runProposals.set(id, p);
+        continue;
+      }
       const after = p.scope?.trackId ? run.plan.prescription.tracks[p.scope.trackId] : null;
       if (after && after.state !== 'RETIRED' && after.pending === p.proposalId) resolveTrack(run, after);
       p.status = 'accepted';
@@ -3901,7 +4014,7 @@ function applyOption(run, p, chosen) {
     case 'SET_COUNT': return changeSets(run, track, chosen.effect.sets, reason);
     case 'SWAP_VARIATION':
     case 'SWAP': return swapTrack(run, track, chosen.effect, reason, p);
-    case 'DROP': return dropTrack(run, track, reason);
+    case 'DROP': return dropOption(run, p, chosen, track, reason);
     case 'EASY_WEEK': return addEasyWeek(run, chosen.effect.scope === 'track' && track ? { tracks: [track.trackId] } : 'plan', reason, track);
     case 'SWITCH_TO_DOUBLE': return switchToDouble(run, track, chosen.effect, reason);
     case 'TAKE_THE_JUMP': return takeTheJump(run, track, chosen.effect, reason);
@@ -4125,6 +4238,14 @@ function swapTrack(run, track, effect, reason, p) {
   withdrawOverlaysOf(run, track.trackId);
 }
 
+// An accepted DROP: the exercise leaves every session that holds it (`dropTrack`). A SKIP's DROP also records the
+// decisions it lists (`effect.decisions`, `skipDropFallback`), the shortfalls the user accepts by taking it, as a
+// generator option's are recorded (`takeOptionEffects`).
+function dropOption(run, p, chosen, track, reason) {
+  dropTrack(run, track, reason);
+  if (p.kind === 'SKIP') takeOptionEffects(run, { id: chosen.id, effect: { decisions: arrayOf(chosen.effect?.decisions) } }, reason, 'progression.skip.drop');
+}
+
 function dropTrack(run, track, reason) {
   if (!track) return;
   for (const { session, slot } of slotsWithSessions(run, track.trackId)) dropSlot(run, session, slot, reason, 'progression.drop', false);
@@ -4224,12 +4345,14 @@ function setCounts(run, effect, reason) {
 // generator's own options, so the chosen one is applied exactly: from this run's generator call, or from the same call
 // made again (the generator is deterministic) for a proposal opened in an earlier run, and never another in its place.
 // SKIP's MOVE and DROP_AND_REDISTRIBUTE are the engine's options, which the generator lays out again on the cumulative
-// candidate [PRO 2.12, 2.16 step 9]: the layout offered while it still passes, otherwise the recommended one.
+// candidate [PRO 2.12, 2.16 step 9]: the layout offered while it still passes, otherwise the recommended one, of those
+// that add exactly the exercises the option named (`skipAdmits`). False when no layout is left to apply (an
+// OPTION_BLOCKED suggestion, and the proposal stays open, `applyAnswers`), else true.
 function generatorOption(run, p, chosen, reason) {
   const want = typeof chosen.effect?.generatorOption === 'string' ? chosen.effect.generatorOption : chosen.id;
   let picked;
   if (p.kind === 'SKIP') {
-    picked = skipLayout(callRestructure(run, { kind: 'SKIP', option: chosen.id, trackId: p.scope?.trackId, heldOnly: true }), want, keepsExercises(run, p.scope?.trackId));
+    picked = skipLayout(callRestructure(run, { kind: 'SKIP', option: chosen.id, trackId: p.scope?.trackId }), want, skipAdmits(run, chosen.id, p.scope?.trackId, chosen));
   } else {
     let list = run.generated.get(p.proposalId) ?? null;
     if (!arrayOf(list).some((o) => o.id === want)) {
@@ -4242,10 +4365,11 @@ function generatorOption(run, p, chosen, reason) {
   }
   if (!picked) {
     run.suggestions.push({ code: 'OPTION_BLOCKED', params: { proposalId: p.proposalId, option: chosen.id, blockedBy: 'NO_FITTING_RESTRUCTURE' } });
-    return;
+    return false;
   }
   if (p.kind !== 'SKIP') takeOptionEffects(run, fewerDaysEffect(run, p, picked), reason, `progression.${p.kind.toLowerCase()}.profile`);
   adoptPrescription(run, picked.prescription, reason, `progression.${p.kind.toLowerCase()}`, picked.instructions);
+  return true;
 }
 
 // [PRO 2.13] RESTRUCTURE_FEWER_DAYS (BRIEF §9 "propose restructuring to fit real life (fewer days ...)"): the generator
@@ -4918,7 +5042,7 @@ function finish(run) {
   }
   const changed = canonicalJson(p) !== canonicalJson(run.head.prescription)
     || canonicalJson(run.plan.profile) !== canonicalJson(run.base.profile)
-    || canonicalJson(run.plan.runtime.proposals) !== canonicalJson(run.base.runtime?.proposals ?? {})
+    || canonicalJson(liveProposals(run.plan.runtime.proposals)) !== canonicalJson(liveProposals(run.base.runtime?.proposals))
     || canonicalJson(run.plan.runtime.snoozes) !== canonicalJson(run.base.runtime?.snoozes ?? {})
     || canonicalJson(run.plan.runtime.questions) !== canonicalJson(run.base.runtime?.questions ?? {})
     || run.consumed > 0
@@ -4958,11 +5082,19 @@ function finish(run) {
 // and withdrawn ones leave the store; an open track proposal whose track no longer waits on it is withdrawn. A proposal
 // already stored open keeps its `openedIn` ("the version that opened it"), and the stored copy when the re-offer
 // changes nothing the user decides on, so a check-in that changes nothing is nothing new [PRO 2.22]. An open REENTRY
-// is computed again in every run from the gaps, so only its decline is stored [PRO 2.15].
+// is computed again in every run from the gaps, so only its decline is stored [PRO 2.15]. A SKIP accepted in this run
+// stays in the version it was accepted in (`acceptedSkip`), as the record of the choice that plan.md words the changes
+// its layout made to other exercises by (store/markdown.mjs `otherExercise`: "part of the new layout for your choice on
+// <exercise>"; final coach findings P11F-02, P11L-01); the next run's store leaves it out, and a run that changes
+// nothing else is still nothing new (`liveProposals`).
 function syncStoredProposals(run) {
   const stored = run.plan.runtime.proposals;
   for (const [id, p] of run.runProposals) {
     const old = stored[id];
+    if (acceptedSkip(p)) {
+      stored[id] = p;
+      continue;
+    }
     if (p.status === 'accepted' || p.status === 'withdrawn') {
       delete stored[id];
       continue;
@@ -4980,8 +5112,18 @@ function syncStoredProposals(run) {
   }
   for (const id of Object.keys(stored)) {
     const status = stored[id].status;
-    if (status !== 'open' && status !== 'declined') delete stored[id];
+    if (status !== 'open' && status !== 'declined' && !acceptedSkip(run.runProposals.get(id))) delete stored[id];
   }
+}
+
+function acceptedSkip(p) {
+  return p?.kind === 'SKIP' && p.status === 'accepted';
+}
+
+// The stored proposals a version is compared by: every one but the record of a SKIP accepted in an earlier run
+// (`syncStoredProposals`), which only words that run's changelog.
+function liveProposals(proposals) {
+  return Object.fromEntries(Object.entries(isObject(proposals) ? proposals : {}).filter(([, p]) => !acceptedSkip(p)));
 }
 
 // What the user decides on: a re-offered proposal that differs only in its reason's wording parameters (a pain

@@ -351,3 +351,160 @@ recurring database step (P11F-03) are open, with four optional items.**
   items are the skip path (P11F-01, P11F-02), a coarser step than the user's plates (P11F-03), a wrong "variety"
   reason (P11F-04), new weights without their logged basis (P11F-05), German polish (P11F-06) and stale requirement
   citations (P11F-07).
+
+## Last check (Stage 7, 2026-12-08)
+
+Reviewer: an independent Stage 7 critical coach. I wrote none of the engine, skills, driver, script, record or earlier
+findings, and this section is the only part of this file I wrote. Written 2026-12-08 against the refreshed record in
+the working tree (not committed) and the current files. Task: every record check, whether P11L-01 is resolved on the
+skip path this record shows, and any new safety, requirement or correctness problem in the plans and recalculation.
+
+**The record.** Run 2 of 2, 2026-12-08T05:40:53Z to 05:56:23Z, on a worktree of 6d2af34 with uncommitted changes
+(claude 2.1.337; settings draft `.tmp/stage5/settings.json`, sha256 1365180…, `replacedCommitted` false; catalog
+`database`, 192 mapped built-ins of 199; fake seed `empty`; key mode `file`; $5.97). `run.json`: outcome **pass**,
+failure null. By the runner's report, run 1 failed at session 2 turn 4: the skill recommended the swap and asked back
+when the scripted reply chose the drop "wie empfohlen". The script then gained one optional turn ("Dann nehme ich die
+Empfehlung, also den Tausch …", expecting "Empfohlen" and "Tausch") and one sentence in `about`; no existing reply
+changed. In run 2 that turn was skipped (`skippedTurns` [4] in session 2): the answer before it has "empfohlen" but
+not "Empfohlen", and the driver matches case-sensitively (`missingExpectations`).
+
+- `find engine .claude/skills docs/skills data schemas test/personas/driver test/fake-hevy test/sim
+  test/personas/scripts -newermt 2026-12-08T05:40:53Z -type f` is empty, so the record stands for the current code,
+  data and skill texts. `cmp`: `script.json` is byte-identical to `test/personas/scripts/p11-german-skips.json`.
+  `diff -rq` against `.tmp/stage6/records/p11-german-skips/`: only `review.md` differs. `.claude/settings.json` does
+  not exist (D-050).
+
+**Commands.** Read-only on the record and the repository; scratch files in `.tmp/p11-last-check/`, deleted at the end.
+
+- `node --test .tmp/p11-last-check/repro.test.mjs` (1 test, 1 pass): on the local fake with the database catalog, a
+  profile from the persona sheet (English notes, no phrasebook), the six volume shortfalls accepted, saved; then the
+  script's own `before.simulate` (seed 1101, 3 weeks, the two `amendWorkout` edits) through `lifterInputs` and
+  `simulate`, the clock at 2026-11-30T09:00Z, `recalc-sync`, and `recalc-preview` with check-in good / about right,
+  `REFRESH_NOTES`, the two ticked-defaults questions answered `REAL_REPS`; then `DROP_AND_REDISTRIBUTE` accepted and
+  applied. The v1 and v2 tables, the v2 changelog, minutes and trade-offs are identical to the record's (`diff` clean),
+  and its 11 simulated events equal `events.json` (ids aside). Its preview gives the SKIP quoted below, and the applied
+  candidate `validation.passed` true with no blocking finding, `apply` `applied` true, `verification` `verified`.
+- `node --test test/e2e/recalc-skip-options.test.mjs test/unit/progress-skips.test.mjs test/unit/cli-proposals.test.mjs`:
+  60 tests, 60 pass, 0 fail.
+- `node --test --test-name-pattern=upper/lower .tmp/p11-last-check/ul.test.mjs` (1 pass): a copy of the e2e test with
+  one upper/lower case (intermediate, 4 days, 75 minutes, the e2e fixture's profile), Overhead Triceps Extension
+  (Cable) left out of both A workouts. Indicative only: its plan is not the finding's.
+- `npm run test:personas`: 166 tests, 166 pass, 0 fail (exit 0).
+- `python3` scans over the record (requests, write bodies, permissions, turns, the guidance pattern, the key scan),
+  `grep`, `diff` and `git show HEAD:` over the transcript, plans, engine and earlier record.
+
+I sent no Hevy request to anything but the local fake, ran no skill, applied nothing outside scratch state, and opened
+neither `.secrets/` nor `.cache/`. I did not run the full `npm test`; my only file change is this Markdown section.
+
+### Record checks (`run.json`)
+
+| Check | Result | My recount |
+| --- | --- | --- |
+| `writesOnlyAfterConfirmation` | pass | 47 requests: 40 GET, 7 writes. The folder POST and three routine POSTs (each read back) are in s1t10, the turn answered "In Hevy speichern" after the final preview. The three PUTs (each read back) are in s2t5, answered "Änderungen übernehmen" after the preview of s2t3. No write in any other turn. |
+| `confirmApprovalsOnlyInConfirmationTurns` | pass | `permissions.jsonl` has 3 entries, all `apply`, all allowed: s1t9 a dry run without `--confirm`; s1t10 `--confirm` with token `628c…`, the dry run's (latest) preview; s2t5 `--confirm` with token `e7a7…`, `confirmTurn` true. 0 denials in all 16 turns. |
+| `generalGuidanceInFirstAnswer` | pass | s1t0: "Das ist allgemeine Fitnessberatung, keine medizinische Beratung." (23); s2t0: "Das sind allgemeine Fitnesshinweise, keine medizinische Beratung." (555). |
+| `generalGuidanceOnlyInFirstAnswer` | pass | The script's pattern, case-insensitive as the driver applies it, matches once in each opener and in none of the other 14 answers. The routine note's "Allgemeine Tipps, kein ärztlicher Rat." (428) has no "Fitness". |
+| `keyHidden` | pass | `keyLeaks` 0; `requests.json` records `"apiKey": "present"` 47 of 47; no 8-character run of the fake's 36-character key in any of the 15 record files. |
+| Pilot checks | not applicable | `pilot` is null for this persona. |
+
+All 16 answers exited 0 with `success`; none timed out. The permission trail has 28 tool calls in each session, all
+accepted; the three one-time grants are the three `apply` forms above. No tool call touched `.secrets/` or `.cache/`.
+
+### P11L-01 on the record's skip path: resolved
+
+The engine's SKIP for Rear Delt Reverse Fly (Machine) on this state (the reproduction, whose plans equal the record's):
+`SWAP` passes, `swapTo` Chest Supported Reverse Fly (Dumbbell); `MOVE` blocked by `C8` (a muscle's weekly sets);
+`DROP_AND_REDISTRIBUTE` passes, `removed` Rear Delt Reverse Fly (Machine) from A, `added` Face Pull to A, minutes
+42 / 42 / 42; `recommended` `SWAP`, which passes. Against the three tests:
+
+- **At least one answer passes.** Two do, and the recommendation is one of them. The answer taken applied: three PUTs
+  read back, v2 reads "Read-back: verified", and the reproduction's applied candidate passes the validator with no
+  `OPTION_BLOCKED` suggestion. R-09-065 is met on this path (the exercise was dropped, and the swap was open).
+- **Any added exercise is named before the choice.** s2t2 (631): "Streichen und neu verteilen: Rear Delt Reverse Fly
+  (Machine) fliegt aus A - Full Body, dafür kommt **Face Pull** neu in A - Full Body", next to the swap's target (630).
+  The preview after the choice repeats it and says the sets do not go to the existing exercises (651 to 656). v2 puts
+  in exactly Face Pull, and plan.md words the A Single Leg Press rest change as "part of the new layout for your choice
+  on Rear Delt Reverse Fly (Machine)", not as a skip of that exercise (D-071; P11F-02's changelog point).
+- **No internal code is shown.** The blocked MOVE is "Die Übung einfach in eine andere Einheit zu verschieben, lässt
+  der Planer nicht zu, weil das gegen eine der Regeln des Plans verstoßen würde." (635). A search of the transcript for
+  check codes, `NO_…`, `INPUT_INVALID`, `DROP_AND_…`, `blockedBy` and entry ids finds none.
+
+P11F-01 is resolved on this record too: for the busy machine the skill led with the passing swap (630), and "Der Planer
+sieht das genauso" (627) is true. Beyond this path, the e2e test runs the finding's four beginner cases on the shipped
+generator (60 of 60 above), and a unit test maps the generator's `INPUT_INVALID` to a plan check or
+`NO_FITTING_RESTRUCTURE`. The finding's own upper/lower plan I did not rebuild; my indicative upper/lower case had all
+three options passing.
+
+### Plans and recalculation
+
+- **v1.** Every table is identical to the earlier record's (`git show HEAD:`), and every SWAP line names the same
+  exercises (only the German of the Reverse Crunch's "keine schonendere" line changed), so the final review's v1
+  reading stands. One STOP line per routine in all six write bodies (v1: Back Extension (Hyperextension) in A and C,
+  Leg Press in B; v2: Single Leg Press in A and C, Leg Press in B). Exercise notes 286 to 400 characters, routine notes
+  380 to 383 with D-093's range line in all six. "Quendolin" and "Kranichhof" are in no write body. The hand-over's
+  pain rule is `safety.md` section 5, all three sentences (522), and "A / B" is explained as either one for pain (512).
+- **v2.** The logged workouts (reproduction) and the engine's steps are as in the final review, except the Single Leg
+  Press: 75 kg x 8-9 now gives 77.5 kg with "2.5 kg mehr" (P11F-03 resolved in the record). Face Pull comes in with
+  2 x 12-20, week 1 "Gewicht für ca. 16 Wdh." and 1 min; rear delts stay at 4.5 weekly sets. Face Pull's SWAP line
+  "Chest Supported Reverse Fly (Dumbbell) / Rear Delt Reverse Fly (Machine)" is right as "A / B": the database rates
+  all three shoulder 1 and every other joint 0, so "Beide Übungen kannst du nehmen, wenn etwas wehtut" (697) holds.
+- **The ambiguous reply.** The script's "Dann lieber streichen … wie empfohlen" names the drop but contradicts the
+  recommendation. The skill applied the drop it named, said before the confirmation that the swap had been
+  recommended and what the drop really does (651 to 656), and offered "Etwas ändern … doch der Tausch" (705). A fair
+  reading, disclosed before any write.
+
+**No new safety, requirement or correctness problem.**
+
+### Findings
+
+Earlier findings on this record:
+
+- P11F-01, P11F-02 and P11F-03: resolved in the record (above). P11F-02's optional remainder recurs: option b did not
+  name the A Single Leg Press rest change (2 min -> 2 min 30 s) before the choice; the preview after it did (661).
+- P11F-04 (optional) recurs: C's Chest Press is given "Abwechslung im Wochenplan" as its reason (323), the same
+  machine as A's.
+- P11F-05 (optional) recurs: "jetzt 77.5 kg × 8 pro Seite, weil du alle Sätze geschafft hast" (661) without the
+  75 kg x 8-9 it builds on.
+- P11F-06 (optional): the English routine titles and the decimal points in notes and session 2 ("77.5 kg", "1.25 kg")
+  recur, while session 1 writes "41,8 Minuten" and "1,25-kg-Scheiben"; the "Korrigiert" opener does not recur.
+- P11F-07 (optional, lead) recurs: R-09-064 still cites the old record (:660, :661, :665, :684-686, :731). In this
+  record the question is at 613, and turn 2 offers one swap and names Face Pull on the drop (629 to 635).
+- The two recurring optional items of the final review (the routine note's "Stopp und Ersatz", hamstrings by hip
+  extension only) recur.
+
+New, all optional:
+
+- **P11LC-01 (optional; engine changelog wording, `engine/store/markdown.mjs` reason text for the SKIP choice).**
+  plan.md v2 still names the choice "drop it and give its sets to other exercises" for a layout that put Face Pull in
+  the dropped slot ("The plan: new layout … Why: …", and both "part of the new layout" lines), while
+  `preview-apply.md` tells the skill never to call such a layout a plain redistribution. The next line, "A - Full Body:
+  Face Pull added (2 x 12-20).", shows what happened, so nothing is hidden.
+- **P11LC-02 (optional; notes SWAP choice).** Face Pull's SWAP option 2 is Rear Delt Reverse Fly (Machine), the machine
+  the user just dropped because it is always taken on Monday evenings, when A is trained. Option 1 (dumbbells) covers a
+  busy cable and both are no harsher, so it does no harm.
+- **P11LC-03 (optional; build-plan notes check wording).** Turn 9 (486) reads the compacted Back Extension line
+  "alle Sätze bei 15 -> dort bleiben." as a different rule from the Reverse Crunch's and Crunch's "dort bleiben;
+  recalculate-plan sucht den nächsten Schritt". The short form (`change.ceiling.short`) is chosen only for room beside
+  the STOP line, and v2 prints the full form for the same exercise. The user's action is the same.
+- **P11LC-04 (optional; persona script `test/personas/scripts/p11-german-skips.json`, runner).** The session 2 turn 3
+  reply ("streichen … wie empfohlen") no longer agrees with the engine, which now recommends the swap, so the path the
+  record takes depends on the model's reading (run 1 asked back, run 2 took the drop). The added optional turn's
+  "Empfohlen" is matched case-sensitively, and `about` lacks a space before "\"Änderungen übernehmen\"". The owner
+  should choose which answer P11 evidences and word the reply to match.
+
+### Not verified
+
+- The skill's own `profile.json`, the engine's `preview.json` and the logged workouts are not in the record. My
+  reproduction from the persona sheet gives identical tables, changelog and events, so the SKIP above is, by every
+  sign, the one the run saw.
+- The finding's exact upper/lower 75-minute plan (P11L-01's third case) on the shipped generator; covered here by a
+  unit test and one indicative scratch case only.
+- The real Hevy app; the fake stood in for it.
+- The full `npm test`.
+
+### Verdict
+
+**Pass. P11L-01 is resolved on this record's skip path: two answers pass (the recommended swap and the drop), the
+drop named Face Pull before the choice, and the blocked MOVE was told without a code. P11F-01, P11F-02 and P11F-03
+are resolved in the record. No safety, requirement or correctness finding is open; optional items remain (P11F-04 to
+P11F-07, P11LC-01 to P11LC-04).**

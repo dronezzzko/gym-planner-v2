@@ -265,13 +265,31 @@ Every new preview, and so every new token, needs the user's new explicit confirm
     set in the app, which this layout does not keep: say it changes the user's own order) and `removed` (`session`,
     `entryId`, `name`: each exercise the layout takes out of a session, `name` its exact Hevy title, in the plan's
     order; a session the layout no longer has lists all of its exercises; empty when the layout keeps every exercise
-    where it is), and on a `RESTRUCTURE_SHORTER`, `RESTRUCTURE_FEWER_DAYS` or `RETURN_TO_LEVEL` option `pairs`
+    where it is), on a `SKIP`'s `MOVE` or `DROP_AND_REDISTRIBUTE` and a `SAFETY_SWAP`'s `DROP_AND_REDISTRIBUTE` also
+    `added` (`session`, `entryId`, `name`: each
+    exercise the layout puts in a session that does not hold it now, `name` its exact Hevy title, in the layout's
+    order; empty when it puts in none; below), and on a `RESTRUCTURE_SHORTER`, `RESTRUCTURE_FEWER_DAYS` or
+    `RETURN_TO_LEVEL` option `pairs`
     (`session`, `entryIds`, `names`: each superset pair the layout makes that the plan's session of that key does not
     already have, `entryIds` the paired exercises in their order in the session and `names` their exact Hevy titles in
     the same order; absent when the layout pairs nothing new). Use them to say what the user gains and what they give
     up, in numbers, and name every exercise in `removed` and every pair in `pairs` (its exercises by `names`), each
     with its routine title, before the user chooses; an exercise can leave one session and stay in another, so say it
     leaves that session, never the plan. Never name a pair that `pairs` does not list.
+  - A `SKIP`'s `MOVE` and `DROP_AND_REDISTRIBUTE` are generated options: the planner lays the sessions out again, which
+    can bring in an exercise a session does not have now. Besides `minutes` and `removed` each carries `added` (above:
+    for `MOVE` the skipped exercise in the session it moves to, and for either any other exercise the layout brings in).
+    Name every exercise in `added` and `removed`, each with its routine title, before the user chooses; taking the
+    option puts in exactly those. Blocked, their `blockedBy` is the plan check a layout would break (`C5` the session's
+    time; any other, one of the plan's checks) or `NO_FITTING_RESTRUCTURE` (no layout fits; for `MOVE`, no other session
+    can take the exercise). A `SKIP` none of whose other options passes also offers `DROP` (the exercise leaves every
+    routine that has it, and nothing takes its sets), which passes and is then `recommended` (unless it would leave a
+    routine with no exercise of the plan, `C6`, or a major muscle with no sets at all, `C7`); it carries `decisions`
+    (each `{code, scope, value}`, as a generated option's below, such as a muscle left below its weekly minimum) when
+    taking it needs them: state each as what the drop gives up before the user chooses.
+  - A `SAFETY_SWAP`'s `DROP_AND_REDISTRIBUTE` (offered when no swap fits and dropping the exercise would break a volume
+    or balance check) is laid out the same way: it carries `added` and `removed`, which you name the same way, and,
+    blocked, the same `blockedBy`.
   - A generated option's `decisions` are the accepted decisions taking it records, each `{code, scope, value}`, with
     `value` only where the finding measures an amount (as in the plan summary's `decision`). A shortfall the profile
     accepted earlier that this layout deepens is listed again with its new amount: present it as a trade-off of this

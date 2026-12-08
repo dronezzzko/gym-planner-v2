@@ -3190,6 +3190,31 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
       assert.deepEqual(named('SWAP: Bench Press (Dumbbell) / Chest Press (Machine)', [A, B], null), ['a', 'b'], 'the list form');
       assert.deepEqual(named(undefined, { first: A, second: B }, null), []);
     });
+
+    // Stage 7 P7-S7-05 (D-071): a stored line naming an exercise the database ranks only as harder than the slot's is
+    // never carried over. The entry's own record governs an exercise it lists; one it does not list is read from its own
+    // swaps and along a chain of rankings. The beginner's negative pull-up carried "Chin Up / gentler: Chest Supported
+    // Incline Row (Dumbbell)": the chin-up, a slot alternative, lists the negative as joint friendlier and easier.
+    test('carriedSwapSafe: a stored line naming an exercise the database ranks only as harder than the entry is not safe; a tie by equipment, the entry\'s own record and skill rank nothing', () => {
+      const safe = validator.carriedSwapSafe;
+      const LINE = 'SWAP: Chin Up / gentler: Chest Supported Incline Row (Dumbbell)';
+      const IDS = ['chin_up', 'cs_row'];
+      const toy = (id, primary, joints, skill, swaps = []) => ({ id, skill, muscles: { primary, secondary: [] }, joints, swaps: swaps.map(([entryId, ...reasons]) => ({ entryId, reasons })) });
+      const negative = toy('negative_pull_up', ['lats'], { shoulder: 1, elbow: 1 }, 'low', [['cs_row', 'joint_friendlier', 'easier']]);
+      const csRow = toy('cs_row', ['lats', 'upper_back'], { elbow: 1 }, 'low');
+      const chinUp = toy('chin_up', ['lats', 'biceps'], { shoulder: 2, elbow: 1 }, 'moderate');
+      const ranked = (...reasons) => ({ ...chinUp, swaps: [{ entryId: 'negative_pull_up', reasons }] });
+      const listing = (...reasons) => ({ ...negative, swaps: [...negative.swaps, { entryId: 'chin_up', reasons }] });
+      const check = (entry, ...others) => safe(LINE, IDS, { entry, inPool: () => true, db: { entries: new Map([entry, csRow, ...others].map((e) => [e.id, e])) }, phrasebook: null });
+      assert.equal(check(negative, chinUp), true, 'control: a harsher option 1 of higher skill that no ranking calls harder stays, the line marking option 2');
+      assert.equal(check(negative, ranked('joint_friendlier', 'easier')), false, 'the chin-up lists the negative as joint friendlier and easier');
+      assert.equal(check(negative, ranked('same_stimulus_other_equipment', 'joint_friendlier', 'easier')), true, 'control: listing it for the same stimulus too, a tie by equipment');
+      const pullUp = toy('pull_up', ['lats'], { shoulder: 2, elbow: 1 }, 'moderate', [['chin_up', 'harder']]);
+      assert.equal(check({ ...negative, swaps: [...negative.swaps, { entryId: 'pull_up', reasons: ['harder'] }] }, chinUp, pullUp), false, 'a chain: listed only as harder by the pull-up the negative lists only as harder');
+      assert.equal(check(listing('harder'), chinUp), false, 'the negative lists the chin-up only as harder');
+      assert.equal(check(listing('same_stimulus_other_equipment', 'harder'), ranked('joint_friendlier', 'easier')), true, 'control: the negative lists it as harder and the same stimulus, and its own record governs');
+      assert.equal(safe(LINE, IDS, { entry: negative, inPool: () => true, db: { entries: new Map([negative, csRow].map((e) => [e.id, e])) }, phrasebook: null }), false, 'a named exercise the database lacks cannot be shown no harder');
+    });
   });
 
   describe('a note whose refresh notes.hardCapChars skips (10.2, 4.18 NoteWritten): C14\'s NOTE_AT_CAP', () => {
@@ -3325,6 +3350,31 @@ describe('C14 notes within budget, plain and impersonal; C26 the pain rule in an
       const harderOnly = withLine(MARKED);
       entryOf(harderOnly, 'bench_press').swaps[0].reasons = ['harder'];
       assertHeldBack(run(harderOnly), ['SWAP']);
+    });
+
+    // Stage 7 P7-S7-05 (D-071): a named exercise the entry does not list is held to the ranking read from its own swaps.
+    // A release in which Bench Press (Dumbbell) leaves the barbell bench's swaps and lists the bench as easier, on no tie
+    // by equipment, hides a change the skipped refresh must not; listing it for the same stimulus or the minimal home kit
+    // too, or needing more skill, ranks nothing.
+    test('a stored SWAP that marks option 2 labels SWAP when a release ranks option 1, which the entry no longer lists, only as harder from its own swaps', () => {
+      const MARKED = 'SWAP: Bench Press (Dumbbell) / gentler: Chest Press (Machine)';
+      const unlisted = (reasons, skill) => {
+        const fx = capped();
+        fx.pushed = pushedFor(fx, { ...EXAMPLE_NOTE, SWAP: MARKED }, {});
+        const bench = entryOf(fx, 'bench_press');
+        bench.swaps = bench.swaps.filter((w) => w.entryId !== 'bench_press_dumbbell');
+        const dumbbell = entryOf(fx, 'bench_press_dumbbell');
+        if (reasons !== null) dumbbell.swaps.push({ entryId: 'bench_press', reasons });
+        if (skill !== null) dumbbell.skill = skill;
+        return fx;
+      };
+      for (const [reasons, skill] of [[null, null], [['same_stimulus_other_equipment', 'easier'], null], [['home_minimal', 'easier'], null], [null, 'high']]) {
+        const r = run(unlisted(reasons, skill));
+        assertPasses(r);
+        assert.deepEqual(atCap(r), [], `control: ${JSON.stringify({ reasons, skill })}`);
+      }
+      assertHeldBack(run(unlisted(['easier'], null)), ['SWAP']);
+      assertHeldBack(run(unlisted(['joint_friendlier', 'easier'], null)), ['SWAP']);
     });
 
     // 8.1 change 133: the suitcase hold (a carry by duration, 3 x 30 s at 20 kg, rest 90) and the farmers walk (a carry

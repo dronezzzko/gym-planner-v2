@@ -84,8 +84,9 @@ const CABLE = `tr-${T('bicep_curl_cable')}-1`;
 
 // Bench, squat and Romanian deadlift, then Bicep Curl (Cable) 3 x 10-15 at 15 kg (`cableSets`) and Bicep Curl
 // (Dumbbell) 4 x 10-15 at 10 kg, in sessions A, B and C: the dumbbell curl's sets keep the biceps inside their band
-// without the cable curl, so dropping the cable curl passes the validator.
-function curlPlan({ db, profile = {}, cableSets = 3 } = {}) {
+// without the cable curl, so dropping the cable curl passes the validator. `cableAlternatives` are the cable curl's
+// slot alternatives (none by default).
+function curlPlan({ db, profile = {}, cableSets = 3, cableAlternatives = [] } = {}) {
   const tracks = [
     benchTrack(), squatTrack(), rdlTrack(),
     makeTrack({ templateId: T('bicep_curl_cable'), entryId: 'bicep_curl_cable', grid: GRID.STACK, range: [10, 15], repsCap: 30, load: 1500, target: 10, shownTop: 24, sets: cableSets, slots: ['A3', 'B3', 'C3'], role: 'accessory', lastExposureAt: LAST }),
@@ -93,7 +94,7 @@ function curlPlan({ db, profile = {}, cableSets = 3 } = {}) {
   ];
   const sessions = ['A', 'B', 'C'].map((k) => makeSession(k, [
     slot(`${k}0`, 'bench_press_barbell'), slot(`${k}1`, 'squat_barbell'), slot(`${k}2`, 'romanian_deadlift_barbell'),
-    slot(`${k}3`, 'bicep_curl_cable', { restSeconds: 60 }), slot(`${k}4`, 'bicep_curl_dumbbell', { restSeconds: 60 }),
+    slot(`${k}3`, 'bicep_curl_cable', { restSeconds: 60, alternatives: cableAlternatives }), slot(`${k}4`, 'bicep_curl_dumbbell', { restSeconds: 60 }),
   ]));
   return makePlan({ tracks, sessions, db, profile, ...SCHEDULE });
 }
@@ -182,6 +183,43 @@ describe('a swap listed only as harder is never a PAIN swap candidate (D-071)', 
 
   test('harder and same stimulus: not harder alone, so the hammer curl is the SWAP', () => {
     assert.equal(optionOf(painFor(harderDb(['same_stimulus_other_equipment', 'harder'])), 'SWAP').effect.entryId, 'hammer_curl_toy');
+  });
+
+  // The test is symmetric (select.mjs `isHarderSwap`; Stage 7 P7-S7-05): the cable curl does not list the hammer curl,
+  // but the hammer curl lists the cable curl as `easier` (and joint friendlier) with no tie by equipment, so read from
+  // the cable curl's side the hammer curl is only harder, and it is no PAIN candidate from the slot's alternatives or
+  // the generator's pick either. Listing the cable curl as easier and the same stimulus on other equipment ties the two,
+  // so the hammer curl stays a candidate.
+  const unlistedDb = (reasons) => makeDatabase({
+    bicep_curl_cable: { swaps: [{ entryId: 'bicep_curl_dumbbell', reasons: ['same_stimulus_other_equipment', 'joint_friendlier'] }] },
+  }, [hammerCurl({ swaps: [{ entryId: 'bicep_curl_cable', reasons }] })]);
+  const withAlternative = (db) => curlPlan({ db, cableAlternatives: ['hammer_curl_toy'] });
+  const unlistedPain = (db, extra = {}) => painOf(runRecalc({ plan: withAlternative(db), db, exposures: [], runAt: RUN_AT, checkin: elbowPain('sharp'), ...extra }), CABLE);
+
+  test('an alternative that lists the exercise as easier is harder by the symmetric test: SWAP is blocked and DROP recommended', () => {
+    for (const reasons of [['easier'], ['easier', 'joint_friendlier']]) {
+      const p = unlistedPain(unlistedDb(reasons));
+      assert.deepEqual([optionOf(p, 'SWAP').validatorOk, optionOf(p, 'SWAP').blockedBy], [false, 'NO_ELIGIBLE_SWAP'], JSON.stringify(reasons));
+      assert.ok(!p.options.some((o) => o.effect?.entryId === 'hammer_curl_toy'), JSON.stringify(reasons));
+      assert.equal(p.recommended, 'DROP');
+    }
+  });
+
+  test('the generator\'s pick is held to the symmetric test too', () => {
+    const db = unlistedDb(['easier']);
+    const p = painOf(runRecalc({ plan: curlPlan({ db }), db, exposures: [], runAt: RUN_AT, checkin: elbowPain('sharp'), generator: recordingGenerator({ selectForSlot: () => 'hammer_curl_toy' }) }), CABLE);
+    assert.equal(optionOf(p, 'SWAP').blockedBy, 'NO_ELIGIBLE_SWAP');
+  });
+
+  test('easier and the same stimulus on other equipment: a tie by equipment, so the alternative stays the SWAP', () => {
+    assert.equal(optionOf(unlistedPain(unlistedDb(['easier', 'same_stimulus_other_equipment'])), 'SWAP').effect.entryId, 'hammer_curl_toy');
+  });
+
+  test('a swap requested for pain never falls back to an exercise harder by the symmetric test', () => {
+    const db = unlistedDb(['easier']);
+    const candidate = runRecalc({ plan: withAlternative(db), db, exposures: [], runAt: RUN_AT, requests: [{ kind: 'SWAP', slot: 'A3', reason: 'pain' }] });
+    assert.deepEqual(slotsOfEntry(candidate, 'hammer_curl_toy'), [], 'the hammer curl is never swapped in');
+    assert.equal(suggestions(candidate, 'NO_ELIGIBLE_SWAP').length, 1);
   });
 });
 

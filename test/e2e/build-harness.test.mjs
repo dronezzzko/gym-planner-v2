@@ -116,6 +116,7 @@ const RAMP = RULE_VALUES['warmup.ramp'].value.default;
 const WARMUP_MINUTES = RULE_VALUES['time.generalWarmupSec'].value / 60;
 const LOAD_UP_STEPS = RULE_VALUES['progression.loadUpSteps'].value;
 const LINEAR_RULES = RULE_VALUES['progression.linear'].value;
+const DOWN_RULES = { belowToReduce: RULE_VALUES['progression.belowToReduce'].value, loadDownBp: RULE_VALUES['progression.loadDownBp'].value };
 const SHORT_CAP_MIN = 30;
 const UPPER_SIDES = new Set(['push', 'pull']);
 const LOWER_SIDES = new Set(['knee', 'hip']);
@@ -421,29 +422,31 @@ function harderStep(track, entry, load) {
 }
 
 /**
- * The step-back clause a linear line carries in a local-only plan (final coach finding P7-S7-01; DESIGN 5.2
- * "Local-only mode"; docs/skills/local-only.md "Stepping back on a lift with fixed reps"): recalculate-plan never sees
- * such a plan's sets, so it never takes [PRO 2.8]'s `LINEAR_RESET`, and the line says when the lifter takes it: under
- * the reps `failsToReset` sessions in a row ("once", "twice in a row", "3 times in a row"; from level 2 without "in a
- * row") -> the load back to `resetBp` of itself, at least one step. The drop is a whole percent ("drop about 10%",
- * from level 2 "drop 10%"); an added load counts the body weight it rides on ("..., counting body weight"); assisted
- * work takes more assistance ("use more assistance, about 10% easier"); a share that rounds to no whole percent is
- * the one step ("drop one weight step", "use one step more assistance"); with the load in force at the easiest load
- * of its grid there is none to drop to, so the lifter asks for an easier exercise (`change.easier`). Only a loaded
- * type has a load to take back (null otherwise); a grid of one load never gets here, since its line is at its ceiling.
- * @param {{failsToReset: number, resetBp: number}} linear the rules' `progression.linear`
- * @returns {{count: string, reset: string} | null}
+ * The step-back clause a line carries in a local-only plan (DESIGN 5.2 "Local-only mode"; docs/skills/local-only.md):
+ * recalculate-plan never sees such a plan's sets, so it never takes the load back itself ([PRO 2.8]'s `LINEAR_RESET`
+ * on a linear track, final coach finding P7-S7-01; [PRO 2.7]'s down rule on a double track, P7-S7-04), and the line
+ * says when the lifter takes it: under the reps `rule.times` sessions in a row ("once", "twice in a row", "3 times in a
+ * row"; from level 2 without "in a row") -> the load back to `rule.bp` of itself, at least one step. The drop is a
+ * whole percent ("drop about 10%", from level 2 "drop 10%"); an added load counts the body weight it rides on ("...,
+ * counting body weight"); assisted work takes more assistance ("use more assistance, about 10% easier"); a share that
+ * rounds to no whole percent is the one step ("drop one weight step", "use one step more assistance"); with the load
+ * in force at the easiest load of its grid there is none to drop to, so the lifter asks for an easier exercise
+ * (`change.easier`). Only a loaded type has a load to take back (null otherwise); a grid of one load never gets here,
+ * since its line is at its ceiling.
+ * @param {{times: number, bp: number, keys: [string, string]}} rule the count and the share from data/rules.json
+ *   (`progression.linear`'s `failsToReset` and `resetBp`, or `progression.belowToReduce` and
+ *   `progression.loadDownBp`), `keys` their names for the oracle's own errors
+ * @returns {{count: string, reset: string, easiest: boolean} | null}
  */
-function stepBack(track, entry, short, linear) {
+function stepBack(track, entry, short, rule) {
   if (!LOADED_TYPES.has(entry.hevy.type)) return null;
-  const fails = linear.failsToReset;
-  const bp = linear.resetBp;
-  if (!Number.isInteger(fails) || fails < 1) throw new TypeError(`oracle: progression.linear.failsToReset ${fails} is not a whole number of sessions`);
-  if (!Number.isInteger(bp) || bp < 0 || bp > 10000) throw new TypeError(`oracle: progression.linear.resetBp ${bp} is not a share in basis points`);
+  const { times, bp, keys } = rule;
+  if (!Number.isInteger(times) || times < 1) throw new TypeError(`oracle: ${keys[0]} ${times} is not a whole number of sessions`);
+  if (!Number.isInteger(bp) || bp < 0 || bp > 10000) throw new TypeError(`oracle: ${keys[1]} ${bp} is not a share in basis points`);
   let count;
-  if (fails === 1) count = NOTE.countOnce;
-  else if (fails === 2) count = short ? NOTE.countTwiceShort : NOTE.countTwice;
-  else count = fill(short ? NOTE.countTimesShort : NOTE.countTimes, { n: fails });
+  if (times === 1) count = NOTE.countOnce;
+  else if (times === 2) count = short ? NOTE.countTwiceShort : NOTE.countTwice;
+  else count = fill(short ? NOTE.countTimesShort : NOTE.countTimes, { n: times });
   const assisted = entry.hevy.type === 'bodyweight_assisted';
   const load = track.rx.load;
   const easiest = load !== null && track.grid !== null && track.grid !== undefined
@@ -455,14 +458,31 @@ function stepBack(track, entry, short, linear) {
   else if (assisted) reset = fill(short ? NOTE.resetMoreAssistanceShort : NOTE.resetMoreAssistance, { pct });
   else if (entry.hevy.type === 'bodyweight_weighted') reset = fill(short ? NOTE.resetDropCountingShort : NOTE.resetDropCounting, { pct });
   else reset = fill(short ? NOTE.resetDropShort : NOTE.resetDrop, { pct });
-  return { count, reset };
+  return { count, reset, easiest };
 }
 
 /**
- * The PROGRESS line of 10.1. `localOnly`: the plan is saved locally only, where a linear line with a load to take back
- * says when to step back (`stepBack`); `linear` is the rules' `progression.linear` (data/rules.json as shipped).
+ * The forms of a local-only double line (DESIGN 10.2; final coach finding P7-S7-04), in the order a level tries them:
+ * `full`, with the step-back clause and its widening; `down`, the clause without the widening; `plain`, the connected
+ * line. Levels 0 and 1 take the full form; from level 2 each level tries all three before the next level
+ * (`sessionNotes`).
  */
-function progressLine(track, entry, level, instruction, { localOnly = false, linear = LINEAR_RULES } = {}) {
+const DOUBLE_FITS = ['full', 'down', 'plain'];
+
+function fitsAt(level) {
+  return level >= 2 ? DOUBLE_FITS : DOUBLE_FITS.slice(0, 1);
+}
+
+/**
+ * The PROGRESS line of 10.1. `localOnly`: the plan is saved locally only (DESIGN 5.2 "Local-only mode"), where a line
+ * with a load to take back says when to step back (`stepBack`): a linear line by `linear`, the rules'
+ * `progression.linear` (P7-S7-01), and a double line below its ceiling by `down`, the rules'
+ * `progression.belowToReduce` and `progression.loadDownBp` (P7-S7-04), which also says, while the top of its range is
+ * below the entry's `repsCap`, to work up to that cap at the lighter weight before the next step (short form from
+ * level 2); at the easiest load of the grid, or with the top at the cap, the double line gives the drop alone. `fit`
+ * is a double line's form (`DOUBLE_FITS`). Both rule sets default to data/rules.json as shipped.
+ */
+function progressLine(track, entry, level, instruction, { localOnly = false, linear = LINEAR_RULES, down = DOWN_RULES, fit = 'full' } = {}) {
   const load = track.rx.load;
   const short = level >= 2;
   const assisted = entry.hevy.type === 'bodyweight_assisted';
@@ -499,21 +519,28 @@ function progressLine(track, entry, level, instruction, { localOnly = false, lin
   if (track.method === 'linear') {
     if (atCeiling) unsupported('a linear track without a heavier load');
     const reps = track.rx.repRange[0];
-    const back = localOnly ? stepBack(track, entry, short, linear) : null;
+    const back = localOnly ? stepBack(track, entry, short, { times: linear.failsToReset, bp: linear.resetBp, keys: ['progression.linear.failsToReset', 'progression.linear.resetBp'] }) : null;
     if (back === null) return fill(NOTE.progressLinear, { reps, change });
-    return fill(short ? NOTE.progressLinearLocalShort : NOTE.progressLinearLocal, { reps, change, ...back });
+    return fill(short ? NOTE.progressLinearLocalShort : NOTE.progressLinearLocal, { reps, change, count: back.count, reset: back.reset });
   }
   if (track.method !== 'double') unsupported(`the ${track.method} PROGRESS line`);
   const [lo, top] = track.rx.repRange;
   if (atCeiling) return fill(NOTE.progressAtTop, { top, change });
-  return fill(NOTE.progressDouble, { top, change, lo });
+  const back = localOnly && fit !== 'plain' ? stepBack(track, entry, short, { times: down.belowToReduce, bp: down.loadDownBp, keys: ['progression.belowToReduce', 'progression.loadDownBp'] }) : null;
+  if (back === null) return fill(NOTE.progressDouble, { top, change, lo });
+  const values = { top, change, lo, count: back.count, reset: back.reset };
+  const cap = Number.isInteger(entry.repsCap) && entry.repsCap > top ? entry.repsCap : null;
+  if (fit === 'down' || cap === null || back.easiest) return fill(NOTE.progressDoubleLocalDown, values);
+  return fill(short ? NOTE.progressDoubleLocalShort : NOTE.progressDoubleLocal, { ...values, cap });
 }
 
 /**
  * Every managed note of one session as 10.1 and 10.2 render it at a build: the lowest compaction level at which the
  * note fits the budget, and the STOP line on the first generated note that fits with it (else outside the budget on
- * the first generated note). `asHeld` names the notes whose merge passes `notes.hardCapChars` on a rebuild (10.2):
- * each is sent as Hevy holds it and takes the STOP line only when it already carries our intact copy (`hasStop`).
+ * the first generated note, at level 3). From level 2 a level tries each form of a local-only double line in turn
+ * (`fitsAt`) before the next level; a note that fits nowhere takes the full form at level 3. `asHeld` names the notes
+ * whose merge passes `notes.hardCapChars` on a rebuild (10.2): each is sent as Hevy holds it and takes the STOP line
+ * only when it already carries our intact copy (`hasStop`).
  * `localOnly` renders the notes of a plan saved locally only (DESIGN 5.2 "Local-only mode"), by default when the plan's
  * `hevy.mode` is `local-only`; the first Hevy save of such a plan renders the connected notes (false).
  * @param {Record<string, {text: string, hasStop: boolean}>} [asHeld] slot key to Hevy's current note
@@ -531,12 +558,14 @@ export function sessionNotes(plan, session, ctx, draftLoads = [], asHeld = {}, l
     const entry = ctx.entries.get(slot.entryId);
     const instruction = instructionFor(track, entry, draftKind.get(slot.key));
     const swap = swapLine(slot, session, ctx);
-    render.set(slot.key, (level) => [doLine(slot, track, entry, level, instruction), howLine(slot, entry, level), progressLine(track, entry, level, instruction, { localOnly }), swap]);
+    render.set(slot.key, (level, fit = 'full') => [doLine(slot, track, entry, level, instruction), howLine(slot, entry, level), progressLine(track, entry, level, instruction, { localOnly, fit }), swap]);
   }
-  const fitting = (key, withStop) => {
-    for (const level of LEVELS) {
-      const lines = [...render.get(key)(level), ...(withStop ? [NOTE.stop] : [])];
-      if (noteLength(lines.join('\n')) <= budget) return lines.join('\n');
+  const fitting = (key, withStop, levels = LEVELS) => {
+    for (const level of levels) {
+      for (const fit of fitsAt(level)) {
+        const lines = [...render.get(key)(level, fit), ...(withStop ? [NOTE.stop] : [])];
+        if (noteLength(lines.join('\n')) <= budget) return lines.join('\n');
+      }
     }
     return null;
   };
@@ -546,7 +575,7 @@ export function sessionNotes(plan, session, ctx, draftLoads = [], asHeld = {}, l
   for (const slot of managed) {
     if (held(slot.key)) notes.set(slot.key, asHeld[slot.key].text);
     else if (slot.key === stopKey) notes.set(slot.key, fitting(slot.key, true));
-    else if (stopKey === null && slot === managed[0]) notes.set(slot.key, [...render.get(slot.key)(3), NOTE.stop].join('\n'));
+    else if (stopKey === null && slot === managed[0]) notes.set(slot.key, [fitting(slot.key, false, [3]) ?? render.get(slot.key)(3).join('\n'), NOTE.stop].join('\n'));
     else notes.set(slot.key, fitting(slot.key, false) ?? render.get(slot.key)(3).join('\n'));
   }
   return notes;
@@ -970,6 +999,33 @@ if (isMain) {
     assert.equal(progressLine(linear(bar, 2000), kind('weight_reps', 'barbell'), 2, {}, local), 'PROGRESS: all sets at 8 -> add 2.5 kg; under 8 twice -> easier variation.', 'the empty bar: nothing lighter');
     assert.equal(progressLine(linear(bar, 6000), kind('weight_reps', 'barbell'), 0, {}, { localOnly: true, linear: { failsToReset: 1, resetBp: 9960 } }), 'PROGRESS: all sets at 8 -> add 2.5 kg next time; under 8 once -> drop one weight step.', 'no whole percent: the one step');
     assert.equal(progressLine(linear(bar, 6000), kind('weight_reps', 'barbell'), 2, {}, { localOnly: true, linear: { failsToReset: 3, resetBp: 8500 } }), 'PROGRESS: all sets at 8 -> add 2.5 kg; under 8 3 times -> drop 15%.');
+  });
+
+  test('oracle: a local-only double line says when to step back and to widen first, as docs/skills/local-only.md shows (P7-S7-04)', () => {
+    const findWeight = { kind: 'find_working_weight' };
+    const double = (grid, load = null, range = [12, 20]) => ({ method: 'double', unit: 'kg', grid, rx: { load, repRange: range }, base: { repRange: range } });
+    const kind = (type, cls, implements_ = 1, repsCap = 30) => ({ hevy: { type }, implements: implements_, equipment: { class: cls }, repsCap });
+    const dumbbells = { kind: 'list', loads: [250, 500, 750, 1000, 1250] };
+    const pair = kind('weight_reps', 'dumbbell', 2);
+    const local = { localOnly: true };
+    assert.equal(progressLine(double(dumbbells), pair, 0, findWeight, local), ex.doubleLocalLine);
+    assert.equal(progressLine(double(dumbbells), pair, 1, findWeight, local), ex.doubleLocalLine, 'levels 0 and 1 keep the long form');
+    assert.equal(progressLine(double(dumbbells), pair, 2, findWeight, local), ex.doubleLocalLineShort, 'from level 2 the short form');
+    assert.equal(progressLine(double(dumbbells), pair, 0, findWeight, { ...local, fit: 'down' }), ex.doubleLocalLineDown, 'without the widening');
+    assert.equal(progressLine(double(dumbbells), pair, 2, findWeight, { ...local, fit: 'down' }), 'PROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12; under 12 twice -> drop 10%.', 'the clause alone takes its short words from level 2');
+    assert.equal(progressLine(double(dumbbells), pair, 2, findWeight, { ...local, fit: 'plain' }), 'PROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12.', 'without the clause: the connected line');
+    assert.equal(progressLine(double(dumbbells), pair, 0, findWeight), 'PROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12.', 'a connected plan: recalculate-plan applies the down rule');
+    assert.deepEqual(fitsAt(1), ['full'], 'levels 0 and 1 try the full form only');
+    assert.deepEqual(fitsAt(2), ['full', 'down', 'plain'], 'from level 2 each form in turn');
+    assert.equal(progressLine(double(dumbbells, null, [15, 30]), pair, 0, findWeight, local), 'PROGRESS: all sets at 30 -> add 2.5 kg per dumbbell, restart at 15; under 15 twice in a row -> drop about 10%.', 'the top at the cap: no widening');
+    assert.equal(progressLine(double(dumbbells), kind('weight_reps', 'dumbbell', 2, null), 0, findWeight, local), ex.doubleLocalLineDown, 'no cap to read: no widening');
+    assert.equal(progressLine(double(dumbbells, 250), pair, 0, findWeight, local), 'PROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12; under 12 twice in a row -> ask for an easier one.', 'the lightest dumbbells: nothing lighter, so no widening');
+    const belt = { kind: 'linear', base: 0, step: 250, max: null };
+    assert.equal(progressLine(double(belt, null, [6, 10]), kind('bodyweight_weighted', 'none', 1, 15), 2, findWeight, local), 'PROGRESS: all sets at 10 -> add 2.5 kg, restart at 6; under 6 twice -> drop 10%, counting body weight, up to 15 reps first.');
+    const assistance = { kind: 'linear', base: 0, step: 500, max: 4000 };
+    assert.equal(progressLine(double(assistance, 2000, [5, 8]), kind('bodyweight_assisted', 'machine', 1, 15), 0, {}, local), 'PROGRESS: all sets at 8 -> use 5 kg less assistance, restart at 5; under 5 twice in a row -> use more assistance, about 10% easier, then work up to 15 reps before the next step.');
+    assert.equal(progressLine(double(dumbbells), pair, 0, findWeight, { localOnly: true, down: { belowToReduce: 3, loadDownBp: 9960 } }), 'PROGRESS: all sets at 20 -> add 2.5 kg per dumbbell, restart at 12; under 12 3 times in a row -> drop one weight step, then work up to 30 reps before the next step.', 'the rules give the count and the drop');
+    assert.equal(progressLine(double(null), kind('reps_only', 'none'), 0, findWeight, local), 'PROGRESS: all sets at 20 -> stay there; recalculate-plan looks for a next step.', 'no weight: the ceiling, no clause');
   });
 
   test('oracle: the commercial-gym inventory holds the standard items closed under implies', () => {

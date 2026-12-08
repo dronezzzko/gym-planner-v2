@@ -541,3 +541,34 @@ describe('a decision records the amount the user accepts, so a deeper one is ask
     assert.deepEqual(view.options[0].decisions, decisions);
   });
 });
+
+// Final coach finding P11L-01 (D-071: an option names what it puts in before the user chooses; R-09-065): a SKIP's MOVE
+// and DROP_AND_REDISTRIBUTE print every exercise their layout puts in a session that does not hold it now (`added`,
+// `{session, entryId, name}`, named by its Hevy title as `removed` is), and the plain DROP a SKIP offers when nothing
+// else passes prints the decisions taking it records (`decisions`), so the skill states each before the user chooses.
+describe('a SKIP\'s options name what they add and the decisions they record (P11L-01)', () => {
+  test('MOVE and DROP_AND_REDISTRIBUTE print `added` by Hevy title beside `removed`; the fallback DROP its decisions', () => {
+    const { head, track } = plan();
+    const [session] = head.prescription.sessions.filter((s) => s.status === 'active');
+    const other = [...DB.entries.values()].find((e) => e.hevy?.status === 'resolved' && !session.slots.some((slot) => slot.entryId === e.id));
+    assert.ok(other, 'the toy database has an exercise the first session does not hold');
+    const removed = [{ session: session.key, entryId: track.entryId, name: hevyTitle(track.entryId) }];
+    const decisions = [{ code: 'VOLUME_BELOW_FLOOR', scope: { muscle: 'rear_delts' }, value: 3.5 }];
+    const [view] = proposalsOf([{
+      proposalId: 'pr-000000000007', kind: 'SKIP', scope: { trackId: track.trackId }, reason: { code: 'SKIPPED', params: { times: 2 } },
+      options: [
+        { id: 'SWAP', effect: {}, validatorOk: false, blockedBy: 'C5' },
+        { id: 'MOVE', effect: { generated: true, generatorOption: 'MOVE_B', minutes: { A: 40 }, removed, added: [{ session: 'B', entryId: track.entryId }] }, validatorOk: true },
+        { id: 'DROP_AND_REDISTRIBUTE', effect: { generated: true, generatorOption: 'DROP_AND_REDISTRIBUTE', removed, added: [{ session: session.key, entryId: other.id }] }, validatorOk: true },
+        { id: 'DROP', effect: { decisions }, validatorOk: true },
+      ],
+      recommended: 'MOVE',
+    }], head, I, []);
+    const byId = Object.fromEntries(view.options.map((o) => [o.id, o]));
+    assert.deepEqual(byId.MOVE.added, [{ session: 'B', entryId: track.entryId, name: hevyTitle(track.entryId) }]);
+    assert.deepEqual(byId.MOVE.removed, removed);
+    assert.deepEqual(byId.DROP_AND_REDISTRIBUTE.added, [{ session: session.key, entryId: other.id, name: hevyTitle(other.id) }]);
+    assert.deepEqual(byId.DROP, { id: 'DROP', label: 'Drop', validatorOk: true, decisions });
+    assert.equal(Object.hasOwn(byId.SWAP, 'added'), false, 'an option that lays nothing out prints no `added`');
+  });
+});

@@ -20,6 +20,7 @@ const INJURY_REASONS = new Set(['injury_pattern', 'injury_stress']);
 const SAME_STIMULUS = 'same_stimulus_other_equipment';
 const JOINT_FRIENDLIER = 'joint_friendlier';
 const HARDER = 'harder';
+const EASIER = 'easier';
 const AVAILABLE = new Set(['available', 'available_unverified']);
 
 /**
@@ -558,18 +559,96 @@ export function isNoHarsher(target, entry) {
 }
 
 /**
+ * D-071 (DESIGN.md 10.1, 8.1 change 149; Stage 7 P7-S7-05): whether the exercise `id` is one the database ranks only as
+ * harder than `entry`, which no SWAP line names in either role (`noteSwapIds`, `noteSwapOptions`) and validate.mjs
+ * `carriedSwapSafe` renders again. The entry's own swap list governs the exercises it lists: harder when every reason
+ * of its record is `harder`, so one listed as harder and for another reason (the same stimulus on other equipment,
+ * the minimal home kit) stays an option. An exercise the entry does not list, such as a slot's alternative, is harder
+ * when a chain of such rankings leads to it from the entry, each step from an exercise X to an exercise Y either X
+ * listing Y only as harder, or, where X does not list Y, Y listing X as `easier` with no reason but `joint_friendlier`
+ * besides: read from X's side, Y is then only harder (perhaps harsher too), and the record names no tie by equipment
+ * that would make Y a swap for a busy or missing station (D-088's option 1). So the chin-up, which lists the negative
+ * pull-up as joint friendlier and easier and hangs from the same bar, and the weighted pull-up, harder than the pull-up
+ * the negative lists as harder, are never named for the negative. Skill alone ranks nothing. An unlisted `id` the
+ * database lacks cannot be shown no harder, so it counts as harder.
+ * @param {string} id the candidate's entry id
+ * @param {object} entry the slot's database entry
+ * @param {Map<string, object>} entries the database's entries by id
+ * @returns {boolean}
+ */
+export function isHarderSwap(id, entry, entries) {
+  return harderTest(entry, entries)(id);
+}
+
+// `isHarderSwap` for one entry, the chain of rankings followed once, on the first id the entry does not list.
+function harderTest(entry, entries) {
+  let chained = null;
+  return (id) => {
+    const listed = listOf(entry?.swaps).filter((w) => isObject(w) && w.entryId === id);
+    if (listed.length > 0) return listed.some((w) => onlyHarder(w.reasons));
+    if (!(entries instanceof Map) || !isObject(entries.get(id))) return true;
+    chained ??= harderChain(entry, entries);
+    return chained.has(id);
+  };
+}
+
+// Every id a chain of `isHarderSwap`'s steps leads to from `entry`.
+function harderChain(entry, entries) {
+  const listedBy = new Map();
+  for (const e of entries.values()) {
+    if (!isObject(e)) continue;
+    for (const w of listOf(e.swaps)) {
+      if (!isObject(w) || typeof w.entryId !== 'string') continue;
+      if (!listedBy.has(w.entryId)) listedBy.set(w.entryId, []);
+      listedBy.get(w.entryId).push({ from: e.id, reasons: w.reasons });
+    }
+  }
+  const reached = new Set();
+  const queue = isObject(entry) ? [entry] : [];
+  while (queue.length > 0) {
+    const x = queue.shift();
+    const own = listOf(x.swaps).filter(isObject);
+    const lists = new Set(own.map((w) => w.entryId));
+    const next = [
+      ...own.filter((w) => onlyHarder(w.reasons)).map((w) => w.entryId),
+      ...(listedBy.get(x.id) ?? []).filter((r) => !lists.has(r.from) && ranksEasier(r.reasons)).map((r) => r.from),
+    ];
+    for (const id of next) {
+      if (typeof id !== 'string' || id === entry?.id || reached.has(id)) continue;
+      reached.add(id);
+      if (isObject(entries.get(id))) queue.push(entries.get(id));
+    }
+  }
+  return reached;
+}
+
+// D-071's "listed only as harder": a swap record whose every reason is `harder`.
+function onlyHarder(reasons) {
+  return listOf(reasons).length > 0 && listOf(reasons).every((r) => r === HARDER);
+}
+
+// A swap record of Y listing X that, read from X's side, ranks Y only as harder: X is `easier`, and its only other
+// reason is `joint_friendlier`, so the record ties the two by no equipment (neither the same stimulus on other
+// equipment nor the minimal home kit) and Y is the harder, perhaps harsher, exercise of the two.
+function ranksEasier(reasons) {
+  const r = listOf(reasons);
+  return r.includes(EASIER) && r.every((x) => x === EASIER || x === JOINT_FRIENDLIER);
+}
+
+/**
  * The swaps a SWAP line names (DESIGN.md 10.1, R-08-014, 8.1 change 122, 16.4 #30), at most two, each available and
  * no harsher than the entry (`isNoHarsher`, read on the candidate's database entry), since the STOP line's "stop and
  * swap" cannot tell a lifter in pain which option to take: first the entry's first such swap with reason
  * `same_stimulus_other_equipment`, else its first such swap; then its first such `joint_friendlier` swap other than
  * the first, else its first other such swap; the slot's alternatives that are no harsher fill the places left. An
- * exercise the entry lists only as `harder` (every reason of its swap record is `harder`) is never named, neither from
- * the swaps nor from the alternatives (D-071; Stage 6 P7-04: the Negative Pull Up's line offered a lifter stopping for
- * pain the full pull-up). A line may name one option or none. Available means passing the pool and not already in the
- * session (the slot's own entry included). A slot outside the database (entry null) has no joint profile to compare,
- * so its alternatives are taken as they come (8.11). Every id it returns is safe to name on a line that does not say
- * which option a lifter in pain may take; `noteSwapOptions` gives D-088's two options with their roles (option 1 for
- * a busy or missing station, which may be harsher, and the joint-friendly option 2) for a line that does.
+ * exercise the database ranks only as harder than the entry (`isHarderSwap`: the entry lists it only as `harder`, or,
+ * one it does not list, a chain of such rankings leads to it) is never named, neither from the swaps nor from the
+ * alternatives (D-071; Stage 6 P7-04: the Negative Pull Up's line offered a lifter stopping for pain the full pull-up).
+ * A line may name one option or none. Available means passing the pool and not already in the session (the slot's own
+ * entry included). A slot outside the database (entry null) has no joint profile to compare, so its alternatives are
+ * taken as they come (8.11). Every id it returns is safe to name on a line that does not say which option a lifter in
+ * pain may take; `noteSwapOptions` gives D-088's two options with their roles (option 1 for a busy or missing station,
+ * which may be harsher, and the joint-friendly option 2) for a line that does.
  * @param {object | null} entry the slot's database entry (null names only alternatives)
  * @param {{selfId: string | null, alternatives: string[], sessionEntryIds: Iterable<string>, inPool: (id: string)
  *   => boolean, db?: {entries: Map<string, object>}}} x `db` is required for a database entry
@@ -586,8 +665,8 @@ export function noteSwapIds(entry, x) {
     if (!(entries instanceof Map)) {
       throw new TypeError(`noteSwapIds needs the database (x.db) to test each candidate of ${entry.id} for being no harsher (DESIGN.md 10.1).`);
     }
-    const harderOnly = new Set(listOf(entry.swaps).filter((w) => isObject(w) && listOf(w.reasons).length > 0 && listOf(w.reasons).every((r) => r === HARDER)).map((w) => w.entryId));
-    eligible = (id) => usable(id) && !harderOnly.has(id) && isNoHarsher(entries.get(id), entry);
+    const harder = harderTest(entry, entries);
+    eligible = (id) => usable(id) && !harder(id) && isNoHarsher(entries.get(id), entry);
     const swaps = listOf(entry.swaps).filter((w) => isObject(w) && eligible(w.entryId));
     const first = swaps.find((w) => listOf(w.reasons).includes(SAME_STIMULUS)) ?? swaps[0];
     if (first) chosen.push(first.entryId);
@@ -613,8 +692,12 @@ export function noteSwapIds(entry, x) {
  *   `second`, else its first other swap, else the slot's first other alternative; it may load a joint more than the
  *   entry, so it is never a pain swap. Null when nothing else is available, and then a named `second` serves both
  *   purposes alone.
- * Available means passing the pool and not already in the session (the slot's own entry included); an exercise the
- * entry lists only as `harder` is never either option (D-071). With both null the entry has no available swap at all.
+ * Available means passing the pool, not already in the session (the slot's own entry included) and not one the
+ * database ranks only as harder than the entry (`isHarderSwap`: the entry lists it only as `harder`, or, one it does
+ * not list, a chain of such rankings leads to it), from the swaps or the alternatives alike, so neither option is a
+ * harder progression of the exercise (D-071; Stage 7 P7-S7-05: a beginner's Negative Pull Up named the Chin Up, a slot
+ * alternative that lists the negative as joint friendlier and easier, as option 1). With both null the entry has no
+ * available swap at all.
  * A slot outside the database (entry null) has no joint profile: its alternatives are taken as they come (8.11), the
  * first two as `first` and `second`, a single one as `second`.
  * @param {object | null} entry the slot's database entry
@@ -635,8 +718,8 @@ export function noteSwapOptions(entry, x) {
   if (!(entries instanceof Map)) {
     throw new TypeError(`noteSwapOptions needs the database (x.db) to test the joint-friendly option of ${entry.id} for being no harsher (D-088, DESIGN.md 10.1).`);
   }
-  const harderOnly = new Set(listOf(entry.swaps).filter((w) => isObject(w) && listOf(w.reasons).length > 0 && listOf(w.reasons).every((r) => r === HARDER)).map((w) => w.entryId));
-  const available = (id) => usable(id) && !harderOnly.has(id);
+  const harder = harderTest(entry, entries);
+  const available = (id) => usable(id) && !harder(id);
   const gentle = (id) => available(id) && isNoHarsher(entries.get(id), entry);
   const swaps = listOf(entry.swaps).filter((w) => isObject(w) && available(w.entryId));
   const gentleSwaps = swaps.filter((w) => gentle(w.entryId));

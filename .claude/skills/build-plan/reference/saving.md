@@ -331,10 +331,17 @@ proposes a change from them. Never promise otherwise:
   10%.", in a shorter note "under 8 twice -> drop 10%"), and the planner, which never sees their logged sets, cannot do it for them, so say the rule in plain words:
   when any set falls short of those reps at a weight in two sessions in a row, they drop the weight by about 10% next
   time (at least one weight step; on a weighted bodyweight exercise the 10% counts body weight, as its line says) and
-  build up again from there. Only a ceiling line ("stay
-  there; recalculate-plan looks for a next step.") waits: say that `recalculate-plan` cannot look for that step from
-  logs it does not see, so the exercise stays at that limit until the user asks for a swap at a check-in, or until the
-  plan is created in Hevy (section 10).
+  build up again from there. A lift with a rep range steps back the same way and widens its range first (its line reads,
+  for example, "all sets at 20 -> add 2.5 kg per dumbbell, restart at 12; under 12 twice in a row -> drop about 10%,
+  then work up to 30 reps before the next step.", in a shorter note "under 12 twice -> drop 10%, up to 30 reps first"),
+  so say that rule in plain words too: when most sets fall under the bottom of the range at a weight in two sessions in
+  a row, a new heavier weight included, they drop the weight by about 10% (at least one weight step, so on light
+  dumbbells back to the earlier weight) and work up to the reps the line names, past the top of the range, before they
+  try the heavier weight again. A line without that number gives the drop alone; a note too long for the rule leaves it
+  out, and it holds all the same; a heavier weight that still drops them under the range after that is a swap to ask for
+  at a check-in. Only a ceiling line ("stay there; recalculate-plan looks for a next step.") waits: say that
+  `recalculate-plan` cannot look for that step from logs it does not see, so the exercise stays at that limit until the
+  user asks for a swap at a check-in, or until the plan is created in Hevy (section 10).
 - Item 4: any time, `recalculate-plan` updates the plan from a check-in (pain or a health change, an easy week, a
   swap, a change of schedule, time, equipment or goals), then names the routines to edit by hand from the new
   `hevy-entry.md`.

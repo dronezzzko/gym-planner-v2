@@ -76,24 +76,6 @@
     "apiKey": "present"
   },
   {
-    "turn": "s1t9",
-    "method": "GET",
-    "path": "/v1/user/info",
-    "at": "2026-11-16T07:00:00.000Z",
-    "apiKey": "present"
-  },
-  {
-    "turn": "s1t9",
-    "method": "GET",
-    "path": "/v1/routine_folders",
-    "query": {
-      "page": "1",
-      "pageSize": "10"
-    },
-    "at": "2026-11-16T07:00:00.000Z",
-    "apiKey": "present"
-  },
-  {
     "turn": "s1t10",
     "method": "POST",
     "path": "/v1/routine_folders",
@@ -115,13 +97,13 @@
       "routine": {
         "title": "A - Full Body",
         "folder_id": 1000001,
-        "notes": "Ganzkörper 3x v1.\nAufwärmen: 5 Min. locker, dann 2 leichte Steigerungssätze vor Single Leg Press (Machine) und vor Chest Press (Machine).\nBewegung: voll, aber nur so weit, wie du schmerzfrei kontrollierst.\nTag verpasst? Mach einfach die nächste Einheit.\nSchmerz: leicht und stabil ist ok; stechend, steigend oder anhaltend -> stopp und tauschen.\nAllgemeine Hinweise, kein ärztlicher Rat.",
+        "notes": "Ganzkörper 3x v1.\nAufwärmen: 5 min locker, dann 2 leichte Steigerungssätze vor Single Leg Press (Machine) und vor Chest Press (Machine).\nBewegungsweg: voll, aber nur so weit du ihn schmerzfrei kontrollierst.\nTag verpasst? Einfach die nächste Einheit.\nSchmerz: leicht und stabil ist ok; scharf, steigend oder anhaltend heißt Stopp und Ersatz.\nAllgemeine Tipps, kein ärztlicher Rat.",
         "exercises": [
           {
             "exercise_template_id": "3FD83744",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "MACHEN: 2 x 8 pro Seite, 2 Wdh. Reserve. Pause 2 min. Gewicht für 8 Wdh. finden, 2 in Reserve.\nWIE: Ein Fuß mittig, Sicherungen gesetzt. Kontrolliert absenken. Hüfte gerade am Polster.\nSTEIGERN: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nTAUSCH: Split Squat (Dumbbell) / schonender: Reverse Lunge\nSTOPP: Schmerz stechend, steigend oder anhaltend -> stopp; schonenderer Tausch oder heute weglassen.",
+            "notes": "SÄTZE: 2 x 8 pro Seite, 2 Wdh. vor dem Versagen stoppen. Pause 2 min. Leicht starten, Gewicht für ca. 8 Wdh. mit 2 Reserve finden.\nTECHNIK: Ein Fuß mittig, Stopper eingestellt. Kontrolliert absenken. Hüfte gerade am Polster. Mit ganzem Fuß drücken.\nSTEIGERUNG: alle Sätze bei 8 -> nächstes Mal 2.5 kg mehr.\nERSATZ: Split Squat (Dumbbell) / schonender: Reverse Lunge",
             "sets": [
               {
                 "type": "normal",
@@ -153,7 +135,7 @@
             "exercise_template_id": "4F5866F8",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "MACHEN: 2 x 10-15, 2 Wdh. vor dem Versagen stoppen. Pause 2 min.\nWIE: Polster knapp unter den Hüftknochen. Mit geradem Rücken beugen. Po anspannen, aufrichten. Langsam in die Dehnung.\nSTEIGERN: alle Sätze bei 15 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nTAUSCH: Romanian Deadlift (Dumbbell) / schonender: Cable Pull Through",
+            "notes": "SÄTZE: 2 x 10-15, 2 Wdh. Reserve. Pause 2 min.\nTECHNIK: Polster knapp unter den Hüftknochen. Mit geradem Rücken beugen. Po anspannen zum Aufrichten.\nSTEIGERUNG: alle Sätze bei 15 -> dort bleiben.\nERSATZ: Romanian Deadlift (Dumbbell) / schonender: Cable Pull Through\nSTOPP: Schmerz scharf, steigend oder anhaltend -> Stopp; schonenderen Ersatz nehmen oder heute weglassen.",
             "sets": [
               {
                 "type": "normal",
@@ -185,7 +167,7 @@
             "exercise_template_id": "7EB3F7C3",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "MACHEN: 3 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner. Leicht starten: Gewicht für ca. 8 Wdh. finden, 2 in Reserve.\nWIE: Griffe auf Brusthöhe, Rücken anlehnen. Schultern tief halten. Langsam zurück in Dehnung.\nSTEIGERN: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nTAUSCH: Bench Press (Dumbbell) / schonender: Floor Press (Dumbbell)",
+            "notes": "SÄTZE: 3 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner. Leicht starten, Gewicht für ca. 8 Wdh. mit 2 Reserve finden.\nTECHNIK: Griffe Brustmitte, Rücken am Polster. Schultern tief beim Drücken. Langsam zurück in Dehnung.\nSTEIGERUNG: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nERSATZ: Bench Press (Dumbbell) / schonender: Floor Press (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -229,7 +211,7 @@
             "exercise_template_id": "7952B5CD",
             "superset_id": 0,
             "rest_seconds": 75,
-            "notes": "MACHEN: 3 x 10-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min 15 s.\nWIE: Rückenlage, Knie gebeugt über Hüfte. Hüfte vom Boden einrollen. Bauch, kein Beinschwung. Langsam absenken.\nSTEIGERN: alle Sätze bei 20 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nTAUSCH: Cable Crunch / keine schonendere; heißt Schmerz stopp, heute weglassen.",
+            "notes": "SÄTZE: 3 x 10-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min 15 s.\nTECHNIK: Rückenlage, Knie gebeugt über Hüfte. Hüfte vom Boden einrollen. Bauch statt Beinschwung. Langsam absenken.\nSTEIGERUNG: alle Sätze bei 20 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nERSATZ: Cable Crunch / keine schonendere; sagt Schmerz Stopp, heute weglassen.",
             "sets": [
               {
                 "type": "normal",
@@ -273,7 +255,7 @@
             "exercise_template_id": "1DF4A847",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "MACHEN: 2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min. Leicht starten: Gewicht für ca. 8 Wdh. finden, 2 in Reserve.\nWIE: Griffe auf Brusthöhe, Brust anlehnen. Brust bleibt am Polster. Ellbogen nach hinten. Langsam nach vorn strecken.\nSTEIGERN: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nTAUSCH: Seated Cable Row - V Grip (Cable) / schonender: Chest Supported Incline Row (Dumbbell)",
+            "notes": "SÄTZE: 2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min. Leicht starten, Gewicht für ca. 8 Wdh. mit 2 Reserve finden.\nTECHNIK: Griffe Brustmitte, Brust am Polster. Brust bleibt am Polster. Ellbogen zurückziehen. Langsam nach vorn strecken.\nSTEIGERUNG: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nERSATZ: Seated Cable Row - V Grip (Cable) / schonender: Chest Supported Incline Row (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -305,7 +287,7 @@
             "exercise_template_id": "D8281C62",
             "superset_id": null,
             "rest_seconds": 60,
-            "notes": "MACHEN: 2 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min. Leicht starten: Gewicht für ca. 16 Wdh. finden, 2 in Reserve.\nWIE: Brust am Polster, Griffe schulterhoch. Arme weit nach hinten. Ellbogen fest gebeugt. Langsam zurück.\nSTEIGERN: alle Sätze bei 20 -> 5 kg mehr, wieder bei 12.\nTAUSCH: Chest Supported Reverse Fly (Dumbbell) / Rear Delt Reverse Fly (Cable)",
+            "notes": "SÄTZE: 2 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min. Leicht starten, Gewicht für ca. 16 Wdh. mit 2 Reserve finden.\nTECHNIK: Zum Polster, Griffe auf Schulterhöhe. Arme weit nach hinten. Ellbogenwinkel fest. Langsam zurück.\nSTEIGERUNG: alle Sätze bei 20 -> 5 kg mehr, dann wieder ab 12.\nERSATZ: Chest Supported Reverse Fly (Dumbbell) / Rear Delt Reverse Fly (Cable)",
             "sets": [
               {
                 "type": "normal",
@@ -354,13 +336,13 @@
       "routine": {
         "title": "B - Full Body",
         "folder_id": 1000001,
-        "notes": "Ganzkörper 3x v1.\nAufwärmen: 5 Min. locker, dann 2 leichte Steigerungssätze vor Leg Press (Machine) und vor Seated Shoulder Press (Machine).\nBewegung: voll, aber nur so weit, wie du schmerzfrei kontrollierst.\nTag verpasst? Mach einfach die nächste Einheit.\nSchmerz: leicht und stabil ist ok; stechend, steigend oder anhaltend -> stopp und tauschen.\nAllgemeine Hinweise, kein ärztlicher Rat.",
+        "notes": "Ganzkörper 3x v1.\nAufwärmen: 5 min locker, dann 2 leichte Steigerungssätze vor Leg Press (Machine) und vor Seated Shoulder Press (Machine).\nBewegungsweg: voll, aber nur so weit du ihn schmerzfrei kontrollierst.\nTag verpasst? Einfach die nächste Einheit.\nSchmerz: leicht und stabil ist ok; scharf, steigend oder anhaltend heißt Stopp und Ersatz.\nAllgemeine Tipps, kein ärztlicher Rat.",
         "exercises": [
           {
             "exercise_template_id": "C7973E0E",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "MACHEN: 2 x 8, 2 Wdh. Reserve. Pause 0 s. Gewicht für 8 Wdh. finden, 2 in Reserve.\nWIE: Hüfte am Polster, Füße mittig. Kontrolliert absenken. Knie in Linie mit Zehen.\nSTEIGERN: alle Sätze bei 8 -> nächstes Mal 2.5 kg mehr.\nTAUSCH: Squat (Smith Machine) / schonender: Leg Extension (Machine)\nSTOPP: Schmerz stechend, steigend oder anhaltend -> stopp; schonenderer Tausch oder heute weglassen.",
+            "notes": "SÄTZE: 2 x 8, 2 Wdh. Reserve. Pause 0 s. Gewicht für 8 Wdh. finden, 2 Reserve.\nTECHNIK: Hüfte am Polster, Füße mittig. Kontrolliert absenken. Knie in Linie mit Zehen.\nSTEIGERUNG: alle Sätze bei 8 -> nächstes Mal 2.5 kg mehr.\nERSATZ: Squat (Smith Machine) / schonender: Leg Extension (Machine)\nSTOPP: Schmerz scharf, steigend oder anhaltend -> Stopp; schonenderen Ersatz nehmen oder heute weglassen.",
             "sets": [
               {
                 "type": "normal",
@@ -392,7 +374,7 @@
             "exercise_template_id": "91237BDD",
             "superset_id": 0,
             "rest_seconds": 70,
-            "notes": "MACHEN: 3 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min 10 s. Leicht starten: Gewicht für ca. 16 Wdh. finden, 2 in Reserve.\nWIE: Fußballen an Kante, Sicherung gesetzt. Über große Zehen drücken. Tief in die Dehnung. Unten kurz halten.\nSTEIGERN: alle Sätze bei 20 -> 2.5 kg mehr, wieder bei 12.\nTAUSCH: Standing Calf Raise (Smith) / schonender: Seated Calf Raise",
+            "notes": "SÄTZE: 3 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min 10 s. Leicht starten, Gewicht für ca. 16 Wdh. mit 2 Reserve finden.\nTECHNIK: Fußballen auf Kante, Sicherung ein. Über große Zehen drücken. Tief in die Dehnung. Unten kurz halten.\nSTEIGERUNG: alle Sätze bei 20 -> 2.5 kg mehr, dann wieder ab 12.\nERSATZ: Standing Calf Raise (Smith) / schonender: Seated Calf Raise",
             "sets": [
               {
                 "type": "normal",
@@ -436,7 +418,7 @@
             "exercise_template_id": "091737FA",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "MACHEN: 2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min 30 s. Leicht starten: Gewicht für ca. 8 Wdh. finden, 2 in Reserve.\nWIE: Gewicht an Brust, Polster unter Hüfte. Mit geradem Rücken beugen. Po anspannen, aufrichten. Langsam in die Dehnung.\nSTEIGERN: alle Sätze bei 8 -> nächstes Mal 1.25 kg mehr.\nTAUSCH: Romanian Deadlift (Barbell) / schonender: Cable Pull Through",
+            "notes": "SÄTZE: 2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min 30 s. Leicht starten, Gewicht für ca. 8 Wdh. mit 2 Reserve finden.\nTECHNIK: Gewicht an Brust, Polster unter Hüfte. Mit geradem Rücken beugen. Po anspannen zum Aufrichten. Langsam in die Dehnung.\nSTEIGERUNG: alle Sätze bei 8 -> nächstes Mal 1.25 kg mehr.\nERSATZ: Romanian Deadlift (Barbell) / schonender: Cable Pull Through",
             "sets": [
               {
                 "type": "normal",
@@ -468,7 +450,7 @@
             "exercise_template_id": "9237BAD1",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "MACHEN: 3 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner. Leicht starten: Gewicht für ca. 8 Wdh. finden, 2 in Reserve.\nWIE: Sitz einstellen, Griffe schulterhoch. Drücken bis Arme gestreckt. Rücken und Kopf am Polster.\nSTEIGERN: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nTAUSCH: Overhead Press (Smith Machine) / Shoulder Press (Dumbbell)",
+            "notes": "SÄTZE: 3 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner. Leicht starten, Gewicht für ca. 8 Wdh. mit 2 Reserve finden.\nTECHNIK: Sitz so, Griffe auf Schulterhöhe. Bis zu gestreckten Armen. Rücken und Kopf am Polster.\nSTEIGERUNG: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nERSATZ: Overhead Press (Smith Machine) / Shoulder Press (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -512,7 +494,7 @@
             "exercise_template_id": "DCF3B31B",
             "superset_id": 1,
             "rest_seconds": 60,
-            "notes": "MACHEN: 3 x 12-30, 2 Wdh. vor dem Versagen stoppen. Pause 1 min.\nWIE: Rückenlage, Knie gebeugt, Füße flach. Schulterblätter anheben. Rippen Richtung Becken. Langsam absenken.\nSTEIGERN: alle Sätze bei 30 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nTAUSCH: Cable Crunch / schonender: Reverse Crunch",
+            "notes": "SÄTZE: 3 x 12-30, 2 Wdh. vor dem Versagen stoppen. Pause 1 min.\nTECHNIK: Rückenlage, Knie gebeugt, Füße flach. Schulterblätter hochrollen. Rippen Richtung Becken. Langsam absenken.\nSTEIGERUNG: alle Sätze bei 30 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nERSATZ: Cable Crunch / schonender: Reverse Crunch",
             "sets": [
               {
                 "type": "normal",
@@ -556,7 +538,7 @@
             "exercise_template_id": "6A6C31A5",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "MACHEN: 2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min. Leicht starten: Gewicht für ca. 8 Wdh. finden, 2 in Reserve.\nWIE: Polster fest, 1-1,5x schulterbreit. Zur Brust, Ellbogen runter. Leicht zurück, kein Schwung. Oben langsam dehnen.\nSTEIGERN: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nTAUSCH: Pull Up (Assisted) / Rope Straight Arm Pulldown",
+            "notes": "SÄTZE: 2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min. Leicht starten, Gewicht für ca. 8 Wdh. mit 2 Reserve finden.\nTECHNIK: Polster eng, 1-1,5x schulterbreit. Zur Brust, Ellbogen runter. Leicht zurück, kein Schwung. Oben langsam strecken.\nSTEIGERUNG: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nERSATZ: Pull Up (Assisted) / Rope Straight Arm Pulldown",
             "sets": [
               {
                 "type": "normal",
@@ -605,13 +587,13 @@
       "routine": {
         "title": "C - Full Body",
         "folder_id": 1000001,
-        "notes": "Ganzkörper 3x v1.\nAufwärmen: 5 Min. locker, dann 2 leichte Steigerungssätze vor Single Leg Press (Machine) und vor Chest Press (Machine).\nBewegung: voll, aber nur so weit, wie du schmerzfrei kontrollierst.\nTag verpasst? Mach einfach die nächste Einheit.\nSchmerz: leicht und stabil ist ok; stechend, steigend oder anhaltend -> stopp und tauschen.\nAllgemeine Hinweise, kein ärztlicher Rat.",
+        "notes": "Ganzkörper 3x v1.\nAufwärmen: 5 min locker, dann 2 leichte Steigerungssätze vor Single Leg Press (Machine) und vor Chest Press (Machine).\nBewegungsweg: voll, aber nur so weit du ihn schmerzfrei kontrollierst.\nTag verpasst? Einfach die nächste Einheit.\nSchmerz: leicht und stabil ist ok; scharf, steigend oder anhaltend heißt Stopp und Ersatz.\nAllgemeine Tipps, kein ärztlicher Rat.",
         "exercises": [
           {
             "exercise_template_id": "3FD83744",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "MACHEN: 2 x 8 pro Seite, 2 Wdh. Reserve. Pause 2 min. Gewicht für 8 Wdh. finden, 2 in Reserve.\nWIE: Ein Fuß mittig, Sicherungen gesetzt. Kontrolliert absenken. Hüfte gerade am Polster.\nSTEIGERN: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nTAUSCH: Split Squat (Dumbbell) / schonender: Reverse Lunge\nSTOPP: Schmerz stechend, steigend oder anhaltend -> stopp; schonenderer Tausch oder heute weglassen.",
+            "notes": "SÄTZE: 2 x 8 pro Seite, 2 Wdh. vor dem Versagen stoppen. Pause 2 min. Leicht starten, Gewicht für ca. 8 Wdh. mit 2 Reserve finden.\nTECHNIK: Ein Fuß mittig, Stopper eingestellt. Kontrolliert absenken. Hüfte gerade am Polster. Mit ganzem Fuß drücken.\nSTEIGERUNG: alle Sätze bei 8 -> nächstes Mal 2.5 kg mehr.\nERSATZ: Split Squat (Dumbbell) / schonender: Reverse Lunge",
             "sets": [
               {
                 "type": "normal",
@@ -643,7 +625,7 @@
             "exercise_template_id": "4F5866F8",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "MACHEN: 2 x 10-15, 2 Wdh. vor dem Versagen stoppen. Pause 2 min.\nWIE: Polster knapp unter den Hüftknochen. Mit geradem Rücken beugen. Po anspannen, aufrichten. Langsam in die Dehnung.\nSTEIGERN: alle Sätze bei 15 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nTAUSCH: Romanian Deadlift (Dumbbell) / schonender: Cable Pull Through",
+            "notes": "SÄTZE: 2 x 10-15, 2 Wdh. Reserve. Pause 2 min.\nTECHNIK: Polster knapp unter den Hüftknochen. Mit geradem Rücken beugen. Po anspannen zum Aufrichten.\nSTEIGERUNG: alle Sätze bei 15 -> dort bleiben.\nERSATZ: Romanian Deadlift (Dumbbell) / schonender: Cable Pull Through\nSTOPP: Schmerz scharf, steigend oder anhaltend -> Stopp; schonenderen Ersatz nehmen oder heute weglassen.",
             "sets": [
               {
                 "type": "normal",
@@ -675,7 +657,7 @@
             "exercise_template_id": "7EB3F7C3",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "MACHEN: 2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min. Leicht starten: Gewicht für ca. 8 Wdh. finden, 2 in Reserve.\nWIE: Griffe auf Brusthöhe, Rücken anlehnen. Schultern tief halten. Langsam zurück in Dehnung.\nSTEIGERN: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nTAUSCH: Bench Press (Dumbbell) / schonender: Floor Press (Dumbbell)",
+            "notes": "SÄTZE: 2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min. Leicht starten, Gewicht für ca. 8 Wdh. mit 2 Reserve finden.\nTECHNIK: Griffe Brustmitte, Rücken am Polster. Schultern tief beim Drücken. Langsam zurück in Dehnung.\nSTEIGERUNG: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nERSATZ: Bench Press (Dumbbell) / schonender: Floor Press (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -707,7 +689,7 @@
             "exercise_template_id": "1DF4A847",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "MACHEN: 3 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner. Leicht starten: Gewicht für ca. 8 Wdh. finden, 2 in Reserve.\nWIE: Griffe auf Brusthöhe, Brust anlehnen. Brust bleibt am Polster. Ellbogen nach hinten.\nSTEIGERN: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nTAUSCH: Seated Cable Row - V Grip (Cable) / schonender: Chest Supported Incline Row (Dumbbell)",
+            "notes": "SÄTZE: 3 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner. Leicht starten, Gewicht für ca. 8 Wdh. mit 2 Reserve finden.\nTECHNIK: Griffe Brustmitte, Brust am Polster. Brust bleibt am Polster. Ellbogen zurückziehen.\nSTEIGERUNG: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nERSATZ: Seated Cable Row - V Grip (Cable) / schonender: Chest Supported Incline Row (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -751,7 +733,7 @@
             "exercise_template_id": "422B08F1",
             "superset_id": 0,
             "rest_seconds": 70,
-            "notes": "MACHEN: 3 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min 10 s. Leicht starten: Gewicht für ca. 16 Wdh. finden, 2 in Reserve.\nWIE: Hanteln seitlich, Ellbogen locker. Bis Schulterhöhe heben. Ellbogen führen. Langsam absenken.\nSTEIGERN: alle Sätze bei 20 -> 2.5 kg pro Kurzhantel mehr, wieder bei 12.\nTAUSCH: Single Arm Lateral Raise (Cable) / Lateral Raise (Cable)",
+            "notes": "SÄTZE: 3 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min 10 s. Leicht starten, Gewicht für ca. 16 Wdh. mit 2 Reserve finden.\nTECHNIK: Hanteln seitlich, Ellbogen locker. Bis auf Schulterhöhe heben. Ellbogen führen. Langsam absenken.\nSTEIGERUNG: alle Sätze bei 20 -> 2.5 kg pro Kurzhantel mehr, dann wieder ab 12.\nERSATZ: Single Arm Lateral Raise (Cable) / Lateral Raise (Cable)",
             "sets": [
               {
                 "type": "normal",
@@ -795,7 +777,7 @@
             "exercise_template_id": "E05C2C38",
             "superset_id": null,
             "rest_seconds": 60,
-            "notes": "MACHEN: 2 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min. Leicht starten: Gewicht für ca. 16 Wdh. finden, 2 in Reserve.\nWIE: Polster auf Schultern, Füße an Kante. Hoch auf die Zehen. Tief in die Dehnung. Unten kurz halten.\nSTEIGERN: alle Sätze bei 20 -> 5 kg mehr, wieder bei 12.\nTAUSCH: Standing Calf Raise (Smith) / schonender: Calf Press (Machine)",
+            "notes": "SÄTZE: 2 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min. Leicht starten, Gewicht für ca. 16 Wdh. mit 2 Reserve finden.\nTECHNIK: Polster auf Schultern, Füße an Kante. Hoch auf die Zehen. Tief in die Dehnung. Unten kurz halten.\nSTEIGERUNG: alle Sätze bei 20 -> 5 kg mehr, dann wieder ab 12.\nERSATZ: Standing Calf Raise (Smith) / schonender: Calf Press (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -1026,14 +1008,14 @@
     "apiKey": "present"
   },
   {
-    "turn": "s2t4",
+    "turn": "s2t5",
     "method": "GET",
     "path": "/v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1",
     "at": "2026-11-30T09:00:00.000Z",
     "apiKey": "present"
   },
   {
-    "turn": "s2t4",
+    "turn": "s2t5",
     "method": "PUT",
     "path": "/v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1",
     "at": "2026-11-30T09:00:00.000Z",
@@ -1042,17 +1024,17 @@
       "routine": {
         "title": "A - Full Body",
         "folder_id": 1000001,
-        "notes": "Ganzkörper 3x v2.\nAufwärmen: 5 Min. locker, dann 2 leichte Steigerungssätze vor Single Leg Press (Machine) und vor Chest Press (Machine).\nBewegung: voll, aber nur so weit, wie du schmerzfrei kontrollierst.\nTag verpasst? Mach einfach die nächste Einheit.\nSchmerz: leicht und stabil ist ok; stechend, steigend oder anhaltend -> stopp und tauschen.\nAllgemeine Hinweise, kein ärztlicher Rat.",
+        "notes": "Ganzkörper 3x v2.\nAufwärmen: 5 min locker, dann 2 leichte Steigerungssätze vor Single Leg Press (Machine) und vor Chest Press (Machine).\nBewegungsweg: voll, aber nur so weit du ihn schmerzfrei kontrollierst.\nTag verpasst? Einfach die nächste Einheit.\nSchmerz: leicht und stabil ist ok; scharf, steigend oder anhaltend heißt Stopp und Ersatz.\nAllgemeine Tipps, kein ärztlicher Rat.",
         "exercises": [
           {
             "exercise_template_id": "3FD83744",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "MACHEN: 2 x 8 pro Seite, 2 Wdh. vor dem Versagen stoppen. Pause 2 min 30 s.\nWIE: Ein Fuß mittig, Sicherungen gesetzt. Kontrolliert absenken. Hüfte gerade am Polster.\nSTEIGERN: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nTAUSCH: Split Squat (Dumbbell) / schonender: Reverse Lunge\nSTOPP: Schmerz stechend, steigend oder anhaltend -> stopp; schonenderer Tausch oder heute weglassen.",
+            "notes": "SÄTZE: 2 x 8 pro Seite, 2 Wdh. vor dem Versagen stoppen. Pause 2 min 30 s.\nTECHNIK: Ein Fuß mittig, Stopper eingestellt. Kontrolliert absenken. Hüfte gerade am Polster.\nSTEIGERUNG: alle Sätze bei 8 -> nächstes Mal 2.5 kg mehr.\nERSATZ: Split Squat (Dumbbell) / schonender: Reverse Lunge\nSTOPP: Schmerz scharf, steigend oder anhaltend -> Stopp; schonenderen Ersatz nehmen oder heute weglassen.",
             "sets": [
               {
                 "type": "normal",
-                "weight_kg": 80,
+                "weight_kg": 77.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -1064,7 +1046,7 @@
               },
               {
                 "type": "normal",
-                "weight_kg": 80,
+                "weight_kg": 77.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -1080,7 +1062,7 @@
             "exercise_template_id": "4F5866F8",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "MACHEN: 2 x 10-15 (Ziel 12), 2 Wdh. vor dem Versagen stoppen. Pause 2 min.\nWIE: Polster knapp unter den Hüftknochen. Mit geradem Rücken beugen. Po anspannen, aufrichten. Langsam in die Dehnung.\nSTEIGERN: alle Sätze bei 15 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nTAUSCH: Romanian Deadlift (Dumbbell) / schonender: Cable Pull Through",
+            "notes": "SÄTZE: 2 x 10-15 (Ziel sind 12), 2 Wdh. vor dem Versagen stoppen. Pause 2 min.\nTECHNIK: Polster knapp unter den Hüftknochen. Mit geradem Rücken beugen. Po anspannen zum Aufrichten. Langsam in die Dehnung.\nSTEIGERUNG: alle Sätze bei 15 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nERSATZ: Romanian Deadlift (Dumbbell) / schonender: Cable Pull Through",
             "sets": [
               {
                 "type": "normal",
@@ -1112,7 +1094,7 @@
             "exercise_template_id": "7EB3F7C3",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "MACHEN: 3 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner.\nWIE: Griffe auf Brusthöhe, Rücken anlehnen. Schultern tief halten. Langsam zurück in Dehnung.\nSTEIGERN: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nTAUSCH: Bench Press (Dumbbell) / schonender: Floor Press (Dumbbell)",
+            "notes": "SÄTZE: 3 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner.\nTECHNIK: Griffe Brustmitte, Rücken am Polster. Schultern tief beim Drücken. Langsam zurück in Dehnung.\nSTEIGERUNG: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nERSATZ: Bench Press (Dumbbell) / schonender: Floor Press (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -1156,7 +1138,7 @@
             "exercise_template_id": "7952B5CD",
             "superset_id": 0,
             "rest_seconds": 75,
-            "notes": "MACHEN: 3 x 10-20 (Ziel 11), 2 Wdh. vor dem Versagen stoppen. Pause 1 min 15 s.\nWIE: Rückenlage, Knie gebeugt über Hüfte. Hüfte vom Boden einrollen. Bauch, kein Beinschwung. Langsam absenken.\nSTEIGERN: alle Sätze bei 20 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nTAUSCH: Cable Crunch / keine schonendere; heißt Schmerz stopp, heute weglassen.",
+            "notes": "SÄTZE: 3 x 10-20 (Ziel sind 11), 2 Wdh. vor dem Versagen stoppen. Pause 1 min 15 s.\nTECHNIK: Rückenlage, Knie gebeugt über Hüfte. Hüfte vom Boden einrollen. Bauch statt Beinschwung. Langsam absenken.\nSTEIGERUNG: alle Sätze bei 20 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nERSATZ: Cable Crunch / keine schonendere; sagt Schmerz Stopp, heute weglassen.",
             "sets": [
               {
                 "type": "normal",
@@ -1200,7 +1182,7 @@
             "exercise_template_id": "1DF4A847",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "MACHEN: 2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min.\nWIE: Griffe auf Brusthöhe, Brust anlehnen. Brust bleibt am Polster. Ellbogen nach hinten. Langsam nach vorn strecken.\nSTEIGERN: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nTAUSCH: Seated Cable Row - V Grip (Cable) / schonender: Chest Supported Incline Row (Dumbbell)",
+            "notes": "SÄTZE: 2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min.\nTECHNIK: Griffe Brustmitte, Brust am Polster. Brust bleibt am Polster. Ellbogen zurückziehen. Langsam nach vorn strecken.\nSTEIGERUNG: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nERSATZ: Seated Cable Row - V Grip (Cable) / schonender: Chest Supported Incline Row (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -1232,7 +1214,7 @@
             "exercise_template_id": "BE640BA0",
             "superset_id": null,
             "rest_seconds": 60,
-            "notes": "MACHEN: 2 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min. Leicht starten: Gewicht für ca. 16 Wdh. finden, 2 in Reserve.\nWIE: Seil über Kopfhöhe, Untergriff. Richtung Nase ziehen. Daumen am Ende nach hinten. Ellbogen unter Schulterhöhe.\nSTEIGERN: alle Sätze bei 20 -> 5 kg mehr, wieder bei 12.\nTAUSCH: Chest Supported Reverse Fly (Dumbbell) / Rear Delt Reverse Fly (Machine)",
+            "notes": "SÄTZE: 2 x 12-20, 2 Wdh. vor dem Versagen stoppen. Pause 1 min. Leicht starten, Gewicht für ca. 16 Wdh. mit 2 Reserve finden.\nTECHNIK: Seil über Kopfhöhe, Untergriff. Zur Nase ziehen. Daumen am Ende nach hinten. Ellbogen unter Schulterhöhe.\nSTEIGERUNG: alle Sätze bei 20 -> 5 kg mehr, dann wieder ab 12.\nERSATZ: Chest Supported Reverse Fly (Dumbbell) / Rear Delt Reverse Fly (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -1265,21 +1247,21 @@
     }
   },
   {
-    "turn": "s2t4",
+    "turn": "s2t5",
     "method": "GET",
     "path": "/v1/routines/9f2aef36-9f79-4868-881c-759a4af045e1",
     "at": "2026-11-30T09:00:00.000Z",
     "apiKey": "present"
   },
   {
-    "turn": "s2t4",
+    "turn": "s2t5",
     "method": "GET",
     "path": "/v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb",
     "at": "2026-11-30T09:00:00.000Z",
     "apiKey": "present"
   },
   {
-    "turn": "s2t4",
+    "turn": "s2t5",
     "method": "PUT",
     "path": "/v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb",
     "at": "2026-11-30T09:00:00.000Z",
@@ -1288,13 +1270,13 @@
       "routine": {
         "title": "B - Full Body",
         "folder_id": 1000001,
-        "notes": "Ganzkörper 3x v2.\nAufwärmen: 5 Min. locker, dann 2 leichte Steigerungssätze vor Leg Press (Machine) und vor Seated Shoulder Press (Machine).\nBewegung: voll, aber nur so weit, wie du schmerzfrei kontrollierst.\nTag verpasst? Mach einfach die nächste Einheit.\nSchmerz: leicht und stabil ist ok; stechend, steigend oder anhaltend -> stopp und tauschen.\nAllgemeine Hinweise, kein ärztlicher Rat.",
+        "notes": "Ganzkörper 3x v2.\nAufwärmen: 5 min locker, dann 2 leichte Steigerungssätze vor Leg Press (Machine) und vor Seated Shoulder Press (Machine).\nBewegungsweg: voll, aber nur so weit du ihn schmerzfrei kontrollierst.\nTag verpasst? Einfach die nächste Einheit.\nSchmerz: leicht und stabil ist ok; scharf, steigend oder anhaltend heißt Stopp und Ersatz.\nAllgemeine Tipps, kein ärztlicher Rat.",
         "exercises": [
           {
             "exercise_template_id": "C7973E0E",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "MACHEN: 2 x 8, 2 Wdh. Reserve. Pause 0 s.\nWIE: Hüfte am Polster, Füße mittig. Kontrolliert absenken. Knie in Linie mit Zehen.\nSTEIGERN: alle Sätze bei 8 -> nächstes Mal 2.5 kg mehr.\nTAUSCH: Squat (Smith Machine) / schonender: Leg Extension (Machine)\nSTOPP: Schmerz stechend, steigend oder anhaltend -> stopp; schonenderer Tausch oder heute weglassen.",
+            "notes": "SÄTZE: 2 x 8, 2 Wdh. Reserve. Pause 0 s.\nTECHNIK: Hüfte am Polster, Füße mittig. Kontrolliert absenken. Knie in Linie mit Zehen.\nSTEIGERUNG: alle Sätze bei 8 -> nächstes Mal 2.5 kg mehr.\nERSATZ: Squat (Smith Machine) / schonender: Leg Extension (Machine)\nSTOPP: Schmerz scharf, steigend oder anhaltend -> Stopp; schonenderen Ersatz nehmen oder heute weglassen.",
             "sets": [
               {
                 "type": "normal",
@@ -1326,7 +1308,7 @@
             "exercise_template_id": "91237BDD",
             "superset_id": 0,
             "rest_seconds": 70,
-            "notes": "MACHEN: 3 x 12-20 (Ziel 14), 2 Wdh. vor dem Versagen stoppen. Pause 1 min 10 s.\nWIE: Fußballen an Kante, Sicherung gesetzt. Über große Zehen drücken. Tief in die Dehnung. Unten kurz halten.\nSTEIGERN: alle Sätze bei 20 -> 2.5 kg mehr, wieder bei 12.\nTAUSCH: Standing Calf Raise (Smith) / schonender: Seated Calf Raise",
+            "notes": "SÄTZE: 3 x 12-20 (Ziel sind 14), 2 Wdh. vor dem Versagen stoppen. Pause 1 min 10 s.\nTECHNIK: Fußballen auf Kante, Sicherung ein. Über große Zehen drücken. Tief in die Dehnung. Unten kurz halten.\nSTEIGERUNG: alle Sätze bei 20 -> 2.5 kg mehr, dann wieder ab 12.\nERSATZ: Standing Calf Raise (Smith) / schonender: Seated Calf Raise",
             "sets": [
               {
                 "type": "normal",
@@ -1370,7 +1352,7 @@
             "exercise_template_id": "091737FA",
             "superset_id": null,
             "rest_seconds": 150,
-            "notes": "MACHEN: 2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min 30 s.\nWIE: Gewicht an Brust, Polster unter Hüfte. Mit geradem Rücken beugen. Po anspannen, aufrichten. Langsam in die Dehnung.\nSTEIGERN: alle Sätze bei 8 -> nächstes Mal 1.25 kg mehr.\nTAUSCH: Romanian Deadlift (Barbell) / schonender: Cable Pull Through",
+            "notes": "SÄTZE: 2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min 30 s.\nTECHNIK: Gewicht an Brust, Polster unter Hüfte. Mit geradem Rücken beugen. Po anspannen zum Aufrichten. Langsam in die Dehnung.\nSTEIGERUNG: alle Sätze bei 8 -> nächstes Mal 1.25 kg mehr.\nERSATZ: Romanian Deadlift (Barbell) / schonender: Cable Pull Through",
             "sets": [
               {
                 "type": "normal",
@@ -1402,7 +1384,7 @@
             "exercise_template_id": "9237BAD1",
             "superset_id": 1,
             "rest_seconds": 0,
-            "notes": "MACHEN: 3 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner.\nWIE: Sitz einstellen, Griffe schulterhoch. Drücken bis Arme gestreckt. Rücken und Kopf am Polster. Langsam zu den Schultern.\nSTEIGERN: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nTAUSCH: Overhead Press (Smith Machine) / Shoulder Press (Dumbbell)",
+            "notes": "SÄTZE: 3 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner.\nTECHNIK: Sitz so, Griffe auf Schulterhöhe. Bis zu gestreckten Armen. Rücken und Kopf am Polster. Langsam zurück zur Schulter.\nSTEIGERUNG: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nERSATZ: Overhead Press (Smith Machine) / Shoulder Press (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -1446,7 +1428,7 @@
             "exercise_template_id": "DCF3B31B",
             "superset_id": 1,
             "rest_seconds": 60,
-            "notes": "MACHEN: 3 x 12-30 (Ziel 14), 2 Wdh. vor dem Versagen stoppen. Pause 1 min.\nWIE: Rückenlage, Knie gebeugt, Füße flach. Schulterblätter anheben. Rippen Richtung Becken. Langsam absenken.\nSTEIGERN: alle Sätze bei 30 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nTAUSCH: Cable Crunch / schonender: Reverse Crunch",
+            "notes": "SÄTZE: 3 x 12-30 (Ziel sind 14), 2 Wdh. vor dem Versagen stoppen. Pause 1 min.\nTECHNIK: Rückenlage, Knie gebeugt, Füße flach. Schulterblätter hochrollen. Rippen Richtung Becken. Langsam absenken.\nSTEIGERUNG: alle Sätze bei 30 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nERSATZ: Cable Crunch / schonender: Reverse Crunch",
             "sets": [
               {
                 "type": "normal",
@@ -1490,7 +1472,7 @@
             "exercise_template_id": "6A6C31A5",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "MACHEN: 2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min.\nWIE: Polster fest, 1-1,5x schulterbreit. Zur Brust, Ellbogen runter. Leicht zurück, kein Schwung. Oben langsam dehnen.\nSTEIGERN: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nTAUSCH: Pull Up (Assisted) / Rope Straight Arm Pulldown",
+            "notes": "SÄTZE: 2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min.\nTECHNIK: Polster eng, 1-1,5x schulterbreit. Zur Brust, Ellbogen runter. Leicht zurück, kein Schwung. Oben langsam strecken.\nSTEIGERUNG: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nERSATZ: Pull Up (Assisted) / Rope Straight Arm Pulldown",
             "sets": [
               {
                 "type": "normal",
@@ -1523,21 +1505,21 @@
     }
   },
   {
-    "turn": "s2t4",
+    "turn": "s2t5",
     "method": "GET",
     "path": "/v1/routines/76ac7ed2-3987-4c60-9cc8-81ec7646fabb",
     "at": "2026-11-30T09:00:00.000Z",
     "apiKey": "present"
   },
   {
-    "turn": "s2t4",
+    "turn": "s2t5",
     "method": "GET",
     "path": "/v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2",
     "at": "2026-11-30T09:00:00.000Z",
     "apiKey": "present"
   },
   {
-    "turn": "s2t4",
+    "turn": "s2t5",
     "method": "PUT",
     "path": "/v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2",
     "at": "2026-11-30T09:00:00.000Z",
@@ -1546,17 +1528,17 @@
       "routine": {
         "title": "C - Full Body",
         "folder_id": 1000001,
-        "notes": "Ganzkörper 3x v2.\nAufwärmen: 5 Min. locker, dann 2 leichte Steigerungssätze vor Single Leg Press (Machine) und vor Chest Press (Machine).\nBewegung: voll, aber nur so weit, wie du schmerzfrei kontrollierst.\nTag verpasst? Mach einfach die nächste Einheit.\nSchmerz: leicht und stabil ist ok; stechend, steigend oder anhaltend -> stopp und tauschen.\nAllgemeine Hinweise, kein ärztlicher Rat.",
+        "notes": "Ganzkörper 3x v2.\nAufwärmen: 5 min locker, dann 2 leichte Steigerungssätze vor Single Leg Press (Machine) und vor Chest Press (Machine).\nBewegungsweg: voll, aber nur so weit du ihn schmerzfrei kontrollierst.\nTag verpasst? Einfach die nächste Einheit.\nSchmerz: leicht und stabil ist ok; scharf, steigend oder anhaltend heißt Stopp und Ersatz.\nAllgemeine Tipps, kein ärztlicher Rat.",
         "exercises": [
           {
             "exercise_template_id": "3FD83744",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "MACHEN: 2 x 8 pro Seite, 2 Wdh. vor dem Versagen stoppen. Pause 2 min.\nWIE: Ein Fuß mittig, Sicherungen gesetzt. Kontrolliert absenken. Hüfte gerade am Polster. Mit ganzem Fuß drücken.\nSTEIGERN: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nTAUSCH: Split Squat (Dumbbell) / schonender: Reverse Lunge\nSTOPP: Schmerz stechend, steigend oder anhaltend -> stopp; schonenderer Tausch oder heute weglassen.",
+            "notes": "SÄTZE: 2 x 8 pro Seite, 2 Wdh. vor dem Versagen stoppen. Pause 2 min.\nTECHNIK: Ein Fuß mittig, Stopper eingestellt. Kontrolliert absenken. Hüfte gerade am Polster.\nSTEIGERUNG: alle Sätze bei 8 -> nächstes Mal 2.5 kg mehr.\nERSATZ: Split Squat (Dumbbell) / schonender: Reverse Lunge\nSTOPP: Schmerz scharf, steigend oder anhaltend -> Stopp; schonenderen Ersatz nehmen oder heute weglassen.",
             "sets": [
               {
                 "type": "normal",
-                "weight_kg": 80,
+                "weight_kg": 77.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -1568,7 +1550,7 @@
               },
               {
                 "type": "normal",
-                "weight_kg": 80,
+                "weight_kg": 77.5,
                 "reps": null,
                 "distance_meters": null,
                 "duration_seconds": null,
@@ -1584,7 +1566,7 @@
             "exercise_template_id": "4F5866F8",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "MACHEN: 2 x 10-15 (Ziel 12), 2 Wdh. vor dem Versagen stoppen. Pause 2 min.\nWIE: Polster knapp unter den Hüftknochen. Mit geradem Rücken beugen. Po anspannen, aufrichten. Langsam in die Dehnung.\nSTEIGERN: alle Sätze bei 15 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nTAUSCH: Romanian Deadlift (Dumbbell) / schonender: Cable Pull Through",
+            "notes": "SÄTZE: 2 x 10-15 (Ziel sind 12), 2 Wdh. vor dem Versagen stoppen. Pause 2 min.\nTECHNIK: Polster knapp unter den Hüftknochen. Mit geradem Rücken beugen. Po anspannen zum Aufrichten. Langsam in die Dehnung.\nSTEIGERUNG: alle Sätze bei 15 -> dort bleiben; recalculate-plan sucht den nächsten Schritt.\nERSATZ: Romanian Deadlift (Dumbbell) / schonender: Cable Pull Through",
             "sets": [
               {
                 "type": "normal",
@@ -1616,7 +1598,7 @@
             "exercise_template_id": "7EB3F7C3",
             "superset_id": null,
             "rest_seconds": 120,
-            "notes": "MACHEN: 2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min.\nWIE: Griffe auf Brusthöhe, Rücken anlehnen. Schultern tief halten. Langsam zurück in Dehnung.\nSTEIGERN: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nTAUSCH: Bench Press (Dumbbell) / schonender: Floor Press (Dumbbell)",
+            "notes": "SÄTZE: 2 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 2 min.\nTECHNIK: Griffe Brustmitte, Rücken am Polster. Schultern tief beim Drücken. Langsam zurück in Dehnung.\nSTEIGERUNG: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nERSATZ: Bench Press (Dumbbell) / schonender: Floor Press (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -1648,7 +1630,7 @@
             "exercise_template_id": "1DF4A847",
             "superset_id": 0,
             "rest_seconds": 0,
-            "notes": "MACHEN: 3 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner.\nWIE: Griffe auf Brusthöhe, Brust anlehnen. Brust bleibt am Polster. Ellbogen nach hinten. Langsam nach vorn strecken.\nSTEIGERN: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nTAUSCH: Seated Cable Row - V Grip (Cable) / schonender: Chest Supported Incline Row (Dumbbell)",
+            "notes": "SÄTZE: 3 x 8, 2 Wdh. vor dem Versagen stoppen. Pause 0 s, direkt weiter zum Supersatz-Partner.\nTECHNIK: Griffe Brustmitte, Brust am Polster. Brust bleibt am Polster. Ellbogen zurückziehen. Langsam nach vorn strecken.\nSTEIGERUNG: alle Sätze bei 8 -> nächstes Mal 5 kg mehr.\nERSATZ: Seated Cable Row - V Grip (Cable) / schonender: Chest Supported Incline Row (Dumbbell)",
             "sets": [
               {
                 "type": "normal",
@@ -1692,7 +1674,7 @@
             "exercise_template_id": "422B08F1",
             "superset_id": 0,
             "rest_seconds": 70,
-            "notes": "MACHEN: 3 x 12-30 (Ziel 30), 2 Wdh. vor dem Versagen stoppen. Pause 1 min 10 s.\nWIE: Hanteln seitlich, Ellbogen locker. Bis Schulterhöhe heben. Ellbogen führen. Langsam absenken.\nSTEIGERN: alle Sätze bei 30 -> 2.5 kg pro Kurzhantel mehr, wieder bei 9; großer Schritt, recalculate-plan fragt vorher.\nTAUSCH: Single Arm Lateral Raise (Cable) / Lateral Raise (Cable)",
+            "notes": "SÄTZE: 3 x 12-30 (Ziel sind 30), 2 Wdh. vor dem Versagen stoppen. Pause 1 min 10 s.\nTECHNIK: Hanteln seitlich, Ellbogen locker. Bis auf Schulterhöhe heben. Ellbogen führen. Langsam absenken.\nSTEIGERUNG: alle Sätze bei 30 -> 2.5 kg pro Kurzhantel mehr, dann wieder ab 9; großer Schritt, recalculate-plan fragt vorher.\nERSATZ: Single Arm Lateral Raise (Cable) / Lateral Raise (Cable)",
             "sets": [
               {
                 "type": "normal",
@@ -1736,7 +1718,7 @@
             "exercise_template_id": "E05C2C38",
             "superset_id": null,
             "rest_seconds": 60,
-            "notes": "MACHEN: 2 x 12-20 (Ziel 14), 2 Wdh. vor dem Versagen stoppen. Pause 1 min.\nWIE: Polster auf Schultern, Füße an Kante. Hoch auf die Zehen. Tief in die Dehnung. Unten kurz halten.\nSTEIGERN: alle Sätze bei 20 -> 5 kg mehr, wieder bei 12.\nTAUSCH: Standing Calf Raise (Smith) / schonender: Calf Press (Machine)",
+            "notes": "SÄTZE: 2 x 12-20 (Ziel sind 14), 2 Wdh. vor dem Versagen stoppen. Pause 1 min.\nTECHNIK: Polster auf Schultern, Füße an Kante. Hoch auf die Zehen. Tief in die Dehnung. Unten kurz halten.\nSTEIGERUNG: alle Sätze bei 20 -> 5 kg mehr, dann wieder ab 12.\nERSATZ: Standing Calf Raise (Smith) / schonender: Calf Press (Machine)",
             "sets": [
               {
                 "type": "normal",
@@ -1769,7 +1751,7 @@
     }
   },
   {
-    "turn": "s2t4",
+    "turn": "s2t5",
     "method": "GET",
     "path": "/v1/routines/1c83250c-0013-4fa3-9462-cb991cf4e6f2",
     "at": "2026-11-30T09:00:00.000Z",

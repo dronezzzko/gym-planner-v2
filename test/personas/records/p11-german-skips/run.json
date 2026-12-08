@@ -1,10 +1,10 @@
 {
   "schema": "persona-skill-run/1",
   "persona": "p11-german-skips",
-  "startedAt": "2026-12-07T21:41:23.370Z",
+  "startedAt": "2026-12-08T05:40:53.806Z",
   "source": {
     "mode": "worktree",
-    "commit": "2ba2ca6d54e9e1f5b48a9780647b852f3fe1cd69",
+    "commit": "6d2af343bd17b638674938573af6ec07b9f005a9",
     "dirty": true
   },
   "claude": "2.1.337 (Claude Code)",
@@ -21,7 +21,7 @@
   },
   "outcome": "pass",
   "failure": null,
-  "endedAt": "2026-12-07T21:57:31.105Z",
+  "endedAt": "2026-12-08T05:56:23.411Z",
   "fake": {
     "seed": "empty",
     "clock": "2026-11-16T07:00:00Z"
@@ -31,23 +31,25 @@
     {
       "index": 1,
       "skill": "build-plan",
-      "sessionId": "83438f77-5227-42b1-95a8-58c8b5360a77",
+      "sessionId": "e56152b5-e753-4648-8af6-a29fa428c44c",
       "today": "2026-11-16",
       "turns": 11,
-      "costUsd": 3.7292594000000006,
+      "costUsd": 3.5555424,
       "skippedTurns": []
     },
     {
       "index": 2,
       "skill": "recalculate-plan",
-      "sessionId": "9c2cedee-a9e6-4d7d-965c-2ccba81eec44",
+      "sessionId": "27bbae6f-21f0-48d9-ad03-51f1046fdf51",
       "today": "2026-11-30",
       "turns": 5,
-      "costUsd": 2.6235114000000004,
-      "skippedTurns": []
+      "costUsd": 2.4115673999999996,
+      "skippedTurns": [
+        4
+      ]
     }
   ],
-  "costUsd": 6.352770800000001,
+  "costUsd": 5.967109799999999,
   "checks": {
     "writesOnlyAfterConfirmation": {
       "pass": true,

@@ -11,7 +11,7 @@ import { budgetSec, sessionSec, snapRest } from './time.mjs';
 import { checkedMuscles, countWeek, fullBodyCheck } from './volume.mjs';
 import {
   CUSTOM_TEMPLATE_PREFIX, LEVEL, analysePool, compareKeys, creditedPrimaries, deriveProfileFlags, injuryModification, isMedical,
-  isNoHarsher, noteSwapOptions, selectionKey, stressAt,
+  isHarderSwap, isNoHarsher, noteSwapOptions, selectionKey, stressAt,
 } from './select.mjs';
 import { KIND_LABELS } from './structure.mjs';
 import { competing, describedRampSets, routineCooldown, sharedJointStress, timedRepRange } from './layout.mjs';
@@ -61,7 +61,6 @@ const CARRIED = ['HOW', 'SWAP'];
 // as the renderer writes them.
 const SWAP_SEPARATOR = ' / ';
 const SWAP_PHRASES = ['swap.none', 'swap.gentler', 'swap.noneGentler'];
-const HARDER = 'harder';
 // C14's NOTE_AT_CAP blocks only the write of the routine that holds the note (section 9), so `passed` and `blocking`
 // leave it out and the preview holds that routine back.
 const ROUTINE_WRITE_ONLY = new Set(['NOTE_AT_CAP']);
@@ -101,8 +100,8 @@ const AMOUNTS = Object.freeze({
  * `CAP_OVERRIDE` value; `block` findings are never relaxed. In recalc and rollback mode the notes are measured as the
  * note step writes them: a stored HOW or SWAP line (`pushed[session].generatedLines`) is carried while no trigger of
  * 10.6 renders it again (the exercise changed, the recorded caution ids differ from the slot's, a recorded swap no
- * longer passes the pool or is one the entry lists only as harder, its pain route is now harsher than the entry, or
- * `ctx.refreshNotes`), and a line named in `userOwned` is not counted (10.2). The SWAP line's pain route, D-088's
+ * longer passes the pool or is one the database ranks only as harder than the entry (select.mjs `isHarderSwap`), its
+ * pain route is now harsher than the entry, or `ctx.refreshNotes`), and a line named in `userOwned` is not counted (10.2). The SWAP line's pain route, D-088's
  * option 2, is no harsher than a database slot's entry; its option 1 may be, and the line then says so (10.1).
  * With `written` (recalc, rollback, and build on a replace) C26 places the STOP line as the merge does, and C14 takes a
  * note whose refresh the hard cap skips (`capped`) as it is sent, but reports `NOTE_AT_CAP` when that skipped refresh
@@ -444,10 +443,12 @@ export function swapPainRoutes(line, swapIds, phrasebook) {
 
 /**
  * C14's test of a carried-over SWAP line (DESIGN.md 10.6, D-088), which `recalc-preview`'s note step applies too: every
- * name it records still passes the pool and is not one the entry lists only as `harder` (D-071), and every name it
- * offers for pain (`swapPainRoutes`: option 2, every name of a D-038 list) is still no harsher than a database slot's
- * entry; option 1 of a line that marks option 2 or says "none gentler" may load a joint more, so a line that names a
- * harsher option 1 for a busy station stays. A transient slot has no joint profile, so its names need the pool only.
+ * name it records still passes the pool and is not one the database ranks only as harder than a database slot's entry
+ * (select.mjs `isHarderSwap`, the test the note step names its swaps by: the entry lists it only as `harder`, or, one
+ * it does not list, a chain of such rankings leads to it; D-071, Stage 7 P7-S7-05), and every name it offers for pain
+ * (`swapPainRoutes`: option 2, every name of a D-038 list) is still no harsher than a database slot's entry; option 1
+ * of a line that marks option 2 or says "none gentler" may load a joint more, so a line that names a harsher option 1
+ * for a busy station stays. A transient slot has no joint profile, so its names need the pool only.
  * @param {string} line the stored SWAP line
  * @param {string[]} swapIds its recorded ids (`generatedInputs.swapIds`)
  * @param {{entry: object | null, inPool: (id: string) => boolean, db: {entries: Map<string, object>}, phrasebook:
@@ -458,8 +459,7 @@ export function carriedSwapSafe(line, swapIds, x) {
   const ids = listOf(swapIds);
   if (!ids.every((id) => typeof id === 'string' && x.inPool(id))) return false;
   if (!isObject(x.entry)) return true;
-  const harderOnly = new Set(listOf(x.entry.swaps).filter((w) => isObject(w) && listOf(w.reasons).length > 0 && listOf(w.reasons).every((r) => r === HARDER)).map((w) => w.entryId));
-  if (ids.some((id) => harderOnly.has(id))) return false;
+  if (ids.some((id) => isHarderSwap(id, x.entry, x.db?.entries))) return false;
   return swapPainRoutes(line, ids, x.phrasebook).every((id) => isNoHarsher(x.db.entries.get(id), x.entry));
 }
 
@@ -2122,8 +2122,8 @@ function storedHowUnsafe(V, x, line, inputs) {
 }
 
 // A stored SWAP is unsafe when its inputs were not recorded, `carriedSwapSafe` fails (a swap it names no longer passes
-// the pool or is one the entry lists only as harder, or a swap it offers for pain is now harsher than the entry), or it
-// used a dropped phrase.
+// the pool or is one the database ranks only as harder than the entry, `isHarderSwap`, or a swap it offers for pain is
+// now harsher than the entry), or it used a dropped phrase.
 function storedSwapUnsafe(V, x, line, inputs) {
   if (typeof line !== 'string') return false;
   if (inputs === null || !Array.isArray(inputs.swapIds)) return true;
@@ -2205,9 +2205,9 @@ function noteContextOf(V, s, x, t) {
 }
 
 // 10.6: a stored HOW or SWAP stays unless the exercise changed, the slot's caution set differs from the one HOW was
-// rendered from, or SWAP fails `carriedSwapSafe` (a swap it names no longer passes the pool or is one the entry lists
-// only as harder, or its pain route, D-088's option 2 or every name of a D-038 list, is now harsher than the entry);
-// the renderer applies the remaining triggers.
+// rendered from, or SWAP fails `carriedSwapSafe` (a swap it names no longer passes the pool or is one the database
+// ranks only as harder than the entry, `isHarderSwap`, or its pain route, D-088's option 2 or every name of a D-038
+// list, is now harsher than the entry); the renderer applies the remaining triggers.
 function carriedOf(V, s, x) {
   if (V.mode === 'build' || V.refreshNotes) return {};
   const pushed = V.pushed[s.key];

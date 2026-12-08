@@ -56,6 +56,15 @@ const C_PER_UNIT = 100;
 const IMPLEMENT_PAIR = 2;
 const BP_ONE = 10000;
 const BP_PER_PERCENT = 100;
+// The forms of a local-only double line (`doubleBody`): in full, without its widening, without its step-back clause.
+// Levels 0 and 1 take the full form; from the level before the one that drops a caution, each level tries all three in
+// turn (`renderExerciseNote`; final coach finding P7-S7-04).
+const FIT_FULL = 0;
+const FIT_DOWN = 1;
+const FIT_PLAIN = 2;
+const FULL_FIT_ONLY = [FIT_FULL];
+const ALL_FITS = [FIT_FULL, FIT_DOWN, FIT_PLAIN];
+const CLAUSE_GIVES_WAY_FROM_LEVEL = ONE_CAUTION_FROM_LEVEL - 1;
 const SAFETY_PLACEMENT = 'first_fitting_generated';
 const REGION_ORDER = ['shoulder', 'elbow', 'wrist', 'neck', 'lower_back', 'hip', 'knee', 'ankle'];
 const UNITS = new Set(['kg', 'lb']);
@@ -100,7 +109,11 @@ const BRACING = /\bbrac(?:e|ed|es|ing)\b/i;
  * used was dropped (`phrasebook.dropped`), when the current character rules (or the current label) reject it, or (HOW)
  * when it holds a setup or cue that a caution of the slot now replaces; when it
  * is counted, when the note does not fit at level 3 with it (HOW first, SWAP only when level 3 is still over with it),
- * after which the note takes the lowest level that fits.
+ * after which the note takes the lowest level that fits. A local-only double line's step-back clause (`doubleBody`,
+ * final coach finding P7-S7-04) takes the room of the third cue and the long phrases (levels 1 and 2), never a
+ * caution or a carried line: from level 2, a note that does not fit leaves out the clause's widening, then the clause,
+ * before the next level drops a caution or a carried line is rendered again, and level 3 takes the clause back when
+ * the note fits with it there.
  * @param {object} slot the Slot (6c): `entryId`, `templateType`, `scheme`, `restSeconds`, `extraRir`, `alternatives`,
  *   `supersetGroup`
  * @param {object} ctx
@@ -130,7 +143,9 @@ const BRACING = /\bbrac(?:e|ed|es|ing)\b/i;
  *   resets a linear track; the lifter takes the step alone, and its PROGRESS line says how to undo it
  *   (`progress.coarseLocal`; review finding p7-local-only FR-02), and a linear line with a load to take back says when
  *   to step back (`progress.linearLocal`, `progress.allSetsAtLocal`, from `progression.linear`; final coach finding
- *   P7-S7-01)
+ *   P7-S7-01), and so does every other double step line with a load to take back, which also says to widen the range
+ *   before the next step (`progress.doubleLocal`, `progress.doubleLocalDown`, from `progression.belowToReduce`,
+ *   `progression.loadDownBp` and the entry's `repsCap`; final coach finding P7-S7-04)
  * @param {Partial<Record<'HOW' | 'SWAP', string>>} ctx.carried stored lines no other trigger of 10.6 renders again
  * @param {('HOW' | 'SWAP')[]} [ctx.userOwned] the slot's `userOwnedLabels`
  * @param {Phrasebook} ctx.phrasebook `data/notes/en.json`, or it merged with the plan's translations; a phrase it
@@ -154,11 +169,11 @@ export function renderExerciseNote(slot, ctx) {
   const stopOutside = input.safetyLine && ctx.stopOutsideBudget === true;
   const levels = stopOutside ? [DEEPEST_LEVEL] : LEVELS;
 
-  const build = (level, again) => {
+  const build = (level, again, fit = FIT_FULL) => {
     const lines = {
       DO: render.DO(level),
       HOW: keep.HOW !== undefined && !again.has('HOW') ? keep.HOW : render.HOW(level),
-      PROGRESS: render.PROGRESS(level),
+      PROGRESS: render.PROGRESS(level, fit),
       SWAP: keep.SWAP !== undefined && !again.has('SWAP') ? keep.SWAP : render.SWAP(),
     };
     if (input.safetyLine) lines[SAFETY_LABEL] = render.STOP();
@@ -174,13 +189,25 @@ export function renderExerciseNote(slot, ctx) {
   const counts = (label) => keep[label] !== undefined && !owned.has(label);
   if (counts('HOW')) attempts.push(new Set(['HOW']));
   if (counts('SWAP')) attempts.push(new Set([...attempts.at(-1), 'SWAP']));
+  // A local-only double line's step-back clause (final coach finding P7-S7-04) takes only the room that levels 1 and 2
+  // free from this run's own lines (the third cue, the long phrases). From level 2 each level tries the line in full,
+  // then without its widening, then without the clause (each form only when it changes the line), before the next
+  // level drops a caution of a reported region or the next attempt renders a carried line again (10.6): the clause
+  // never costs a caution or a carried line that the note keeps without it, and comes back at level 3 when the note
+  // goes there anyway and fits with it. The hand-over states the rule for every such lift (docs/skills/local-only.md).
   let note = null;
   let again = attempts[0];
   for (const attempt of attempts) {
     again = attempt;
     for (const level of levels) {
-      note = build(level, attempt);
-      if (note.length <= budget) return result(note, level, false, mustRender, attempt);
+      let tried = null;
+      for (const fit of level >= CLAUSE_GIVES_WAY_FROM_LEVEL ? ALL_FITS : FULL_FIT_ONLY) {
+        const form = build(level, attempt, fit);
+        if (tried !== null && form.lines.PROGRESS === tried.lines.PROGRESS) continue;
+        tried = form;
+        if (fit === FIT_FULL) note = form;
+        if (form.length <= budget) return result(form, level, false, mustRender, attempt);
+      }
     }
   }
   return result(note, DEEPEST_LEVEL, true, mustRender, again);
@@ -551,7 +578,7 @@ function renderer(input, P, rules) {
   return {
     DO: (level) => memo(`DO${level >= SHORT_FORMS_FROM_LEVEL}`, () => labelled(P, 'DO', [doBody(input, P, level >= SHORT_FORMS_FROM_LEVEL), ...doExtras(input, P, level >= SHORT_FORMS_FROM_LEVEL)].join(' '))),
     HOW: (level) => memo(`HOW${Math.min(level, DEEPEST_LEVEL)}`, () => labelled(P, 'HOW', howBody(input, P, level))),
-    PROGRESS: (level) => memo(`PROGRESS${level >= SHORT_FORMS_FROM_LEVEL}`, () => labelled(P, 'PROGRESS', progressBody(input, P, level >= SHORT_FORMS_FROM_LEVEL))),
+    PROGRESS: (level, fit) => memo(`PROGRESS${level >= SHORT_FORMS_FROM_LEVEL}${fit}`, () => labelled(P, 'PROGRESS', progressBody(input, P, level >= SHORT_FORMS_FROM_LEVEL, fit))),
     SWAP: () => memo('SWAP', () => labelled(P, 'SWAP', swapBody(input, P, rules))),
     STOP: () => memo('STOP', () => labelled(P, SAFETY_LABEL, P.template(input.breathing ? 'stop.lineBreathing' : 'stop.line'))),
   };
@@ -876,7 +903,7 @@ function cautionsFor(input, one) {
 // calibration waits too, since its "add" would undo the lighter load; DO's overlay phrase gives the reason without the
 // cause (D-012), and the run that ends the overlay renders the base's own line again. The held line says "while
 // lighter" only when the overlay lowered the load, else "while easier" (review finding p3-advanced N9).
-function progressBody(input, P, short) {
+function progressBody(input, P, short, fit) {
   if (input.overlay !== null) return P.template(input.overlay.lighter ? 'progress.paused' : 'progress.pausedEasier');
   if (input.instruction?.kind === 'calibrate') return calibrateBody(input, P, short);
   if (fixedWeekOne(input)) return fixedWeekOneBody(input, P, short);
@@ -890,7 +917,7 @@ function progressBody(input, P, short) {
     case 'linear':
       return linearBody(input, P, short);
     default:
-      return doubleBody(input, P, short);
+      return doubleBody(input, P, short, fit);
   }
 }
 
@@ -898,22 +925,64 @@ function progressBody(input, P, short) {
 // heavier load, the `COARSE_STEP` proposal's `TAKE_THE_JUMP`, and says that recalculate-plan asks before taking it.
 // A local-only plan gives recalculate-plan no logged sets, so that question never comes (review finding p7-local-only
 // FR-02): its line is the step the lifter takes alone, restarting where `next` says, with the down rule ([PRO 2.7]:
-// two exposures below the range take the load back) as the protection a big step needs: "all sets at 15 -> add 2.5
-// kg, restart at 8; a big step: under 8 twice -> step back." Short forms come from level 2, and at either level each
-// adds less to the step line than the find-your-working-weight extra adds to the DO line of V8's worst case, also with
+// `progression.belowToReduce` exposures in a row below the range take the load back) as the protection a big step
+// needs: "all sets at 15 -> add 2.5 kg, restart at 8; a big step: under 8 twice -> step back.", its count in the short
+// words at both levels ("twice", "3 times"; `belowCount`). Short forms come from level 2, and at either level each adds
+// less to the step line than the find-your-working-weight extra adds to the DO line of V8's worst case, also with
 // DO's aim (at most 9 more characters, `aimedReps`), so a note V8 lets fit still fits: the local short form adds at
-// most 24 characters with a two-digit restart, the shortest such extra 34. With no heavier load the line states the
-// ceiling instead (`ceilingText`, 10.1).
-function doubleBody(input, P, short) {
+// most 24 characters with a two-digit restart at the shipped count of two, the shortest such extra 34. With no heavier
+// load the line states the ceiling instead (`ceilingText`, 10.1).
+//
+// Every other step line of a local-only plan with a load to take back (`resettable`) carries the down rule too (final
+// coach finding P7-S7-04): recalculate-plan applies [PRO 2.7]'s `LOAD_DOWN` from logged sets, which it never sees
+// there, and while the load is empty, as it stays in a local-only plan without known lifts, it cannot tell whether the
+// step is coarse at the weight the lifter finds, so it cannot widen the range before the step either ([PRO 2.2]
+// `top(L)`; BRIEF §6 widens the range before adding load where the smallest step is a large relative jump, §9 reduces
+// the load below the range in consecutive sessions). So the line says both in plain words, the count from
+// `progression.belowToReduce` and the drop from `progression.loadDownBp` (the easier of that share and one step,
+// [PRO 2.7] `reduced`), and, while the top of the range is below the entry's `repsCap` (the cap `top(L)` widens to,
+// within its rep class's limit by V3), that the lifter works up to that cap at the lighter weight before stepping up
+// again, the widening a step that left them under the range shows was needed: "all sets at 20 -> add 2.5 kg per
+// dumbbell, restart at 12; under 12 twice in a row -> drop about 10%, then work up to 30 reps before the next step."
+// (short from level 2: "...; under 12 twice -> drop 10%, up to 30 reps first."). With the top at the cap or no entry
+// to read the cap from, and at the easiest load of the grid (where the drop is an easier exercise, [PRO 2.7]
+// `AT_MINIMUM_LOAD`), the line states the down rule alone ("...; under 12 twice in a row -> drop about 10%."). Those
+// lines are longer than the connected ones V8 measures: a note that does not fit at level 2 with them leaves out the
+// widening (`fit` FIT_DOWN), then the whole clause (FIT_PLAIN, the connected line), before level 3 drops a caution or
+// a carried line is rendered again, as `renderExerciseNote` tries them, and test/unit/notes-double-local.test.mjs
+// renders the worst case of every shipped entry a double track can take against the budget.
+function doubleBody(input, P, short, fit) {
   const { rx } = input;
   const next = isObject(rx.next) ? rx.next : null;
   const top = wholeNumber(next?.allSetsAt ?? rx.repRange?.[1], 'the top of the rep range', 1);
   const change = loadChange(input, P, short);
   if (change.kind === 'ceiling') return fill(P.template('progress.allSetsAt'), { top, change: change.text });
   const lo = wholeNumber(next?.restartAt ?? rx.repRange?.[0], 'the bottom of the rep range', 1);
-  const coarse = change.kind === 'step' && next?.coarse === COARSE_JUMP;
-  if (!coarse) return fill(P.template('progress.double'), { top, change: change.text, lo });
-  return fill(P.template(`progress.${input.localOnly ? 'coarseLocal' : 'coarse'}${short ? '.short' : ''}`), { top, change: change.text, lo });
+  const suffix = short ? '.short' : '';
+  const values = { top, change: change.text, lo };
+  if (change.kind === 'step' && next?.coarse === COARSE_JUMP) {
+    if (!input.localOnly) return fill(P.template(`progress.coarse${suffix}`), values);
+    return fill(P.template(`progress.coarseLocal${suffix}`), { ...values, count: belowCount(input, P, true) });
+  }
+  if (!input.localOnly || !resettable(input) || fit >= FIT_PLAIN) return fill(P.template('progress.double'), values);
+  const down = { ...values, count: belowCount(input, P, short), reset: dropText(input, P, short, input.R.get('progression.loadDownBp'), 'progression.loadDownBp') };
+  const cap = widenCap(input, top);
+  if (fit >= FIT_DOWN || cap === null || atEasiest(input)) return fill(P.template('progress.doubleLocalDown'), down);
+  return fill(P.template(`progress.doubleLocal${suffix}`), { ...down, cap });
+}
+
+// `progression.belowToReduce` exposures in a row, in words ([PRO 2.7] down rule; `countText`).
+function belowCount(input, P, short) {
+  return countText(wholeNumber(input.R.get('progression.belowToReduce'), 'The rules value progression.belowToReduce', 1), P, short);
+}
+
+// The top of the range a local-only lifter may widen to before stepping up again: the entry's `repsCap` ([PRO 2.2]
+// `cap`, which V3 keeps within its rep class's value of `progression.repsCap` and the C18 limit: 15 for compounds and
+// large-muscle isolation, 30 for small isolation, BRIEF §6), when it lies above the line's top; null otherwise, and
+// without an entry (a transient slot, 8.11), whose cap the note cannot read.
+function widenCap(input, top) {
+  const cap = input.entry?.repsCap;
+  return Number.isInteger(cap) && cap > top ? cap : null;
 }
 
 // [PRO 2.8]: a linear track steps up after each session with every set at the reps, however large the step, and its
@@ -935,13 +1004,15 @@ function linearBody(input, P, short) {
   if (!input.localOnly || !resettable(input)) {
     return ceiling ? fill(P.template('progress.allSetsAt'), { top: reps, change: change.text }) : fill(P.template('progress.linear'), { reps, change: change.text });
   }
-  const values = { reps, change: change.text, count: resetCount(input, P, short), reset: resetText(input, P, short) };
+  const linear = input.R.get('progression.linear');
+  const count = countText(wholeNumber(linear?.failsToReset, 'The rules value progression.linear.failsToReset', 1), P, short);
+  const values = { reps, change: change.text, count, reset: dropText(input, P, short, linear?.resetBp, 'progression.linear.resetBp') };
   return fill(P.template(ceiling ? 'progress.allSetsAtLocal' : `progress.linearLocal${short ? '.short' : ''}`), values);
 }
 
-// A load the reset can take back ([PRO 2.8] `reduced`): a loaded type whose grid holds more than one load. An
-// exercise without a weight, or a kit of one load (body weight alone, one implement), has none, so its line keeps
-// the connected form.
+// A load the linear reset or the double down rule can take back ([PRO 2.7, 2.8] `reduced`): a loaded type whose grid
+// holds more than one load. An exercise without a weight, or a kit of one load (body weight alone, one implement), has
+// none, so its line keeps the connected form.
 function resettable(input) {
   return input.loadKind !== null && input.fixedLoad === null;
 }
@@ -953,32 +1024,32 @@ function atEasiest(input) {
   return (input.loadKind === 'assistance' ? aboveG(rx.grid, load) : belowG(rx.grid, load)) === null;
 }
 
-// `progression.linear.failsToReset` sessions in a row, in words: "once", "twice in a row", "3 times in a row" (short
-// forms "twice", "3 times").
-function resetCount(input, P, short) {
-  const fails = wholeNumber(input.R.get('progression.linear')?.failsToReset, 'The rules value progression.linear.failsToReset', 1);
+// A number of sessions in a row, in words: "once", "twice in a row", "3 times in a row" (short forms "twice", "3
+// times"); the linear reset's `progression.linear.failsToReset` and the double down rule's
+// `progression.belowToReduce`.
+function countText(times, P, short) {
   const suffix = short ? '.short' : '';
-  if (fails === 1) return P.template('count.once');
-  if (fails === 2) return P.template(`count.twice${suffix}`);
-  return fill(P.template(`count.times${suffix}`), { n: fails });
+  if (times === 1) return P.template('count.once');
+  if (times === 2) return P.template(`count.twice${suffix}`);
+  return fill(P.template(`count.times${suffix}`), { n: times });
 }
 
-// The reset in plain words from `progression.linear.resetBp`: the load goes to that share of itself, rounded to the
-// easier grid load and at least one step easier ([PRO 2.8] `reduced`), so "drop about 10%" at 9000. An added load
-// scales with the body weight it rides on (`scaleLoad`: the share of body weight plus the added load), so its line
-// counts the body weight ("drop about 10%, counting body weight"); assisted work gets easier with more assistance. A
-// share that rounds to no whole percent (above 9950) leaves the one step ("drop one weight step"). With the load in
-// force at the easiest load of its grid there is none to drop to, and the engine asks for an easier exercise instead
-// ([PRO 2.8] `AT_MINIMUM_LOAD`, 2.12), so the line says so ("ask for an easier one").
-function resetText(input, P, short) {
-  const bp = input.R.get('progression.linear')?.resetBp;
-  if (!Number.isInteger(bp) || bp < 0 || bp > BP_ONE) throw new RangeError(`The rules value progression.linear.resetBp must be a whole number of basis points from 0 to ${BP_ONE}, not ${JSON.stringify(bp)}.`);
+// A drop in plain words from its share in basis points (`progression.linear.resetBp` for the linear reset, [PRO 2.8];
+// `progression.loadDownBp` for the double down rule, [PRO 2.7]; `rulesKey` names the value in the error): the load goes
+// to that share of itself, rounded to the easier grid load and at least one step easier (`reduced`), so "drop about
+// 10%" at 9000. An added load scales with the body weight it rides on (`scaleLoad`: the share of body weight plus the
+// added load), so its line counts the body weight ("drop about 10%, counting body weight"); assisted work gets easier
+// with more assistance. A share that rounds to no whole percent (above 9950) leaves the one step ("drop one weight
+// step"). With the load in force at the easiest load of its grid there is none to drop to, and the engine asks for an
+// easier exercise instead ([PRO 2.7, 2.8] `AT_MINIMUM_LOAD`, 2.12), so the line says so ("ask for an easier one").
+function dropText(input, P, short, bp, rulesKey) {
+  if (!Number.isInteger(bp) || bp < 0 || bp > BP_ONE) throw new RangeError(`The rules value ${rulesKey} must be a whole number of basis points from 0 to ${BP_ONE}, not ${JSON.stringify(bp)}.`);
   const pct = Math.round((BP_ONE - bp) / BP_PER_PERCENT);
   const assistance = input.loadKind === 'assistance';
   if (atEasiest(input)) return P.template(`change.easier${short ? '.short' : ''}`);
   if (pct === 0) return P.template(assistance ? 'reset.stepAssistance' : 'reset.step');
-  const key = assistance ? 'reset.moreAssistance' : input.loadKind === 'added' ? 'reset.dropCounting' : 'reset.drop';
-  return fill(P.template(`${key}${short ? '.short' : ''}`), { pct });
+  const phrase = assistance ? 'reset.moreAssistance' : input.loadKind === 'added' ? 'reset.dropCounting' : 'reset.drop';
+  return fill(P.template(`${phrase}${short ? '.short' : ''}`), { pct });
 }
 
 function topSetBody(input, P, short) {

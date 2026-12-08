@@ -64,6 +64,25 @@ this example. At the lightest weight of the user's kit there is nothing to drop 
 easier one" instead: a swap at a check-in. A lift without a weight to take off, or with only one weight in the user's
 kit, has no such clause.
 
+## Stepping back and widening on a lift with a rep range
+
+On a lift with a rep range (double progression) the planner would also take the weight back when the reps fall under the
+range, and on light dumbbells it would ask for more reps before a step that is a large jump. In a local-only plan it
+sees neither the sets nor the weight the user found, so the exercise's PROGRESS line says both, for example "all sets at
+20 -> add 2.5 kg per dumbbell, restart at 12; under 12 twice in a row -> drop about 10%, then work up to 30 reps before
+the next step." (a long note shortens it to "...; under 12 twice -> drop 10%, up to 30 reps first."). Say the rule in
+plain words: when most sets fall under the bottom of the range at a weight in two sessions in a row, a new heavier
+weight included, the next session uses a weight about 10% lighter, at least one weight step (on light dumbbells that is
+the earlier weight), and at that weight the user works up to the number of reps the line names, past the top of the
+range, before trying the heavier weight again. That number is the exercise's rep limit, the most reps the planner ever
+gives it; when the range already reaches it, the line gives the drop alone. If the heavier weight still drops them under
+the range after that, they ask for a swap at a check-in. The weighted-bodyweight, assisted and lightest-weight forms
+read as on a lift with fixed reps above. The number of sessions and the size of the drop come from the rules file
+(`progression.belowToReduce`, `progression.loadDownBp`), so quote the user's own line rather than this example. A note
+too long for the whole line leaves out the widening first, then the step-back clause; the rule holds for every such lift
+all the same. A big step that the planner already knows is too large reads "a big step: under 12 twice -> step back."
+instead: the user goes back to the earlier weight.
+
 ## Later, with a working key
 
 - `plan-preview --plan <id>` on a connected account offers to create the folder and routines for the same plan;

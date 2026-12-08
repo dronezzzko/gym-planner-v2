@@ -896,8 +896,8 @@ function noteContext(env, session, it, track, rx, owned, pushed, head) {
 
 // 10.6, as C14 reads it: a stored HOW or SWAP stays unless the exercise changed, the slot's caution set differs from
 // the one HOW was rendered from, or SWAP fails the validator's `carriedSwapSafe` (a swap it names no longer passes the
-// pool or is one the entry lists only as harder, or its pain route, D-088's option 2 or every name of a D-038 list, is
-// now harsher than the entry).
+// pool or is one the database ranks only as harder than the entry, select.mjs `isHarderSwap`, or its pain route,
+// D-088's option 2 or every name of a D-038 list, is now harsher than the entry).
 function carriedOf(env, it, pushed) {
   if (env.refreshNotes) return {};
   const stored = pushed?.generatedLines?.[it.slot.key];
@@ -1773,7 +1773,12 @@ const OPTION_RX_KEYS = Object.freeze(['load', 'repRange', 'target', 'expectedRep
  *   lowered, weekly}`, `weekly` the changed muscles' `[before, after]` weekly sets), each session's estimated minutes
  *   under its layout (`minutes`, by session key), the exercises it moves within a session (`reordered`) and the
  *   superset pairs it makes that the plan does not already have (`pairs`, `pairsView`), so the skill can say what the
- *   user gains and gives up for it;
+ *   user gains and gives up for it; a SKIP's `MOVE` and `DROP_AND_REDISTRIBUTE`, and a safety swap's
+ *   `DROP_AND_REDISTRIBUTE`, also give the exercises the layout takes out of a session (`removed`) and puts in one that
+ *   does not hold it now (`added`, `addedView`: the skipped exercise `MOVE` moves, or another exercise the layout brings
+ *   in), so the skill names every one before the user chooses (D-071; final coach finding P11L-01);
+ * - a SKIP's `DROP`, the decisions taking it records (`decisions`: a muscle it leaves below its weekly floor, for
+ *   example), offered when no other option of the SKIP passes (recalculate.mjs `skipFallbackDrop`);
  * - a swap option (`SWAP_VARIATION`, `SWAP`, a safety swap's `SWAP_n`), the exercise it swaps to (`swapTo`: `{entryId,
  *   name, method?}`, `_view.mjs` `swapTarget`), so the skill names it before the user chooses (Stage 6 finding p2 N6).
  * @param {object} o
@@ -1808,8 +1813,17 @@ function optionView(o, show, swapTo, nameOf) {
     ...(effect.generated === true && listOf(effect.reordered).length > 0 ? { reordered: structuredClone(effect.reordered) } : {}),
     ...(effect.generated === true && isObject(effect.paced) ? { paced: structuredClone(effect.paced) } : {}),
     ...(effect.generated === true && Array.isArray(effect.removed) ? { removed: structuredClone(effect.removed) } : {}),
+    ...(effect.generated === true && Array.isArray(effect.added) ? { added: addedView(effect.added, nameOf) } : {}),
     ...(effect.generated === true && listOf(effect.pairs).length > 0 ? { pairs: pairsView(effect.pairs, nameOf) } : {}),
+    ...(effect.generated !== true && o.id === 'DROP' && listOf(effect.decisions).length > 0 ? { decisions: decisionsOf(effect.decisions) } : {}),
   };
+}
+
+// A SKIP or safety-swap layout's `added` as the preview lists it (final coach finding P11L-01; D-071): each exercise the
+// layout puts in a session that does not hold it now, `{session, entryId, name}` in the layout's order, `name` its Hevy
+// title, named the way `removed` names an exercise, so the skill never resolves an entry id itself.
+function addedView(added, nameOf) {
+  return listOf(added).filter((a) => isObject(a) && typeof a.entryId === 'string').map((a) => ({ session: a.session, entryId: a.entryId, name: nameOf(a.entryId) }));
 }
 
 // Stage 6 finding p3-advanced/verify/N20 (D-086: the skill names each pair a layout makes by exercise and routine): a
