@@ -1,0 +1,303 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/v1/routines/5b2ab5ff-3577-42c2-a208-dc0551a7797b",
+    "query": {}
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "routine": {
+        "id": "5b2ab5ff-3577-42c2-a208-dc0551a7797b",
+        "title": "A - Full Body",
+        "folder_id": 2206981,
+        "updated_at": "2026-11-10T19:30:12.481Z",
+        "created_at": "2026-11-10T19:30:12.481Z",
+        "exercises": [
+          {
+            "index": 0,
+            "title": "Squat (Barbell)",
+            "notes": "DO: 3 x 6-10, stop 1-2 reps before failure. Rest 3 min.\nHOW: Bar on the upper back, brace before each rep. Sit between the hips, knees track over the toes.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 6.\nSWAP: Leg Press (Machine) / Goblet Squat",
+            "exercise_template_id": "D04AC939",
+            "superset_id": null,
+            "sets": [
+              {
+                "index": 0,
+                "type": "normal",
+                "weight_kg": 80,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 6,
+                  "end": 10
+                }
+              },
+              {
+                "index": 1,
+                "type": "normal",
+                "weight_kg": 80,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 6,
+                  "end": 10
+                }
+              },
+              {
+                "index": 2,
+                "type": "normal",
+                "weight_kg": 80,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 6,
+                  "end": 10
+                }
+              }
+            ],
+            "rest_seconds": 180
+          },
+          {
+            "index": 1,
+            "title": "Bench Press (Barbell)",
+            "notes": "DO: 3 x 6-10, stop 1-2 reps before failure. Rest 2.5 min.\nHOW: Shoulder blades back and down, feet planted. Touch the lower chest, press up and slightly back.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 6.\nSWAP: Incline Bench Press (Dumbbell) / Chest Press (Machine)",
+            "exercise_template_id": "79D0BB3A",
+            "superset_id": null,
+            "sets": [
+              {
+                "index": 0,
+                "type": "normal",
+                "weight_kg": 60,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 6,
+                  "end": 10
+                }
+              },
+              {
+                "index": 1,
+                "type": "normal",
+                "weight_kg": 60,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 6,
+                  "end": 10
+                }
+              },
+              {
+                "index": 2,
+                "type": "normal",
+                "weight_kg": 60,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 6,
+                  "end": 10
+                }
+              }
+            ],
+            "rest_seconds": 150
+          },
+          {
+            "index": 2,
+            "title": "Leg Extension (Machine)",
+            "notes": "DO: 3 x 12, stop 1-2 reps before failure. Rest 90 s.\nHOW: Knee in line with the machine axis, pause at the top, lower slowly.\nPROGRESS: all sets at 12 -> add 5 kg.\nSWAP: Leg Press (Machine)",
+            "exercise_template_id": "75A4F6C4",
+            "superset_id": null,
+            "sets": [
+              {
+                "index": 0,
+                "type": "normal",
+                "weight_kg": 40,
+                "reps": 12,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null
+              },
+              {
+                "index": 1,
+                "type": "normal",
+                "weight_kg": 40,
+                "reps": 12,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null
+              },
+              {
+                "index": 2,
+                "type": "normal",
+                "weight_kg": 40,
+                "reps": 12,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null
+              }
+            ],
+            "rest_seconds": 90
+          },
+          {
+            "index": 3,
+            "title": "Lat Pulldown (Cable)",
+            "notes": "DO: 3 x 10-15, stop 1-2 reps before failure. Rest 2 min. First session: find a weight for 12 clean reps.\nHOW: Pull the elbows down to the ribs, chest up, control the way up.\nPROGRESS: all sets at 15 -> add 5 kg, restart at 10.\nSWAP: Pull Up (Assisted)",
+            "exercise_template_id": "6A6C31A5",
+            "superset_id": null,
+            "sets": [
+              {
+                "index": 0,
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "index": 1,
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              },
+              {
+                "index": 2,
+                "type": "normal",
+                "weight_kg": null,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 10,
+                  "end": 15
+                }
+              }
+            ],
+            "rest_seconds": 120
+          },
+          {
+            "index": 4,
+            "title": "Lateral Raise (Dumbbell)",
+            "notes": "DO: 3 x 12-20 in a superset with Triceps Rope Pushdown, stop 1-2 reps before failure.\nHOW: Lean forward slightly, lead with the elbows, stop at shoulder height.\nPROGRESS: all sets at 20 -> add 1 kg per dumbbell, restart at 12.\nSWAP: Lateral Raise (Cable)",
+            "exercise_template_id": "422B08F1",
+            "superset_id": 0,
+            "sets": [
+              {
+                "index": 0,
+                "type": "normal",
+                "weight_kg": 8,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "index": 1,
+                "type": "normal",
+                "weight_kg": 8,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "index": 2,
+                "type": "normal",
+                "weight_kg": 8,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              }
+            ],
+            "rest_seconds": 0
+          },
+          {
+            "index": 5,
+            "title": "Triceps Rope Pushdown",
+            "notes": "DO: 3 x 12-20 after each Lateral Raise set, stop 1-2 reps before failure. Rest 90 s after this one.\nHOW: Elbows pinned, spread the rope at the bottom.\nPROGRESS: all sets at 20 -> add 2.5 kg, restart at 12.\nSWAP: Triceps Pushdown",
+            "exercise_template_id": "94B7239B",
+            "superset_id": 0,
+            "sets": [
+              {
+                "index": 0,
+                "type": "normal",
+                "weight_kg": 20,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "index": 1,
+                "type": "normal",
+                "weight_kg": 20,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              },
+              {
+                "index": 2,
+                "type": "normal",
+                "weight_kg": 20,
+                "reps": null,
+                "distance_meters": null,
+                "duration_seconds": null,
+                "custom_metric": null,
+                "rep_range": {
+                  "start": 12,
+                  "end": 20
+                }
+              }
+            ],
+            "rest_seconds": 90
+          }
+        ]
+      }
+    }
+  }
+}

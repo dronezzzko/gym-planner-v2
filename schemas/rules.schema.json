@@ -1,0 +1,3708 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gym-planner:schema:rules",
+  "title": "Coaching rules file (data/rules.json)",
+  "description": "Every coaching default of BRIEF §6 with its value, unit, rationale, sources and confidence, so it can be tuned without code (DESIGN.md 6b). parameters holds exactly the keys of DESIGN.md 6b: none missing, none extra, no default filled in by code. Each key's schema is a $ref to the record of its kind letter plus a sibling properties.value schema for that key's value; under draft 2020-12 both apply. Source existence and status against the registry and other cross-field rules are checked in code (engine/rules/load.mjs, checkRuleSources). Engineering constants of the Hevy client are not here (DESIGN.md section 7).",
+  "type": "object",
+  "required": ["schemaVersion", "rulesVersion", "registryVersion", "generated", "parameters"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "description": "Version of this file format. Only 1 exists.", "const": 1 },
+    "rulesVersion": { "description": "Version of the rules; plans and decisions record it.", "$ref": "#/$defs/semver" },
+    "registryVersion": {
+      "description": "registry_version of data/evidence/registry.json that sources cite.",
+      "$ref": "#/$defs/semver"
+    },
+    "generated": { "description": "Date this version was written.", "$ref": "#/$defs/date" },
+    "parameters": {
+      "description": "Parameter records keyed by rules key.",
+      "type": "object",
+      "required": [
+        "premise.loadManagement",
+        "volume.bands",
+        "volume.returningBandLevel",
+        "volume.bandFloorMultiplier",
+        "volume.credit",
+        "volume.setWeight",
+        "volume.goalAnchor",
+        "volume.focusPosition",
+        "volume.maintenancePosition",
+        "volume.perfPositions",
+        "volume.conservative",
+        "volume.cardioLowerBodyPosition",
+        "volume.sessionDirectCap",
+        "volume.trainedMin",
+        "volume.neglectedDirectMin",
+        "volume.neglectedGroups",
+        "volume.upIncrement",
+        "frequency.minSessions",
+        "split.table",
+        "split.maxSessions",
+        "split.kinds",
+        "fullBody.anchorAccepts",
+        "fullBody.coverage",
+        "fullBody.minExercises",
+        "strength.mainLiftsPerWeek",
+        "focus.performanceExposuresPerWeek",
+        "sets.min",
+        "sets.max",
+        "sets.main",
+        "sets.perfVolumeStart",
+        "loadReps.strengthReps",
+        "loadReps.hypertrophyReps",
+        "loadReps.maxReps",
+        "loadReps.smallIsolationMaxReps",
+        "rx.linear",
+        "rx.topBackoff",
+        "rx.doubleCompound",
+        "rx.doubleIsolation",
+        "rx.doubleSmall",
+        "rx.trunk",
+        "effort.rirCap",
+        "effort.rpeToRir",
+        "effort.hypertrophyRir",
+        "effort.heavyCompoundMinRir",
+        "effort.conservativeRirAdd",
+        "effort.injuryExtraRir",
+        "effort.healthMinRir",
+        "effort.dropoffHard",
+        "rest.grid",
+        "rest.ranges",
+        "superset.minRoundRestSec",
+        "superset.maxFatigue",
+        "superset.excludedMainClasses",
+        "superset.beginnerCompoundPairs",
+        "superset.maxSharedJointStress",
+        "order.classes",
+        "warmup.ramp",
+        "warmup.minLoad",
+        "warmup.shortCap",
+        "time.generalWarmupSec",
+        "time.cooldownSec",
+        "time.warmupSetSec",
+        "time.transitionSec",
+        "time.setOverheadSec",
+        "time.secPerRep",
+        "time.unilateralSwitchSec",
+        "time.changeoverSec",
+        "time.carrySecPerMetre",
+        "time.alternatingSecPerMetre",
+        "time.margin",
+        "balance.slack",
+        "balance.ratios",
+        "balance.waiver",
+        "injury.maxStress",
+        "injury.defaultSeverity",
+        "injury.severityFactor",
+        "beginner.maxSkill",
+        "beginner.variantsPerSlot",
+        "health.exclude",
+        "generator.patternCaps",
+        "generator.musclePreference",
+        "generator.familiarityWeeks",
+        "generator.countAutoMax",
+        "generator.options",
+        "generator.loadStepRank",
+        "history.apparent",
+        "history.prefill",
+        "progression.loadUpSteps",
+        "progression.targetAfterLoadUp",
+        "progression.belowToReduce",
+        "progression.loadDownBp",
+        "progression.lighterToFollow",
+        "progression.typoBand",
+        "progression.minUsableShare",
+        "progression.widenRir",
+        "progression.repsCap",
+        "progression.linear",
+        "progression.topSet",
+        "progression.durationStepSec",
+        "progression.carry",
+        "progression.stall",
+        "progression.stallRanking",
+        "progression.rangeChangeBufferReps",
+        "progression.tickedAskAfter",
+        "progression.skip",
+        "progression.calibrationAskAfterRuns",
+        "progression.buildBackSteps",
+        "progression.painBuildBackShareBp",
+        "progression.volumeDownSetsLess",
+        "progression.proposals",
+        "signals.window",
+        "signals.broadDrop",
+        "signals.stalledShareForEasyWeek",
+        "signals.adherence",
+        "signals.planSessionOverlap",
+        "signals.timeCap",
+        "signals.volumeUp",
+        "easyWeek.effects",
+        "easyWeek.expires",
+        "easyWeek.plannedEveryWeeks",
+        "easyWeek.minGapDays",
+        "pain.reduction",
+        "reentry.ceilingMaxDays",
+        "strengthModel.epleyDivisor",
+        "startingLoad.limits",
+        "startingLoad.reliableRepsMax",
+        "startingLoad.rir",
+        "startingLoad.sameLoadToleranceKg",
+        "startingLoad.window",
+        "startingLoad.typoRatio",
+        "startingLoad.unitSlipRatio",
+        "startingLoad.typoReference",
+        "startingLoad.gapKnots",
+        "startingLoad.staleAfterDays",
+        "startingLoad.patternActive",
+        "startingLoad.olderAdult",
+        "startingLoad.maxGapDiscount",
+        "startingLoad.returningAfterDays",
+        "startingLoad.margins",
+        "startingLoad.jumpCap",
+        "startingLoad.weekOne",
+        "startingLoad.hold",
+        "startingLoad.lbPerKg",
+        "startingLoad.unitVote",
+        "startingLoad.defaultGrids",
+        "notes.exerciseBudgetChars",
+        "notes.routineBudgetChars",
+        "notes.hardCapChars",
+        "notes.refreshableLabels",
+        "notes.safetyLabels",
+        "notes.safetyLinePlacement",
+        "notes.forbiddenChars",
+        "notes.markupMarkers",
+        "sync.maxAdoptedHarderChange",
+        "versions.retirePrefix"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "premise.loadManagement": {
+          "description": "Unit: statement. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: BRIEF §5 working premise that most training injuries come from load-management errors; the rules author rewords the value to what the cited evidence supports, or keeps kind heuristic, which labels it unverified (R-05-052).",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of premise.loadManagement; shape fixed by DESIGN.md 6b. The premise as one sentence.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          }
+        },
+        "volume.bands": {
+          "description": "Unit: fractional sets / muscle / week. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of volume.bands; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["beginner", "intermediate", "advanced"],
+              "additionalProperties": false,
+              "properties": {
+                "beginner": { "description": "[lo, hi] weekly band for beginner lifters.", "$ref": "#/$defs/numPair" },
+                "intermediate": {
+                  "description": "[lo, hi] weekly band for intermediate lifters.",
+                  "$ref": "#/$defs/numPair"
+                },
+                "advanced": { "description": "[lo, hi] weekly band for advanced lifters.", "$ref": "#/$defs/numPair" }
+              }
+            }
+          }
+        },
+        "volume.returningBandLevel": {
+          "description": "Unit: level. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of volume.returningBandLevel; shape fixed by DESIGN.md 6b.",
+              "enum": ["beginner", "intermediate", "advanced"]
+            }
+          }
+        },
+        "volume.bandFloorMultiplier": {
+          "description": "Unit: × band floor. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: DESIGN.md 16.1 question 1.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of volume.bandFloorMultiplier; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["large", "small"],
+              "additionalProperties": false,
+              "properties": {
+                "large": { "description": "Multiplier for large muscles.", "type": "number", "minimum": 0 },
+                "small": { "description": "Multiplier for small muscles.", "type": "number", "minimum": 0 }
+              }
+            }
+          }
+        },
+        "volume.credit": {
+          "description": "Unit: fractional sets per set. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of volume.credit; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["direct", "indirect"],
+              "additionalProperties": false,
+              "properties": {
+                "direct": { "description": "Credit of a primary muscle.", "type": "number", "minimum": 0 },
+                "indirect": { "description": "Credit of a secondary muscle.", "type": "number", "minimum": 0 }
+              }
+            }
+          }
+        },
+        "volume.setWeight": {
+          "description": "Unit: sets. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of volume.setWeight; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["warmup", "normal", "failure", "dropset"],
+              "additionalProperties": false,
+              "properties": {
+                "warmup": { "description": "Weight of a warmup set.", "type": "number", "minimum": 0 },
+                "normal": { "description": "Weight of a normal set.", "type": "number", "minimum": 0 },
+                "failure": { "description": "Weight of a failure set.", "type": "number", "minimum": 0 },
+                "dropset": { "description": "Weight of a dropset set.", "type": "number", "minimum": 0 }
+              }
+            }
+          }
+        },
+        "volume.goalAnchor": {
+          "description": "Unit: position in band. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: lean binds, then mass, then strength.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of volume.goalAnchor; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["mass", "lean", "strength"],
+              "additionalProperties": false,
+              "properties": {
+                "mass": { "description": "Anchor with a mass goal.", "$ref": "#/$defs/share" },
+                "lean": { "description": "Anchor with a lean goal.", "$ref": "#/$defs/share" },
+                "strength": { "description": "Anchor with a strength goal only.", "$ref": "#/$defs/share" }
+              }
+            }
+          }
+        },
+        "volume.focusPosition": {
+          "description": "Unit: position. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of volume.focusPosition; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["default", "withLean"],
+              "additionalProperties": false,
+              "properties": {
+                "default": { "description": "Focus position.", "$ref": "#/$defs/share" },
+                "withLean": { "description": "Focus position when goals include lean.", "$ref": "#/$defs/share" }
+              }
+            }
+          }
+        },
+        "volume.maintenancePosition": {
+          "description": "Unit: position. Kind letter B: brief.",
+          "$ref": "#/$defs/recordB",
+          "properties": {
+            "value": {
+              "description": "Value of volume.maintenancePosition; shape fixed by DESIGN.md 6b.",
+              "$ref": "#/$defs/share"
+            }
+          }
+        },
+        "volume.perfPositions": {
+          "description": "Unit: position. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of volume.perfPositions; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["prime", "assist"],
+              "additionalProperties": false,
+              "properties": {
+                "prime": { "description": "Primary muscles of the focus lift.", "$ref": "#/$defs/share" },
+                "assist": { "description": "Its assistance muscles.", "$ref": "#/$defs/share" }
+              }
+            }
+          }
+        },
+        "volume.conservative": {
+          "description": "Unit: position. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of volume.conservative; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["anchor", "maxFocusPosition", "mainSetsDelta", "medicalBandLevel", "medicalFloorFactor"],
+              "additionalProperties": false,
+              "properties": {
+                "anchor": { "description": "Anchor when conservative.", "$ref": "#/$defs/share" },
+                "maxFocusPosition": {
+                  "description": "Highest focus position when conservative.",
+                  "$ref": "#/$defs/share"
+                },
+                "mainSetsDelta": {
+                  "description": "Change to sets.main for any conservative reason except returning alone (never below sets.min).",
+                  "type": "integer",
+                  "maximum": 0
+                },
+                "medicalBandLevel": {
+                  "description": "Band level for a medical reason (health_flag, pregnancy, recent_surgery, minor, older_beginner).",
+                  "enum": ["beginner", "intermediate", "advanced"]
+                },
+                "medicalFloorFactor": {
+                  "description": "Multiplier of the band floor for a medical reason (the validator's C8 floor uses the same value).",
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1
+                }
+              }
+            }
+          }
+        },
+        "volume.cardioLowerBodyPosition": {
+          "description": "Unit: position. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: highest target position of quads, hamstrings, glutes and calves when the profile reports lifestyle.cardio high_lower_body (DESIGN.md 8.12).",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of volume.cardioLowerBodyPosition; shape fixed by DESIGN.md 6b.",
+              "$ref": "#/$defs/share"
+            }
+          }
+        },
+        "volume.sessionDirectCap": {
+          "description": "Unit: direct sets / muscle / session. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of volume.sessionDirectCap; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["beginner", "intermediate", "advanced"],
+              "additionalProperties": false,
+              "properties": {
+                "beginner": { "description": "Cap for beginner lifters.", "type": "integer", "minimum": 1 },
+                "intermediate": { "description": "Cap for intermediate lifters.", "type": "integer", "minimum": 1 },
+                "advanced": { "description": "Cap for advanced lifters.", "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        },
+        "volume.trainedMin": {
+          "description": "Unit: fractional sets / session. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of volume.trainedMin; shape fixed by DESIGN.md 6b.",
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        "volume.neglectedDirectMin": {
+          "description": "Unit: direct sets / week. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of volume.neglectedDirectMin; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "volume.neglectedGroups": {
+          "description": "Unit: taxonomy groups. Kind letter B: brief.",
+          "$ref": "#/$defs/recordB",
+          "properties": {
+            "value": {
+              "description": "Value of volume.neglectedGroups; shape fixed by DESIGN.md 6b.",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/taxonomyId" }
+            }
+          }
+        },
+        "volume.upIncrement": {
+          "description": "Unit: sets / week. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of volume.upIncrement; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["sets", "maxMuscles"],
+              "additionalProperties": false,
+              "properties": {
+                "sets": { "description": "Sets added per muscle.", "type": "integer", "minimum": 1 },
+                "maxMuscles": { "description": "Muscles raised at once.", "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        },
+        "frequency.minSessions": {
+          "description": "Unit: sessions / muscle / week. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of frequency.minSessions; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            }
+          }
+        },
+        "split.table": {
+          "description": "Unit: session kinds. Kind letter G: engineering. Note: [GEN 2.3]; custom plans take the profile's sessions.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of split.table; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["balanced", "full_body", "upper_lower", "push_pull_legs"],
+              "additionalProperties": false,
+              "properties": {
+                "balanced": {
+                  "description": "Split for plan type balanced.",
+                  "type": "object",
+                  "required": ["reliable", "unreliable"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "reliable": {
+                      "description": "Reliable schedule.",
+                      "type": "object",
+                      "required": ["1", "2", "3", "4", "5", "6", "7"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "1": { "description": "Session kinds for 1 training day.", "$ref": "#/$defs/kindList" },
+                        "2": { "description": "Session kinds for 2 training days.", "$ref": "#/$defs/kindList" },
+                        "3": { "description": "Session kinds for 3 training days.", "$ref": "#/$defs/kindList" },
+                        "4": { "description": "Session kinds for 4 training days.", "$ref": "#/$defs/kindList" },
+                        "5": { "description": "Session kinds for 5 training days.", "$ref": "#/$defs/kindList" },
+                        "6": { "description": "Session kinds for 6 training days.", "$ref": "#/$defs/kindList" },
+                        "7": { "description": "Session kinds for 7 training days.", "$ref": "#/$defs/kindList" }
+                      }
+                    },
+                    "unreliable": {
+                      "description": "Unreliable schedule (sessions must be interchangeable).",
+                      "type": "object",
+                      "required": ["1", "2", "3", "4", "5", "6", "7"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "1": { "description": "Session kinds for 1 training day.", "$ref": "#/$defs/kindList" },
+                        "2": { "description": "Session kinds for 2 training days.", "$ref": "#/$defs/kindList" },
+                        "3": { "description": "Session kinds for 3 training days.", "$ref": "#/$defs/kindList" },
+                        "4": { "description": "Session kinds for 4 training days.", "$ref": "#/$defs/kindList" },
+                        "5": { "description": "Session kinds for 5 training days.", "$ref": "#/$defs/kindList" },
+                        "6": { "description": "Session kinds for 6 training days.", "$ref": "#/$defs/kindList" },
+                        "7": { "description": "Session kinds for 7 training days.", "$ref": "#/$defs/kindList" }
+                      }
+                    }
+                  }
+                },
+                "full_body": {
+                  "description": "Split for plan type full_body.",
+                  "type": "object",
+                  "required": ["reliable", "unreliable"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "reliable": {
+                      "description": "Reliable schedule.",
+                      "type": "object",
+                      "required": ["1", "2", "3", "4", "5", "6", "7"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "1": { "description": "Session kinds for 1 training day.", "$ref": "#/$defs/kindList" },
+                        "2": { "description": "Session kinds for 2 training days.", "$ref": "#/$defs/kindList" },
+                        "3": { "description": "Session kinds for 3 training days.", "$ref": "#/$defs/kindList" },
+                        "4": { "description": "Session kinds for 4 training days.", "$ref": "#/$defs/kindList" },
+                        "5": { "description": "Session kinds for 5 training days.", "$ref": "#/$defs/kindList" },
+                        "6": { "description": "Session kinds for 6 training days.", "$ref": "#/$defs/kindList" },
+                        "7": { "description": "Session kinds for 7 training days.", "$ref": "#/$defs/kindList" }
+                      }
+                    },
+                    "unreliable": {
+                      "description": "Unreliable schedule (sessions must be interchangeable).",
+                      "type": "object",
+                      "required": ["1", "2", "3", "4", "5", "6", "7"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "1": { "description": "Session kinds for 1 training day.", "$ref": "#/$defs/kindList" },
+                        "2": { "description": "Session kinds for 2 training days.", "$ref": "#/$defs/kindList" },
+                        "3": { "description": "Session kinds for 3 training days.", "$ref": "#/$defs/kindList" },
+                        "4": { "description": "Session kinds for 4 training days.", "$ref": "#/$defs/kindList" },
+                        "5": { "description": "Session kinds for 5 training days.", "$ref": "#/$defs/kindList" },
+                        "6": { "description": "Session kinds for 6 training days.", "$ref": "#/$defs/kindList" },
+                        "7": { "description": "Session kinds for 7 training days.", "$ref": "#/$defs/kindList" }
+                      }
+                    }
+                  }
+                },
+                "upper_lower": {
+                  "description": "Split for plan type upper_lower.",
+                  "type": "object",
+                  "required": ["reliable", "unreliable"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "reliable": {
+                      "description": "Reliable schedule.",
+                      "type": "object",
+                      "required": ["1", "2", "3", "4", "5", "6", "7"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "1": { "description": "Session kinds for 1 training day.", "$ref": "#/$defs/kindList" },
+                        "2": { "description": "Session kinds for 2 training days.", "$ref": "#/$defs/kindList" },
+                        "3": { "description": "Session kinds for 3 training days.", "$ref": "#/$defs/kindList" },
+                        "4": { "description": "Session kinds for 4 training days.", "$ref": "#/$defs/kindList" },
+                        "5": { "description": "Session kinds for 5 training days.", "$ref": "#/$defs/kindList" },
+                        "6": { "description": "Session kinds for 6 training days.", "$ref": "#/$defs/kindList" },
+                        "7": { "description": "Session kinds for 7 training days.", "$ref": "#/$defs/kindList" }
+                      }
+                    },
+                    "unreliable": {
+                      "description": "Unreliable schedule (sessions must be interchangeable).",
+                      "type": "object",
+                      "required": ["1", "2", "3", "4", "5", "6", "7"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "1": { "description": "Session kinds for 1 training day.", "$ref": "#/$defs/kindList" },
+                        "2": { "description": "Session kinds for 2 training days.", "$ref": "#/$defs/kindList" },
+                        "3": { "description": "Session kinds for 3 training days.", "$ref": "#/$defs/kindList" },
+                        "4": { "description": "Session kinds for 4 training days.", "$ref": "#/$defs/kindList" },
+                        "5": { "description": "Session kinds for 5 training days.", "$ref": "#/$defs/kindList" },
+                        "6": { "description": "Session kinds for 6 training days.", "$ref": "#/$defs/kindList" },
+                        "7": { "description": "Session kinds for 7 training days.", "$ref": "#/$defs/kindList" }
+                      }
+                    }
+                  }
+                },
+                "push_pull_legs": {
+                  "description": "Split for plan type push_pull_legs.",
+                  "type": "object",
+                  "required": ["reliable", "unreliable"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "reliable": {
+                      "description": "Reliable schedule.",
+                      "type": "object",
+                      "required": ["1", "2", "3", "4", "5", "6", "7"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "1": { "description": "Session kinds for 1 training day.", "$ref": "#/$defs/kindList" },
+                        "2": { "description": "Session kinds for 2 training days.", "$ref": "#/$defs/kindList" },
+                        "3": { "description": "Session kinds for 3 training days.", "$ref": "#/$defs/kindList" },
+                        "4": { "description": "Session kinds for 4 training days.", "$ref": "#/$defs/kindList" },
+                        "5": { "description": "Session kinds for 5 training days.", "$ref": "#/$defs/kindList" },
+                        "6": { "description": "Session kinds for 6 training days.", "$ref": "#/$defs/kindList" },
+                        "7": { "description": "Session kinds for 7 training days.", "$ref": "#/$defs/kindList" }
+                      }
+                    },
+                    "unreliable": {
+                      "description": "Unreliable schedule (sessions must be interchangeable).",
+                      "type": "object",
+                      "required": ["1", "2", "3", "4", "5", "6", "7"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "1": { "description": "Session kinds for 1 training day.", "$ref": "#/$defs/kindList" },
+                        "2": { "description": "Session kinds for 2 training days.", "$ref": "#/$defs/kindList" },
+                        "3": { "description": "Session kinds for 3 training days.", "$ref": "#/$defs/kindList" },
+                        "4": { "description": "Session kinds for 4 training days.", "$ref": "#/$defs/kindList" },
+                        "5": { "description": "Session kinds for 5 training days.", "$ref": "#/$defs/kindList" },
+                        "6": { "description": "Session kinds for 6 training days.", "$ref": "#/$defs/kindList" },
+                        "7": { "description": "Session kinds for 7 training days.", "$ref": "#/$defs/kindList" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "split.maxSessions": {
+          "description": "Unit: sessions. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of split.maxSessions; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["default", "full_body"],
+              "additionalProperties": false,
+              "properties": {
+                "default": {
+                  "description": "Most sessions for split plans.",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 7
+                },
+                "full_body": {
+                  "description": "Most sessions for full-body plans.",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 7
+                }
+              }
+            }
+          }
+        },
+        "split.kinds": {
+          "description": "Unit: —. Kind letter G: engineering. Note: [GEN 2.3].",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of split.kinds; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["FB", "U", "L", "PUSH", "PULL", "LEGS"],
+              "additionalProperties": false,
+              "properties": {
+                "FB": {
+                  "description": "Session kind FB.",
+                  "type": "object",
+                  "required": ["anchors", "muscles"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "anchors": {
+                      "description": "Anchor slots of the kind.",
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "description": "Anchor.",
+                        "enum": ["knee", "hip", "push", "pull"]
+                      }
+                    },
+                    "muscles": {
+                      "description": "Muscle ids the kind may train, or \"all\" (pattern applies to the string form, items to the array form).",
+                      "type": ["array", "string"],
+                      "pattern": "^all$",
+                      "uniqueItems": true,
+                      "items": { "$ref": "#/$defs/taxonomyId" }
+                    }
+                  }
+                },
+                "U": {
+                  "description": "Session kind U.",
+                  "type": "object",
+                  "required": ["anchors", "muscles"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "anchors": {
+                      "description": "Anchor slots of the kind.",
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "description": "Anchor.",
+                        "enum": ["knee", "hip", "push", "pull"]
+                      }
+                    },
+                    "muscles": {
+                      "description": "Muscle ids the kind may train, or \"all\" (pattern applies to the string form, items to the array form).",
+                      "type": ["array", "string"],
+                      "pattern": "^all$",
+                      "uniqueItems": true,
+                      "items": { "$ref": "#/$defs/taxonomyId" }
+                    }
+                  }
+                },
+                "L": {
+                  "description": "Session kind L.",
+                  "type": "object",
+                  "required": ["anchors", "muscles"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "anchors": {
+                      "description": "Anchor slots of the kind.",
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "description": "Anchor.",
+                        "enum": ["knee", "hip", "push", "pull"]
+                      }
+                    },
+                    "muscles": {
+                      "description": "Muscle ids the kind may train, or \"all\" (pattern applies to the string form, items to the array form).",
+                      "type": ["array", "string"],
+                      "pattern": "^all$",
+                      "uniqueItems": true,
+                      "items": { "$ref": "#/$defs/taxonomyId" }
+                    }
+                  }
+                },
+                "PUSH": {
+                  "description": "Session kind PUSH.",
+                  "type": "object",
+                  "required": ["anchors", "muscles"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "anchors": {
+                      "description": "Anchor slots of the kind.",
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "description": "Anchor.",
+                        "enum": ["knee", "hip", "push", "pull"]
+                      }
+                    },
+                    "muscles": {
+                      "description": "Muscle ids the kind may train, or \"all\" (pattern applies to the string form, items to the array form).",
+                      "type": ["array", "string"],
+                      "pattern": "^all$",
+                      "uniqueItems": true,
+                      "items": { "$ref": "#/$defs/taxonomyId" }
+                    }
+                  }
+                },
+                "PULL": {
+                  "description": "Session kind PULL.",
+                  "type": "object",
+                  "required": ["anchors", "muscles"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "anchors": {
+                      "description": "Anchor slots of the kind.",
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "description": "Anchor.",
+                        "enum": ["knee", "hip", "push", "pull"]
+                      }
+                    },
+                    "muscles": {
+                      "description": "Muscle ids the kind may train, or \"all\" (pattern applies to the string form, items to the array form).",
+                      "type": ["array", "string"],
+                      "pattern": "^all$",
+                      "uniqueItems": true,
+                      "items": { "$ref": "#/$defs/taxonomyId" }
+                    }
+                  }
+                },
+                "LEGS": {
+                  "description": "Session kind LEGS.",
+                  "type": "object",
+                  "required": ["anchors", "muscles"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "anchors": {
+                      "description": "Anchor slots of the kind.",
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "description": "Anchor.",
+                        "enum": ["knee", "hip", "push", "pull"]
+                      }
+                    },
+                    "muscles": {
+                      "description": "Muscle ids the kind may train, or \"all\" (pattern applies to the string form, items to the array form).",
+                      "type": ["array", "string"],
+                      "pattern": "^all$",
+                      "uniqueItems": true,
+                      "items": { "$ref": "#/$defs/taxonomyId" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fullBody.anchorAccepts": {
+          "description": "Unit: pattern groups. Kind letter B: brief.",
+          "$ref": "#/$defs/recordB",
+          "properties": {
+            "value": {
+              "description": "Value of fullBody.anchorAccepts; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["knee", "hip", "push", "pull"],
+              "additionalProperties": false,
+              "properties": {
+                "knee": {
+                  "description": "Accepted pattern groups of the knee anchor in order, or \"alternate\" (horizontal and vertical alternate by session).",
+                  "type": ["array", "string"],
+                  "pattern": "^alternate$",
+                  "minItems": 1,
+                  "items": {
+                    "description": "One group of pattern ids that rank equally.",
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": { "$ref": "#/$defs/taxonomyId" }
+                  }
+                },
+                "hip": {
+                  "description": "Accepted pattern groups of the hip anchor in order, or \"alternate\" (horizontal and vertical alternate by session).",
+                  "type": ["array", "string"],
+                  "pattern": "^alternate$",
+                  "minItems": 1,
+                  "items": {
+                    "description": "One group of pattern ids that rank equally.",
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": { "$ref": "#/$defs/taxonomyId" }
+                  }
+                },
+                "push": {
+                  "description": "Accepted pattern groups of the push anchor in order, or \"alternate\" (horizontal and vertical alternate by session).",
+                  "type": ["array", "string"],
+                  "pattern": "^alternate$",
+                  "minItems": 1,
+                  "items": {
+                    "description": "One group of pattern ids that rank equally.",
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": { "$ref": "#/$defs/taxonomyId" }
+                  }
+                },
+                "pull": {
+                  "description": "Accepted pattern groups of the pull anchor in order, or \"alternate\" (horizontal and vertical alternate by session).",
+                  "type": ["array", "string"],
+                  "pattern": "^alternate$",
+                  "minItems": 1,
+                  "items": {
+                    "description": "One group of pattern ids that rank equally.",
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": { "$ref": "#/$defs/taxonomyId" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fullBody.coverage": {
+          "description": "Unit: rule. Kind letter B: brief.",
+          "$ref": "#/$defs/recordB",
+          "properties": {
+            "value": {
+              "description": "Value of fullBody.coverage; shape fixed by DESIGN.md 6b.",
+              "enum": ["every_pair"]
+            }
+          }
+        },
+        "fullBody.minExercises": {
+          "description": "Unit: exercises / session. Kind letter B: brief.",
+          "$ref": "#/$defs/recordB",
+          "properties": {
+            "value": {
+              "description": "Value of fullBody.minExercises; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "strength.mainLiftsPerWeek": {
+          "description": "Unit: sessions / week. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of strength.mainLiftsPerWeek; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["squat", "deadlift", "bench_press", "overhead_press"],
+              "additionalProperties": false,
+              "properties": {
+                "squat": {
+                  "description": "Sessions with squat as a main lift.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 7
+                },
+                "deadlift": {
+                  "description": "Sessions with deadlift as a main lift.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 7
+                },
+                "bench_press": {
+                  "description": "Sessions with bench_press as a main lift.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 7
+                },
+                "overhead_press": {
+                  "description": "Sessions with overhead_press as a main lift.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 7
+                }
+              }
+            }
+          }
+        },
+        "focus.performanceExposuresPerWeek": {
+          "description": "Unit: sessions / week. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of focus.performanceExposuresPerWeek; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            }
+          }
+        },
+        "sets.min": {
+          "description": "Unit: sets / exercise. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of sets.min; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "sets.max": {
+          "description": "Unit: sets / exercise. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of sets.max; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["beginner", "other"],
+              "additionalProperties": false,
+              "properties": {
+                "beginner": { "description": "Beginners.", "type": "integer", "minimum": 1 },
+                "other": { "description": "Everyone else.", "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        },
+        "sets.main": {
+          "description": "Unit: sets. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of sets.main; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["beginner", "other"],
+              "additionalProperties": false,
+              "properties": {
+                "beginner": { "description": "Beginners.", "type": "integer", "minimum": 1 },
+                "other": { "description": "Everyone else.", "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        },
+        "sets.perfVolumeStart": {
+          "description": "Unit: sets. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of sets.perfVolumeStart; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "loadReps.strengthReps": {
+          "description": "Unit: reps. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: about 80 % of 1RM or more.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of loadReps.strengthReps; shape fixed by DESIGN.md 6b.",
+              "$ref": "#/$defs/repPair"
+            }
+          }
+        },
+        "loadReps.hypertrophyReps": {
+          "description": "Unit: reps. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of loadReps.hypertrophyReps; shape fixed by DESIGN.md 6b.",
+              "$ref": "#/$defs/repPair"
+            }
+          }
+        },
+        "loadReps.maxReps": {
+          "description": "Unit: reps. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: the highest rep any range may reach on compounds (reps_only included) and on isolation of a large muscle; only small isolation may go higher, to loadReps.smallIsolationMaxReps (BRIEF §6, validator C18).",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of loadReps.maxReps; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            }
+          }
+        },
+        "loadReps.smallIsolationMaxReps": {
+          "description": "Unit: reps. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of loadReps.smallIsolationMaxReps; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            }
+          }
+        },
+        "rx.linear": {
+          "description": "Unit: reps, RIR, s (default, low). Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of rx.linear; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["repsStrength", "repsOther", "rir", "restSec"],
+              "additionalProperties": false,
+              "properties": {
+                "repsStrength": {
+                  "description": "Fixed reps with a strength goal.",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 30
+                },
+                "repsOther": { "description": "Fixed reps otherwise.", "type": "integer", "minimum": 1, "maximum": 30 },
+                "rir": { "description": "Target RIR.", "$ref": "#/$defs/rirPair" },
+                "restSec": {
+                  "description": "Rest [default, low] in seconds.",
+                  "type": "object",
+                  "required": ["reps5", "other"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "reps5": { "description": "Rest at 5 reps.", "$ref": "#/$defs/restPair" },
+                    "other": { "description": "Rest otherwise.", "$ref": "#/$defs/restPair" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "rx.topBackoff": {
+          "description": "Unit: reps, RIR, s. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of rx.topBackoff; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["top", "backoff", "topRir", "backoffRir", "restSec"],
+              "additionalProperties": false,
+              "properties": {
+                "top": { "description": "Top-set range.", "$ref": "#/$defs/repPair" },
+                "backoff": { "description": "Back-off range.", "$ref": "#/$defs/repPair" },
+                "topRir": { "description": "Top-set RIR.", "$ref": "#/$defs/rirPair" },
+                "backoffRir": { "description": "Back-off RIR.", "$ref": "#/$defs/rirPair" },
+                "restSec": { "description": "Rest [default, low].", "$ref": "#/$defs/restPair" }
+              }
+            }
+          }
+        },
+        "rx.doubleCompound": {
+          "description": "Unit: reps, RIR, s. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of rx.doubleCompound; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["beginner", "other", "rirBeginner", "rirOther", "restSec", "strengthMainRestSec"],
+              "additionalProperties": false,
+              "properties": {
+                "beginner": { "description": "Range for beginners.", "$ref": "#/$defs/repPair" },
+                "other": { "description": "Range otherwise.", "$ref": "#/$defs/repPair" },
+                "rirBeginner": { "description": "RIR for beginners.", "$ref": "#/$defs/rirPair" },
+                "rirOther": { "description": "RIR otherwise.", "$ref": "#/$defs/rirPair" },
+                "restSec": { "description": "Rest [default, low].", "$ref": "#/$defs/restPair" },
+                "strengthMainRestSec": {
+                  "description": "Rest for a strength main lift on a double track [default, low] ([GEN 2.7]); its rest class is compound (DESIGN.md C16, checked at load, 4.8).",
+                  "$ref": "#/$defs/restPair"
+                }
+              }
+            }
+          }
+        },
+        "rx.doubleIsolation": {
+          "description": "Unit: reps, RIR, s. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of rx.doubleIsolation; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["reps", "rirBeginner", "rirOther", "rirFailureLowRisk", "restSec"],
+              "additionalProperties": false,
+              "properties": {
+                "reps": { "description": "Range.", "$ref": "#/$defs/repPair" },
+                "rirBeginner": { "description": "RIR for beginners.", "$ref": "#/$defs/rirPair" },
+                "rirOther": { "description": "RIR otherwise.", "$ref": "#/$defs/rirPair" },
+                "rirFailureLowRisk": { "description": "RIR on failure-low-risk entries.", "$ref": "#/$defs/rirPair" },
+                "restSec": { "description": "Rest [default, low].", "$ref": "#/$defs/restPair" }
+              }
+            }
+          }
+        },
+        "rx.doubleSmall": {
+          "description": "Unit: reps, s. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: RIR as isolation.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of rx.doubleSmall; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["reps", "restSec"],
+              "additionalProperties": false,
+              "properties": {
+                "reps": { "description": "Range.", "$ref": "#/$defs/repPair" },
+                "restSec": { "description": "Rest [default, low].", "$ref": "#/$defs/restPair" }
+              }
+            }
+          }
+        },
+        "rx.trunk": {
+          "description": "Unit: reps, s, RIR. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of rx.trunk; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["reps", "seconds", "rirBeginner", "rirOther", "restSec"],
+              "additionalProperties": false,
+              "properties": {
+                "reps": { "description": "Range.", "$ref": "#/$defs/repPair" },
+                "seconds": {
+                  "description": "Hold range in seconds.",
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": { "description": "Seconds.", "type": "integer", "minimum": 1 }
+                },
+                "rirBeginner": { "description": "RIR for beginners.", "$ref": "#/$defs/rirPair" },
+                "rirOther": { "description": "RIR otherwise.", "$ref": "#/$defs/rirPair" },
+                "restSec": { "description": "Rest [default, low].", "$ref": "#/$defs/restPair" }
+              }
+            }
+          }
+        },
+        "effort.rirCap": {
+          "description": "Unit: RIR. Kind letter P: platform.",
+          "$ref": "#/$defs/recordP",
+          "properties": {
+            "value": {
+              "description": "Value of effort.rirCap; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "effort.rpeToRir": {
+          "description": "Unit: RIR. Kind letter P: platform.",
+          "$ref": "#/$defs/recordP",
+          "properties": {
+            "value": {
+              "description": "Value of effort.rpeToRir; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["6", "7", "8", "9", "10", "7.5", "8.5", "9.5", "failure"],
+              "additionalProperties": false,
+              "properties": {
+                "6": { "description": "RIR read from RPE 6.", "type": "integer", "minimum": 0 },
+                "7": { "description": "RIR read from RPE 7.", "type": "integer", "minimum": 0 },
+                "8": { "description": "RIR read from RPE 8.", "type": "integer", "minimum": 0 },
+                "9": { "description": "RIR read from RPE 9.", "type": "integer", "minimum": 0 },
+                "10": { "description": "RIR read from RPE 10.", "type": "integer", "minimum": 0 },
+                "7.5": { "description": "RIR read from RPE 7.5.", "type": "integer", "minimum": 0 },
+                "8.5": { "description": "RIR read from RPE 8.5.", "type": "integer", "minimum": 0 },
+                "9.5": { "description": "RIR read from RPE 9.5.", "type": "integer", "minimum": 0 },
+                "failure": { "description": "RIR of a failure set.", "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        },
+        "effort.hypertrophyRir": {
+          "description": "Unit: RIR. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: base targets before conservative, injury or health adjustments.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of effort.hypertrophyRir; shape fixed by DESIGN.md 6b.",
+              "$ref": "#/$defs/rirPair"
+            }
+          }
+        },
+        "effort.heavyCompoundMinRir": {
+          "description": "Unit: RIR. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of effort.heavyCompoundMinRir; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "effort.conservativeRirAdd": {
+          "description": "Unit: RIR. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of effort.conservativeRirAdd; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "effort.injuryExtraRir": {
+          "description": "Unit: stress level, RIR. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of effort.injuryExtraRir; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["atStress", "add"],
+              "additionalProperties": false,
+              "properties": {
+                "atStress": {
+                  "description": "Joint stress at which the extra RIR applies.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3
+                },
+                "add": { "description": "RIR added.", "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        },
+        "effort.healthMinRir": {
+          "description": "Unit: RIR. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of effort.healthMinRir; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "effort.dropoffHard": {
+          "description": "Unit: reps, bp, RIR. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: DESIGN.md 16.1 question 2: heuristic, low confidence until sourced.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of effort.dropoffHard; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["minDropReps", "minDropBp", "minTargetRir"],
+              "additionalProperties": false,
+              "properties": {
+                "minDropReps": { "description": "Rep drop from first to last set.", "type": "integer", "minimum": 1 },
+                "minDropBp": { "description": "Drop as a share of the first set.", "$ref": "#/$defs/bp" },
+                "minTargetRir": {
+                  "description": "Applies when the target RIR is at least this.",
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "rest.grid": {
+          "description": "Unit: s. Kind letter P: platform.",
+          "$ref": "#/$defs/recordP",
+          "properties": {
+            "value": {
+              "description": "Value of rest.grid; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["segments", "max"],
+              "additionalProperties": false,
+              "properties": {
+                "segments": {
+                  "description": "Grid segments.",
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "description": "Segment [from, to, step]; [0, 0, 0] is the single value 0.",
+                    "type": "array",
+                    "minItems": 3,
+                    "maxItems": 3,
+                    "items": { "description": "Seconds.", "type": "integer", "minimum": 0 }
+                  }
+                },
+                "max": { "description": "Longest rest.", "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        },
+        "rest.ranges": {
+          "description": "Unit: s. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of rest.ranges; shape fixed by DESIGN.md 6b. A straight-set rest's class is read from the plan file by DESIGN.md C16's rule.",
+              "type": "object",
+              "required": ["compound", "heavyStrength", "isolation"],
+              "additionalProperties": false,
+              "properties": {
+                "compound": { "description": "Every other track's straight sets [lo, hi], a strengthMain slot on a double track included (DESIGN.md C16).", "$ref": "#/$defs/restPair" },
+                "heavyStrength": { "description": "Straight sets of a top_backoff track and of a linear track at rx.linear.repsStrength [lo, hi] (DESIGN.md C16).", "$ref": "#/$defs/restPair" },
+                "isolation": {
+                  "description": "Straight sets of a carry or duration track and of an entry whose pattern kind is isolation, trunk or carry [lo, hi] (DESIGN.md C16).",
+                  "$ref": "#/$defs/restPair"
+                }
+              }
+            }
+          }
+        },
+        "superset.minRoundRestSec": {
+          "description": "Unit: s. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of superset.minRoundRestSec; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 300
+            }
+          }
+        },
+        "superset.maxFatigue": {
+          "description": "Unit: fatigue level. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of superset.maxFatigue; shape fixed by DESIGN.md 6b. No superset member has a database fatigue above this level (generator compatibility and validator C17 read it; neither holds a literal level).",
+              "enum": ["low", "medium", "high"]
+            }
+          }
+        },
+        "superset.excludedMainClasses": {
+          "description": "Unit: equipment classes. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: a database-main entry whose equipment class is listed never joins a superset, in any slot (generator compatibility and validator C17).",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of superset.excludedMainClasses; shape fixed by DESIGN.md 6b. Equipment-class ids of data/taxonomy.json; empty lets every main entry pair under the other rules.",
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "description": "Equipment class.",
+                "enum": ["barbell", "dumbbell", "kettlebell", "cable", "machine", "smith", "bodyweight", "band", "suspension", "plate", "other"]
+              }
+            }
+          }
+        },
+        "superset.beginnerCompoundPairs": {
+          "description": "Unit: rule. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of superset.beginnerCompoundPairs; shape fixed by DESIGN.md 6b. push_pull_stable_only: a beginner pairs two compounds only as a push and a pull whose members are both stable (equipment class machine, smith or cable, or database stability high); push_pull_only: a push and a pull of any stability.",
+              "enum": ["push_pull_stable_only", "push_pull_only"]
+            }
+          }
+        },
+        "superset.maxSharedJointStress": {
+          "description": "Unit: stress 0-3. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: a superset is refused when both members stress one joint region above this value (generator compatibility and validator C17).",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of superset.maxSharedJointStress; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            }
+          }
+        },
+        "order.classes": {
+          "description": "Unit: order class. Kind letter G: engineering. Note: [GEN 2.10].",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of order.classes; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": [
+                "perfHeavy",
+                "perfExposure",
+                "focusFirst",
+                "focusAfterStrength",
+                "strengthMain",
+                "anchor",
+                "compound",
+                "isolation",
+                "trunk",
+                "trunkWhenAbsFocus"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "perfHeavy": {
+                  "description": "Order class perfHeavy (lower comes first).",
+                  "type": "number",
+                  "minimum": 0
+                },
+                "perfExposure": {
+                  "description": "Order class perfExposure (lower comes first): the performance focus lift's other exposures and its close variant.",
+                  "type": "number",
+                  "minimum": 0
+                },
+                "focusFirst": {
+                  "description": "Order class focusFirst (lower comes first).",
+                  "type": "number",
+                  "minimum": 0
+                },
+                "focusAfterStrength": {
+                  "description": "Order class focusAfterStrength (lower comes first).",
+                  "type": "number",
+                  "minimum": 0
+                },
+                "strengthMain": {
+                  "description": "Order class strengthMain (lower comes first).",
+                  "type": "number",
+                  "minimum": 0
+                },
+                "anchor": { "description": "Order class anchor (lower comes first).", "type": "number", "minimum": 0 },
+                "compound": {
+                  "description": "Order class compound (lower comes first).",
+                  "type": "number",
+                  "minimum": 0
+                },
+                "isolation": {
+                  "description": "Order class isolation (lower comes first).",
+                  "type": "number",
+                  "minimum": 0
+                },
+                "trunk": { "description": "Order class trunk (lower comes first).", "type": "number", "minimum": 0 },
+                "trunkWhenAbsFocus": {
+                  "description": "Order class trunkWhenAbsFocus (lower comes first).",
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "warmup.ramp": {
+          "description": "Unit: [reps, % of working load]. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of warmup.ramp; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["default", "strengthMain"],
+              "additionalProperties": false,
+              "properties": {
+                "default": { "description": "Default ramp.", "$ref": "#/$defs/ramp" },
+                "strengthMain": {
+                  "description": "Ramp before a strength main lift or the performance focus's heavy exposure.",
+                  "$ref": "#/$defs/ramp"
+                }
+              }
+            }
+          }
+        },
+        "warmup.minLoad": {
+          "description": "Unit: rule. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of warmup.minLoad; shape fixed by DESIGN.md 6b.",
+              "enum": ["grid_minimum"]
+            }
+          }
+        },
+        "warmup.shortCap": {
+          "description": "Unit: min, ramp sets. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: D-074; the ramp sets per region the routine note describes at a short session cap (layout.mjs describedRampCount).",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of warmup.shortCap (D-074).",
+              "type": "object",
+              "required": ["maxCapMin", "rampSets"],
+              "additionalProperties": false,
+              "properties": {
+                "maxCapMin": {
+                  "description": "The longest session cap, in whole minutes, at which the routine note describes rampSets ramp sets per region instead of warmup.ramp.default's length.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "rampSets": {
+                  "description": "Ramp sets per region described at such a cap; at most warmup.ramp.default's length.",
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        },
+        "time.generalWarmupSec": {
+          "description": "Unit: s. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of time.generalWarmupSec; shape fixed by DESIGN.md 6b.",
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "time.cooldownSec": {
+          "description": "Unit: s. Kind letter G: engineering. Note: the easy cool-down the routine note prescribes under the profile's health flag (routine.cooldown states it in minutes), counted once in every session estimate of such a plan (DESIGN.md 8.3, generator 2.8, D-081).",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of time.cooldownSec; shape fixed by DESIGN.md 6b. A whole number of minutes in seconds, at least 60 (the multiple of 60 is checked in code, engine/rules/load.mjs), so the routine note states exactly the time every estimate counts.",
+              "type": "integer",
+              "minimum": 60
+            }
+          }
+        },
+        "time.warmupSetSec": {
+          "description": "Unit: s. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of time.warmupSetSec; shape fixed by DESIGN.md 6b.",
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "time.transitionSec": {
+          "description": "Unit: s. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of time.transitionSec; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["low", "medium", "high"],
+              "additionalProperties": false,
+              "properties": {
+                "low": { "description": "Low setup.", "type": "number", "minimum": 0 },
+                "medium": { "description": "Medium setup.", "type": "number", "minimum": 0 },
+                "high": { "description": "High setup.", "type": "number", "minimum": 0 }
+              }
+            }
+          }
+        },
+        "time.setOverheadSec": {
+          "description": "Unit: s. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of time.setOverheadSec; shape fixed by DESIGN.md 6b.",
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "time.secPerRep": {
+          "description": "Unit: s. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of time.secPerRep; shape fixed by DESIGN.md 6b.",
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "time.unilateralSwitchSec": {
+          "description": "Unit: s. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of time.unilateralSwitchSec; shape fixed by DESIGN.md 6b.",
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "time.changeoverSec": {
+          "description": "Unit: s. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of time.changeoverSec; shape fixed by DESIGN.md 6b.",
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "time.carrySecPerMetre": {
+          "description": "Unit: s/m. Kind letter G: engineering. Note: a carry by distance is timed as a duration set of mid(metres) x this many seconds (DESIGN.md 8.3, generator 2.8).",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of time.carrySecPerMetre; shape fixed by DESIGN.md 6b. 0 or more in steps of 0.5, like every time constant (the step is checked in code, engine/plan/time.mjs).",
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "time.alternatingSecPerMetre": {
+          "description": "Unit: s/m. Kind letter G: engineering. Note: an alternating carry by distance (exercise field alternating, a walking lunge) is timed as a duration set of mid(metres) x this many seconds instead of time.carrySecPerMetre (DESIGN.md 8.3, generator 2.8).",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of time.alternatingSecPerMetre; shape fixed by DESIGN.md 6b. 0 or more in steps of 0.5, like every time constant (the step is checked in code, engine/plan/time.mjs).",
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "time.margin": {
+          "description": "Unit: min, %. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of time.margin; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["minMinutes", "pct"],
+              "additionalProperties": false,
+              "properties": {
+                "minMinutes": { "description": "Smallest margin in minutes.", "type": "number", "minimum": 0 },
+                "pct": {
+                  "description": "Margin as a percent of the cap.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              }
+            }
+          }
+        },
+        "balance.slack": {
+          "description": "Unit: working sets / week. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of balance.slack; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "balance.ratios": {
+          "description": "Unit: ratio. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of balance.ratios; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["pushOverPull", "pullOverPush", "kneeOverHip", "hipOverKnee"],
+              "additionalProperties": false,
+              "properties": {
+                "pushOverPull": {
+                  "description": "Largest pushOverPull ratio [n, d].",
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": { "description": "Term.", "type": "integer", "minimum": 1 }
+                },
+                "pullOverPush": {
+                  "description": "Largest pullOverPush ratio [n, d].",
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": { "description": "Term.", "type": "integer", "minimum": 1 }
+                },
+                "kneeOverHip": {
+                  "description": "Largest kneeOverHip ratio [n, d].",
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": { "description": "Term.", "type": "integer", "minimum": 1 }
+                },
+                "hipOverKnee": {
+                  "description": "Largest hipOverKnee ratio [n, d].",
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": { "description": "Term.", "type": "integer", "minimum": 1 }
+                }
+              }
+            }
+          }
+        },
+        "balance.waiver": {
+          "description": "Unit: rule. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": { "description": "Value of balance.waiver; shape fixed by DESIGN.md 6b.", "type": "boolean" }
+          }
+        },
+        "injury.maxStress": {
+          "description": "Unit: stress 0-3. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of injury.maxStress; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["mild", "moderate", "severe", "excluded"],
+              "additionalProperties": false,
+              "properties": {
+                "mild": { "description": "Mild.", "type": "integer", "minimum": 0, "maximum": 3 },
+                "moderate": { "description": "Moderate.", "type": "integer", "minimum": 0, "maximum": 3 },
+                "severe": { "description": "Severe.", "type": "integer", "minimum": 0, "maximum": 3 },
+                "excluded": { "description": "Excluded area (a recent surgery until cleared).", "type": "integer", "minimum": 0, "maximum": 3 }
+              }
+            }
+          }
+        },
+        "injury.defaultSeverity": {
+          "description": "Unit: severity. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of injury.defaultSeverity; shape fixed by DESIGN.md 6b.",
+              "enum": ["mild", "moderate", "severe"]
+            }
+          }
+        },
+        "injury.severityFactor": {
+          "description": "Unit: factor. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of injury.severityFactor; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["mild", "moderate", "severe", "excluded"],
+              "additionalProperties": false,
+              "properties": {
+                "mild": { "description": "Mild.", "type": "number", "minimum": 0 },
+                "moderate": { "description": "Moderate.", "type": "number", "minimum": 0 },
+                "severe": { "description": "Severe.", "type": "number", "minimum": 0 },
+                "excluded": { "description": "Excluded.", "type": "number", "minimum": 0 }
+              }
+            }
+          }
+        },
+        "beginner.maxSkill": {
+          "description": "Unit: skill. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of beginner.maxSkill; shape fixed by DESIGN.md 6b.",
+              "enum": ["low", "moderate", "high"]
+            }
+          }
+        },
+        "beginner.variantsPerSlot": {
+          "description": "Unit: entries. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of beginner.variantsPerSlot; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "health.exclude": {
+          "description": "Unit: rule. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of health.exclude; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["skill", "fatigue", "failureTargets"],
+              "additionalProperties": false,
+              "properties": {
+                "skill": {
+                  "description": "Skill level excluded with a health flag.",
+                  "enum": ["low", "moderate", "high"]
+                },
+                "fatigue": {
+                  "description": "Fatigue level excluded with a health flag.",
+                  "enum": ["low", "medium", "high"]
+                },
+                "failureTargets": {
+                  "description": "Whether failure targets are allowed with a health flag.",
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        },
+        "generator.patternCaps": {
+          "description": "Unit: entries / session. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of generator.patternCaps; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["isolationPerPrimary", "perCompoundPattern"],
+              "additionalProperties": false,
+              "properties": {
+                "isolationPerPrimary": {
+                  "description": "Isolation entries per primary muscle.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "perCompoundPattern": {
+                  "description": "Entries per compound pattern.",
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        },
+        "generator.musclePreference": {
+          "description": "Unit: pattern groups. Kind letter G: engineering. Note: [GEN 3]; keyed by muscle id, every major muscle present; a minor muscle a focus promotes uses isolation, then the compound patterns that allow it (code).",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of generator.musclePreference; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": [
+                "chest",
+                "lats",
+                "upper_back",
+                "quads",
+                "hamstrings",
+                "glutes",
+                "side_delts",
+                "rear_delts",
+                "biceps",
+                "triceps",
+                "calves",
+                "abs"
+              ],
+              "additionalProperties": false,
+              "patternProperties": {
+                "^[a-z][a-z0-9_]*$": {
+                  "description": "Ordered preference list for the muscle.",
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "description": "A pattern id, \"isolation\" (every isolation pattern), or a group of pattern ids that rank equally.",
+                    "type": ["string", "array"],
+                    "pattern": "^[a-z][a-z0-9_]*$",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": { "$ref": "#/$defs/taxonomyId" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "generator.familiarityWeeks": {
+          "description": "Unit: weeks. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of generator.familiarityWeeks; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "generator.countAutoMax": {
+          "description": "Unit: exercises. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of generator.countAutoMax; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["beginner", "intermediate", "advanced"],
+              "additionalProperties": false,
+              "properties": {
+                "beginner": {
+                  "description": "Most exercises per session for beginner lifters.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "intermediate": {
+                  "description": "Most exercises per session for intermediate lifters.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "advanced": {
+                  "description": "Most exercises per session for advanced lifters.",
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        },
+        "generator.options": {
+          "description": "Unit: min, exercises. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of generator.options; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["capStepsMin", "infeasibleCapMaxMin", "countStep"],
+              "additionalProperties": false,
+              "properties": {
+                "capStepsMin": {
+                  "description": "Cap increases priced as options.",
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": { "description": "Minutes.", "type": "integer", "minimum": 1 }
+                },
+                "infeasibleCapMaxMin": {
+                  "description": "Largest probe when the cap is too short.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "countStep": { "description": "Exercise-count step.", "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        },
+        "generator.loadStepRank": {
+          "description": "Unit: rank. Kind letter G: engineering. Note: coarseness of each load class's smallest step relative to typical loads; the selection key prefers a lower rank (BRIEF §5 small steps, R-05-055).",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of generator.loadStepRank; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["barbell", "ez_bar", "plate_loaded", "dumbbell", "kettlebell", "machine", "added_load", "assistance", "plate_held", "none"],
+              "additionalProperties": false,
+              "properties": {
+                "barbell": { "description": "Rank of the barbell class.", "type": "integer", "minimum": 1 },
+                "ez_bar": { "description": "Rank of the ez_bar class.", "type": "integer", "minimum": 1 },
+                "plate_loaded": { "description": "Rank of the plate_loaded class.", "type": "integer", "minimum": 1 },
+                "dumbbell": { "description": "Rank of the dumbbell class.", "type": "integer", "minimum": 1 },
+                "kettlebell": { "description": "Rank of the kettlebell class.", "type": "integer", "minimum": 1 },
+                "machine": { "description": "Rank of the machine class.", "type": "integer", "minimum": 1 },
+                "added_load": { "description": "Rank of the added_load class.", "type": "integer", "minimum": 1 },
+                "assistance": { "description": "Rank of the assistance class.", "type": "integer", "minimum": 1 },
+                "plate_held": { "description": "Rank of the plate_held class.", "type": "integer", "minimum": 1 },
+                "none": { "description": "Rank of the none class.", "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        },
+        "history.apparent": {
+          "description": "Unit: days, sets, weeks. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of history.apparent; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["windowDays", "minWeeks", "minWorkingSets", "beginnerMaxWeeks", "advancedMinWeeks"],
+              "additionalProperties": false,
+              "properties": {
+                "windowDays": { "description": "History window.", "type": "integer", "minimum": 1 },
+                "minWeeks": {
+                  "description": "Fewer qualifying weeks than this give no estimate (null).",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "minWorkingSets": {
+                  "description": "Working sets for a week to count.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "beginnerMaxWeeks": { "description": "Below this, beginner.", "type": "integer", "minimum": 1 },
+                "advancedMinWeeks": { "description": "From this, advanced.", "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        },
+        "history.prefill": {
+          "description": "Unit: mixed. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of history.prefill; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": [
+                "windowDays",
+                "lastSessions",
+                "gymShare",
+                "scheduleWeeks",
+                "durationWorkouts",
+                "maxMinutes",
+                "favourites",
+                "rpeLoggedShare"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "windowDays": { "description": "Window in days.", "type": "integer", "minimum": 1 },
+                "lastSessions": { "description": "Sessions considered.", "type": "integer", "minimum": 1 },
+                "gymShare": { "description": "Share for the location guess.", "$ref": "#/$defs/share" },
+                "scheduleWeeks": { "description": "Weeks for the schedule median.", "type": "integer", "minimum": 1 },
+                "durationWorkouts": {
+                  "description": "Workouts for the typical duration.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "maxMinutes": { "description": "Longest workout counted.", "type": "integer", "minimum": 1 },
+                "favourites": { "description": "Favourites listed.", "type": "integer", "minimum": 1 },
+                "rpeLoggedShare": {
+                  "description": "At or above this share of recent working sets with an RPE, the hand-over skips the RPE-tracking tip.",
+                  "$ref": "#/$defs/share"
+                }
+              }
+            }
+          }
+        },
+        "progression.loadUpSteps": {
+          "description": "Unit: grid steps. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of progression.loadUpSteps; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "progression.targetAfterLoadUp": {
+          "description": "Unit: rule. Kind letter B: brief.",
+          "$ref": "#/$defs/recordB",
+          "properties": {
+            "value": {
+              "description": "Value of progression.targetAfterLoadUp; shape fixed by DESIGN.md 6b.",
+              "enum": ["lo"]
+            }
+          }
+        },
+        "progression.belowToReduce": {
+          "description": "Unit: exposures. Kind letter B: brief. Note: BRIEF §9 \"below the range in consecutive sessions\": two is the smallest count that is consecutive.",
+          "$ref": "#/$defs/recordB",
+          "properties": {
+            "value": {
+              "description": "Value of progression.belowToReduce; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "progression.loadDownBp": {
+          "description": "Unit: bp. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: and at least one step.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of progression.loadDownBp; shape fixed by DESIGN.md 6b.",
+              "$ref": "#/$defs/bp"
+            }
+          }
+        },
+        "progression.lighterToFollow": {
+          "description": "Unit: exposures. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of progression.lighterToFollow; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "progression.typoBand": {
+          "description": "Unit: steps, bp. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of progression.typoBand; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["upSteps", "upBp", "downBp"],
+              "additionalProperties": false,
+              "properties": {
+                "upSteps": { "description": "Grid steps above the reference.", "type": "integer", "minimum": 0 },
+                "upBp": {
+                  "description": "Share of the reference above which a set is a probable typo (may exceed 10000).",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "downBp": { "description": "Share below which a set is a probable typo.", "$ref": "#/$defs/bp" }
+              }
+            }
+          }
+        },
+        "progression.minUsableShare": {
+          "description": "Unit: share of prescribed sets. Kind letter G: engineering. Note: an exposure with fewer than ceil(sets x share) evaluated sets is INCOMPLETE [PRO 2.4].",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of progression.minUsableShare; shape fixed by DESIGN.md 6b.",
+              "$ref": "#/$defs/share"
+            }
+          }
+        },
+        "progression.widenRir": {
+          "description": "Unit: rule. Kind letter G: engineering. Note: which end of the effort target top(L) reads [PRO 2.2].",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of progression.widenRir; shape fixed by DESIGN.md 6b.",
+              "enum": ["rirMin", "rirMax"]
+            }
+          }
+        },
+        "progression.repsCap": {
+          "description": "Unit: reps. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: an entry's repsCap may not exceed the value of its rep class (DESIGN.md 6a), and each class value may not exceed the validator C18 limit of the class (loadReps.maxReps, or loadReps.smallIsolationMaxReps for small isolation; checked in code).",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of progression.repsCap; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["compound", "isolation", "smallIsolation"],
+              "additionalProperties": false,
+              "properties": {
+                "compound": {
+                  "description": "Compound and carry patterns, reps_only included (at most loadReps.maxReps).",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 30
+                },
+                "isolation": {
+                  "description": "Isolation and trunk patterns with a large-tier primary muscle (at most loadReps.maxReps).",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 30
+                },
+                "smallIsolation": {
+                  "description": "Isolation and trunk patterns whose primary muscles are all small-tier (at most loadReps.smallIsolationMaxReps).",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 30
+                }
+              }
+            }
+          }
+        },
+        "progression.linear": {
+          "description": "Unit: steps, bp. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of progression.linear; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["stepsLowerBody", "stepsOther", "failsToReset", "resetBp", "resetsToStall"],
+              "additionalProperties": false,
+              "properties": {
+                "stepsLowerBody": { "description": "Steps for lower-body main lifts.", "type": "integer", "minimum": 1 },
+                "stepsOther": { "description": "Steps otherwise.", "type": "integer", "minimum": 1 },
+                "failsToReset": { "description": "Consecutive fails before a reset.", "type": "integer", "minimum": 1 },
+                "resetBp": { "description": "Reset load share.", "$ref": "#/$defs/bp" },
+                "resetsToStall": { "description": "Resets before LINEAR_EXHAUSTED.", "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        },
+        "progression.topSet": {
+          "description": "Unit: exposures, steps. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: the back-off load follows the top load by the e1RM relation (progression design 2.9), so no back-off share is held here.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of progression.topSet; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["e1rmWindow", "clampDownSteps", "clampUpSteps"],
+              "additionalProperties": false,
+              "properties": {
+                "e1rmWindow": { "description": "e1RM values kept.", "type": "integer", "minimum": 1 },
+                "clampDownSteps": { "description": "Most steps down.", "type": "integer", "minimum": 0 },
+                "clampUpSteps": { "description": "Most steps up.", "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        },
+        "progression.durationStepSec": {
+          "description": "Unit: s. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of progression.durationStepSec; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "progression.carry": {
+          "description": "Unit: m, s. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: carry progression: distance or duration first, then load [PRO 2.23].",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of progression.carry; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["distanceStepM", "durationStepSec"],
+              "additionalProperties": false,
+              "properties": {
+                "distanceStepM": { "description": "Metres added per step (short_distance_weight).", "type": "integer", "minimum": 1 },
+                "durationStepSec": { "description": "Seconds added per step (weight_duration).", "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        },
+        "progression.stall": {
+          "description": "Unit: exposures, days, weeks. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of progression.stall; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": [
+                "exposures",
+                "exposuresLean",
+                "minSpanDays",
+                "repeatedReductions",
+                "variationAfterWeeks",
+                "snoozeExposures"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "exposures": { "description": "Exposures without progress.", "type": "integer", "minimum": 1 },
+                "exposuresLean": { "description": "The same with a lean goal.", "type": "integer", "minimum": 1 },
+                "minSpanDays": { "description": "Days the streak must span.", "type": "integer", "minimum": 0 },
+                "repeatedReductions": {
+                  "description": "[reductions, within exposures].",
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": { "description": "Count.", "type": "integer", "minimum": 1 }
+                },
+                "variationAfterWeeks": {
+                  "description": "Track age that favours a variation.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "snoozeExposures": {
+                  "description": "Exposures a declined stall is snoozed for.",
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        },
+        "progression.stallRanking": {
+          "description": "Unit: exposures, reps, position. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: thresholds of the stall-ranking table [PRO 2.12].",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of progression.stallRanking; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["fatigueHardExposures", "nearCapReps", "lowVolumePosition"],
+              "additionalProperties": false,
+              "properties": {
+                "fatigueHardExposures": {
+                  "description": "Harder-than-target exposures in the streak that count as a fatigue sign.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "nearCapReps": {
+                  "description": "A range top within this many reps of repsCap recommends a variation.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "lowVolumePosition": {
+                  "description": "Below this position in its band, the primary muscle recommends SET_COUNT +1.",
+                  "$ref": "#/$defs/share"
+                }
+              }
+            }
+          }
+        },
+        "progression.rangeChangeBufferReps": {
+          "description": "Unit: reps. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of progression.rangeChangeBufferReps; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "progression.tickedAskAfter": {
+          "description": "Unit: exposures. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of progression.tickedAskAfter; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "progression.skip": {
+          "description": "Unit: sessions, days. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of progression.skip; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["streak", "snoozeDays"],
+              "additionalProperties": false,
+              "properties": {
+                "streak": { "description": "Skips before SKIP.", "type": "integer", "minimum": 1 },
+                "snoozeDays": { "description": "Snooze after a decline.", "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        },
+        "progression.calibrationAskAfterRuns": {
+          "description": "Unit: runs. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of progression.calibrationAskAfterRuns; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "progression.buildBackSteps": {
+          "description": "Unit: grid steps. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of progression.buildBackSteps; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "progression.painBuildBackShareBp": {
+          "description": "Unit: bp of the remaining gap. Kind letter O: owner. Note: below a pain build-back's ceiling (the pre-hold load) each step up closes this share of the remaining gap, at least one grid step, never above the ceiling (D-096 (2), [PRO 2.14]); 10000 goes straight back.",
+          "$ref": "#/$defs/recordO",
+          "properties": {
+            "value": {
+              "description": "Value of progression.painBuildBackShareBp: basis points of the remaining gap, above 0.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            }
+          }
+        },
+        "progression.volumeDownSetsLess": {
+          "description": "Unit: working sets / covered track. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: the reactive set cut, VOLUME_DOWN's overlay effects.setsLess ([PRO 2.13], [PRO 2.14]; DESIGN.md 16.4 #28).",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of progression.volumeDownSetsLess: working sets taken off each covered track, at least 1.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "progression.proposals": {
+          "description": "Unit: count, days. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of progression.proposals; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["maxPlanPerRun", "maxTrackPerRun", "planSnoozeDays", "worsenShare"],
+              "additionalProperties": false,
+              "properties": {
+                "maxPlanPerRun": { "description": "Plan proposals shown per run.", "type": "integer", "minimum": 0 },
+                "maxTrackPerRun": {
+                  "description": "Other track proposals shown per run.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "planSnoozeDays": {
+                  "description": "Snooze after a declined plan proposal.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "worsenShare": {
+                  "description": "Rise in the regressing share that ends a declined plan proposal's snooze early [PRO 2.13].",
+                  "$ref": "#/$defs/share"
+                }
+              }
+            }
+          }
+        },
+        "signals.window": {
+          "description": "Unit: days. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of signals.window; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["days", "minAgeDays"],
+              "additionalProperties": false,
+              "properties": {
+                "days": { "description": "Window length.", "type": "integer", "minimum": 1 },
+                "minAgeDays": {
+                  "description": "Days needed before window signals count.",
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "signals.broadDrop": {
+          "description": "Unit: tracks, exposures, bp. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of signals.broadDrop; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["minEligible", "regressingShareBp", "e1rmBp", "minWorkouts", "previousExposures"],
+              "additionalProperties": false,
+              "properties": {
+                "minEligible": { "description": "Eligible tracks needed.", "type": "integer", "minimum": 1 },
+                "regressingShareBp": { "description": "Share regressing.", "$ref": "#/$defs/bp" },
+                "e1rmBp": {
+                  "description": "e1RM share of the median below which a track regresses.",
+                  "$ref": "#/$defs/bp"
+                },
+                "minWorkouts": {
+                  "description": "Distinct workouts the regressions come from.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "previousExposures": {
+                  "description": "Earlier usable exposures outside overlays a track needs to be eligible; its latest e1RM is compared with their median.",
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        },
+        "signals.stalledShareForEasyWeek": {
+          "description": "Unit: share. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of signals.stalledShareForEasyWeek; shape fixed by DESIGN.md 6b.",
+              "$ref": "#/$defs/share"
+            }
+          }
+        },
+        "signals.adherence": {
+          "description": "Unit: share, sessions. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of signals.adherence; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["threshold", "minMissed"],
+              "additionalProperties": false,
+              "properties": {
+                "threshold": { "description": "Adherence threshold.", "$ref": "#/$defs/share" },
+                "minMissed": { "description": "Missed sessions needed.", "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        },
+        "signals.planSessionOverlap": {
+          "description": "Unit: share (Jaccard). Kind letter G: engineering. Note: a workout without a plan routine_id counts as a plan session when its templates overlap a session's by at least this share [PRO 2.13].",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of signals.planSessionOverlap; shape fixed by DESIGN.md 6b.",
+              "$ref": "#/$defs/share"
+            }
+          }
+        },
+        "signals.timeCap": {
+          "description": "Unit: bp, share. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of signals.timeCap; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["overBp", "share", "lastSessions", "minSessions", "ignoreOverFactor"],
+              "additionalProperties": false,
+              "properties": {
+                "overBp": {
+                  "description": "Duration share of the cap counted as over (may exceed 10000).",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "share": { "description": "Share of sessions over.", "$ref": "#/$defs/share" },
+                "lastSessions": { "description": "Sessions considered.", "type": "integer", "minimum": 1 },
+                "minSessions": { "description": "Sessions needed.", "type": "integer", "minimum": 1 },
+                "ignoreOverFactor": {
+                  "description": "Sessions longer than this multiple of the cap are ignored.",
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
+            }
+          }
+        },
+        "signals.volumeUp": {
+          "description": "Unit: shares, days. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of signals.volumeUp; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["adherence", "maxRegressing", "minProgress", "cooldownDays"],
+              "additionalProperties": false,
+              "properties": {
+                "adherence": { "description": "Adherence needed.", "$ref": "#/$defs/share" },
+                "maxRegressing": { "description": "Largest regressing share.", "$ref": "#/$defs/share" },
+                "minProgress": { "description": "Progress share needed.", "$ref": "#/$defs/share" },
+                "cooldownDays": { "description": "Days since the last volume change.", "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        },
+        "easyWeek.effects": {
+          "description": "Unit: bp, RIR. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of easyWeek.effects; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["setsBp", "loadBp", "rirAdd"],
+              "additionalProperties": false,
+              "properties": {
+                "setsBp": { "description": "Sets share.", "$ref": "#/$defs/bp" },
+                "loadBp": { "description": "Load share.", "$ref": "#/$defs/bp" },
+                "rirAdd": { "description": "RIR added.", "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        },
+        "easyWeek.expires": {
+          "description": "Unit: sessions, days. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of easyWeek.expires; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["sessions", "days"],
+              "additionalProperties": false,
+              "properties": {
+                "sessions": {
+                  "description": "Plan sessions performed under it: \"daysPerWeek\" (the profile's days) or a number; pattern applies to the string form, minimum to the number.",
+                  "type": ["string", "integer"],
+                  "pattern": "^daysPerWeek$",
+                  "minimum": 1
+                },
+                "days": { "description": "Days after it was applied.", "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        },
+        "easyWeek.plannedEveryWeeks": {
+          "description": "Unit: weeks. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: intermediate and advanced.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of easyWeek.plannedEveryWeeks; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "easyWeek.minGapDays": {
+          "description": "Unit: days. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of easyWeek.minGapDays; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "pain.reduction": {
+          "description": "Unit: bp, RIR. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of pain.reduction; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["setsBp", "loadBp", "rirAdd"],
+              "additionalProperties": false,
+              "properties": {
+                "setsBp": { "description": "Sets share.", "$ref": "#/$defs/bp" },
+                "loadBp": { "description": "Load share.", "$ref": "#/$defs/bp" },
+                "rirAdd": { "description": "RIR added.", "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        },
+        "reentry.ceilingMaxDays": {
+          "description": "Unit: days. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of reentry.ceilingMaxDays; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "strengthModel.epleyDivisor": {
+          "description": "Unit: reps. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: one relation for starting loads and progression.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of strengthModel.epleyDivisor; shape fixed by DESIGN.md 6b.",
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        "startingLoad.limits": {
+          "description": "Unit: reps, kg. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.limits; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["maxRepsForLoad", "maxRepsForCapacity", "maxPlausibleLoadKg", "maxPlausibleLoadKgByClass"],
+              "additionalProperties": false,
+              "properties": {
+                "maxRepsForLoad": {
+                  "description": "Most reps used to estimate a load.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "maxRepsForCapacity": {
+                  "description": "Most reps for reps_only capacity.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "maxPlausibleLoadKg": {
+                  "description": "Gross-typo bound in kg.",
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "maxPlausibleLoadKgByClass": {
+                  "description": "Heaviest plausible logged load in kg per load class and implement (D-094); a set above it is set aside as a possible typo the user can keep. A weighted entry compares its typed added load (added_load). A class not named here (plate_loaded, assistance, none) has no such bound.",
+                  "type": "object",
+                  "required": ["barbell", "ez_bar", "dumbbell", "kettlebell", "machine", "added_load", "plate_held"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "barbell": { "description": "Bound of the barbell class, kg.", "type": "number", "exclusiveMinimum": 0 },
+                    "ez_bar": { "description": "Bound of the ez_bar class, kg.", "type": "number", "exclusiveMinimum": 0 },
+                    "dumbbell": { "description": "Bound per dumbbell, kg.", "type": "number", "exclusiveMinimum": 0 },
+                    "kettlebell": { "description": "Bound per kettlebell, kg.", "type": "number", "exclusiveMinimum": 0 },
+                    "machine": { "description": "Bound of the machine class, kg.", "type": "number", "exclusiveMinimum": 0 },
+                    "added_load": { "description": "Bound of the typed added load, kg.", "type": "number", "exclusiveMinimum": 0 },
+                    "plate_held": { "description": "Bound of the plate_held class, kg.", "type": "number", "exclusiveMinimum": 0 }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "startingLoad.reliableRepsMax": {
+          "description": "Unit: reps. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.reliableRepsMax; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "startingLoad.rir": {
+          "description": "Unit: RIR. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.rir; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["failureSet", "beforeDropset", "repsHeld", "noEvidence", "evidenceMinRpe"],
+              "additionalProperties": false,
+              "properties": {
+                "failureSet": { "description": "Failure set.", "type": "integer", "minimum": 0 },
+                "beforeDropset": { "description": "Set before a drop set.", "type": "integer", "minimum": 0 },
+                "repsHeld": {
+                  "description": "Reps matched by a later set at the same load.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "noEvidence": { "description": "No effort evidence.", "type": "integer", "minimum": 0 },
+                "evidenceMinRpe": {
+                  "description": "Lowest logged RPE that counts as effort evidence [STR 2.4].",
+                  "type": "number",
+                  "minimum": 6,
+                  "maximum": 10
+                }
+              }
+            }
+          }
+        },
+        "startingLoad.sameLoadToleranceKg": {
+          "description": "Unit: kg. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.sameLoadToleranceKg; shape fixed by DESIGN.md 6b.",
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "startingLoad.window": {
+          "description": "Unit: days, sessions. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.window; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["days", "sessions"],
+              "additionalProperties": false,
+              "properties": {
+                "days": { "description": "Window in days.", "type": "integer", "minimum": 1 },
+                "sessions": { "description": "Sessions used.", "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        },
+        "startingLoad.typoRatio": {
+          "description": "Unit: ratio. Kind letter G: engineering. Note: the typo guard's downward test, a lone session's within-session test and its upward test on capacities and holds [STR 2.6 E2].",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.typoRatio; shape fixed by DESIGN.md 6b.",
+              "type": "number",
+              "exclusiveMinimum": 1
+            }
+          }
+        },
+        "startingLoad.unitSlipRatio": {
+          "description": "Unit: ratio. Kind letter G: engineering. Note: the typo guard's upward test on loads, against the lifter's other sessions brought to the session's day by the gap curve [STR 2.6 E2]; it must stay below startingLoad.lbPerKg, or pounds logged as kilograms pass (a cross-key check at load, DESIGN.md 4.8).",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.unitSlipRatio; shape fixed by DESIGN.md 6b.",
+              "type": "number",
+              "exclusiveMinimum": 1
+            }
+          }
+        },
+        "startingLoad.typoReference": {
+          "description": "Unit: days, sessions. Kind letter G: engineering. Note: the sessions the typo guard compares a session with [STR 2.6 E2].",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.typoReference; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["days", "sessions"],
+              "additionalProperties": false,
+              "properties": {
+                "days": { "description": "Reference window in days.", "type": "integer", "minimum": 1 },
+                "sessions": { "description": "Newest sessions in the reference.", "type": "integer", "minimum": 2 }
+              }
+            }
+          }
+        },
+        "startingLoad.gapKnots": {
+          "description": "Unit: days, fraction. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.gapKnots; shape fixed by DESIGN.md 6b. At least three knots: the first knot's days also end the estimate window and the gap that costs no confidence or nominal carry, and the third knot's days start the two-level confidence drop [STR 2.6, 2.8, 2.13]; ascending days are checked in code.",
+              "type": "array",
+              "minItems": 3,
+              "items": {
+                "description": "Knot [days, discount].",
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": { "description": "Days, then the discount fraction.", "type": "number", "minimum": 0 }
+              }
+            }
+          }
+        },
+        "startingLoad.staleAfterDays": {
+          "description": "Unit: days. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.staleAfterDays; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "startingLoad.patternActive": {
+          "description": "Unit: days, factor. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.patternActive; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["days", "factor"],
+              "additionalProperties": false,
+              "properties": {
+                "days": { "description": "Pattern trained within these days.", "type": "integer", "minimum": 0 },
+                "factor": { "description": "Discount factor then.", "$ref": "#/$defs/share" }
+              }
+            }
+          }
+        },
+        "startingLoad.olderAdult": {
+          "description": "Unit: years, factor. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.olderAdult; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["age", "factor"],
+              "additionalProperties": false,
+              "properties": {
+                "age": { "description": "Age from which it applies.", "type": "integer", "minimum": 0 },
+                "factor": { "description": "Discount multiplier.", "type": "number", "minimum": 0 }
+              }
+            }
+          }
+        },
+        "startingLoad.maxGapDiscount": {
+          "description": "Unit: fraction. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.maxGapDiscount; shape fixed by DESIGN.md 6b.",
+              "$ref": "#/$defs/share"
+            }
+          }
+        },
+        "startingLoad.returningAfterDays": {
+          "description": "Unit: days. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.returningAfterDays; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "startingLoad.margins": {
+          "description": "Unit: fraction. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.margins; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["calibration", "calibrationCautious", "related", "reported", "variant"],
+              "additionalProperties": false,
+              "properties": {
+                "calibration": { "description": "Margin: calibration.", "$ref": "#/$defs/share" },
+                "calibrationCautious": { "description": "Margin: calibrationCautious.", "$ref": "#/$defs/share" },
+                "related": { "description": "Margin: related.", "$ref": "#/$defs/share" },
+                "reported": { "description": "Margin: reported.", "$ref": "#/$defs/share" },
+                "variant": { "description": "Margin: variant.", "$ref": "#/$defs/share" }
+              }
+            }
+          }
+        },
+        "startingLoad.jumpCap": {
+          "description": "Unit: ratio. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists. Note: the start's cap above the heaviest recent load [STR 2.10], and the score a set must also pass before the typo guard's added-load test sets it aside on a bodyweight_weighted entry [STR 2.6 E2].",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.jumpCap; shape fixed by DESIGN.md 6b.",
+              "type": "number",
+              "minimum": 1
+            }
+          }
+        },
+        "startingLoad.weekOne": {
+          "description": "Unit: RIR, reps, fraction. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.weekOne; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["minRir", "defaultTargetRir", "fitAboveMarginReps", "largeRoundingLoss"],
+              "additionalProperties": false,
+              "properties": {
+                "minRir": { "description": "Lowest week-one RIR.", "type": "integer", "minimum": 0 },
+                "defaultTargetRir": { "description": "Target RIR when none is given.", "type": "integer", "minimum": 0 },
+                "fitAboveMarginReps": {
+                  "description": "Expected reps above the range that flag a light start.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "largeRoundingLoss": { "description": "Rounding loss that is flagged.", "$ref": "#/$defs/share" }
+              }
+            }
+          }
+        },
+        "startingLoad.hold": {
+          "description": "Unit: fraction, s. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.hold; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["fraction", "stepSec", "maxSec", "provingFraction"],
+              "additionalProperties": false,
+              "properties": {
+                "fraction": { "description": "Share of the recent best hold.", "$ref": "#/$defs/share" },
+                "stepSec": { "description": "Hold step in seconds.", "type": "integer", "minimum": 1 },
+                "maxSec": { "description": "Longest hold.", "type": "integer", "minimum": 1 },
+                "provingFraction": {
+                  "description": "Share of the prescribed distance or time that proves a carry load.",
+                  "$ref": "#/$defs/share"
+                }
+              }
+            }
+          }
+        },
+        "startingLoad.lbPerKg": {
+          "description": "Unit: lb per kg. Kind letter P: platform.",
+          "$ref": "#/$defs/recordP",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.lbPerKg; shape fixed by DESIGN.md 6b.",
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        "startingLoad.unitVote": {
+          "description": "Unit: kg, lb, share. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.unitVote; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["kgGrid", "kgTol", "lbGrid", "lbTol", "minVotes", "minShare"],
+              "additionalProperties": false,
+              "properties": {
+                "kgGrid": { "description": "kg grid.", "type": "number", "exclusiveMinimum": 0 },
+                "kgTol": { "description": "kg tolerance.", "type": "number", "minimum": 0 },
+                "lbGrid": { "description": "lb grid.", "type": "number", "exclusiveMinimum": 0 },
+                "lbTol": { "description": "lb tolerance.", "type": "number", "minimum": 0 },
+                "minVotes": { "description": "Votes needed.", "type": "integer", "minimum": 1 },
+                "minShare": { "description": "Share needed.", "$ref": "#/$defs/share" }
+              }
+            }
+          }
+        },
+        "startingLoad.defaultGrids": {
+          "description": "Unit: display unit. Kind letter G: engineering. Note: [STR 3.1] plus plate_held [TAX 2.3]; a grid is a list of loads or {min, step, max?}; the rounding direction is the load class's (code).",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of startingLoad.defaultGrids; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": [
+                "barbell",
+                "ez_bar",
+                "plate_loaded",
+                "dumbbell",
+                "kettlebell",
+                "machine",
+                "added_load",
+                "assistance",
+                "plate_held"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "barbell": {
+                  "description": "Default grid of load class barbell.",
+                  "type": "object",
+                  "required": ["kg", "lb"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "kg": {
+                      "description": "Grid in kg: a list of loads, or {min, step, max?}.",
+                      "type": ["array", "object"],
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": { "description": "Load.", "type": "number", "exclusiveMinimum": 0 },
+                      "required": ["min", "step"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "min": { "description": "Lowest load.", "type": "number", "minimum": 0 },
+                        "step": { "description": "Step.", "type": "number", "exclusiveMinimum": 0 },
+                        "max": { "description": "Highest load.", "type": "number", "exclusiveMinimum": 0 }
+                      }
+                    },
+                    "lb": {
+                      "description": "Grid in lb: a list of loads, or {min, step, max?}.",
+                      "type": ["array", "object"],
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": { "description": "Load.", "type": "number", "exclusiveMinimum": 0 },
+                      "required": ["min", "step"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "min": { "description": "Lowest load.", "type": "number", "minimum": 0 },
+                        "step": { "description": "Step.", "type": "number", "exclusiveMinimum": 0 },
+                        "max": { "description": "Highest load.", "type": "number", "exclusiveMinimum": 0 }
+                      }
+                    }
+                  }
+                },
+                "ez_bar": {
+                  "description": "Default grid of load class ez_bar.",
+                  "type": "object",
+                  "required": ["kg", "lb"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "kg": {
+                      "description": "Grid in kg: a list of loads, or {min, step, max?}.",
+                      "type": ["array", "object"],
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": { "description": "Load.", "type": "number", "exclusiveMinimum": 0 },
+                      "required": ["min", "step"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "min": { "description": "Lowest load.", "type": "number", "minimum": 0 },
+                        "step": { "description": "Step.", "type": "number", "exclusiveMinimum": 0 },
+                        "max": { "description": "Highest load.", "type": "number", "exclusiveMinimum": 0 }
+                      }
+                    },
+                    "lb": {
+                      "description": "Grid in lb: a list of loads, or {min, step, max?}.",
+                      "type": ["array", "object"],
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": { "description": "Load.", "type": "number", "exclusiveMinimum": 0 },
+                      "required": ["min", "step"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "min": { "description": "Lowest load.", "type": "number", "minimum": 0 },
+                        "step": { "description": "Step.", "type": "number", "exclusiveMinimum": 0 },
+                        "max": { "description": "Highest load.", "type": "number", "exclusiveMinimum": 0 }
+                      }
+                    }
+                  }
+                },
+                "plate_loaded": {
+                  "description": "Default grid of load class plate_loaded.",
+                  "type": "object",
+                  "required": ["kg", "lb"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "kg": {
+                      "description": "Grid in kg: a list of loads, or {min, step, max?}.",
+                      "type": ["array", "object"],
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": { "description": "Load.", "type": "number", "exclusiveMinimum": 0 },
+                      "required": ["min", "step"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "min": { "description": "Lowest load.", "type": "number", "minimum": 0 },
+                        "step": { "description": "Step.", "type": "number", "exclusiveMinimum": 0 },
+                        "max": { "description": "Highest load.", "type": "number", "exclusiveMinimum": 0 }
+                      }
+                    },
+                    "lb": {
+                      "description": "Grid in lb: a list of loads, or {min, step, max?}.",
+                      "type": ["array", "object"],
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": { "description": "Load.", "type": "number", "exclusiveMinimum": 0 },
+                      "required": ["min", "step"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "min": { "description": "Lowest load.", "type": "number", "minimum": 0 },
+                        "step": { "description": "Step.", "type": "number", "exclusiveMinimum": 0 },
+                        "max": { "description": "Highest load.", "type": "number", "exclusiveMinimum": 0 }
+                      }
+                    }
+                  }
+                },
+                "dumbbell": {
+                  "description": "Default grid of load class dumbbell.",
+                  "type": "object",
+                  "required": ["kg", "lb"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "kg": {
+                      "description": "Grid in kg: a list of loads, or {min, step, max?}.",
+                      "type": ["array", "object"],
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": { "description": "Load.", "type": "number", "exclusiveMinimum": 0 },
+                      "required": ["min", "step"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "min": { "description": "Lowest load.", "type": "number", "minimum": 0 },
+                        "step": { "description": "Step.", "type": "number", "exclusiveMinimum": 0 },
+                        "max": { "description": "Highest load.", "type": "number", "exclusiveMinimum": 0 }
+                      }
+                    },
+                    "lb": {
+                      "description": "Grid in lb: a list of loads, or {min, step, max?}.",
+                      "type": ["array", "object"],
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": { "description": "Load.", "type": "number", "exclusiveMinimum": 0 },
+                      "required": ["min", "step"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "min": { "description": "Lowest load.", "type": "number", "minimum": 0 },
+                        "step": { "description": "Step.", "type": "number", "exclusiveMinimum": 0 },
+                        "max": { "description": "Highest load.", "type": "number", "exclusiveMinimum": 0 }
+                      }
+                    }
+                  }
+                },
+                "kettlebell": {
+                  "description": "Default grid of load class kettlebell.",
+                  "type": "object",
+                  "required": ["kg", "lb"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "kg": {
+                      "description": "Grid in kg: a list of loads, or {min, step, max?}.",
+                      "type": ["array", "object"],
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": { "description": "Load.", "type": "number", "exclusiveMinimum": 0 },
+                      "required": ["min", "step"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "min": { "description": "Lowest load.", "type": "number", "minimum": 0 },
+                        "step": { "description": "Step.", "type": "number", "exclusiveMinimum": 0 },
+                        "max": { "description": "Highest load.", "type": "number", "exclusiveMinimum": 0 }
+                      }
+                    },
+                    "lb": {
+                      "description": "Grid in lb: a list of loads, or {min, step, max?}.",
+                      "type": ["array", "object"],
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": { "description": "Load.", "type": "number", "exclusiveMinimum": 0 },
+                      "required": ["min", "step"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "min": { "description": "Lowest load.", "type": "number", "minimum": 0 },
+                        "step": { "description": "Step.", "type": "number", "exclusiveMinimum": 0 },
+                        "max": { "description": "Highest load.", "type": "number", "exclusiveMinimum": 0 }
+                      }
+                    }
+                  }
+                },
+                "machine": {
+                  "description": "Default grid of load class machine.",
+                  "type": "object",
+                  "required": ["kg", "lb"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "kg": {
+                      "description": "Grid in kg: a list of loads, or {min, step, max?}.",
+                      "type": ["array", "object"],
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": { "description": "Load.", "type": "number", "exclusiveMinimum": 0 },
+                      "required": ["min", "step"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "min": { "description": "Lowest load.", "type": "number", "minimum": 0 },
+                        "step": { "description": "Step.", "type": "number", "exclusiveMinimum": 0 },
+                        "max": { "description": "Highest load.", "type": "number", "exclusiveMinimum": 0 }
+                      }
+                    },
+                    "lb": {
+                      "description": "Grid in lb: a list of loads, or {min, step, max?}.",
+                      "type": ["array", "object"],
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": { "description": "Load.", "type": "number", "exclusiveMinimum": 0 },
+                      "required": ["min", "step"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "min": { "description": "Lowest load.", "type": "number", "minimum": 0 },
+                        "step": { "description": "Step.", "type": "number", "exclusiveMinimum": 0 },
+                        "max": { "description": "Highest load.", "type": "number", "exclusiveMinimum": 0 }
+                      }
+                    }
+                  }
+                },
+                "added_load": {
+                  "description": "Default grid of load class added_load.",
+                  "type": "object",
+                  "required": ["kg", "lb"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "kg": {
+                      "description": "Grid in kg: a list of loads, or {min, step, max?}.",
+                      "type": ["array", "object"],
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": { "description": "Load.", "type": "number", "exclusiveMinimum": 0 },
+                      "required": ["min", "step"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "min": { "description": "Lowest load.", "type": "number", "minimum": 0 },
+                        "step": { "description": "Step.", "type": "number", "exclusiveMinimum": 0 },
+                        "max": { "description": "Highest load.", "type": "number", "exclusiveMinimum": 0 }
+                      }
+                    },
+                    "lb": {
+                      "description": "Grid in lb: a list of loads, or {min, step, max?}.",
+                      "type": ["array", "object"],
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": { "description": "Load.", "type": "number", "exclusiveMinimum": 0 },
+                      "required": ["min", "step"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "min": { "description": "Lowest load.", "type": "number", "minimum": 0 },
+                        "step": { "description": "Step.", "type": "number", "exclusiveMinimum": 0 },
+                        "max": { "description": "Highest load.", "type": "number", "exclusiveMinimum": 0 }
+                      }
+                    }
+                  }
+                },
+                "assistance": {
+                  "description": "Default grid of load class assistance.",
+                  "type": "object",
+                  "required": ["kg", "lb"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "kg": {
+                      "description": "Grid in kg: a list of loads, or {min, step, max?}.",
+                      "type": ["array", "object"],
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": { "description": "Load.", "type": "number", "exclusiveMinimum": 0 },
+                      "required": ["min", "step"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "min": { "description": "Lowest load.", "type": "number", "minimum": 0 },
+                        "step": { "description": "Step.", "type": "number", "exclusiveMinimum": 0 },
+                        "max": { "description": "Highest load.", "type": "number", "exclusiveMinimum": 0 }
+                      }
+                    },
+                    "lb": {
+                      "description": "Grid in lb: a list of loads, or {min, step, max?}.",
+                      "type": ["array", "object"],
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": { "description": "Load.", "type": "number", "exclusiveMinimum": 0 },
+                      "required": ["min", "step"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "min": { "description": "Lowest load.", "type": "number", "minimum": 0 },
+                        "step": { "description": "Step.", "type": "number", "exclusiveMinimum": 0 },
+                        "max": { "description": "Highest load.", "type": "number", "exclusiveMinimum": 0 }
+                      }
+                    }
+                  }
+                },
+                "plate_held": {
+                  "description": "Default grid of load class plate_held.",
+                  "type": "object",
+                  "required": ["kg", "lb"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "kg": {
+                      "description": "Grid in kg: a list of loads, or {min, step, max?}.",
+                      "type": ["array", "object"],
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": { "description": "Load.", "type": "number", "exclusiveMinimum": 0 },
+                      "required": ["min", "step"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "min": { "description": "Lowest load.", "type": "number", "minimum": 0 },
+                        "step": { "description": "Step.", "type": "number", "exclusiveMinimum": 0 },
+                        "max": { "description": "Highest load.", "type": "number", "exclusiveMinimum": 0 }
+                      }
+                    },
+                    "lb": {
+                      "description": "Grid in lb: a list of loads, or {min, step, max?}.",
+                      "type": ["array", "object"],
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": { "description": "Load.", "type": "number", "exclusiveMinimum": 0 },
+                      "required": ["min", "step"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "min": { "description": "Lowest load.", "type": "number", "minimum": 0 },
+                        "step": { "description": "Step.", "type": "number", "exclusiveMinimum": 0 },
+                        "max": { "description": "Highest load.", "type": "number", "exclusiveMinimum": 0 }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "notes.exerciseBudgetChars": {
+          "description": "Unit: UTF-16 code units. Kind letter G: engineering. Note: pending H-LM-5, H-APP-5.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of notes.exerciseBudgetChars; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "notes.routineBudgetChars": {
+          "description": "Unit: UTF-16 code units. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of notes.routineBudgetChars; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "notes.hardCapChars": {
+          "description": "Unit: UTF-16 code units. Kind letter P: platform. Note: Hevy's web-editor cap (H-APP-5; the API documents no limit, H-LM-5); a merged note above it skips the refresh unless that would hide a safety change, which holds back that note's routine (validator C14, NOTE_AT_CAP), and the STOP line is never written over it (DESIGN.md 10.2, C14, C26).",
+          "$ref": "#/$defs/recordP",
+          "properties": {
+            "value": {
+              "description": "Value of notes.hardCapChars; shape fixed by DESIGN.md 6b.",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "notes.refreshableLabels": {
+          "description": "Unit: labels. Kind letter B: brief.",
+          "$ref": "#/$defs/recordB",
+          "properties": {
+            "value": {
+              "description": "Value of notes.refreshableLabels; shape fixed by DESIGN.md 6b.",
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/label" }
+            }
+          }
+        },
+        "notes.safetyLabels": {
+          "description": "Unit: labels. Kind letter G: engineering.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of notes.safetyLabels; shape fixed by DESIGN.md 6b.",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/label" }
+            }
+          }
+        },
+        "notes.safetyLinePlacement": {
+          "description": "Unit: rule. Kind letter G: engineering. Note: D-016; the value names the placement order of DESIGN.md 10.1 (the first generated note the STOP line fits, then the first generated note with STOP outside its budget, then the first managed note in the user's mode), each step taking only a note that already carries the line or can take it within notes.hardCapChars (DESIGN.md 4.18 placeStopLine).",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of notes.safetyLinePlacement; shape fixed by DESIGN.md 6b.",
+              "enum": ["first_fitting_generated"]
+            }
+          }
+        },
+        "notes.forbiddenChars": {
+          "description": "Unit: characters. Kind letter P: platform.",
+          "$ref": "#/$defs/recordP",
+          "properties": {
+            "value": {
+              "description": "Value of notes.forbiddenChars; shape fixed by DESIGN.md 6b.",
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "description": "One character.", "type": "string", "minLength": 1, "maxLength": 1 }
+            }
+          }
+        },
+        "notes.markupMarkers": {
+          "description": "Unit: character sequences. Kind letter G: engineering. Note: Markdown markers that no generated note, title or phrase may contain (BRIEF §8 plain text, R-08-005); user text is exempt.",
+          "$ref": "#/$defs/recordG",
+          "properties": {
+            "value": {
+              "description": "Value of notes.markupMarkers; shape fixed by DESIGN.md 6b.",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "description": "One marker.", "type": "string", "minLength": 1, "maxLength": 3 }
+            }
+          }
+        },
+        "sync.maxAdoptedHarderChange": {
+          "description": "Unit: load steps of the exercise. Kind letter E: evidence-dependent: sourced in the rules file; kind evidence, or heuristic while no verified source exists.",
+          "$ref": "#/$defs/recordE",
+          "properties": {
+            "value": {
+              "description": "Value of sync.maxAdoptedHarderChange; shape fixed by DESIGN.md 6b.",
+              "type": "object",
+              "required": ["steps"],
+              "additionalProperties": false,
+              "properties": {
+                "steps": { "description": "Largest harder change adopted silently.", "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        },
+        "versions.retirePrefix": {
+          "description": "Unit: text. Kind letter P: platform.",
+          "$ref": "#/$defs/recordP",
+          "properties": {
+            "value": {
+              "description": "Value of versions.retirePrefix; shape fixed by DESIGN.md 6b.",
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "semver": {
+      "description": "Version MAJOR.MINOR.PATCH.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "date": {
+      "description": "Calendar date YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+    },
+    "sourceId": {
+      "description": "Evidence-registry source id SRC-<author>-<year>[-<suffix>] or claim id <source id>#<n> (data/evidence/README.md).",
+      "type": "string",
+      "pattern": "^SRC-[a-z][a-z0-9]*(-[a-z0-9]+)*-[0-9]{4}(-[a-z0-9]+)*(#[1-9][0-9]*)?$"
+    },
+    "factId": {
+      "description": "PLATFORM-FACTS row id, for example H-APP-8.",
+      "type": "string",
+      "pattern": "^[A-Z]+-[A-Z]+-[1-9][0-9]*$"
+    },
+    "taxonomyId": {
+      "description": "An id of data/taxonomy.json; membership is checked in code.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "share": { "description": "A fraction from 0 to 1.", "type": "number", "minimum": 0, "maximum": 1 },
+    "bp": { "description": "Basis points out of 10,000.", "type": "integer", "minimum": 0, "maximum": 10000 },
+    "numPair": {
+      "description": "[lo, hi]; lo <= hi is checked in code.",
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "description": "Value.", "type": "number", "minimum": 0 }
+    },
+    "repPair": {
+      "description": "[lo, hi] reps; lo <= hi is checked in code.",
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "description": "Reps.", "type": "integer", "minimum": 1, "maximum": 30 }
+    },
+    "rirPair": {
+      "description": "[min, max] reps in reserve.",
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "description": "Reps in reserve.", "type": "integer", "minimum": 0, "maximum": 4 }
+    },
+    "restPair": {
+      "description": "Two rest values in seconds: [default, low] for rx keys, [lo, hi] for rest.ranges.",
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "description": "Seconds.", "type": "integer", "minimum": 0, "maximum": 300 }
+    },
+    "ramp": {
+      "description": "Ramp sets in order.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "description": "Ramp set [reps, percent].",
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": { "description": "Reps, then percent of the working load.", "type": "number", "minimum": 0 }
+      }
+    },
+    "kindList": {
+      "description": "Session kinds in order, one per session. DESIGN.md 6b keys each cell to a kind list only, so the DAYS_CAPPED and SPLIT_DOES_NOT_FIT findings of [GEN 2.3] are not stored here; the generator derives or holds them.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 7,
+      "items": {
+        "description": "Session kind.",
+        "enum": ["FB", "U", "L", "PUSH", "PULL", "LEGS"]
+      }
+    },
+    "label": {
+      "description": "Exercise-note label (DESIGN.md 10.1).",
+      "enum": ["DO", "HOW", "PROGRESS", "SWAP", "STOP"]
+    },
+    "dissent": {
+      "description": "A dissenting view kept as a note next to the adopted value (BRIEF §3), with the registry ids where it is stated, or null.",
+      "type": ["object", "null"],
+      "required": ["text", "sources"],
+      "additionalProperties": false,
+      "properties": {
+        "text": { "description": "The dissenting view, one line.", "type": "string", "minLength": 1, "maxLength": 300, "pattern": "^[^\\r\\n]*$" },
+        "sources": {
+          "description": "Registry ids where the dissent is stated, at least one.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/sourceId" }
+        }
+      }
+    },
+    "recordE": {
+      "description": "Parameter record of an evidence-dependent key (kind letter E).",
+      "type": "object",
+      "required": ["value", "unit", "kind", "rationale", "sources", "confidence", "brief", "facts", "dissent"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "description": "The parameter value. Its shape is fixed per key by the value schema next to the $ref in parameters.<key>.properties.value."
+        },
+        "unit": { "description": "Unit of the value, non-empty.", "type": "string", "minLength": 1 },
+        "kind": {
+          "description": "evidence: sources hold at least one verified claim and confidence is set; heuristic: no verified source yet, confidence low and the rationale says so (checked in code).",
+          "enum": ["evidence", "heuristic"]
+        },
+        "rationale": { "description": "Why this value, at most 300 characters.", "type": "string", "maxLength": 300 },
+        "sources": {
+          "description": "Registry source or claim ids; each must exist in the registry version named at the top, and evidence parameters cite verified claims (checked in code, checkRuleSources).",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/sourceId" }
+        },
+        "confidence": {
+          "description": "Confidence; low for heuristic.",
+          "enum": ["high", "moderate", "low"]
+        },
+        "brief": {
+          "description": "Brief clause, for example \"§6 Effort\", or null.",
+          "type": ["string", "null"]
+        },
+        "facts": {
+          "description": "PLATFORM-FACTS row ids.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/factId" }
+        },
+        "dissent": { "$ref": "#/$defs/dissent" }
+      }
+    },
+    "recordG": {
+      "description": "Parameter record of an engineering key (kind letter G); sources may be empty.",
+      "type": "object",
+      "required": ["value", "unit", "kind", "rationale", "sources", "confidence", "brief", "facts", "dissent"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "description": "The parameter value. Its shape is fixed per key by the value schema next to the $ref in parameters.<key>.properties.value."
+        },
+        "unit": { "description": "Unit of the value, non-empty.", "type": "string", "minLength": 1 },
+        "kind": { "description": "A build choice.", "const": "engineering" },
+        "rationale": { "description": "Why this value, at most 300 characters.", "type": "string", "maxLength": 300 },
+        "sources": {
+          "description": "Registry source or claim ids; each must exist in the registry version named at the top, and evidence parameters cite verified claims (checked in code, checkRuleSources).",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/sourceId" }
+        },
+        "confidence": { "description": "Always null for engineering parameters.", "const": null },
+        "brief": {
+          "description": "Brief clause, for example \"§6 Effort\", or null.",
+          "type": ["string", "null"]
+        },
+        "facts": {
+          "description": "PLATFORM-FACTS row ids.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/factId" }
+        },
+        "dissent": { "$ref": "#/$defs/dissent" }
+      }
+    },
+    "recordP": {
+      "description": "Parameter record of a platform key (kind letter P).",
+      "type": "object",
+      "required": ["value", "unit", "kind", "rationale", "sources", "confidence", "brief", "facts", "dissent"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "description": "The parameter value. Its shape is fixed per key by the value schema next to the $ref in parameters.<key>.properties.value."
+        },
+        "unit": { "description": "Unit of the value, non-empty.", "type": "string", "minLength": 1 },
+        "kind": { "description": "A platform fact.", "const": "platform" },
+        "rationale": { "description": "Why this value, at most 300 characters.", "type": "string", "maxLength": 300 },
+        "sources": {
+          "description": "Registry source or claim ids; each must exist in the registry version named at the top, and evidence parameters cite verified claims (checked in code, checkRuleSources).",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/sourceId" }
+        },
+        "confidence": {
+          "description": "Confidence, or null.",
+          "enum": ["high", "moderate", "low", null]
+        },
+        "brief": {
+          "description": "Brief clause, for example \"§6 Effort\", or null.",
+          "type": ["string", "null"]
+        },
+        "facts": {
+          "description": "PLATFORM-FACTS row ids behind the value; at least one.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/factId" }
+        },
+        "dissent": { "$ref": "#/$defs/dissent" }
+      }
+    },
+    "recordB": {
+      "description": "Parameter record of a brief key (kind letter B).",
+      "type": "object",
+      "required": ["value", "unit", "kind", "rationale", "sources", "confidence", "brief", "facts", "dissent"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "description": "The parameter value. Its shape is fixed per key by the value schema next to the $ref in parameters.<key>.properties.value."
+        },
+        "unit": { "description": "Unit of the value, non-empty.", "type": "string", "minLength": 1 },
+        "kind": { "description": "Fixed by the brief's wording.", "const": "brief" },
+        "rationale": { "description": "Why this value, at most 300 characters.", "type": "string", "maxLength": 300 },
+        "sources": {
+          "description": "Registry source or claim ids; each must exist in the registry version named at the top, and evidence parameters cite verified claims (checked in code, checkRuleSources).",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/sourceId" }
+        },
+        "confidence": {
+          "description": "Confidence, or null.",
+          "enum": ["high", "moderate", "low", null]
+        },
+        "brief": {
+          "description": "The brief clause that fixes the value, for example \"§6 Volume\".",
+          "type": "string",
+          "minLength": 1
+        },
+        "facts": {
+          "description": "PLATFORM-FACTS row ids.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/factId" }
+        },
+        "dissent": { "$ref": "#/$defs/dissent" }
+      }
+    },
+    "recordO": {
+      "description": "Parameter record of an owner key (kind letter O): a coaching value the project owner decided (BRIEF §2), recorded in docs/DECISIONS.md. Like every coaching rule it cites registry sources and records a confidence (D-019); its rationale names the decision, for example D-096 (checked in code).",
+      "type": "object",
+      "required": ["value", "unit", "kind", "rationale", "sources", "confidence", "brief", "facts", "dissent"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "description": "The parameter value. Its shape is fixed per key by the value schema next to the $ref in parameters.<key>.properties.value."
+        },
+        "unit": { "description": "Unit of the value, non-empty.", "type": "string", "minLength": 1 },
+        "kind": { "description": "Decided by the project owner; the rationale names the DECISIONS.md entry.", "const": "owner" },
+        "rationale": { "description": "Why this value, naming the owner's decision, at most 300 characters.", "type": "string", "maxLength": 300 },
+        "sources": {
+          "description": "Registry source or claim ids; each must exist in the registry version named at the top, and evidence parameters cite verified claims (checked in code, checkRuleSources).",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/sourceId" }
+        },
+        "confidence": {
+          "description": "Confidence in the value's evidence; set, as for every coaching rule.",
+          "enum": ["high", "moderate", "low"]
+        },
+        "brief": {
+          "description": "Brief clause, for example \"§6 Injuries\", or null.",
+          "type": ["string", "null"]
+        },
+        "facts": {
+          "description": "PLATFORM-FACTS row ids.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/factId" }
+        },
+        "dissent": { "$ref": "#/$defs/dissent" }
+      }
+    }
+  }
+}

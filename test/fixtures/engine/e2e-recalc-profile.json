@@ -1,0 +1,50 @@
+{
+  "schema": "profile/1",
+  "planName": "Full Body 3x",
+  "language": "en",
+  "confirmedAt": "2026-11-26",
+  "experience": { "stated": "intermediate", "confirmed": "intermediate", "returning": false },
+  "goals": ["mass"],
+  "schedule": { "days": 3, "reliable": true },
+  "sessionCapMin": 76,
+  "exercisesPerSession": "auto",
+  "focus": null,
+  "injuries": [],
+  "health": {
+    "screen": {
+      "heartCondition": false,
+      "chestPainOrDizziness": false,
+      "advisedToLimit": false,
+      "pregnancy": false,
+      "recentSurgery": false
+    },
+    "flag": false,
+    "clearance": "not_needed"
+  },
+  "population": { "ageRange": "18_39", "ageYears": null },
+  "conservative": { "value": false, "reasons": [] },
+  "planType": "full_body",
+  "customSessions": null,
+  "equipment": {
+    "location": "commercial_gym",
+    "items": [],
+    "confirmed": [],
+    "exclude": [],
+    "grids": {},
+    "dumbbellConvention": "per_dumbbell",
+    "gymChanged": false
+  },
+  "units": { "weight": "kg", "perEntry": {} },
+  "bodyweight": { "kg": 80, "source": "interview", "date": "2026-11-26" },
+  "preferences": { "loved": [], "disliked": [], "mustInclude": [], "mustExclude": ["copenhagen_side_plank", "dead_hang", "plank", "side_plank", "wall_sit"], "notes": "" },
+  "warmupSets": false,
+  "supersets": "if_needed",
+  "optOuts": [],
+  "excludedMuscles": [],
+  "knownLifts": [],
+  "lifestyle": { "sleepStress": null, "physicalJob": null, "cardio": null },
+  "anythingElse": "",
+  "acceptedDecisions": [],
+  "overrides": { "ban": [], "pin": [], "setsDelta": [], "forcePair": [], "forbidPair": [] },
+  "consents": { "customExercises": [] }
+}

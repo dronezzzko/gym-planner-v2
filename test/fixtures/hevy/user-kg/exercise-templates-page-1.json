@@ -1,0 +1,325 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/v1/exercise_templates",
+    "query": {
+      "page": "1",
+      "pageSize": "25"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "page": 1,
+      "page_count": 2,
+      "exercise_templates": [
+        {
+          "id": "79D0BB3A",
+          "title": "Bench Press (Barbell)",
+          "type": "weight_reps",
+          "primary_muscle_group": "chest",
+          "secondary_muscle_groups": [
+            "triceps",
+            "shoulders"
+          ],
+          "equipment": "barbell",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/00251201-Barbell-Bench-Press_Chest_thumbnail@3x.jpg"
+        },
+        {
+          "id": "55E6546F",
+          "title": "Bent Over Row (Barbell)",
+          "type": "weight_reps",
+          "primary_muscle_group": "upper_back",
+          "secondary_muscle_groups": [
+            "lats",
+            "biceps",
+            "forearms"
+          ],
+          "equipment": "barbell",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/00271201-Barbell-Bent-Over-Row_Back_thumbnail@3x.jpg"
+        },
+        {
+          "id": "37FCC2BB",
+          "title": "Bicep Curl (Dumbbell)",
+          "type": "weight_reps",
+          "primary_muscle_group": "biceps",
+          "secondary_muscle_groups": [],
+          "equipment": "dumbbell",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/02941201-Dumbbell-Biceps-Curl_Upper-Arms_thumbnail@3x.jpg"
+        },
+        {
+          "id": "B5D3A742",
+          "title": "Bulgarian Split Squat (Dumbbell)",
+          "type": "weight_reps",
+          "primary_muscle_group": "quadriceps",
+          "secondary_muscle_groups": [
+            "glutes",
+            "hamstrings"
+          ],
+          "equipment": "dumbbell",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/04101201-Dumbbell-Single-Leg-Split-Squat_Thighs_thumbnail_@3x.jpg"
+        },
+        {
+          "id": "29472BE1",
+          "title": "Chest Dip (Weighted)",
+          "type": "bodyweight_weighted",
+          "primary_muscle_group": "chest",
+          "secondary_muscle_groups": [
+            "triceps",
+            "shoulders"
+          ],
+          "equipment": "machine",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/17551201-Weighted-Tricep-Dips_Upper-Arms_thumbnail_@3x.jpg"
+        },
+        {
+          "id": "7EB3F7C3",
+          "title": "Chest Press (Machine)",
+          "type": "weight_reps",
+          "primary_muscle_group": "chest",
+          "secondary_muscle_groups": [
+            "shoulders",
+            "triceps"
+          ],
+          "equipment": "machine",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/05771201-Lever-Chest-Press_Chest_thumbnail@3x.jpg"
+        },
+        {
+          "id": "E23F1F2B",
+          "title": "Climbing",
+          "type": "duration",
+          "primary_muscle_group": "cardio",
+          "secondary_muscle_groups": [],
+          "equipment": "none",
+          "is_custom": false,
+          "thumbnail_url": null
+        },
+        {
+          "id": "DCF3B31B",
+          "title": "Crunch",
+          "type": "reps_only",
+          "primary_muscle_group": "abdominals",
+          "secondary_muscle_groups": [],
+          "equipment": "none",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/02741201-Crunch-Floor-m_waist_thumbnail@3x.jpg"
+        },
+        {
+          "id": "C6272009",
+          "title": "Deadlift (Barbell)",
+          "type": "weight_reps",
+          "primary_muscle_group": "glutes",
+          "secondary_muscle_groups": [
+            "hamstrings",
+            "quadriceps",
+            "lower_back",
+            "upper_back",
+            "lats",
+            "traps"
+          ],
+          "equipment": "barbell",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/00321201-Barbell-Deadlift_Hips-FIX_thumbnail@3x.jpg"
+        },
+        {
+          "id": "F1E57334",
+          "title": "Dumbbell Row",
+          "type": "weight_reps",
+          "primary_muscle_group": "lats",
+          "secondary_muscle_groups": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ],
+          "equipment": "dumbbell",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/02921201-Dumbbell-Bent-over-Row_Back_thumbnail@3x.jpg"
+        },
+        {
+          "id": "BE640BA0",
+          "title": "Face Pull",
+          "type": "weight_reps",
+          "primary_muscle_group": "shoulders",
+          "secondary_muscle_groups": [
+            "biceps"
+          ],
+          "equipment": "machine",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/77441201-Cable-Standing-Supinated-Face-Pull-(with-rope)_Sho_thumbnail_@3x.jpg"
+        },
+        {
+          "id": "50C613D0",
+          "title": "Farmers Walk",
+          "type": "short_distance_weight",
+          "primary_muscle_group": "full_body",
+          "secondary_muscle_groups": [],
+          "equipment": "other",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/21331201-Farmers-walk_Cardio_thumbnail@3x.jpg"
+        },
+        {
+          "id": "3D0C7C75",
+          "title": "Goblet Squat",
+          "type": "weight_reps",
+          "primary_muscle_group": "quadriceps",
+          "secondary_muscle_groups": [
+            "hamstrings",
+            "glutes"
+          ],
+          "equipment": "dumbbell",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/17601201-Dumbbell-Goblet-Squat_Thighs-FIX_thumbnail_@3x.jpg"
+        },
+        {
+          "id": "F8356514",
+          "title": "Hanging Leg Raise",
+          "type": "reps_only",
+          "primary_muscle_group": "abdominals",
+          "secondary_muscle_groups": [
+            "forearms"
+          ],
+          "equipment": "none",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/04751201-Hanging-Straight-Leg-Raise_Hips-FIX_thumbnail_@3x.jpg"
+        },
+        {
+          "id": "07B38369",
+          "title": "Incline Bench Press (Dumbbell)",
+          "type": "weight_reps",
+          "primary_muscle_group": "chest",
+          "secondary_muscle_groups": [
+            "triceps",
+            "shoulders"
+          ],
+          "equipment": "dumbbell",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/03141201-Dumbbell-Incline-Bench-Press_Chest_thumbnail@3x.jpg"
+        },
+        {
+          "id": "b58f93c5-e752-4fa3-bb84-89e5dc516822",
+          "title": "Incline Cable Y Raise",
+          "type": "weight_reps",
+          "primary_muscle_group": "shoulders",
+          "secondary_muscle_groups": [
+            "upper_back",
+            "traps"
+          ],
+          "equipment": "machine",
+          "is_custom": true,
+          "thumbnail_url": null
+        },
+        {
+          "id": "F8A0FCCA",
+          "title": "Kettlebell Swing",
+          "type": "weight_reps",
+          "primary_muscle_group": "full_body",
+          "secondary_muscle_groups": [],
+          "equipment": "kettlebell",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/05491201-Kettlebell-Swing_Hips-FIX_thumbnail_@3x.jpg"
+        },
+        {
+          "id": "422B08F1",
+          "title": "Lateral Raise (Dumbbell)",
+          "type": "weight_reps",
+          "primary_muscle_group": "shoulders",
+          "secondary_muscle_groups": [],
+          "equipment": "dumbbell",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/03341201-Dumbbell-Lateral-Raise_shoulder_thumbnail@3x.jpg"
+        },
+        {
+          "id": "6A6C31A5",
+          "title": "Lat Pulldown (Cable)",
+          "type": "weight_reps",
+          "primary_muscle_group": "lats",
+          "secondary_muscle_groups": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ],
+          "equipment": "machine",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/01501201-Cable-Bar-Lateral-Pulldown_Back_thumbnail@3x.jpg"
+        },
+        {
+          "id": "75A4F6C4",
+          "title": "Leg Extension (Machine)",
+          "type": "weight_reps",
+          "primary_muscle_group": "quadriceps",
+          "secondary_muscle_groups": [],
+          "equipment": "machine",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/05851201-Lever-Leg-Extension_Thighs_thumbnail@3x.jpg"
+        },
+        {
+          "id": "C7973E0E",
+          "title": "Leg Press (Machine)",
+          "type": "weight_reps",
+          "primary_muscle_group": "quadriceps",
+          "secondary_muscle_groups": [
+            "glutes",
+            "hamstrings"
+          ],
+          "equipment": "machine",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/07391201-Sled-45-Leg-Press_Hips_thumbnail@3x.jpg"
+        },
+        {
+          "id": "B8127AD1",
+          "title": "Lying Leg Curl (Machine)",
+          "type": "weight_reps",
+          "primary_muscle_group": "hamstrings",
+          "secondary_muscle_groups": [
+            "calves"
+          ],
+          "equipment": "machine",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/05861201-Lever-Lying-Leg-Curl_Thighs_thumbnail@3x.jpg"
+        },
+        {
+          "id": "7B8D84E8",
+          "title": "Overhead Press (Barbell)",
+          "type": "weight_reps",
+          "primary_muscle_group": "shoulders",
+          "secondary_muscle_groups": [
+            "triceps",
+            "abdominals"
+          ],
+          "equipment": "barbell",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/11651201-Barbell-Standing-Military-Press-(without-rack)_Shoulders_thumbnail@3x.jpg"
+        },
+        {
+          "id": "C6C9B8A0",
+          "title": "Plank",
+          "type": "duration",
+          "primary_muscle_group": "abdominals",
+          "secondary_muscle_groups": [],
+          "equipment": "none",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/04631201-Front-Plank-m_waist_thumbnail@3x.jpg"
+        },
+        {
+          "id": "1B2B1E7C",
+          "title": "Pull Up",
+          "type": "reps_only",
+          "primary_muscle_group": "lats",
+          "secondary_muscle_groups": [
+            "upper_back",
+            "biceps",
+            "forearms"
+          ],
+          "equipment": "machine",
+          "is_custom": false,
+          "thumbnail_url": "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-thumbnails/06521201-Pull-up_Back_thumbnail@3x.jpg"
+        }
+      ]
+    }
+  }
+}

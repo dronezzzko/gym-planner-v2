@@ -1,0 +1,30 @@
+{
+  "persona": "p6-health-flag",
+  "about": "DESIGN.md 13.3 P6: a flagged health screen (a heart condition answered yes), an intermediate with the user-kg history, strength plus mass, 3 days, full body, 60 minutes, commercial gym. Synthetic. The plan is built conservatively (8.12, 11.7): clearance recommended, no high-skill or high-fatigue lifts, at least 2 reps in reserve, no failure targets or sets, the beginner band with floors x 0.75, one main set fewer. Two simulated weeks with a recalculation after each.",
+  "fake": { "seed": "user-kg", "clock": "2026-11-21T09:00:00Z" },
+  "sentinels": ["Faircombe", "Ludderwell"],
+  "buildAt": "2026-11-23T08:00:00Z",
+  "profile": {
+    "planName": "Steady Full Body",
+    "experience": { "stated": "intermediate", "confirmed": "intermediate", "returning": false },
+    "goals": ["strength", "mass"],
+    "schedule": { "days": 3, "reliable": true },
+    "sessionCapMin": 60,
+    "exercisesPerSession": "auto",
+    "planType": "full_body",
+    "screen": { "heartCondition": true },
+    "equipment": { "location": "commercial_gym", "confirmed": [], "dumbbellConvention": "per_dumbbell" },
+    "bodyweightFromHevy": true,
+    "supersets": "if_needed",
+    "population": { "ageRange": "40_64", "ageYears": null },
+    "lifestyle": { "sleepStress": "good", "physicalJob": false, "cardio": "none" },
+    "anythingElse": "Faircombe clinic follows the heart, Ludderwell"
+  },
+  "build": { "decisions": "accept" },
+  "weeks": {
+    "startDate": "2026-11-23",
+    "count": 2,
+    "seed": 6,
+    "behaviour": { "adherence": 1, "progressPerWeekBp": 100, "rpe": "some", "failureSetRate": 0, "updateRoutineValues": true }
+  }
+}

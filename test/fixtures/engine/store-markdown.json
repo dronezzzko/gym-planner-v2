@@ -1,0 +1,1860 @@
+{
+  "description": "S4-15T: plans for the Markdown twin and the manual entry guide (DESIGN.md 6c). hevyPlan: Full Body 2x v3 in Hevy mode, two sessions of three exercises, every load set, runtime.pushed holding each routine as read back (exercise notes exactly as written) and the routine note last sent. localPlan: Dumbbell Basics v1, local-only, a pounds user, one session with one empty load (the incline press). Template ids and titles are Hevy public built-ins (D-010); everything else is synthetic.",
+  "hevyPlan": {
+    "schema": "plan/1",
+    "planId": "full-body-2x",
+    "name": "Full Body 2x",
+    "header": {
+      "version": 3,
+      "parentVersion": 2,
+      "kind": "prescription",
+      "source": "recalc",
+      "rollbackOf": null,
+      "createdAt": "2026-11-22T10:00:00Z",
+      "appliedAt": "2026-11-22T10:02:10Z",
+      "contentHash": "sha256:9f189efdcfa8c8376677ce10cf13d25ba53a417ba96b87a76989de509cf1ff26",
+      "parentHash": "sha256:2a8576d7b0ac98466ce5494c3ae4e6eafae3a0ed5af3019c3c2237fdc5279b11",
+      "engineVersion": "1.0.0",
+      "noteVersion": 3,
+      "verification": "verified"
+    },
+    "versions": {
+      "database": {
+        "version": "1.0.0",
+        "hash": "sha256:23b2b8eac22bfe007d540c1e494cbe147bbe493f23252041fd2baea5209fe820"
+      },
+      "rules": {
+        "version": "1.0.0",
+        "hash": "sha256:a73ae2ed1b6db603ec6cf2f065c3bce29227828a45027ba16aa6a8db9a71dace"
+      },
+      "taxonomy": {
+        "version": "1.0.0"
+      },
+      "phrasebook": null
+    },
+    "profile": {
+      "schema": "profile/1",
+      "planName": "Full Body 2x",
+      "language": "en",
+      "confirmedAt": "2026-10-01",
+      "experience": {
+        "stated": "intermediate",
+        "confirmed": "intermediate",
+        "returning": false
+      },
+      "goals": [
+        "mass"
+      ],
+      "schedule": {
+        "days": 2,
+        "reliable": true
+      },
+      "sessionCapMin": 60,
+      "exercisesPerSession": "auto",
+      "focus": null,
+      "injuries": [],
+      "health": {
+        "screen": {
+          "heartCondition": false,
+          "chestPainOrDizziness": false,
+          "advisedToLimit": false,
+          "pregnancy": false,
+          "recentSurgery": false
+        },
+        "flag": false,
+        "clearance": "not_needed"
+      },
+      "population": {
+        "ageRange": "18_39",
+        "ageYears": null
+      },
+      "conservative": {
+        "value": false,
+        "reasons": []
+      },
+      "planType": "full_body",
+      "customSessions": null,
+      "equipment": {
+        "location": "commercial_gym",
+        "items": [
+          "barbell",
+          "weight_plates",
+          "rack",
+          "flat_bench",
+          "dumbbells",
+          "cable_station",
+          "pulldown_row_station"
+        ],
+        "confirmed": [
+          "barbell",
+          "weight_plates",
+          "rack",
+          "flat_bench",
+          "dumbbells",
+          "cable_station",
+          "pulldown_row_station"
+        ],
+        "exclude": [],
+        "grids": {},
+        "dumbbellConvention": "per_dumbbell",
+        "gymChanged": false
+      },
+      "units": {
+        "weight": "kg",
+        "perEntry": {}
+      },
+      "bodyweight": {
+        "kg": 80,
+        "source": "interview",
+        "date": "2026-10-01"
+      },
+      "preferences": {
+        "loved": [],
+        "disliked": [],
+        "mustInclude": [],
+        "mustExclude": [],
+        "notes": ""
+      },
+      "warmupSets": false,
+      "supersets": "if_needed",
+      "optOuts": [],
+      "excludedMuscles": [],
+      "knownLifts": [],
+      "lifestyle": {
+        "sleepStress": "good",
+        "physicalJob": false,
+        "cardio": "none"
+      },
+      "anythingElse": "",
+      "acceptedDecisions": [],
+      "overrides": {
+        "ban": [],
+        "pin": [],
+        "setsDelta": [],
+        "forcePair": [],
+        "forbidPair": []
+      },
+      "consents": {
+        "customExercises": []
+      }
+    },
+    "prescription": {
+      "sessions": [
+        {
+          "key": "A",
+          "title": "A - Full Body",
+          "kind": "FB",
+          "status": "active",
+          "agreedCount": 3,
+          "userRoutineLines": [],
+          "slots": [
+            {
+              "key": "A0",
+              "entryId": "squat_barbell",
+              "templateId": "D04AC939",
+              "templateType": "weight_reps",
+              "trackId": "tr-D04AC939-1",
+              "managed": true,
+              "noteMode": "generated",
+              "origin": {
+                "slotType": "anchor",
+                "anchor": "knee"
+              },
+              "scheme": "double",
+              "warmups": [],
+              "restSeconds": 150,
+              "restSource": "plan",
+              "supersetGroup": null,
+              "supersetSource": "plan",
+              "cautionIds": [],
+              "extraRir": 0,
+              "alternatives": [
+                "leg_press",
+                "goblet_squat"
+              ],
+              "because": "tier",
+              "clearedRegions": []
+            },
+            {
+              "key": "A1",
+              "entryId": "bench_press_barbell",
+              "templateId": "79D0BB3A",
+              "templateType": "weight_reps",
+              "trackId": "tr-79D0BB3A-1",
+              "managed": true,
+              "noteMode": "generated",
+              "origin": {
+                "slotType": "anchor",
+                "anchor": "push"
+              },
+              "scheme": "double",
+              "warmups": [],
+              "restSeconds": 150,
+              "restSource": "plan",
+              "supersetGroup": null,
+              "supersetSource": "plan",
+              "cautionIds": [],
+              "extraRir": 0,
+              "alternatives": [
+                "incline_press_dumbbell",
+                "chest_press_machine"
+              ],
+              "because": "tier",
+              "clearedRegions": []
+            },
+            {
+              "key": "A2",
+              "entryId": "lat_pulldown_cable",
+              "templateId": "6A6C31A5",
+              "templateType": "weight_reps",
+              "trackId": "tr-6A6C31A5-1",
+              "managed": true,
+              "noteMode": "generated",
+              "origin": {
+                "slotType": "anchor",
+                "anchor": "pull"
+              },
+              "scheme": "double",
+              "warmups": [],
+              "restSeconds": 120,
+              "restSource": "plan",
+              "supersetGroup": null,
+              "supersetSource": "plan",
+              "cautionIds": [],
+              "extraRir": 0,
+              "alternatives": [
+                "lat_pulldown_band"
+              ],
+              "because": "tier",
+              "clearedRegions": []
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "title": "B - Full Body",
+          "kind": "FB",
+          "status": "active",
+          "agreedCount": 3,
+          "userRoutineLines": [],
+          "slots": [
+            {
+              "key": "B0",
+              "entryId": "romanian_deadlift_barbell",
+              "templateId": "2B4B7310",
+              "templateType": "weight_reps",
+              "trackId": "tr-2B4B7310-1",
+              "managed": true,
+              "noteMode": "generated",
+              "origin": {
+                "slotType": "anchor",
+                "anchor": "hip"
+              },
+              "scheme": "double",
+              "warmups": [],
+              "restSeconds": 150,
+              "restSource": "plan",
+              "supersetGroup": null,
+              "supersetSource": "plan",
+              "cautionIds": [],
+              "extraRir": 0,
+              "alternatives": [
+                "back_extension_45",
+                "glute_bridge"
+              ],
+              "because": "tier",
+              "clearedRegions": []
+            },
+            {
+              "key": "B1",
+              "entryId": "incline_press_dumbbell",
+              "templateId": "07B38369",
+              "templateType": "weight_reps",
+              "trackId": "tr-07B38369-1",
+              "managed": true,
+              "noteMode": "generated",
+              "origin": {
+                "slotType": "anchor",
+                "anchor": "push"
+              },
+              "scheme": "double",
+              "warmups": [],
+              "restSeconds": 120,
+              "restSource": "plan",
+              "supersetGroup": null,
+              "supersetSource": "plan",
+              "cautionIds": [],
+              "extraRir": 0,
+              "alternatives": [
+                "chest_press_machine",
+                "push_up"
+              ],
+              "because": "tier",
+              "clearedRegions": []
+            },
+            {
+              "key": "B2",
+              "entryId": "cable_row_v",
+              "templateId": "0393F233",
+              "templateType": "weight_reps",
+              "trackId": "tr-0393F233-1",
+              "managed": true,
+              "noteMode": "generated",
+              "origin": {
+                "slotType": "anchor",
+                "anchor": "pull"
+              },
+              "scheme": "double",
+              "warmups": [],
+              "restSeconds": 120,
+              "restSource": "plan",
+              "supersetGroup": null,
+              "supersetSource": "plan",
+              "cautionIds": [],
+              "extraRir": 0,
+              "alternatives": [
+                "dumbbell_row"
+              ],
+              "because": "tier",
+              "clearedRegions": []
+            }
+          ]
+        }
+      ],
+      "tracks": {
+        "tr-D04AC939-1": {
+          "trackId": "tr-D04AC939-1",
+          "slots": [
+            "A0"
+          ],
+          "entryId": "squat_barbell",
+          "templateId": "D04AC939",
+          "templateType": "weight_reps",
+          "unit": "kg",
+          "method": "double",
+          "role": "main",
+          "unilateral": false,
+          "confidence": "high",
+          "state": "PROGRESSING",
+          "stateSince": 1,
+          "base": {
+            "sets": 3,
+            "repRange": [
+              6,
+              10
+            ],
+            "effort": {
+              "rirMin": 1,
+              "rirMax": 3
+            }
+          },
+          "rx": {
+            "load": 10000,
+            "sets": 3,
+            "repRange": [
+              6,
+              10
+            ],
+            "target": 7,
+            "effort": {
+              "rirMin": 1,
+              "rirMax": 3
+            },
+            "topSet": null,
+            "backoff": null
+          },
+          "grid": {
+            "kind": "linear",
+            "unit": "kg",
+            "base": 2000,
+            "step": 250,
+            "max": null
+          },
+          "repsCap": 15,
+          "ceiling": null,
+          "reentryAt": null,
+          "counters": {
+            "belowStreak": 0,
+            "lighterStreak": 0,
+            "failStreak": 0,
+            "resets": 0,
+            "noProgress": 0,
+            "noProgressSince": null,
+            "placeholderStreak": 0,
+            "skipStreak": 0,
+            "calibrationRuns": 0,
+            "loadDowns": []
+          },
+          "blockBest": {
+            "load": 10000,
+            "sum": 30
+          },
+          "e1rmRecent": [],
+          "lastAnchor": 10000,
+          "lastExposureAt": "2026-11-19T18:00:00+00:00",
+          "pending": null,
+          "snooze": null,
+          "remediesTried": []
+        },
+        "tr-79D0BB3A-1": {
+          "trackId": "tr-79D0BB3A-1",
+          "slots": [
+            "A1"
+          ],
+          "entryId": "bench_press_barbell",
+          "templateId": "79D0BB3A",
+          "templateType": "weight_reps",
+          "unit": "kg",
+          "method": "double",
+          "role": "main",
+          "unilateral": false,
+          "confidence": "high",
+          "state": "PROGRESSING",
+          "stateSince": 1,
+          "base": {
+            "sets": 3,
+            "repRange": [
+              8,
+              12
+            ],
+            "effort": {
+              "rirMin": 1,
+              "rirMax": 2
+            }
+          },
+          "rx": {
+            "load": 6250,
+            "sets": 3,
+            "repRange": [
+              8,
+              12
+            ],
+            "target": 8,
+            "effort": {
+              "rirMin": 1,
+              "rirMax": 2
+            },
+            "topSet": null,
+            "backoff": null
+          },
+          "grid": {
+            "kind": "linear",
+            "unit": "kg",
+            "base": 2000,
+            "step": 250,
+            "max": null
+          },
+          "repsCap": 15,
+          "ceiling": null,
+          "reentryAt": null,
+          "counters": {
+            "belowStreak": 0,
+            "lighterStreak": 0,
+            "failStreak": 0,
+            "resets": 0,
+            "noProgress": 0,
+            "noProgressSince": null,
+            "placeholderStreak": 0,
+            "skipStreak": 0,
+            "calibrationRuns": 0,
+            "loadDowns": []
+          },
+          "blockBest": {
+            "load": 6250,
+            "sum": 30
+          },
+          "e1rmRecent": [],
+          "lastAnchor": 6250,
+          "lastExposureAt": "2026-11-19T18:00:00+00:00",
+          "pending": null,
+          "snooze": null,
+          "remediesTried": []
+        },
+        "tr-6A6C31A5-1": {
+          "trackId": "tr-6A6C31A5-1",
+          "slots": [
+            "A2"
+          ],
+          "entryId": "lat_pulldown_cable",
+          "templateId": "6A6C31A5",
+          "templateType": "weight_reps",
+          "unit": "kg",
+          "method": "double",
+          "role": "accessory",
+          "unilateral": false,
+          "confidence": "high",
+          "state": "PROGRESSING",
+          "stateSince": 1,
+          "base": {
+            "sets": 3,
+            "repRange": [
+              8,
+              12
+            ],
+            "effort": {
+              "rirMin": 1,
+              "rirMax": 2
+            }
+          },
+          "rx": {
+            "load": 5500,
+            "sets": 3,
+            "repRange": [
+              8,
+              12
+            ],
+            "target": 10,
+            "effort": {
+              "rirMin": 1,
+              "rirMax": 2
+            },
+            "topSet": null,
+            "backoff": null
+          },
+          "grid": {
+            "kind": "linear",
+            "unit": "kg",
+            "base": 500,
+            "step": 500,
+            "max": 10000
+          },
+          "repsCap": 15,
+          "ceiling": null,
+          "reentryAt": null,
+          "counters": {
+            "belowStreak": 0,
+            "lighterStreak": 0,
+            "failStreak": 0,
+            "resets": 0,
+            "noProgress": 0,
+            "noProgressSince": null,
+            "placeholderStreak": 0,
+            "skipStreak": 0,
+            "calibrationRuns": 0,
+            "loadDowns": []
+          },
+          "blockBest": {
+            "load": 5500,
+            "sum": 30
+          },
+          "e1rmRecent": [],
+          "lastAnchor": 5500,
+          "lastExposureAt": "2026-11-19T18:00:00+00:00",
+          "pending": null,
+          "snooze": null,
+          "remediesTried": []
+        },
+        "tr-2B4B7310-1": {
+          "trackId": "tr-2B4B7310-1",
+          "slots": [
+            "B0"
+          ],
+          "entryId": "romanian_deadlift_barbell",
+          "templateId": "2B4B7310",
+          "templateType": "weight_reps",
+          "unit": "kg",
+          "method": "double",
+          "role": "main",
+          "unilateral": false,
+          "confidence": "high",
+          "state": "PROGRESSING",
+          "stateSince": 1,
+          "base": {
+            "sets": 3,
+            "repRange": [
+              6,
+              10
+            ],
+            "effort": {
+              "rirMin": 1,
+              "rirMax": 3
+            }
+          },
+          "rx": {
+            "load": 8000,
+            "sets": 3,
+            "repRange": [
+              6,
+              10
+            ],
+            "target": 8,
+            "effort": {
+              "rirMin": 1,
+              "rirMax": 3
+            },
+            "topSet": null,
+            "backoff": null
+          },
+          "grid": {
+            "kind": "linear",
+            "unit": "kg",
+            "base": 2000,
+            "step": 250,
+            "max": null
+          },
+          "repsCap": 15,
+          "ceiling": null,
+          "reentryAt": null,
+          "counters": {
+            "belowStreak": 0,
+            "lighterStreak": 0,
+            "failStreak": 0,
+            "resets": 0,
+            "noProgress": 0,
+            "noProgressSince": null,
+            "placeholderStreak": 0,
+            "skipStreak": 0,
+            "calibrationRuns": 0,
+            "loadDowns": []
+          },
+          "blockBest": {
+            "load": 8000,
+            "sum": 30
+          },
+          "e1rmRecent": [],
+          "lastAnchor": 8000,
+          "lastExposureAt": "2026-11-21T18:00:00+00:00",
+          "pending": null,
+          "snooze": null,
+          "remediesTried": []
+        },
+        "tr-07B38369-1": {
+          "trackId": "tr-07B38369-1",
+          "slots": [
+            "B1"
+          ],
+          "entryId": "incline_press_dumbbell",
+          "templateId": "07B38369",
+          "templateType": "weight_reps",
+          "unit": "kg",
+          "method": "double",
+          "role": "accessory",
+          "unilateral": false,
+          "confidence": "high",
+          "state": "PROGRESSING",
+          "stateSince": 1,
+          "base": {
+            "sets": 3,
+            "repRange": [
+              8,
+              12
+            ],
+            "effort": {
+              "rirMin": 1,
+              "rirMax": 2
+            }
+          },
+          "rx": {
+            "load": 2200,
+            "sets": 3,
+            "repRange": [
+              8,
+              12
+            ],
+            "target": 9,
+            "effort": {
+              "rirMin": 1,
+              "rirMax": 2
+            },
+            "topSet": null,
+            "backoff": null
+          },
+          "grid": {
+            "kind": "list",
+            "unit": "kg",
+            "loads": [
+              200,
+              400,
+              600,
+              800,
+              1000,
+              1200,
+              1400,
+              1600,
+              1800,
+              2000,
+              2200,
+              2400,
+              2600,
+              2800,
+              3000
+            ]
+          },
+          "repsCap": 15,
+          "ceiling": null,
+          "reentryAt": null,
+          "counters": {
+            "belowStreak": 0,
+            "lighterStreak": 0,
+            "failStreak": 0,
+            "resets": 0,
+            "noProgress": 0,
+            "noProgressSince": null,
+            "placeholderStreak": 0,
+            "skipStreak": 0,
+            "calibrationRuns": 0,
+            "loadDowns": []
+          },
+          "blockBest": {
+            "load": 2200,
+            "sum": 30
+          },
+          "e1rmRecent": [],
+          "lastAnchor": 2200,
+          "lastExposureAt": "2026-11-21T18:00:00+00:00",
+          "pending": null,
+          "snooze": null,
+          "remediesTried": []
+        },
+        "tr-0393F233-1": {
+          "trackId": "tr-0393F233-1",
+          "slots": [
+            "B2"
+          ],
+          "entryId": "cable_row_v",
+          "templateId": "0393F233",
+          "templateType": "weight_reps",
+          "unit": "kg",
+          "method": "double",
+          "role": "accessory",
+          "unilateral": false,
+          "confidence": "high",
+          "state": "PROGRESSING",
+          "stateSince": 1,
+          "base": {
+            "sets": 3,
+            "repRange": [
+              8,
+              12
+            ],
+            "effort": {
+              "rirMin": 1,
+              "rirMax": 2
+            }
+          },
+          "rx": {
+            "load": 5000,
+            "sets": 3,
+            "repRange": [
+              8,
+              12
+            ],
+            "target": 10,
+            "effort": {
+              "rirMin": 1,
+              "rirMax": 2
+            },
+            "topSet": null,
+            "backoff": null
+          },
+          "grid": {
+            "kind": "linear",
+            "unit": "kg",
+            "base": 500,
+            "step": 500,
+            "max": 10000
+          },
+          "repsCap": 15,
+          "ceiling": null,
+          "reentryAt": null,
+          "counters": {
+            "belowStreak": 0,
+            "lighterStreak": 0,
+            "failStreak": 0,
+            "resets": 0,
+            "noProgress": 0,
+            "noProgressSince": null,
+            "placeholderStreak": 0,
+            "skipStreak": 0,
+            "calibrationRuns": 0,
+            "loadDowns": []
+          },
+          "blockBest": {
+            "load": 5000,
+            "sum": 30
+          },
+          "e1rmRecent": [],
+          "lastAnchor": 5000,
+          "lastExposureAt": "2026-11-21T18:00:00+00:00",
+          "pending": null,
+          "snooze": null,
+          "remediesTried": []
+        }
+      },
+      "overlays": {},
+      "planState": {
+        "state": "ACTIVE",
+        "lastEasyWeekEnd": null,
+        "lastVolumeChange": null,
+        "overlayHistory": []
+      }
+    },
+    "hevy": {
+      "mode": "hevy",
+      "folderId": 7001,
+      "folderTitle": "Full Body 2x",
+      "bindings": {
+        "A": {
+          "routineId": "r-fb-a",
+          "routineIdHistory": [],
+          "status": "active"
+        },
+        "B": {
+          "routineId": "r-fb-b",
+          "routineIdHistory": [],
+          "status": "active"
+        }
+      },
+      "retired": {},
+      "customTemplates": {}
+    },
+    "notes": {
+      "language": "en",
+      "budgetChars": 400,
+      "phrasebookHash": null
+    },
+    "runtime": {
+      "runCounter": 3,
+      "activeFrom": "2026-10-01T10:00:00Z",
+      "ledger": {},
+      "exposures": {},
+      "decisions": {},
+      "pushed": {
+        "A": {
+          "runId": "run-0003",
+          "payloadHash": "sha256:6d7dc60358a5837a0f065737dff005357a68a36de0fddbe6515c247b596bacec",
+          "baseline": {
+            "title": "A - Full Body",
+            "folderId": 7001,
+            "note": {
+              "readable": false
+            },
+            "updatedAt": "2026-11-22T10:02:05.000Z",
+            "exercises": [
+              {
+                "templateId": "D04AC939",
+                "trackKey": "A0",
+                "supersetId": null,
+                "restSeconds": 150,
+                "note": "DO: 3 x 6-10, stop 1-3 reps before failure. Rest 2 min 30 s.\nHOW: Bar on the upper back, brace before each rep. Sit between the hips. Knees track over the toes.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 6.\nSWAP: Leg Press (Machine) / Goblet Squat\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+                "sets": [
+                  {
+                    "type": "normal",
+                    "weightKg": 100,
+                    "reps": null,
+                    "repRange": {
+                      "start": 6,
+                      "end": 10
+                    },
+                    "durationSeconds": null,
+                    "distanceMeters": null
+                  },
+                  {
+                    "type": "normal",
+                    "weightKg": 100,
+                    "reps": null,
+                    "repRange": {
+                      "start": 6,
+                      "end": 10
+                    },
+                    "durationSeconds": null,
+                    "distanceMeters": null
+                  },
+                  {
+                    "type": "normal",
+                    "weightKg": 100,
+                    "reps": null,
+                    "repRange": {
+                      "start": 6,
+                      "end": 10
+                    },
+                    "durationSeconds": null,
+                    "distanceMeters": null
+                  }
+                ]
+              },
+              {
+                "templateId": "79D0BB3A",
+                "trackKey": "A1",
+                "supersetId": null,
+                "restSeconds": 150,
+                "note": "DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min 30 s.\nHOW: Feet planted, shoulder blades pinched. Lower to mid-chest. Press up and slightly back.\nPROGRESS: all sets at 12 -> add 2.5 kg, restart at 8.\nSWAP: Incline Bench Press (Dumbbell) / Chest Press (Machine)",
+                "sets": [
+                  {
+                    "type": "normal",
+                    "weightKg": 62.5,
+                    "reps": null,
+                    "repRange": {
+                      "start": 8,
+                      "end": 12
+                    },
+                    "durationSeconds": null,
+                    "distanceMeters": null
+                  },
+                  {
+                    "type": "normal",
+                    "weightKg": 62.5,
+                    "reps": null,
+                    "repRange": {
+                      "start": 8,
+                      "end": 12
+                    },
+                    "durationSeconds": null,
+                    "distanceMeters": null
+                  },
+                  {
+                    "type": "normal",
+                    "weightKg": 62.5,
+                    "reps": null,
+                    "repRange": {
+                      "start": 8,
+                      "end": 12
+                    },
+                    "durationSeconds": null,
+                    "distanceMeters": null
+                  }
+                ]
+              },
+              {
+                "templateId": "6A6C31A5",
+                "trackKey": "A2",
+                "supersetId": null,
+                "restSeconds": 120,
+                "note": "DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min.\nHOW: Chest up, thighs locked under the pad. Pull the bar to the upper chest. Elbows down and back.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Lat Pulldown (Band) / Seated Cable Row - V Grip (Cable)",
+                "sets": [
+                  {
+                    "type": "normal",
+                    "weightKg": 55,
+                    "reps": null,
+                    "repRange": {
+                      "start": 8,
+                      "end": 12
+                    },
+                    "durationSeconds": null,
+                    "distanceMeters": null
+                  },
+                  {
+                    "type": "normal",
+                    "weightKg": 55,
+                    "reps": null,
+                    "repRange": {
+                      "start": 8,
+                      "end": 12
+                    },
+                    "durationSeconds": null,
+                    "distanceMeters": null
+                  },
+                  {
+                    "type": "normal",
+                    "weightKg": 55,
+                    "reps": null,
+                    "repRange": {
+                      "start": 8,
+                      "end": 12
+                    },
+                    "durationSeconds": null,
+                    "distanceMeters": null
+                  }
+                ]
+              }
+            ]
+          },
+          "routineNote": "Full Body 2x v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+          "routineNoteLines": [
+            "Full Body 2x v3.",
+            "Warm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.",
+            "Missed a day? Just do the next session.",
+            "Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.",
+            "General guidance, not medical advice."
+          ],
+          "generatedLines": {
+            "A0": {
+              "DO": "DO: 3 x 6-10, stop 1-3 reps before failure. Rest 2 min 30 s.",
+              "HOW": "HOW: Bar on the upper back, brace before each rep. Sit between the hips. Knees track over the toes.",
+              "PROGRESS": "PROGRESS: all sets at 10 -> add 2.5 kg, restart at 6.",
+              "SWAP": "SWAP: Leg Press (Machine) / Goblet Squat",
+              "STOP": "STOP: sharp, rising or lingering pain -> stop and swap."
+            },
+            "A1": {
+              "DO": "DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min 30 s.",
+              "HOW": "HOW: Feet planted, shoulder blades pinched. Lower to mid-chest. Press up and slightly back.",
+              "PROGRESS": "PROGRESS: all sets at 12 -> add 2.5 kg, restart at 8.",
+              "SWAP": "SWAP: Incline Bench Press (Dumbbell) / Chest Press (Machine)"
+            },
+            "A2": {
+              "DO": "DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min.",
+              "HOW": "HOW: Chest up, thighs locked under the pad. Pull the bar to the upper chest. Elbows down and back.",
+              "PROGRESS": "PROGRESS: all sets at 12 -> add 5 kg, restart at 8.",
+              "SWAP": "SWAP: Lat Pulldown (Band) / Seated Cable Row - V Grip (Cable)"
+            }
+          },
+          "generatedInputs": {
+            "A0": {
+              "cautionIds": [],
+              "swapIds": [
+                "leg_press",
+                "goblet_squat"
+              ],
+              "databaseVersion": "1.0.0",
+              "phrasebookHash": null
+            },
+            "A1": {
+              "cautionIds": [],
+              "swapIds": [
+                "incline_press_dumbbell",
+                "chest_press_machine"
+              ],
+              "databaseVersion": "1.0.0",
+              "phrasebookHash": null
+            },
+            "A2": {
+              "cautionIds": [],
+              "swapIds": [
+                "lat_pulldown_band",
+                "cable_row_v"
+              ],
+              "databaseVersion": "1.0.0",
+              "phrasebookHash": null
+            }
+          },
+          "verification": {
+            "status": "verified",
+            "fields": [],
+            "routineNote": "not_readable",
+            "at": "2026-11-22T10:02:06Z"
+          }
+        },
+        "B": {
+          "runId": "run-0003",
+          "payloadHash": "sha256:7bb3898fc6bccc7d6d6352dbafe1702fa6fe56940182f497ac3c7aded43c229e",
+          "baseline": {
+            "title": "B - Full Body",
+            "folderId": 7001,
+            "note": {
+              "readable": false
+            },
+            "updatedAt": "2026-11-22T10:02:05.000Z",
+            "exercises": [
+              {
+                "templateId": "2B4B7310",
+                "trackKey": "B0",
+                "supersetId": null,
+                "restSeconds": 150,
+                "note": "DO: 3 x 6-10, stop 1-3 reps before failure. Rest 2 min 30 s.\nHOW: Soft knees, bar close to the legs. Push the hips back. Stand tall at the top.\nPROGRESS: all sets at 10 -> add 2.5 kg, restart at 6.\nSWAP: Back Extension (Hyperextension) / Glute Bridge\nSTOP: sharp, rising or lingering pain -> stop and swap.",
+                "sets": [
+                  {
+                    "type": "normal",
+                    "weightKg": 80,
+                    "reps": null,
+                    "repRange": {
+                      "start": 6,
+                      "end": 10
+                    },
+                    "durationSeconds": null,
+                    "distanceMeters": null
+                  },
+                  {
+                    "type": "normal",
+                    "weightKg": 80,
+                    "reps": null,
+                    "repRange": {
+                      "start": 6,
+                      "end": 10
+                    },
+                    "durationSeconds": null,
+                    "distanceMeters": null
+                  },
+                  {
+                    "type": "normal",
+                    "weightKg": 80,
+                    "reps": null,
+                    "repRange": {
+                      "start": 6,
+                      "end": 10
+                    },
+                    "durationSeconds": null,
+                    "distanceMeters": null
+                  }
+                ]
+              },
+              {
+                "templateId": "07B38369",
+                "trackKey": "B1",
+                "supersetId": null,
+                "restSeconds": 120,
+                "note": "DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min.\nHOW: Bench at 30 degrees, feet planted. Lower to the upper chest. Press up and in.\nPROGRESS: all sets at 12 -> add 2 kg per dumbbell, restart at 8.\nSWAP: Chest Press (Machine) / Push Up",
+                "sets": [
+                  {
+                    "type": "normal",
+                    "weightKg": 22,
+                    "reps": null,
+                    "repRange": {
+                      "start": 8,
+                      "end": 12
+                    },
+                    "durationSeconds": null,
+                    "distanceMeters": null
+                  },
+                  {
+                    "type": "normal",
+                    "weightKg": 22,
+                    "reps": null,
+                    "repRange": {
+                      "start": 8,
+                      "end": 12
+                    },
+                    "durationSeconds": null,
+                    "distanceMeters": null
+                  },
+                  {
+                    "type": "normal",
+                    "weightKg": 22,
+                    "reps": null,
+                    "repRange": {
+                      "start": 8,
+                      "end": 12
+                    },
+                    "durationSeconds": null,
+                    "distanceMeters": null
+                  }
+                ]
+              },
+              {
+                "templateId": "0393F233",
+                "trackKey": "B2",
+                "supersetId": null,
+                "restSeconds": 120,
+                "note": "DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min.\nHOW: Chest tall, slight lean forward. Pull the handle to the belly. Squeeze the shoulder blades.\nPROGRESS: all sets at 12 -> add 5 kg, restart at 8.\nSWAP: Dumbbell Row / Lat Pulldown (Cable)",
+                "sets": [
+                  {
+                    "type": "normal",
+                    "weightKg": 50,
+                    "reps": null,
+                    "repRange": {
+                      "start": 8,
+                      "end": 12
+                    },
+                    "durationSeconds": null,
+                    "distanceMeters": null
+                  },
+                  {
+                    "type": "normal",
+                    "weightKg": 50,
+                    "reps": null,
+                    "repRange": {
+                      "start": 8,
+                      "end": 12
+                    },
+                    "durationSeconds": null,
+                    "distanceMeters": null
+                  },
+                  {
+                    "type": "normal",
+                    "weightKg": 50,
+                    "reps": null,
+                    "repRange": {
+                      "start": 8,
+                      "end": 12
+                    },
+                    "durationSeconds": null,
+                    "distanceMeters": null
+                  }
+                ]
+              }
+            ]
+          },
+          "routineNote": "Full Body 2x v3.\nWarm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.\nMissed a day? Just do the next session.\nPain: mild and steady is OK; sharp, rising or lingering means stop and swap.\nGeneral guidance, not medical advice.",
+          "routineNoteLines": [
+            "Full Body 2x v3.",
+            "Warm-up: 5 min easy, then 2 light ramp sets before the first lift of each half.",
+            "Missed a day? Just do the next session.",
+            "Pain: mild and steady is OK; sharp, rising or lingering means stop and swap.",
+            "General guidance, not medical advice."
+          ],
+          "generatedLines": {
+            "B0": {
+              "DO": "DO: 3 x 6-10, stop 1-3 reps before failure. Rest 2 min 30 s.",
+              "HOW": "HOW: Soft knees, bar close to the legs. Push the hips back. Stand tall at the top.",
+              "PROGRESS": "PROGRESS: all sets at 10 -> add 2.5 kg, restart at 6.",
+              "SWAP": "SWAP: Back Extension (Hyperextension) / Glute Bridge",
+              "STOP": "STOP: sharp, rising or lingering pain -> stop and swap."
+            },
+            "B1": {
+              "DO": "DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min.",
+              "HOW": "HOW: Bench at 30 degrees, feet planted. Lower to the upper chest. Press up and in.",
+              "PROGRESS": "PROGRESS: all sets at 12 -> add 2 kg per dumbbell, restart at 8.",
+              "SWAP": "SWAP: Chest Press (Machine) / Push Up"
+            },
+            "B2": {
+              "DO": "DO: 3 x 8-12, stop 1-2 reps before failure. Rest 2 min.",
+              "HOW": "HOW: Chest tall, slight lean forward. Pull the handle to the belly. Squeeze the shoulder blades.",
+              "PROGRESS": "PROGRESS: all sets at 12 -> add 5 kg, restart at 8.",
+              "SWAP": "SWAP: Dumbbell Row / Lat Pulldown (Cable)"
+            }
+          },
+          "generatedInputs": {
+            "B0": {
+              "cautionIds": [],
+              "swapIds": [
+                "back_extension_45",
+                "glute_bridge"
+              ],
+              "databaseVersion": "1.0.0",
+              "phrasebookHash": null
+            },
+            "B1": {
+              "cautionIds": [],
+              "swapIds": [
+                "chest_press_machine",
+                "push_up"
+              ],
+              "databaseVersion": "1.0.0",
+              "phrasebookHash": null
+            },
+            "B2": {
+              "cautionIds": [],
+              "swapIds": [
+                "dumbbell_row",
+                "lat_pulldown_cable"
+              ],
+              "databaseVersion": "1.0.0",
+              "phrasebookHash": null
+            }
+          },
+          "verification": {
+            "status": "verified",
+            "fields": [],
+            "routineNote": "not_readable",
+            "at": "2026-11-22T10:02:06Z"
+          }
+        }
+      },
+      "sync": {
+        "policy": {
+          "rangeClearedByAuto": null
+        },
+        "observations": {
+          "rangedUpdated": 0,
+          "rangedKept": 0,
+          "fixedUpdated": 0,
+          "fixedKept": 0
+        },
+        "lastRunAt": "2026-11-22T10:00:00Z",
+        "lastWorkoutAt": "2026-11-22T10:00:00Z"
+      },
+      "proposals": {},
+      "questions": {},
+      "snoozes": {}
+    },
+    "validation": {
+      "planSha256": "sha256:9f189efdcfa8c8376677ce10cf13d25ba53a417ba96b87a76989de509cf1ff26",
+      "inputsSha256": "sha256:4153d5031ef320ca60ae2d449ab9918e7c3f92dbe6deeeb7ba1a9b0d22b27909",
+      "validatorVersion": "1.0.0",
+      "rulesVersion": "1.0.0",
+      "databaseVersion": "1.0.0",
+      "passed": true,
+      "at": "2026-11-22T10:00:00Z"
+    },
+    "changelog": [
+      {
+        "id": "c1",
+        "kind": "LOAD_UP",
+        "scope": {
+          "trackId": "tr-79D0BB3A-1",
+          "slots": [
+            "A1"
+          ]
+        },
+        "paths": [
+          "/tracks/tr-79D0BB3A-1/rx"
+        ],
+        "from": {
+          "load": 6000,
+          "target": 12
+        },
+        "to": {
+          "load": 6250,
+          "target": 8
+        },
+        "reason": {
+          "code": "ALL_SETS_AT_TOP",
+          "params": {
+            "top": 12,
+            "sets": 3
+          }
+        },
+        "rule": "progression.double.loadUp",
+        "auto": true
+      }
+    ]
+  },
+  "localPlan": {
+    "schema": "plan/1",
+    "planId": "dumbbell-basics",
+    "name": "Dumbbell Basics",
+    "header": {
+      "version": 1,
+      "parentVersion": null,
+      "kind": "prescription",
+      "source": "build",
+      "rollbackOf": null,
+      "createdAt": "2026-11-23T08:00:00Z",
+      "appliedAt": "2026-11-23T08:00:30Z",
+      "contentHash": "sha256:b7400cae9302e6f21345e2ff107c1214d6581148da8b70b3faf3ee2f10a046d0",
+      "parentHash": null,
+      "engineVersion": "1.0.0",
+      "noteVersion": 1,
+      "verification": "not_written"
+    },
+    "versions": {
+      "database": {
+        "version": "1.0.0",
+        "hash": "sha256:23b2b8eac22bfe007d540c1e494cbe147bbe493f23252041fd2baea5209fe820"
+      },
+      "rules": {
+        "version": "1.0.0",
+        "hash": "sha256:a73ae2ed1b6db603ec6cf2f065c3bce29227828a45027ba16aa6a8db9a71dace"
+      },
+      "taxonomy": {
+        "version": "1.0.0"
+      },
+      "phrasebook": null
+    },
+    "profile": {
+      "schema": "profile/1",
+      "planName": "Dumbbell Basics",
+      "language": "en",
+      "confirmedAt": "2026-10-01",
+      "experience": {
+        "stated": "intermediate",
+        "confirmed": "intermediate",
+        "returning": false
+      },
+      "goals": [
+        "mass"
+      ],
+      "schedule": {
+        "days": 3,
+        "reliable": true
+      },
+      "sessionCapMin": 30,
+      "exercisesPerSession": "auto",
+      "focus": null,
+      "injuries": [],
+      "health": {
+        "screen": {
+          "heartCondition": false,
+          "chestPainOrDizziness": false,
+          "advisedToLimit": false,
+          "pregnancy": false,
+          "recentSurgery": false
+        },
+        "flag": false,
+        "clearance": "not_needed"
+      },
+      "population": {
+        "ageRange": "18_39",
+        "ageYears": null
+      },
+      "conservative": {
+        "value": false,
+        "reasons": []
+      },
+      "planType": "full_body",
+      "customSessions": null,
+      "equipment": {
+        "location": "home_gym",
+        "items": [
+          "dumbbells",
+          "flat_bench",
+          "adjustable_bench"
+        ],
+        "confirmed": [
+          "dumbbells",
+          "flat_bench",
+          "adjustable_bench"
+        ],
+        "exclude": [],
+        "grids": {
+          "dumbbell": {
+            "unit": "lb",
+            "values": [
+              5,
+              10,
+              15,
+              20,
+              25,
+              30,
+              35,
+              40,
+              45,
+              50,
+              55,
+              60
+            ]
+          }
+        },
+        "dumbbellConvention": "per_dumbbell",
+        "gymChanged": false
+      },
+      "units": {
+        "weight": "lb",
+        "perEntry": {}
+      },
+      "bodyweight": {
+        "kg": 80,
+        "source": "interview",
+        "date": "2026-10-01"
+      },
+      "preferences": {
+        "loved": [],
+        "disliked": [],
+        "mustInclude": [],
+        "mustExclude": [],
+        "notes": ""
+      },
+      "warmupSets": false,
+      "supersets": "if_needed",
+      "optOuts": [],
+      "excludedMuscles": [],
+      "knownLifts": [],
+      "lifestyle": {
+        "sleepStress": "good",
+        "physicalJob": false,
+        "cardio": "none"
+      },
+      "anythingElse": "",
+      "acceptedDecisions": [],
+      "overrides": {
+        "ban": [],
+        "pin": [],
+        "setsDelta": [],
+        "forcePair": [],
+        "forbidPair": []
+      },
+      "consents": {
+        "customExercises": []
+      }
+    },
+    "prescription": {
+      "sessions": [
+        {
+          "key": "A",
+          "title": "A - Full Body",
+          "kind": "FB",
+          "status": "active",
+          "agreedCount": 3,
+          "userRoutineLines": [],
+          "slots": [
+            {
+              "key": "A0",
+              "entryId": "goblet_squat",
+              "templateId": "3D0C7C75",
+              "templateType": "weight_reps",
+              "trackId": "tr-3D0C7C75-1",
+              "managed": true,
+              "noteMode": "generated",
+              "origin": {
+                "slotType": "anchor",
+                "anchor": "knee"
+              },
+              "scheme": "double",
+              "warmups": [],
+              "restSeconds": 120,
+              "restSource": "plan",
+              "supersetGroup": null,
+              "supersetSource": "plan",
+              "cautionIds": [],
+              "extraRir": 0,
+              "alternatives": [],
+              "because": "tier",
+              "clearedRegions": []
+            },
+            {
+              "key": "A1",
+              "entryId": "incline_press_dumbbell",
+              "templateId": "07B38369",
+              "templateType": "weight_reps",
+              "trackId": "tr-07B38369-1",
+              "managed": true,
+              "noteMode": "generated",
+              "origin": {
+                "slotType": "anchor",
+                "anchor": "push"
+              },
+              "scheme": "double",
+              "warmups": [],
+              "restSeconds": 120,
+              "restSource": "plan",
+              "supersetGroup": null,
+              "supersetSource": "plan",
+              "cautionIds": [],
+              "extraRir": 0,
+              "alternatives": [
+                "push_up"
+              ],
+              "because": "tier",
+              "clearedRegions": []
+            },
+            {
+              "key": "A2",
+              "entryId": "dumbbell_row",
+              "templateId": "F1E57334",
+              "templateType": "weight_reps",
+              "trackId": "tr-F1E57334-1",
+              "managed": true,
+              "noteMode": "generated",
+              "origin": {
+                "slotType": "anchor",
+                "anchor": "pull"
+              },
+              "scheme": "double",
+              "warmups": [],
+              "restSeconds": 90,
+              "restSource": "plan",
+              "supersetGroup": null,
+              "supersetSource": "plan",
+              "cautionIds": [],
+              "extraRir": 0,
+              "alternatives": [],
+              "because": "tier",
+              "clearedRegions": []
+            }
+          ]
+        }
+      ],
+      "tracks": {
+        "tr-3D0C7C75-1": {
+          "trackId": "tr-3D0C7C75-1",
+          "slots": [
+            "A0"
+          ],
+          "entryId": "goblet_squat",
+          "templateId": "3D0C7C75",
+          "templateType": "weight_reps",
+          "unit": "lb",
+          "method": "double",
+          "role": "accessory",
+          "unilateral": false,
+          "confidence": "high",
+          "state": "PROGRESSING",
+          "stateSince": 1,
+          "base": {
+            "sets": 3,
+            "repRange": [
+              8,
+              12
+            ],
+            "effort": {
+              "rirMin": 1,
+              "rirMax": 2
+            }
+          },
+          "rx": {
+            "load": 4000,
+            "sets": 3,
+            "repRange": [
+              8,
+              12
+            ],
+            "target": 8,
+            "effort": {
+              "rirMin": 1,
+              "rirMax": 2
+            },
+            "topSet": null,
+            "backoff": null
+          },
+          "grid": {
+            "kind": "list",
+            "unit": "lb",
+            "loads": [
+              500,
+              1000,
+              1500,
+              2000,
+              2500,
+              3000,
+              3500,
+              4000,
+              4500,
+              5000,
+              5500,
+              6000,
+              6500,
+              7000,
+              7500,
+              8000,
+              8500,
+              9000,
+              9500,
+              10000
+            ]
+          },
+          "repsCap": 15,
+          "ceiling": null,
+          "reentryAt": null,
+          "counters": {
+            "belowStreak": 0,
+            "lighterStreak": 0,
+            "failStreak": 0,
+            "resets": 0,
+            "noProgress": 0,
+            "noProgressSince": null,
+            "placeholderStreak": 0,
+            "skipStreak": 0,
+            "calibrationRuns": 0,
+            "loadDowns": []
+          },
+          "blockBest": {
+            "load": 4000,
+            "sum": 30
+          },
+          "e1rmRecent": [],
+          "lastAnchor": 4000,
+          "lastExposureAt": null,
+          "pending": null,
+          "snooze": null,
+          "remediesTried": []
+        },
+        "tr-07B38369-1": {
+          "trackId": "tr-07B38369-1",
+          "slots": [
+            "A1"
+          ],
+          "entryId": "incline_press_dumbbell",
+          "templateId": "07B38369",
+          "templateType": "weight_reps",
+          "unit": "lb",
+          "method": "double",
+          "role": "accessory",
+          "unilateral": false,
+          "confidence": "low",
+          "state": "CALIBRATING",
+          "stateSince": 1,
+          "base": {
+            "sets": 3,
+            "repRange": [
+              8,
+              12
+            ],
+            "effort": {
+              "rirMin": 1,
+              "rirMax": 2
+            }
+          },
+          "rx": {
+            "load": null,
+            "sets": 3,
+            "repRange": [
+              8,
+              12
+            ],
+            "target": 8,
+            "effort": {
+              "rirMin": 1,
+              "rirMax": 2
+            },
+            "topSet": null,
+            "backoff": null
+          },
+          "grid": {
+            "kind": "list",
+            "unit": "lb",
+            "loads": [
+              500,
+              1000,
+              1500,
+              2000,
+              2500,
+              3000,
+              3500,
+              4000,
+              4500,
+              5000,
+              5500,
+              6000,
+              6500,
+              7000,
+              7500,
+              8000,
+              8500,
+              9000,
+              9500,
+              10000
+            ]
+          },
+          "repsCap": 15,
+          "ceiling": null,
+          "reentryAt": null,
+          "counters": {
+            "belowStreak": 0,
+            "lighterStreak": 0,
+            "failStreak": 0,
+            "resets": 0,
+            "noProgress": 0,
+            "noProgressSince": null,
+            "placeholderStreak": 0,
+            "skipStreak": 0,
+            "calibrationRuns": 0,
+            "loadDowns": []
+          },
+          "blockBest": null,
+          "e1rmRecent": [],
+          "lastAnchor": null,
+          "lastExposureAt": null,
+          "pending": null,
+          "snooze": null,
+          "remediesTried": []
+        },
+        "tr-F1E57334-1": {
+          "trackId": "tr-F1E57334-1",
+          "slots": [
+            "A2"
+          ],
+          "entryId": "dumbbell_row",
+          "templateId": "F1E57334",
+          "templateType": "weight_reps",
+          "unit": "lb",
+          "method": "double",
+          "role": "accessory",
+          "unilateral": false,
+          "confidence": "high",
+          "state": "PROGRESSING",
+          "stateSince": 1,
+          "base": {
+            "sets": 3,
+            "repRange": [
+              10,
+              15
+            ],
+            "effort": {
+              "rirMin": 1,
+              "rirMax": 2
+            }
+          },
+          "rx": {
+            "load": 5500,
+            "sets": 3,
+            "repRange": [
+              10,
+              15
+            ],
+            "target": 10,
+            "effort": {
+              "rirMin": 1,
+              "rirMax": 2
+            },
+            "topSet": null,
+            "backoff": null
+          },
+          "grid": {
+            "kind": "list",
+            "unit": "lb",
+            "loads": [
+              500,
+              1000,
+              1500,
+              2000,
+              2500,
+              3000,
+              3500,
+              4000,
+              4500,
+              5000,
+              5500,
+              6000,
+              6500,
+              7000,
+              7500,
+              8000,
+              8500,
+              9000,
+              9500,
+              10000
+            ]
+          },
+          "repsCap": 15,
+          "ceiling": null,
+          "reentryAt": null,
+          "counters": {
+            "belowStreak": 0,
+            "lighterStreak": 0,
+            "failStreak": 0,
+            "resets": 0,
+            "noProgress": 0,
+            "noProgressSince": null,
+            "placeholderStreak": 0,
+            "skipStreak": 0,
+            "calibrationRuns": 0,
+            "loadDowns": []
+          },
+          "blockBest": {
+            "load": 5500,
+            "sum": 30
+          },
+          "e1rmRecent": [],
+          "lastAnchor": 5500,
+          "lastExposureAt": null,
+          "pending": null,
+          "snooze": null,
+          "remediesTried": []
+        }
+      },
+      "overlays": {},
+      "planState": {
+        "state": "ACTIVE",
+        "lastEasyWeekEnd": null,
+        "lastVolumeChange": null,
+        "overlayHistory": []
+      }
+    },
+    "hevy": {
+      "mode": "local-only",
+      "folderId": null,
+      "folderTitle": "Dumbbell Basics",
+      "bindings": {},
+      "retired": {},
+      "customTemplates": {}
+    },
+    "notes": {
+      "language": "en",
+      "budgetChars": 400,
+      "phrasebookHash": null
+    },
+    "runtime": {
+      "runCounter": 1,
+      "activeFrom": "2026-10-01T10:00:00Z",
+      "ledger": {},
+      "exposures": {},
+      "decisions": {},
+      "pushed": {},
+      "sync": {
+        "policy": {
+          "rangeClearedByAuto": null
+        },
+        "observations": {
+          "rangedUpdated": 0,
+          "rangedKept": 0,
+          "fixedUpdated": 0,
+          "fixedKept": 0
+        },
+        "lastRunAt": null,
+        "lastWorkoutAt": null
+      },
+      "proposals": {},
+      "questions": {},
+      "snoozes": {}
+    },
+    "validation": {
+      "planSha256": "sha256:b7400cae9302e6f21345e2ff107c1214d6581148da8b70b3faf3ee2f10a046d0",
+      "inputsSha256": "sha256:cc11b0e0d420c1b4a4366cea67775b8e4a07ec57cb83ea241238d4fbf560048d",
+      "validatorVersion": "1.0.0",
+      "rulesVersion": "1.0.0",
+      "databaseVersion": "1.0.0",
+      "passed": true,
+      "at": "2026-11-23T08:00:00Z"
+    },
+    "changelog": []
+  }
+}

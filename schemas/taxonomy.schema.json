@@ -1,0 +1,576 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gym-planner:schema:taxonomy",
+  "title": "Taxonomy (data/taxonomy.json)",
+  "description": "The vocabulary shared by the exercise database, the rules file and the engine [TAX 2, 4.1] plus the movement tags of DESIGN.md 6a: fine muscles, emphasis tags, buckets, movement patterns, full-body slots and rotation groups, neglected groups, display regions, focus aliases, lift families, equipment classes, items, location presets, kits, load classes, joint regions and stress levels, movement tags, the coverage rule's constants and Hevy's vocabulary with the mappings onto it. This schema checks structure and the closed value lists of single fields. Every rule that relates one list to another (ids unique within a list, references between lists, Hevy-group parents, the region partition, slot sides, implication cycles, the fallback map covering every Hevy muscle group) is the taxonomy self-check [TAX T1] in code (engine/db, db-validate V2). Default load grids are not kept here: they live in the rules key startingLoad.defaultGrids (DESIGN.md 4.7 gridFor, 8.1 change 11), the one source of grids; the rounding direction of a load class is code [STR J4].",
+  "type": "object",
+  "required": [
+    "schemaVersion", "taxonomyVersion", "muscles", "emphasisTags", "buckets", "patterns", "fullBodySlots",
+    "fullBodyRotation", "neglectedGroups", "regions", "focusAliases", "liftFamilies", "equipmentClasses", "items",
+    "presets", "kits", "loadClasses", "jointRegions", "jointStressLevels", "movementTags", "coverage", "hevy"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "description": "Version of this file format. Only 1 exists.",
+      "const": 1
+    },
+    "taxonomyVersion": {
+      "description": "Semantic version of the taxonomy, versioned with the database: the manifest's taxonomyVersion and each plan's versions.taxonomy.version record it. Adding an item, a tag or another id is a minor version [TAX 2.3], DESIGN.md 6a.",
+      "$ref": "#/$defs/semver"
+    },
+    "muscles": {
+      "description": "The fine muscles, the counting units of volume [TAX 2.1]: 19 in version 1 (12 major, 7 minor).",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/muscle" }
+    },
+    "emphasisTags": {
+      "description": "Emphasis tags [TAX 2.1]: each belongs to one fine muscle, may be set on an entry only when that muscle is a primary, steers selection and never counts volume.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/emphasisTag" }
+    },
+    "buckets": {
+      "description": "Credit buckets for a Hevy group that the history fallback cannot split into fine muscles [TAX T7]; a bucket is reported, rolls up into its Hevy group and its region, and is never credited to a muscle. The fallback map names a bucket as \"@<bucket id>\". The two other fallback targets, @unattributed and @excluded, are fixed markers, not buckets.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/bucket" }
+    },
+    "patterns": {
+      "description": "Movement patterns, exactly one per entry [TAX 2.2]: 27 in version 1 (8 compound, 1 carry, 3 trunk, 15 isolation). Each pattern belongs to exactly one slice file (DESIGN.md section 3).",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/pattern" }
+    },
+    "fullBodySlots": {
+      "description": "The four full-body slots of BRIEF §6 and the patterns that fill each [TAX 2.2]; a slot's list is exactly the set of patterns whose slot names it, each with the slot's side (checked in code, T1).",
+      "type": "object",
+      "required": ["knee_dominant", "hip_dominant", "upper_push", "upper_pull"],
+      "additionalProperties": false,
+      "properties": {
+        "knee_dominant": { "description": "Knee-dominant lower-body slot (side knee).", "$ref": "#/$defs/idListNonEmpty" },
+        "hip_dominant": { "description": "Hip-dominant lower-body slot (side hip).", "$ref": "#/$defs/idListNonEmpty" },
+        "upper_push": { "description": "Upper-body push slot (side push).", "$ref": "#/$defs/idListNonEmpty" },
+        "upper_pull": { "description": "Upper-body pull slot (side pull).", "$ref": "#/$defs/idListNonEmpty" }
+      }
+    },
+    "fullBodyRotation": {
+      "description": "The rotation groups of BRIEF §6 (\"remaining slots rotating through shoulders, arms, calves and trunk\"), each a list of fine-muscle ids [TAX 2.1].",
+      "type": "object",
+      "required": ["shoulders", "arms", "calves", "trunk"],
+      "additionalProperties": false,
+      "properties": {
+        "shoulders": { "description": "Shoulder rotation group.", "$ref": "#/$defs/idListNonEmpty" },
+        "arms": { "description": "Arm rotation group.", "$ref": "#/$defs/idListNonEmpty" },
+        "calves": { "description": "Calf rotation group.", "$ref": "#/$defs/idListNonEmpty" },
+        "trunk": { "description": "Trunk rotation group.", "$ref": "#/$defs/idListNonEmpty" }
+      }
+    },
+    "neglectedGroups": {
+      "description": "The commonly neglected areas of BRIEF §6 Balance [TAX 2.1]; direct work means sets in which a member is a primary muscle. The rules key volume.neglectedGroups lists these ids.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/neglectedGroup" }
+    },
+    "regions": {
+      "description": "Display roll-up of muscles (and buckets) by body region, keyed by region id; the regions partition the muscles and each muscle's region names the region that lists it (checked in code, T1). These are not the joint regions of jointRegions.",
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[a-z][a-z0-9_]*$": { "$ref": "#/$defs/region" }
+      }
+    },
+    "focusAliases": {
+      "description": "Interview words mapped to fine muscles for a muscle focus [TAX 2.1]; alias words are unique across all aliases (checked in code, T1). A performance focus names a lift family, never muscles.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/focusAlias" }
+    },
+    "liftFamilies": {
+      "description": "Lift families for BRIEF §6's performance focus (\"the lift and its close variations\"), each mapped to the one pattern its members must have [TAX 2.2, E4].",
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[a-z][a-z0-9_]*$": {
+          "description": "Pattern id of the family.",
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "equipmentClasses": {
+      "description": "Equipment classes, exactly one per entry: the implement that supplies most of the resistance or, on a machine, guides the path [TAX 2.3]. 11 in version 1. Used by coverage C2, the swap reason same_stimulus_other_equipment and the default load class.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/equipmentClass" }
+    },
+    "items": {
+      "description": "Equipment items that decide availability [TAX 2.3, T5]: 62 since taxonomy 1.2.0 (leg_press_horizontal, DESIGN.md 8.1 change 128). An entry's equipment.requires is a list of clauses of these ids.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/item" }
+    },
+    "presets": {
+      "description": "The three location answers of BRIEF §7 and how each builds the inventory [TAX 2.3, T5]: closure(items whose status is in statuses, plus the user's confirmed or listed items) minus the user's exclusions.",
+      "type": "object",
+      "required": ["commercial_gym", "home_gym", "limited_equipment"],
+      "additionalProperties": false,
+      "properties": {
+        "commercial_gym": { "description": "Commercial gym: always, household and standard items plus the varies items the user confirmed.", "$ref": "#/$defs/preset" },
+        "home_gym": { "description": "Home gym: always and household items plus the items the user listed.", "$ref": "#/$defs/preset" },
+        "limited_equipment": { "description": "Limited equipment: always and household items plus the items picked from a short menu.", "$ref": "#/$defs/preset" }
+      }
+    },
+    "kits": {
+      "description": "Item kits read by the coverage rule [TAX 2.3, T11]; implications are closed transitively before use.",
+      "type": "object",
+      "required": ["minimal", "noWeights"],
+      "additionalProperties": false,
+      "properties": {
+        "minimal": { "description": "The minimal kit of coverage condition C4.", "$ref": "#/$defs/idListNonEmpty" },
+        "noWeights": { "description": "The minimal kit without dumbbells; it fills only the advisory no-weights coverage column.", "$ref": "#/$defs/idListNonEmpty" }
+      }
+    },
+    "loadClasses": {
+      "description": "Load classes [TAX 2.3, T6; STR 3.1]: an entry's load class comes from its read-side type first and its equipment class second. Their default grids are the rules key startingLoad.defaultGrids, not this file.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/loadClass" }
+    },
+    "jointRegions": {
+      "description": "The 8 joint regions of BRIEF §5, the keys of every entry's joints object and the regions of cautions and movement tags.",
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/jointRegion" }
+    },
+    "jointStressLevels": {
+      "description": "Labels of the joint-stress scale used by entries' joints (0 none, 1 low, 2 moderate, 3 high) [TAX 2.4].",
+      "type": "object",
+      "required": ["0", "1", "2", "3"],
+      "additionalProperties": false,
+      "properties": {
+        "0": { "description": "Label of level 0.", "$ref": "#/$defs/label" },
+        "1": { "description": "Label of level 1.", "$ref": "#/$defs/label" },
+        "2": { "description": "Label of level 2.", "$ref": "#/$defs/label" },
+        "3": { "description": "Label of level 3.", "$ref": "#/$defs/label" }
+      }
+    },
+    "movementTags": {
+      "description": "The closed list of movement tags that the interview maps \"which movements aggravate it\" onto and that entries carry for injury matching (DESIGN.md 6a; taxonomy-terms --kind tags). Extendable only with review. Labels are short English phrases: the personal-text check matches them as whole runs of tokens (DESIGN.md 10.7).",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/movementTag" }
+    },
+    "coverage": {
+      "description": "Constants of the BRIEF §5 coverage rule [TAX T11]: every fine muscle and every pattern is a unit, and each unit needs minOptions active resolved entries in minClasses classes, a low-skill joint-friendly entry and a minimal-kit entry; scope S1 needs an entry in each brief class and S2 one at each skill level. The thresholds may be raised but never set below the brief.",
+      "type": "object",
+      "required": ["minOptions", "minClasses", "lowSkill", "jointFriendly", "kit", "advisoryKit", "briefClasses", "skillLevels"],
+      "additionalProperties": false,
+      "properties": {
+        "minOptions": {
+          "description": "C1: distinct options per unit; BRIEF §5 says at least three.",
+          "type": "integer",
+          "minimum": 3
+        },
+        "minClasses": {
+          "description": "C2: distinct equipment classes per unit; BRIEF §5 says at least two.",
+          "type": "integer",
+          "minimum": 2
+        },
+        "lowSkill": {
+          "description": "C3: the skill level that counts as low-skill.",
+          "$ref": "#/$defs/skillLevel"
+        },
+        "jointFriendly": {
+          "description": "C3's joint-friendly test JF: no region above maxLevel and at most maxRegionsAtMax regions at maxLevel.",
+          "type": "object",
+          "required": ["maxLevel", "maxRegionsAtMax"],
+          "additionalProperties": false,
+          "properties": {
+            "maxLevel": { "description": "Highest stress level any region may have.", "type": "integer", "minimum": 0, "maximum": 3 },
+            "maxRegionsAtMax": { "description": "How many regions may sit at maxLevel.", "type": "integer", "minimum": 0, "maximum": 8 }
+          }
+        },
+        "kit": {
+          "description": "C4: the kit an entry must be available with (a key of kits).",
+          "enum": ["minimal", "noWeights"]
+        },
+        "advisoryKit": {
+          "description": "The kit of the advisory no-weights column, which never fails (a key of kits).",
+          "enum": ["minimal", "noWeights"]
+        },
+        "briefClasses": {
+          "description": "S1: the 8 equipment classes BRIEF §5 names (barbell, dumbbell, cable, machine, Smith machine, bodyweight, bands, kettlebell), as class ids.",
+          "type": "array",
+          "minItems": 8,
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {
+            "description": "Equipment-class id.",
+            "enum": ["barbell", "dumbbell", "cable", "machine", "smith", "bodyweight", "band", "kettlebell"]
+          }
+        },
+        "skillLevels": {
+          "description": "S2: every skill level, each needing an active resolved entry.",
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/skillLevel" }
+        }
+      }
+    },
+    "hevy": {
+      "description": "Hevy's vocabulary as of the platform facts, and the mappings onto it [TAX 2.1, 2.3, T3, T4, T7, T12]. Values are Hevy's own strings (read-side names, D-015).",
+      "type": "object",
+      "required": ["muscleGroups", "equipment", "typeAliases", "plannableTypes", "fallback", "equipmentToItem", "nonTrainingTemplates", "archivedBuiltins", "titleMatch"],
+      "additionalProperties": false,
+      "properties": {
+        "muscleGroups": {
+          "description": "Hevy's MuscleGroup values (20): the 17 anatomical groups, each the parent of at least one fine muscle, plus cardio, full_body and other, which parent nothing (checked in code, T1).",
+          "$ref": "#/$defs/hevyValueList"
+        },
+        "equipment": {
+          "description": "Hevy's EquipmentCategory values (9).",
+          "$ref": "#/$defs/hevyValueList"
+        },
+        "typeAliases": {
+          "description": "Create-side template type names mapped to their read-side names (D-015); normType applies it before every type comparison.",
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[a-z][a-z0-9_]*$": {
+              "description": "Read-side type name.",
+              "$ref": "#/$defs/hevyValue"
+            }
+          }
+        },
+        "plannableTypes": {
+          "description": "Read-side template types the planner can prescribe [TAX E7]; floors_duration, steps_duration and distance_duration are not plannable.",
+          "$ref": "#/$defs/hevyValueList"
+        },
+        "fallback": {
+          "description": "History fallback for a template outside the database [TAX T7], keyed by Hevy muscle group: a fine-muscle id, \"@<bucket id>\", \"@unattributed\" or \"@excluded\". Only the rows that are not the identity are listed; every other anatomical group maps to the fine muscle of the same id. Together they must cover every value of muscleGroups (checked in code, T1).",
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[a-z][a-z0-9_]*$": {
+              "description": "Fine-muscle id or @-marker.",
+              "type": "string",
+              "pattern": "^@?[a-z][a-z0-9_]*$"
+            }
+          }
+        },
+        "equipmentToItem": {
+          "description": "Equipment pre-fill from history [TAX T12], keyed by Hevy equipment value: an item id, \"@machine\" (a gym signal that names no item) or null (no evidence).",
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[a-z][a-z0-9_]*$": {
+              "description": "Item id, @machine or null.",
+              "type": ["string", "null"],
+              "pattern": "^@?[a-z][a-z0-9_]*$"
+            }
+          }
+        },
+        "nonTrainingTemplates": {
+          "description": "Built-in template ids never counted as training (PLATFORM-FACTS 4.4: 79EF4E4F Warm Up).",
+          "$ref": "#/$defs/templateIdList"
+        },
+        "archivedBuiltins": {
+          "description": "Archived built-in template ids (PLATFORM-FACTS 4.3): never the templateId of an entry, usable as aliases (T3).",
+          "$ref": "#/$defs/templateIdList"
+        },
+        "titleMatch": {
+          "description": "Exact-title matching [TAX T3, T4]: NFC, outer whitespace trimmed, case-sensitive; never fuzzy (BRIEF §5 \"exact title\").",
+          "type": "object",
+          "required": ["normalize", "trim", "caseSensitive"],
+          "additionalProperties": false,
+          "properties": {
+            "normalize": { "description": "Unicode normalisation form.", "const": "NFC" },
+            "trim": { "description": "Outer whitespace is trimmed.", "const": true },
+            "caseSensitive": { "description": "Case is significant.", "const": true }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "semver": {
+      "description": "Semantic version MAJOR.MINOR.PATCH without pre-release or build parts.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "id": {
+      "description": "Taxonomy id [TAX T1]: lowercase letters, digits and underscores, starting with a letter.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "idList": {
+      "description": "Taxonomy ids without duplicates.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/id" }
+    },
+    "idListNonEmpty": {
+      "description": "At least one taxonomy id, without duplicates.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/id" }
+    },
+    "label": {
+      "description": "Short English display text on one line, without outer whitespace.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^\\S(.*\\S)?$"
+    },
+    "text": {
+      "description": "Descriptive English text on one line, without outer whitespace.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^\\S(.*\\S)?$"
+    },
+    "hevyValue": {
+      "description": "A Hevy enum value (snake_case).",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "hevyValueList": {
+      "description": "Hevy enum values without duplicates.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/hevyValue" }
+    },
+    "templateIdList": {
+      "description": "Hevy template ids without duplicates; ids are never format-checked beyond being non-empty (PLATFORM-FACTS H-EX-5).",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "description": "Template id.", "type": "string", "minLength": 1 }
+    },
+    "jointRegion": {
+      "description": "One of the 8 joint regions of BRIEF §5.",
+      "enum": ["shoulder", "elbow", "wrist", "neck", "lower_back", "hip", "knee", "ankle"]
+    },
+    "skillLevel": {
+      "description": "Skill demand of an entry (BRIEF §5).",
+      "enum": ["low", "moderate", "high"]
+    },
+    "itemStatus": {
+      "description": "Availability status of an item [TAX 2.3]: always (everywhere), household (every home preset; gym equivalents exist), standard (assumed in a commercial gym), varies (unavailable until the user confirms it).",
+      "enum": ["always", "household", "standard", "varies"]
+    },
+    "muscle": {
+      "description": "One fine muscle [TAX 2.1].",
+      "type": "object",
+      "required": ["id", "label", "covers", "hevyGroup", "role", "volumeTier", "region"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "description": "Fine-muscle id.", "$ref": "#/$defs/id" },
+        "label": { "description": "Display name.", "$ref": "#/$defs/label" },
+        "covers": { "description": "The anatomical muscles this counter covers.", "$ref": "#/$defs/text" },
+        "hevyGroup": {
+          "description": "The Hevy anatomical muscle group that is this muscle's parent (one of hevy.muscleGroups other than cardio, full_body and other; checked in code, T1).",
+          "$ref": "#/$defs/hevyValue"
+        },
+        "role": {
+          "description": "major when a BRIEF §6 rule names the muscle (zero, band, frequency and full-body pair checks); minor muscles are counted, reported and coverage-checked, and a focus promotes them [TAX 2.1].",
+          "enum": ["major", "minor"]
+        },
+        "volumeTier": {
+          "description": "large for the six prime movers of the fundamental compound patterns, small otherwise; scales band floors and decides an entry's rep class (DESIGN.md 6a).",
+          "enum": ["large", "small"]
+        },
+        "region": { "description": "Display region id (a key of regions).", "$ref": "#/$defs/id" }
+      }
+    },
+    "emphasisTag": {
+      "description": "One emphasis tag [TAX 2.1].",
+      "type": "object",
+      "required": ["id", "label", "muscle"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "description": "Emphasis-tag id.", "$ref": "#/$defs/id" },
+        "label": { "description": "Display name.", "$ref": "#/$defs/label" },
+        "muscle": { "description": "The fine muscle the tag belongs to.", "$ref": "#/$defs/id" }
+      }
+    },
+    "bucket": {
+      "description": "One credit bucket [TAX T7].",
+      "type": "object",
+      "required": ["id", "hevyGroup"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "description": "Bucket id.", "$ref": "#/$defs/id" },
+        "hevyGroup": { "description": "The Hevy anatomical group whose credit lands here.", "$ref": "#/$defs/hevyValue" }
+      }
+    },
+    "pattern": {
+      "description": "One movement pattern [TAX 2.2].",
+      "type": "object",
+      "required": ["id", "label", "kind", "side", "slot", "allowedPrimary"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "description": "Pattern id.", "$ref": "#/$defs/id" },
+        "label": { "description": "Display name.", "$ref": "#/$defs/label" },
+        "kind": {
+          "description": "compound, carry, trunk or isolation; an isolation entry has exactly one primary muscle (E2), and the kind decides the rep class (DESIGN.md 6a).",
+          "enum": ["compound", "carry", "trunk", "isolation"]
+        },
+        "side": {
+          "description": "Balance side [TAX T9]: push and pull follow the shoulder, knee and hip the knee; none counts on no side.",
+          "enum": ["push", "pull", "knee", "hip", "none"]
+        },
+        "slot": {
+          "description": "Full-body slot this pattern fills (a key of fullBodySlots), or null; non-null only for compound patterns (checked in code, T1).",
+          "type": ["string", "null"],
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "allowedPrimary": {
+          "description": "Fine muscles allowed as an entry's primary for this pattern (E2).",
+          "$ref": "#/$defs/idListNonEmpty"
+        }
+      }
+    },
+    "neglectedGroup": {
+      "description": "One neglected area [TAX 2.1].",
+      "type": "object",
+      "required": ["id", "muscles"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "description": "Neglected-group id.", "$ref": "#/$defs/id" },
+        "muscles": { "description": "Fine muscles whose direct work counts for the group.", "$ref": "#/$defs/idListNonEmpty" }
+      }
+    },
+    "region": {
+      "description": "One display region.",
+      "type": "object",
+      "required": ["muscles", "buckets"],
+      "additionalProperties": false,
+      "properties": {
+        "muscles": { "description": "Fine muscles of the region.", "$ref": "#/$defs/idListNonEmpty" },
+        "buckets": { "description": "Buckets that roll up into the region (may be empty).", "$ref": "#/$defs/idList" }
+      }
+    },
+    "focusAlias": {
+      "description": "One focus alias [TAX 2.1].",
+      "type": "object",
+      "required": ["words", "muscles", "preferEmphasis"],
+      "additionalProperties": false,
+      "properties": {
+        "words": {
+          "description": "Lowercase interview words or phrases that name this focus.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "description": "Lowercase word or phrase.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[a-z]+([ '-][a-z]+)*$"
+          }
+        },
+        "muscles": {
+          "description": "Fine muscles the focus raises: 1 to 4, as in the profile's muscle focus.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" }
+        },
+        "preferEmphasis": { "description": "Emphasis tags to prefer (may be empty).", "$ref": "#/$defs/idList" }
+      }
+    },
+    "equipmentClass": {
+      "description": "One equipment class [TAX 2.3].",
+      "type": "object",
+      "required": ["id", "label", "covers", "hevyDefault", "hevyAccepted", "defaultLoadClass"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "description": "Equipment-class id.", "$ref": "#/$defs/id" },
+        "label": { "description": "Display name.", "$ref": "#/$defs/label" },
+        "covers": { "description": "What the class covers.", "$ref": "#/$defs/text" },
+        "hevyDefault": {
+          "description": "Hevy equipment value for a custom template projected from an entry of this class (T13).",
+          "$ref": "#/$defs/hevyValue"
+        },
+        "hevyAccepted": {
+          "description": "Hevy equipment values the mapping cross-check (T3) accepts for this class.",
+          "$ref": "#/$defs/hevyValueList"
+        },
+        "defaultLoadClass": {
+          "description": "Load class an entry of this class gets when neither its type nor its equipment.loadClass decides (T6); null only for the other class, whose entries state it.",
+          "type": ["string", "null"],
+          "pattern": "^[a-z][a-z0-9_]*$"
+        }
+      }
+    },
+    "item": {
+      "description": "One equipment item [TAX 2.3].",
+      "type": "object",
+      "required": ["id", "label", "group", "status", "implies"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "description": "Item id.", "$ref": "#/$defs/id" },
+        "label": { "description": "Display name for the interview's equipment questions.", "$ref": "#/$defs/label" },
+        "group": {
+          "description": "Item group; the cable, smith and machine groups are gym signals for the equipment pre-fill (T12).",
+          "enum": ["always", "household", "band", "free_weight", "bench_station", "suspension", "cable", "smith", "machine", "other"]
+        },
+        "status": { "description": "Availability status.", "$ref": "#/$defs/itemStatus" },
+        "implies": {
+          "description": "Items this item also provides, closed transitively; no cycle (checked in code, T1).",
+          "$ref": "#/$defs/idList"
+        }
+      }
+    },
+    "preset": {
+      "description": "One location preset.",
+      "type": "object",
+      "required": ["statuses", "plus"],
+      "additionalProperties": false,
+      "properties": {
+        "statuses": {
+          "description": "Item statuses present at this location without asking.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/itemStatus" }
+        },
+        "plus": {
+          "description": "Which profile list adds items: confirmed (varies items the user confirmed) or items (items the user listed).",
+          "enum": ["confirmed", "items"]
+        },
+        "menu": {
+          "description": "The short menu of items offered for this preset (limited_equipment).",
+          "$ref": "#/$defs/idListNonEmpty"
+        }
+      }
+    },
+    "loadClass": {
+      "description": "One load class [TAX 2.3].",
+      "type": "object",
+      "required": ["id", "label", "appliesTo", "stepRule"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "description": "Load-class id; the keys of startingLoad.defaultGrids and of the profile's grids use these ids (none has no grid).", "$ref": "#/$defs/id" },
+        "label": { "description": "Display name.", "$ref": "#/$defs/label" },
+        "appliesTo": { "description": "What the class applies to.", "$ref": "#/$defs/text" },
+        "stepRule": { "description": "How the smallest load step is found on the class's grid (T6).", "$ref": "#/$defs/text" }
+      }
+    },
+    "movementTag": {
+      "description": "One movement tag (DESIGN.md 6a).",
+      "type": "object",
+      "required": ["id", "label", "region"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "description": "Movement-tag id.", "$ref": "#/$defs/id" },
+        "label": { "description": "Short English phrase for the movement (a personal-text marker phrase, DESIGN.md 10.7).", "$ref": "#/$defs/label" },
+        "region": { "description": "Joint region the tag concerns.", "$ref": "#/$defs/jointRegion" }
+      }
+    }
+  }
+}

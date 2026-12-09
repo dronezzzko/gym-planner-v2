@@ -1,0 +1,172 @@
+{
+  "persona": "p7-local-only",
+  "about": "Stage 6 persona P7 (DESIGN.md 13.3 P7, 11.8 and 13.5; BRIEF §10 local-only mode): no Hevy API key, and the person declines to connect one. Synthetic. The answers are the persona sheet's (test/fixtures/engine/e2e-personas-p7-local-only.json): a beginner, mass goal, a very reliable 3-day schedule, 45 minutes, the exercise count left to the planner, full body, no focus, no pain or injury, nothing on the health screen, aged 18 to 39, weights in kilograms, a home gym with dumbbells from 2.5 to 30 kg in 2.5 kg steps (logged per dumbbell), an adjustable bench and a pull-up bar, a body weight of 72 kg, one known lift (goblet squat, 16 kg for 10 reps at RPE 7 on 2026-11-16), good sleep and recovery, a desk job, warm-ups described in the note, supersets only if time is short, the sentinel note (Brindlecote, Wexmoor) that must stay local, the name Home Start 3x, and the build's decisions accepted to keep the 45-minute cap; where the sheet gives no answer the recommended option is taken (13.3). The run gives no key (key none), so the fake must receive zero requests throughout. Session 1 is the build, from the slash command through the no-key conversation (the person chooses to go without a key) to the hand-over, with \"Save locally only\" as the explicit confirmation after a local-only preview: plan.json, plan.md and hevy-entry.md are written for entry into Hevy by hand. Session 2 is the check-in-only recalculation a week later (DESIGN.md 13.3: no workouts can be read in local-only mode): a new mild knee ache with no known trigger and no professional advice, recovery about normal, sessions about right, no swaps, and a shorter cap of 40 minutes on the same three reliable days; the engine's proposals are answered with their recommended options, and \"Apply changes\" is the explicit confirmation after the preview, which updates only the local files. Session 3 is a re-run half an hour later with nothing new and nothing to report (the knee about the same), which must change nothing.",
+  "fake": {
+    "seed": "empty",
+    "clock": "2026-11-23T08:00:00Z"
+  },
+  "key": "none",
+  "sessions": [
+    {
+      "skill": "build-plan",
+      "prompt": "I'd like a gym plan.",
+      "turns": [
+        {
+          "reply": "I don't have a Hevy API key, and I'd rather not connect one. Please build the plan without it, as files I can enter into Hevy by hand.",
+          "expect": [
+            "Store it myself"
+          ],
+          "step": "key"
+        },
+        {
+          "reply": "Beginner, Mass, 3 days, Very reliable",
+          "expect": [
+            "Beginner",
+            "Mass",
+            "3 days",
+            "Very reliable"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "45 minutes, You decide, Full body, No special focus",
+          "expect": [
+            "45 minutes",
+            "You decide",
+            "Full body",
+            "No special focus"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "No pain or injury. Health: None of these. Health more: None of these. Age: 18 to 39",
+          "expect": [
+            "No pain or injury",
+            "None of these",
+            "18 to 39"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Where: Home gym. Units: Kilograms. I have dumbbells from 2.5 kg to 30 kg in 2.5 kg steps (I count the weight of one dumbbell), an adjustable bench and a pull-up bar. Nothing else: no barbell, no plates, no rack, no kettlebells, no bands, no cables and no machines.",
+          "expect": [
+            "Home gym"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Exercises: none to add or leave out. Recovery: Good. Work: Mostly sitting or light. Warm-ups: Describe in the note. Supersets: Only if time is short. Known lifts: goblet squat, 16 kg (one dumbbell) for 10 reps at RPE 7, on 16 November. Body weight: 72 kg. Anything else: Brindlecote flat, Wexmoor neighbours below.",
+          "expect": [
+            "dislike"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Looks right. Plan name: My own name, Home Start 3x",
+          "expect": [
+            "Looks right",
+            "My own name"
+          ],
+          "step": "profile"
+        },
+        {
+          "reply": "Your recommended option for each of them, and the same for any further decision the rebuild brings up: I want to keep the 45-minute cap.",
+          "expect": [
+            "Accept this"
+          ],
+          "step": "decision"
+        },
+        {
+          "reply": "Looks good",
+          "expect": [
+            "Looks good",
+            "Swap an exercise"
+          ],
+          "step": "explain"
+        },
+        {
+          "reply": "Save locally only",
+          "expect": [
+            "Change something"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "hevy-entry.md"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "I've done my first week of the plan. Please update it.",
+      "before": {
+        "clock": "2026-11-30T09:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Check-in only, and Report something.",
+          "expect": [
+            "Report something",
+            "All good"
+          ],
+          "step": "nothing-new"
+        },
+        {
+          "reply": "Pain/health: Something new: my knee has a mild, steady ache, not sharp, not getting worse and not lingering after training. I'm not sure which movements bring it on, and no doctor or physio has advised anything. Recovery: About normal. Effort: About right. Swaps: No swaps. Changes: Days or time: my sessions now have to fit into 40 minutes; still 3 days a week, and that stays very reliable.",
+          "expect": [
+            "Something new",
+            "About normal",
+            "About right",
+            "No swaps"
+          ],
+          "step": "checkin"
+        },
+        {
+          "reply": "Movements: Not sure, so leave it open. Sessions: at most 40 minutes, so Fit 40 minutes; for anything else, your recommended option.",
+          "expect": [
+            "knee",
+            "40"
+          ],
+          "step": "proposal"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": [
+            "Change something"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "hevy-entry.md"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Can you check my plan once more?",
+      "before": {
+        "clock": "2026-11-30T09:30:00Z"
+      },
+      "turns": [
+        {
+          "reply": "All good. Knee: About the same.",
+          "expect": [
+            "All good"
+          ],
+          "step": "nothing-new"
+        }
+      ],
+      "final": {
+        "expect": [
+          "again"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gym-planner:schema:manifest",
+  "title": "Exercise database manifest (data/exercises/manifest.json)",
+  "description": "Versions of the exercise database and the files it was built against, the slice list, the content hash of every released version and every entry id ever released (DESIGN.md 6a). Each listed slice is data/exercises/<slice>.json. Checked in code (DESIGN.md 6a): V1 checks slice and pattern consistency and that no stray files exist (a listed slice not yet written is pending under db-validate --checks); V12, the release check, checks contentHash equal to the hash of the loaded entries, the last releases item equal to {databaseVersion, contentHash}, unique release versions, and every id in releasedIds still present (active or retired).",
+  "type": "object",
+  "required": ["schemaVersion", "databaseVersion", "contentHash", "taxonomyVersion", "registryVersion", "slices", "releases", "releasedIds"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "description": "Version of this file format. Only 1 exists.",
+      "const": 1
+    },
+    "databaseVersion": {
+      "description": "Semantic version of the exercise database; plans record it (DESIGN.md 6c versions.database.version). It must change whenever contentHash changes (V12).",
+      "$ref": "#/$defs/semver"
+    },
+    "contentHash": {
+      "description": "contentHash of the canonical entries of every slice, sorted by id (DESIGN.md 4.1, 6a); plans record it as versions.database.hash.",
+      "$ref": "#/$defs/hash"
+    },
+    "taxonomyVersion": {
+      "description": "Semantic version of data/taxonomy.json that the entries were written against.",
+      "$ref": "#/$defs/semver"
+    },
+    "registryVersion": {
+      "description": "registry_version of data/evidence/registry.json that the entries' source ids cite.",
+      "$ref": "#/$defs/semver"
+    },
+    "slices": {
+      "description": "Slice names in load order; each names data/exercises/<slice>.json (DESIGN.md section 3 lists the eight slices and their patterns).",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "description": "Slice name: lowercase kebab-case file stem.",
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+      }
+    },
+    "releases": {
+      "description": "Every released version with its content hash, oldest first and append-only; the last item equals {databaseVersion, contentHash}, so a content change without a version bump fails V12.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "description": "One release.",
+        "type": "object",
+        "required": ["databaseVersion", "contentHash"],
+        "additionalProperties": false,
+        "properties": {
+          "databaseVersion": { "description": "Released version.", "$ref": "#/$defs/semver" },
+          "contentHash": { "description": "contentHash of that release's entries.", "$ref": "#/$defs/hash" }
+        }
+      }
+    },
+    "releasedIds": {
+      "description": "Every entry id ever released, sorted and append-only (BRIEF §5 stable ids). A released id may become retired but never disappear or be renamed (V12).",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "description": "Entry id.",
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]{2,47}$"
+      }
+    }
+  },
+  "$defs": {
+    "semver": {
+      "description": "Semantic version MAJOR.MINOR.PATCH without pre-release or build parts.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "hash": {
+      "description": "contentHash output: \"sha256:\" plus 64 lowercase hex digits (DESIGN.md 4.1).",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  }
+}

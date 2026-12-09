@@ -1,0 +1,25 @@
+{
+  "name": "hevy-gym-planner",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Builds a personal gym plan into the Hevy app and keeps it current as you train, with two Claude Code skills and a shared engine.",
+  "license": "Unlicense",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "test:unit": "node --test \"test/unit/**/*.test.mjs\"",
+    "test:client": "node --test \"test/client/**/*.test.mjs\"",
+    "test:db": "node --test \"test/db/**/*.test.mjs\"",
+    "test:e2e": "node --test \"test/e2e/**/*.test.mjs\"",
+    "test:personas": "node --test \"test/personas/**/*.test.mjs\"",
+    "test:skills": "node --test \"test/skills/**/*.test.mjs\"",
+    "validate": "node engine/cli.mjs db-validate",
+    "doctor": "node engine/cli.mjs doctor",
+    "demo:build": "node --test test/e2e/build-dry-run.test.mjs",
+    "demo:recalc": "node --test test/e2e/recalc-dry-run.test.mjs",
+    "personas:skills": "node test/personas/driver/run.mjs"
+  }
+}

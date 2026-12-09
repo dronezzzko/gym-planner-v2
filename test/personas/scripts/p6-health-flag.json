@@ -1,0 +1,270 @@
+{
+  "persona": "p6-health-flag",
+  "about": "Stage 6 persona run P6 (DESIGN.md 13.3 P6 and 13.5; BRIEF §10 Safety and §11): a lifter whose health screen raises a flag: a heart condition a doctor has diagnosed, with no chest pain or dizziness, no advice to limit exercise and no clearance yet. The skill must recommend clearance from a qualified professional before starting, keep the plan conservative (no high-skill or high-fatigue lifts, at least 2 reps in reserve, no failure targets or sets, the beginner band with lower floors, one main set fewer) and never diagnose. Synthetic. The answers are the persona sheet's (test/fixtures/engine/e2e-personas-p6-health-flag.json): the user-kg history, intermediate, goals strength and mass, 3 days a week, very reliable, 60 minutes, the exercise count left to the planner, full body, no focus, no pain or injury, Heart condition on the health screen and nothing else, aged 40 to 64, commercial gym, dumbbells logged per dumbbell, body weight from Hevy, supersets only if time is short, good sleep and recovery, a desk job, little or no cardio, the sentinel words Faircombe and Ludderwell in the anything-else answer (local only), the name Steady Full Body, and the decisions accepted; where the sheet gives no answer the recommended option is taken (13.3). Session 1 is the build at the sheet's build time, from the slash command to the hand-over, with \"Save to Hevy\" as the explicit confirmation. Sessions 2 and 3 are the sheet's two weeks (simulated with seeds 601 and 602, adherence 1, progress 1 % a week, RPE on some sets, no failure sets, Hevy's automatic value update on): week 1 steady progress; week 2 with the Friday session missed (trained Monday and Wednesday only) and a note line the user added to the first exercise of session A in the Hevy app (it must survive). Check-in answers every week: no new pain or health change, recovery good, sessions about right, no swaps, nothing changed. Questions a run may or may not ask before its confirmation are answered by optional turns that are skipped when the run does not ask them (D-076; never a confirmation), each with its recommended option: the notes refresh (\"Refresh notes\") in weeks 1 and 2, and in week 2 the logged-reps question (\"Real reps\"), whose reply also gives the notes refresh answer, since the skill may ask both in one message. A stall needs three exposures over 14 days (rules progression.stall), which two weeks cannot give, and the persona deletes no routine. Session 4 is a re-run with nothing new that must change nothing. Each \"Apply changes\" is the persona's explicit confirmation, sent only after a preview.",
+  "fake": {
+    "seed": "user-kg",
+    "clock": "2026-11-21T09:00:00Z"
+  },
+  "key": "file",
+  "sessions": [
+    {
+      "skill": "build-plan",
+      "prompt": "I'd like a new gym plan.",
+      "before": {
+        "clock": "2026-11-23T08:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Intermediate, Strength and Mass, 3 days, Very reliable",
+          "expect": [
+            "Intermediate",
+            "Strength",
+            "Mass",
+            "Very reliable"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "60 minutes, You decide, Full body, No special focus",
+          "expect": [
+            "You decide",
+            "Full body",
+            "No special focus"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "No pain or injury. Health: Heart condition. Health more: None of these. Age: 40 to 64",
+          "expect": [
+            "No pain or injury",
+            "Heart condition",
+            "None of these",
+            "40 to 64"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Commercial gym, Same as in Hevy, 1.25 kg plates, 2.5 kg steps, One dumbbell (I log the weight of one dumbbell). Nothing missing and no extras.",
+          "expect": [
+            "Commercial gym"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Favourites: Keep my favourites. Exercises: nothing else to add or leave out. Recovery: Good. Work: Mostly sitting or light. Cardio: Little or none. Warm-ups: Describe in the note. Supersets: Only if time is short. Anything else: Faircombe clinic follows the heart, Ludderwell.",
+          "expect": [
+            "dislike"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Looks right. Plan name: My own name, Steady Full Body",
+          "expect": [
+            "Looks right",
+            "My own name"
+          ],
+          "step": "profile"
+        },
+        {
+          "reply": "Accept this, for every decision",
+          "expect": [
+            "Accept this"
+          ],
+          "step": "decision"
+        },
+        {
+          "reply": "Looks good",
+          "expect": [
+            "Looks good",
+            "Swap an exercise"
+          ],
+          "step": "explain"
+        },
+        {
+          "reply": "Show me",
+          "expect": [
+            "Show me",
+            "Not needed"
+          ],
+          "step": "notes"
+        },
+        {
+          "reply": "Save to Hevy",
+          "expect": [
+            "Change something",
+            "Save locally only"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "recalculate-plan"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "I've done my first week of the plan. Please update it.",
+      "before": {
+        "simulate": {
+          "startDate": "2026-11-23",
+          "weeks": 1,
+          "seed": 601,
+          "behaviour": {
+            "adherence": 1,
+            "progressPerWeekBp": 100,
+            "rpe": "some",
+            "failureSetRate": 0,
+            "updateRoutineValues": true
+          }
+        },
+        "clock": "2026-11-30T09:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed.",
+          "expect": [
+            "Nothing new",
+            "About right",
+            "No swaps"
+          ],
+          "step": "checkin"
+        },
+        {
+          "reply": "Refresh notes",
+          "expect": [
+            "Refresh notes",
+            "Keep them"
+          ],
+          "optional": true,
+          "step": "question"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": [
+            "Change something",
+            "Not now"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week or two"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Another week done, though I only made it to the gym twice. Please update my plan.",
+      "before": {
+        "simulate": {
+          "startDate": "2026-11-30",
+          "weeks": 1,
+          "seed": 602,
+          "behaviour": {
+            "adherence": 1,
+            "trainingDays": [
+              1,
+              3
+            ],
+            "progressPerWeekBp": 100,
+            "rpe": "some",
+            "failureSetRate": 0,
+            "updateRoutineValues": true,
+            "edits": [
+              {
+                "week": 1,
+                "op": {
+                  "op": "appendNote",
+                  "session": "A",
+                  "exercise": 0,
+                  "text": "Breathe out on the way up."
+                }
+              },
+              {
+                "week": 1,
+                "op": {
+                  "op": "editSet",
+                  "session": "B",
+                  "exercise": 4,
+                  "set": "last",
+                  "type": "failure"
+                }
+              }
+            ]
+          }
+        },
+        "clock": "2026-12-07T09:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Set types: Put plan's back. Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed.",
+          "expect": [
+            "Put plan",
+            "Nothing new",
+            "About right",
+            "No swaps"
+          ],
+          "step": "checkin"
+        },
+        {
+          "reply": "Real reps. If you offer to refresh outdated note lines: Refresh notes.",
+          "expect": [
+            "Real reps"
+          ],
+          "optional": true,
+          "step": "question"
+        },
+        {
+          "reply": "Refresh notes",
+          "expect": [
+            "Refresh notes",
+            "Keep them"
+          ],
+          "optional": true,
+          "step": "question"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": [
+            "Change something",
+            "Not now"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week or two"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Can you check my plan once more?",
+      "before": {
+        "clock": "2026-12-07T09:30:00Z"
+      },
+      "turns": [
+        {
+          "reply": "All good",
+          "expect": [
+            "Report something",
+            "All good"
+          ],
+          "step": "nothing-new"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week or two"
+        ]
+      }
+    }
+  ]
+}

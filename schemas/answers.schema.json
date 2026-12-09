@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gym-planner:schema:answers",
+  "title": "Recalculation answers (answers/1)",
+  "description": "What recalculate-plan writes to plans/_inbox/answers.json for recalc-preview (DESIGN.md 5.4): the answers to one run's questions, the check-in, profile changes, proposal decisions and requests. Only schema, planId and runId are required; an absent part means nothing given (no answer, no check-in input, no change). Ids are checked here by form only: that a question, proposal or option belongs to the run, that a slot, session, region, entry or template exists, and that a decision is one its proposal offers are checked in code, and each profileChanges field is checked against profile.schema.json once merged into the stored profile. Free text stays in plans/ and never reaches Hevy (D-012).",
+  "type": "object",
+  "required": ["schema", "planId", "runId"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "description": "Format tag.",
+      "const": "answers/1"
+    },
+    "planId": {
+      "description": "The plan the run belongs to (plans/<plan-id>/).",
+      "$ref": "#/$defs/planId"
+    },
+    "runId": {
+      "description": "The run whose questions are answered (the runId of recalc-sync's report); an answers file of another run is ignored by the rebase (DESIGN.md 4.13).",
+      "$ref": "#/$defs/runId"
+    },
+    "reconcile": {
+      "description": "Answers to the reconcile report's questions (DESIGN.md 5.3, [SYN 2.3.10]): question id to the chosen option id. An unanswered question writes nothing for what it touches.",
+      "$ref": "#/$defs/choices"
+    },
+    "answers": {
+      "description": "Answers to the preview's own questions (validator, injury-check, note and progression questions such as TICKED_DEFAULTS, PROBABLE_TYPO and FIND_WORKING_WEIGHT): question id to the chosen option id (DESIGN.md 4.15).",
+      "$ref": "#/$defs/choices"
+    },
+    "freeText": {
+      "description": "Free text by question id, such as the weight an ENTER_A_WEIGHT answer to FIND_WORKING_WEIGHT gives: a decimal number in the exercise's unit as the user logs it (DESIGN.md 5.4). Text that cannot be read leaves its question open.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/questionId" },
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 2000
+      }
+    },
+    "checkin": {
+      "$ref": "#/$defs/checkin"
+    },
+    "profileChanges": {
+      "description": "Whole profile fields that replace the stored ones ([PRO 2.22], DESIGN.md 5.4): new or changed injuries and health answers, schedule, time, equipment, goals, experience, focus, language and the other fields of profile.schema.json. Each value has that schema's form for its field, checked once merged; equipment.grids answers are also checked with gridFor (INPUT_SCHEMA, path profileChanges.equipment.grids.<class>). The format tag and the plan name cannot change here: the name is chosen and checked for personal text at plan-new only (DESIGN.md 8.15, 10.7).",
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "language", "confirmedAt", "experience", "goals", "schedule", "sessionCapMin", "exercisesPerSession",
+          "focus", "injuries", "health", "population", "conservative", "planType", "customSessions", "equipment",
+          "units", "bodyweight", "preferences", "warmupSets", "supersets", "optOuts", "excludedMuscles", "knownLifts",
+          "lifestyle", "anythingElse", "acceptedDecisions", "overrides", "consents", "strengthOverrides"
+        ]
+      }
+    },
+    "decisions": {
+      "description": "The user's decision on each proposal (DESIGN.md 5.4, [PRO 4.5]): accept with one of the proposal's option ids (for a PROFILE_RESTRUCTURE also KEEP_CURRENT, UNDO_CHANGE or KEEP_AS_IS), or decline or defer where the proposal offers them. A question id may also carry its chosen option here, as an option id or {action, option}; the answers part is the usual place.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/decisionKey" },
+      "additionalProperties": {
+        "anyOf": [
+          { "$ref": "#/$defs/optionId" },
+          { "$ref": "#/$defs/decision" }
+        ]
+      }
+    },
+    "requests": {
+      "description": "Things the user asked for at the check-in ([PRO 2.22], DESIGN.md 5.4, 10.6).",
+      "type": "array",
+      "maxItems": 50,
+      "items": { "$ref": "#/$defs/request" }
+    }
+  },
+  "$defs": {
+    "planId": {
+      "description": "Plan id (DESIGN.md 4.14 newPlanId).",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "runId": {
+      "description": "Run id run-<4 or more digits>.",
+      "type": "string",
+      "pattern": "^run-[0-9]{4,}$"
+    },
+    "questionId": {
+      "description": "Question id: q- plus 12 lowercase hex digits ([SYN 2.3.10], [PRO 4.4]).",
+      "type": "string",
+      "pattern": "^q-[0-9a-f]{12}$"
+    },
+    "decisionKey": {
+      "description": "A proposal id (pr- plus 12 lowercase hex digits) or a question id (q-).",
+      "type": "string",
+      "pattern": "^(pr|q)-[0-9a-f]{12}$"
+    },
+    "optionId": {
+      "description": "An option id as the question or proposal lists it, such as put-back, keep-mine-add-new or CHANGE_REP_RANGE.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+    },
+    "choices": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/questionId" },
+      "additionalProperties": { "$ref": "#/$defs/optionId" }
+    },
+    "decision": {
+      "type": "object",
+      "required": ["action"],
+      "additionalProperties": false,
+      "properties": {
+        "action": { "enum": ["accept", "decline", "defer"] },
+        "option": { "$ref": "#/$defs/optionId" }
+      }
+    },
+    "sessionKey": {
+      "description": "Session key A, B, C and so on.",
+      "type": "string",
+      "pattern": "^[A-Z]$"
+    },
+    "slotKey": {
+      "description": "Slot key: session key plus the slot's index (DESIGN.md 6c).",
+      "type": "string",
+      "pattern": "^[A-Z][0-9]{1,3}$"
+    },
+    "entryId": {
+      "description": "Exercise-database entry id.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{2,47}$"
+    },
+    "checkin": {
+      "description": "The check-in ([PRO 4.5]); an absent answer counts as skipped.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pain": {
+          "description": "Pain reports by joint region: a new, unchanged, better, gone or worse problem, its quality, and the exercises the user names (template ids or entry ids).",
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": ["region", "status"],
+            "additionalProperties": false,
+            "properties": {
+              "region": { "enum": ["shoulder", "elbow", "wrist", "neck", "lower_back", "hip", "knee", "ankle"] },
+              "status": { "enum": ["new", "same", "better", "gone", "worse"] },
+              "quality": { "enum": ["mild", "sharp", "increasing", "lingering"] },
+              "exercises": {
+                "type": "array",
+                "maxItems": 20,
+                "uniqueItems": true,
+                "items": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" }
+              }
+            }
+          }
+        },
+        "recovery": { "enum": ["good", "ok", "poor", "skipped"] },
+        "sessionsFelt": { "enum": ["too_easy", "about_right", "too_hard", "skipped"] },
+        "bodyWeightTrend": { "enum": ["down", "flat", "up", "skipped"] }
+      }
+    },
+    "request": {
+      "oneOf": [
+        {
+          "description": "Swap one slot's exercise; with reason pain only a candidate no harsher than the current exercise is taken (D-038). entryId names the user's pick from shortlist; without it the engine picks.",
+          "type": "object",
+          "required": ["kind", "slot", "reason"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "SWAP" },
+            "slot": { "$ref": "#/$defs/slotKey" },
+            "reason": { "enum": ["pain", "equipment", "dislike", "other"] },
+            "entryId": { "$ref": "#/$defs/entryId" }
+          }
+        },
+        {
+          "description": "Restore the plan's routine-level note on this session: drops the session's userRoutineLines (DESIGN.md 10.3, [PRO 2.22] step 7).",
+          "type": "object",
+          "required": ["kind", "session"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "RESTORE_ROUTINE_NOTE" },
+            "session": { "$ref": "#/$defs/sessionKey" }
+          }
+        },
+        {
+          "description": "REFRESH_NOTES renders HOW and SWAP of every managed note again (DESIGN.md 10.6); END_EASY_WEEK ends an easy week; REENTRY asks for the re-entry adjustment ([PRO 2.15]); APPLY_RULES makes a run that applies changed inputs (rules file, database) now, though nothing else is new ([PRO 2.22] step 7).",
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "enum": ["REFRESH_NOTES", "END_EASY_WEEK", "REENTRY", "APPLY_RULES"] }
+          }
+        }
+      ]
+    }
+  }
+}

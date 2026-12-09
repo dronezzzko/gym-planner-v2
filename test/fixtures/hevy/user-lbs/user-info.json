@@ -1,0 +1,21 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/v1/user/info",
+    "query": {}
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "data": {
+        "id": "8d963bfe-8159-47b0-89f6-be3ee4e1648c",
+        "username": "fixture_lbs",
+        "name": "Fixture Lbs",
+        "url": "https://hevy.com/user/fixture_lbs",
+        "weight_unit": "lbs",
+        "distance_unit": "miles",
+        "is_pro": true
+      }
+    }
+  }
+}

@@ -1,0 +1,308 @@
+{
+  "registry_version": "1.0.0",
+  "generated": "2026-11-21",
+  "policy": "Synthetic registry for the database-validation tests: only verified claims back ratings and cautions.",
+  "applies_to_vocabulary": [
+    "db.cautions",
+    "db.long_length",
+    "db.swaps",
+    "db.tier_hypertrophy",
+    "db.tier_strength",
+    "rules.volume"
+  ],
+  "sources": [
+    {
+      "id": "SRC-dissent-2026",
+      "citation": "Synthetic source SRC-dissent-2026 for the database-validation tests.",
+      "url": "https://example.org/SRC-dissent-2026",
+      "doi": null,
+      "type": "other",
+      "evidence_level": 4,
+      "preprint": false,
+      "expert": null,
+      "access": "page-text",
+      "found_in_units": [
+        "fixture"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:fixture"
+        ],
+        "checked_on": "2026-11-21",
+        "opened": [
+          "https://example.org/SRC-dissent-2026"
+        ],
+        "notes": "verify:fixture: synthetic source; citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-dissent-2026#1",
+          "claim": "Synthetic claim for the database-validation tests.",
+          "locator": "not applicable (synthetic)",
+          "quote": null,
+          "confidence": "moderate",
+          "applies_to": [
+            "db.tier_hypertrophy"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:fixture: synthetic claim marked verified."
+        }
+      ]
+    },
+    {
+      "id": "SRC-fixture-2026",
+      "citation": "Synthetic source SRC-fixture-2026 for the database-validation tests.",
+      "url": "https://example.org/SRC-fixture-2026",
+      "doi": null,
+      "type": "meta-analysis",
+      "evidence_level": 1,
+      "preprint": false,
+      "expert": null,
+      "access": "page-text",
+      "found_in_units": [
+        "fixture"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:fixture"
+        ],
+        "checked_on": "2026-11-21",
+        "opened": [
+          "https://example.org/SRC-fixture-2026"
+        ],
+        "notes": "verify:fixture: synthetic source; citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-fixture-2026#1",
+          "claim": "Synthetic claim for the database-validation tests.",
+          "locator": "not applicable (synthetic)",
+          "quote": null,
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.volume"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:fixture: synthetic claim marked verified."
+        },
+        {
+          "id": "SRC-fixture-2026#2",
+          "claim": "Synthetic claim for the database-validation tests.",
+          "locator": "not applicable (synthetic)",
+          "quote": null,
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.volume"
+          ],
+          "dissent": null,
+          "status": "unverified",
+          "status_note": "verify:fixture: synthetic unverified claim."
+        },
+        {
+          "id": "SRC-fixture-2026#3",
+          "claim": "Synthetic claim for the database-validation tests.",
+          "locator": "not applicable (synthetic)",
+          "quote": null,
+          "confidence": "moderate",
+          "applies_to": [
+            "rules.volume"
+          ],
+          "dissent": null,
+          "status": "refuted",
+          "status_note": "verify:fixture: synthetic refuted claim."
+        }
+      ]
+    },
+    {
+      "id": "SRC-helms-2026",
+      "citation": "Synthetic source SRC-helms-2026 for the database-validation tests.",
+      "url": "https://example.org/SRC-helms-2026",
+      "doi": null,
+      "type": "expert-article",
+      "evidence_level": 4,
+      "preprint": false,
+      "expert": "Eric Helms",
+      "access": "page-text",
+      "found_in_units": [
+        "fixture"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:fixture"
+        ],
+        "checked_on": "2026-11-21",
+        "opened": [
+          "https://example.org/SRC-helms-2026"
+        ],
+        "notes": "verify:fixture: synthetic source; citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-helms-2026#1",
+          "claim": "Synthetic claim for the database-validation tests.",
+          "locator": "not applicable (synthetic)",
+          "quote": null,
+          "confidence": "moderate",
+          "applies_to": [
+            "db.tier_hypertrophy",
+            "db.tier_strength",
+            "db.cautions"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:fixture: synthetic claim marked verified."
+        },
+        {
+          "id": "SRC-helms-2026#2",
+          "claim": "Synthetic claim for the database-validation tests.",
+          "locator": "not applicable (synthetic)",
+          "quote": null,
+          "confidence": "moderate",
+          "applies_to": [
+            "db.tier_hypertrophy",
+            "db.tier_strength"
+          ],
+          "dissent": null,
+          "status": "unverified",
+          "status_note": "verify:fixture: synthetic unverified claim."
+        }
+      ]
+    },
+    {
+      "id": "SRC-nippard-2026",
+      "citation": "Synthetic source SRC-nippard-2026 for the database-validation tests.",
+      "url": "https://example.org/SRC-nippard-2026",
+      "doi": null,
+      "type": "expert-video",
+      "evidence_level": 4,
+      "preprint": false,
+      "expert": "Jeff Nippard",
+      "access": "page-text",
+      "found_in_units": [
+        "fixture"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:fixture"
+        ],
+        "checked_on": "2026-11-21",
+        "opened": [
+          "https://example.org/SRC-nippard-2026"
+        ],
+        "notes": "verify:fixture: synthetic source; citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-nippard-2026#1",
+          "claim": "Synthetic claim for the database-validation tests.",
+          "locator": "not applicable (synthetic)",
+          "quote": null,
+          "confidence": "moderate",
+          "applies_to": [
+            "db.tier_hypertrophy",
+            "db.tier_strength"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:fixture: synthetic claim marked verified."
+        }
+      ]
+    },
+    {
+      "id": "SRC-toy-2026",
+      "citation": "Synthetic source SRC-toy-2026 for the database-validation tests.",
+      "url": "https://example.org/SRC-toy-2026",
+      "doi": null,
+      "type": "rct",
+      "evidence_level": 2,
+      "preprint": false,
+      "expert": null,
+      "access": "page-text",
+      "found_in_units": [
+        "fixture"
+      ],
+      "verification": {
+        "checked_by": [
+          "verify:fixture"
+        ],
+        "checked_on": "2026-11-21",
+        "opened": [
+          "https://example.org/SRC-toy-2026"
+        ],
+        "notes": "verify:fixture: synthetic source; citation, type, evidence level and preprint flag confirmed."
+      },
+      "claims": [
+        {
+          "id": "SRC-toy-2026#1",
+          "claim": "Synthetic claim for the database-validation tests.",
+          "locator": "not applicable (synthetic)",
+          "quote": "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one twenty-two twenty-three twenty-four twenty-five",
+          "confidence": "moderate",
+          "applies_to": [
+            "db.tier_hypertrophy",
+            "db.tier_strength"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:fixture: synthetic claim marked verified."
+        },
+        {
+          "id": "SRC-toy-2026#2",
+          "claim": "Synthetic claim for the database-validation tests.",
+          "locator": "not applicable (synthetic)",
+          "quote": null,
+          "confidence": "moderate",
+          "applies_to": [
+            "db.cautions"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:fixture: synthetic claim marked verified."
+        },
+        {
+          "id": "SRC-toy-2026#3",
+          "claim": "Synthetic claim for the database-validation tests.",
+          "locator": "not applicable (synthetic)",
+          "quote": null,
+          "confidence": "moderate",
+          "applies_to": [
+            "db.long_length"
+          ],
+          "dissent": null,
+          "status": "verified",
+          "status_note": "verify:fixture: synthetic claim marked verified."
+        },
+        {
+          "id": "SRC-toy-2026#4",
+          "claim": "Synthetic claim for the database-validation tests.",
+          "locator": "not applicable (synthetic)",
+          "quote": null,
+          "confidence": "moderate",
+          "applies_to": [
+            "db.tier_hypertrophy",
+            "db.cautions"
+          ],
+          "dissent": null,
+          "status": "unverified",
+          "status_note": "verify:fixture: synthetic unverified claim."
+        },
+        {
+          "id": "SRC-toy-2026#5",
+          "claim": "Synthetic claim for the database-validation tests.",
+          "locator": "not applicable (synthetic)",
+          "quote": null,
+          "confidence": "moderate",
+          "applies_to": [
+            "db.tier_hypertrophy",
+            "db.cautions"
+          ],
+          "dissent": null,
+          "status": "refuted",
+          "status_note": "verify:fixture: synthetic refuted claim."
+        }
+      ]
+    }
+  ]
+}

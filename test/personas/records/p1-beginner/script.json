@@ -1,0 +1,505 @@
+{
+  "persona": "p1-beginner",
+  "about": "Stage 6 pilot and P1 skill run (DESIGN.md 13.3 P1 and 13.5; BRIEF §11 persona 1): a beginner with no Hevy history, 3 days a week, 45 minutes, full body, in a commercial gym. Synthetic. The answers are the persona sheet's (test/fixtures/engine/e2e-personas-p1-beginner.json): mass goal, a very reliable schedule, the exercise count left to the planner, no focus, no pain or injury, nothing on the health screen, aged 18 to 39, the gym's usual plates and dumbbell steps, good sleep and recovery, a desk job, warm-ups described in the note, supersets only if time is short, the sentinel notes (Quillwort, Brambleton) that must stay local, the name Full Body 3x, and the volume decisions accepted to keep the 45-minute cap; where the sheet gives no answer the recommended option is taken (13.3). Session 1 is the build, from the slash command to the hand-over (the offer to read the exact notes taken, as recommended), with \"Save to Hevy\" as the explicit confirmation. Sessions 2 to 8 are recalculate-plan runs on the sheet's weeks, simulated with the sheet's lifter (test/sim/, seeds 101 to 106, the clock and dates of the persona harness; the fake lists the database's built-in templates, so the plan is the one a real account gets and differs from the harness's, whose stall lift is the Romanian deadlift): week 1 calibration and steady progress (logged reps confirmed as real; since D-091 the beginner's anchor lifts load linearly, and the light lifts' big steps are announced in their PROGRESS lines for later, so week 1 opens no proposal); week 2 missed entirely (its run finds nothing new and the persona reports nothing, so nothing changes); week 3 back to training (one block of missed sessions should raise no fewer-days proposal; were one to come, the persona declines it, as the sheet says, and the schedule stays three days); week 4 with a reorder in session A made in the Hevy app (kept as the user's choice: the sheet's move of A's second exercise, Back Extension (Hyperextension), to the front, named by reference, so the plan's first lower-body lift no longer leads; since D-092's order-first pairing the database catalog's plan pairs A's third and fourth exercises, Chest Press (Machine) and Reverse Crunch, so this move splits no pair, while the earlier stand-in, Single Leg Press moved to index 2, would now split it); weeks 5 and 6 with the plan's Seated Row (Machine), in sessions A and C, stalled since week 2 and worked at a steady effort (since D-091 it is a linear anchor lift, so its stall shows as failed sessions and resets, and a stall proposal opens only after progression.linear.resetsToStall resets, LINEAR_EXHAUSTED); Hevy's automatic value update on throughout; then a re-run with nothing new that must change nothing. An offer to refresh outdated HOW and SWAP lines takes its first option, Refresh notes, as in the other personas (13.3), said in each check-in reply from week 3 on and in every reply to a question before a preview, since the skill makes the offer with the preview or with its questions and asked it on its own in week 4 of the first final-round run. Which weeks open a proposal (a coarse step, a stall, a lift beyond its range) depends on the plan the database catalog gives, so from week 3 on an optional turn answers any proposal the sheet leaves open with its recommended option (13.3), sent only when the answer before shows \"ecommended\" and \"No thanks\", which a proposal's options carry and no preview before a confirmation has shown in the persona records; a lone logged-reps question takes Real reps in a second optional turn. Check-in answers every week: no new pain or health change, recovery good, sessions about right, no swaps, nothing changed. Each \"Apply changes\" is the persona's explicit confirmation, sent only after a preview.",
+  "fake": {
+    "seed": "empty",
+    "clock": "2026-11-23T07:00:00Z"
+  },
+  "key": "file",
+  "sessions": [
+    {
+      "skill": "build-plan",
+      "prompt": "I'd like a gym plan.",
+      "turns": [
+        {
+          "reply": "Beginner, Mass, 3 days, Very reliable",
+          "expect": [
+            "Beginner",
+            "Mass",
+            "3 days",
+            "Very reliable"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "45 minutes, You decide, Full body, No special focus",
+          "expect": [
+            "45 minutes",
+            "You decide",
+            "Full body",
+            "No special focus"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "No pain or injury. Health: None of these. Health more: None of these. Age: 18 to 39",
+          "expect": [
+            "No pain or injury",
+            "None of these",
+            "18 to 39"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Commercial gym. It has the usual 1.25 kg plates and 2.5 kg dumbbell steps; nothing missing and no extras.",
+          "expect": [
+            "Commercial gym"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Exercises: none to add or leave out; Quillwort (that's me) likes machines more than barbells, just keep that as a note. Recovery: Good. Work: Mostly sitting or light. Warm-ups: Describe in the note. Supersets: Only if time is short. Known lifts: none. Anything else: Brambleton gym opens at six.",
+          "expect": [
+            "dislike"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Looks right, and keep the name Full Body 3x",
+          "expect": [
+            "Looks right",
+            "Full Body 3x"
+          ],
+          "step": "profile"
+        },
+        {
+          "reply": "Accept this, for each of them: I want to keep the 45-minute cap",
+          "expect": [
+            "Accept this"
+          ],
+          "step": "decision"
+        },
+        {
+          "reply": "Looks good",
+          "expect": [
+            "Looks good",
+            "Swap an exercise"
+          ],
+          "step": "explain"
+        },
+        {
+          "reply": "Show me",
+          "expect": [
+            "Show me",
+            "Not needed"
+          ],
+          "step": "notes"
+        },
+        {
+          "reply": "Save to Hevy",
+          "expect": [
+            "Change something",
+            "Save locally only"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "recalculate-plan"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "I've done my first week of the plan. Please update it.",
+      "before": {
+        "simulate": {
+          "startDate": "2026-11-23",
+          "weeks": 1,
+          "seed": 101,
+          "behaviour": {
+            "adherence": 1,
+            "progressPerWeekBp": 150,
+            "rpe": "none",
+            "updateRoutineValues": true,
+            "minutesNoiseBp": 500,
+            "stallFromWeek": 2,
+            "stallWeeks": 7,
+            "stallTracks": [
+              "machine_row"
+            ]
+          },
+          "steadyEffort": true
+        },
+        "clock": "2026-11-30T09:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed.",
+          "expect": [
+            "Nothing new",
+            "About right",
+            "No swaps"
+          ],
+          "step": "checkin"
+        },
+        {
+          "reply": "Real reps. If you offer to refresh outdated note lines: Refresh notes.",
+          "expect": [
+            "Real reps"
+          ],
+          "step": "question"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": [
+            "Change something"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week or two"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "I couldn't make it to the gym at all this week. Is my plan still up to date?",
+      "before": {
+        "simulate": {
+          "startDate": "2026-11-30",
+          "weeks": 1,
+          "seed": 102,
+          "behaviour": {
+            "adherence": 1,
+            "progressPerWeekBp": 150,
+            "rpe": "none",
+            "updateRoutineValues": true,
+            "minutesNoiseBp": 500,
+            "missWeeks": [
+              1
+            ],
+            "stallFromWeek": 1,
+            "stallWeeks": 7,
+            "stallTracks": [
+              "machine_row"
+            ]
+          },
+          "steadyEffort": true
+        },
+        "clock": "2026-12-07T09:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "All good",
+          "expect": [
+            "Report something",
+            "All good"
+          ],
+          "step": "nothing-new"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week or two"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Back to training this week. Please update my plan.",
+      "before": {
+        "simulate": {
+          "startDate": "2026-12-07",
+          "weeks": 1,
+          "seed": 103,
+          "behaviour": {
+            "adherence": 1,
+            "progressPerWeekBp": 150,
+            "rpe": "none",
+            "updateRoutineValues": true,
+            "minutesNoiseBp": 500,
+            "stallFromWeek": 0,
+            "stallWeeks": 7,
+            "stallTracks": [
+              "machine_row"
+            ]
+          },
+          "steadyEffort": true
+        },
+        "clock": "2026-12-14T09:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed. If you offer to refresh outdated note lines: Refresh notes.",
+          "expect": [
+            "Nothing new",
+            "About right",
+            "No swaps"
+          ],
+          "step": "checkin"
+        },
+        {
+          "reply": "Your recommended option for each of those. If you suggest fewer training days: no, I keep three days. If you offer to refresh outdated note lines: Refresh notes.",
+          "expect": [
+            "ecommended",
+            "No thanks"
+          ],
+          "optional": true,
+          "step": "proposal"
+        },
+        {
+          "reply": "Real reps. If you offer to refresh outdated note lines: Refresh notes.",
+          "expect": [
+            "Real reps",
+            "Just ticked"
+          ],
+          "optional": true,
+          "step": "question"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": [
+            "Change something"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week or two"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Another week done. Please update my plan.",
+      "before": {
+        "simulate": {
+          "startDate": "2026-12-14",
+          "weeks": 1,
+          "seed": 104,
+          "behaviour": {
+            "adherence": 1,
+            "progressPerWeekBp": 150,
+            "rpe": "none",
+            "updateRoutineValues": true,
+            "minutesNoiseBp": 500,
+            "stallFromWeek": -1,
+            "stallWeeks": 7,
+            "stallTracks": [
+              "machine_row"
+            ],
+            "edits": [
+              {
+                "week": 1,
+                "op": {
+                  "op": "moveExercise",
+                  "session": "A",
+                  "exerciseEntry": "back_extension",
+                  "to": 0
+                }
+              }
+            ]
+          },
+          "steadyEffort": true
+        },
+        "clock": "2026-12-21T09:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed. If you offer to refresh outdated note lines: Refresh notes.",
+          "expect": [
+            "Nothing new",
+            "About right",
+            "No swaps"
+          ],
+          "step": "checkin"
+        },
+        {
+          "reply": "Your recommended option for each of those. If you suggest fewer training days: no, I keep three days. If you offer to refresh outdated note lines: Refresh notes.",
+          "expect": [
+            "ecommended",
+            "No thanks"
+          ],
+          "optional": true,
+          "step": "proposal"
+        },
+        {
+          "reply": "Real reps. If you offer to refresh outdated note lines: Refresh notes.",
+          "expect": [
+            "Real reps",
+            "Just ticked"
+          ],
+          "optional": true,
+          "step": "question"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": [
+            "Change something"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week or two"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Please update my plan.",
+      "before": {
+        "simulate": {
+          "startDate": "2026-12-21",
+          "weeks": 1,
+          "seed": 105,
+          "behaviour": {
+            "adherence": 1,
+            "progressPerWeekBp": 150,
+            "rpe": "none",
+            "updateRoutineValues": true,
+            "minutesNoiseBp": 500,
+            "stallFromWeek": -2,
+            "stallWeeks": 7,
+            "stallTracks": [
+              "machine_row"
+            ]
+          },
+          "steadyEffort": true
+        },
+        "clock": "2026-12-28T09:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed. If you offer to refresh outdated note lines: Refresh notes.",
+          "expect": [
+            "Nothing new",
+            "About right",
+            "No swaps"
+          ],
+          "step": "checkin"
+        },
+        {
+          "reply": "Your recommended option for each of those. If you suggest fewer training days: no, I keep three days. If you offer to refresh outdated note lines: Refresh notes.",
+          "expect": [
+            "ecommended",
+            "No thanks"
+          ],
+          "optional": true,
+          "step": "proposal"
+        },
+        {
+          "reply": "Real reps. If you offer to refresh outdated note lines: Refresh notes.",
+          "expect": [
+            "Real reps",
+            "Just ticked"
+          ],
+          "optional": true,
+          "step": "question"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": [
+            "Change something"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week or two"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Please update my plan.",
+      "before": {
+        "simulate": {
+          "startDate": "2026-12-28",
+          "weeks": 1,
+          "seed": 106,
+          "behaviour": {
+            "adherence": 1,
+            "progressPerWeekBp": 150,
+            "rpe": "none",
+            "updateRoutineValues": true,
+            "minutesNoiseBp": 500,
+            "stallFromWeek": -3,
+            "stallWeeks": 7,
+            "stallTracks": [
+              "machine_row"
+            ]
+          },
+          "steadyEffort": true
+        },
+        "clock": "2027-01-04T09:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "Pain/health: Nothing new. Recovery: Good. Effort: About right. Swaps: No swaps. Changes: Nothing changed. If you offer to refresh outdated note lines: Refresh notes.",
+          "expect": [
+            "Nothing new",
+            "About right",
+            "No swaps"
+          ],
+          "step": "checkin"
+        },
+        {
+          "reply": "Your recommended option for each of those. If you suggest fewer training days: no, I keep three days. If you offer to refresh outdated note lines: Refresh notes.",
+          "expect": [
+            "ecommended",
+            "No thanks"
+          ],
+          "optional": true,
+          "step": "proposal"
+        },
+        {
+          "reply": "Real reps. If you offer to refresh outdated note lines: Refresh notes.",
+          "expect": [
+            "Real reps",
+            "Just ticked"
+          ],
+          "optional": true,
+          "step": "question"
+        },
+        {
+          "reply": "Apply changes",
+          "expect": [
+            "Change something"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week or two"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "Can you check my plan once more?",
+      "before": {
+        "clock": "2027-01-04T09:30:00Z"
+      },
+      "turns": [
+        {
+          "reply": "All good",
+          "expect": [
+            "Report something",
+            "All good"
+          ],
+          "step": "nothing-new"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week or two"
+        ]
+      }
+    }
+  ]
+}

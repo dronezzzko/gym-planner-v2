@@ -1,0 +1,117 @@
+[
+  {
+    "before": "session 2",
+    "planId": "steady-full-body",
+    "workouts": 3,
+    "events": [
+      {
+        "type": "workout",
+        "week": 1,
+        "date": "2026-11-23",
+        "session": "A",
+        "routineId": "bfc3f32a-0527-459d-aeb2-eb9da934a2af",
+        "workoutId": "88f65253-9d8f-46ab-910f-1014d8f9fae8",
+        "startTime": "2026-11-23T17:22:16Z",
+        "endTime": "2026-11-23T18:07:34Z",
+        "minutes": 45.3,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "workout",
+        "week": 1,
+        "date": "2026-11-25",
+        "session": "B",
+        "routineId": "0d8251ea-fabc-4bf2-8564-f87d7d185d31",
+        "workoutId": "1bdb08fb-b659-4f43-955a-4702f9de6ca3",
+        "startTime": "2026-11-25T17:11:49Z",
+        "endTime": "2026-11-25T17:56:46Z",
+        "minutes": 44.95,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "workout",
+        "week": 1,
+        "date": "2026-11-27",
+        "session": "C",
+        "routineId": "45cd8286-5253-4502-aa5a-b802cc2993df",
+        "workoutId": "aca4f16c-7185-4d60-9f8e-52675b4fdb48",
+        "startTime": "2026-11-27T17:24:08Z",
+        "endTime": "2026-11-27T18:09:29Z",
+        "minutes": 45.35,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      }
+    ]
+  },
+  {
+    "before": "session 3",
+    "planId": "steady-full-body",
+    "workouts": 2,
+    "events": [
+      {
+        "type": "edit",
+        "week": 1,
+        "date": "2026-11-30",
+        "op": "appEdit",
+        "session": "A",
+        "routineId": "bfc3f32a-0527-459d-aeb2-eb9da934a2af",
+        "ops": [
+          {
+            "op": "appendNote",
+            "exercise": 0,
+            "text": "Breathe out on the way up."
+          }
+        ]
+      },
+      {
+        "type": "edit",
+        "week": 1,
+        "date": "2026-11-30",
+        "op": "appEdit",
+        "session": "B",
+        "routineId": "0d8251ea-fabc-4bf2-8564-f87d7d185d31",
+        "ops": [
+          {
+            "op": "editSet",
+            "exercise": 4,
+            "set": 2,
+            "type": "failure"
+          }
+        ]
+      },
+      {
+        "type": "workout",
+        "week": 1,
+        "date": "2026-11-30",
+        "session": "A",
+        "routineId": "bfc3f32a-0527-459d-aeb2-eb9da934a2af",
+        "workoutId": "b7ba72ba-f472-4fc8-8c5c-0b15efc200a1",
+        "startTime": "2026-11-30T17:24:12Z",
+        "endTime": "2026-11-30T18:09:45Z",
+        "minutes": 45.55,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      },
+      {
+        "type": "workout",
+        "week": 1,
+        "date": "2026-12-02",
+        "session": "B",
+        "routineId": "0d8251ea-fabc-4bf2-8564-f87d7d185d31",
+        "workoutId": "650affd1-a2bf-425b-9d8d-9ba57cfbe95d",
+        "startTime": "2026-12-02T17:22:16Z",
+        "endTime": "2026-12-02T18:07:13Z",
+        "minutes": 44.95,
+        "overCap": false,
+        "ticked": false,
+        "structure": "keep"
+      }
+    ]
+  }
+]

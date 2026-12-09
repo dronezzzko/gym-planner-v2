@@ -1,0 +1,275 @@
+{
+  "description": "Toy exercise database for the S4-06 tests (history-summary and strength-*): synthetic entries in the DESIGN.md 6a shape, reduced to the fields the history summary and the strength estimate read. Template ids and titles are Hevy's public built-ins (D-010), as in test/fixtures/hevy/; requires clauses, fractions, implements and proxy ratios are synthetic test values, not database decisions. Not the shipped database.",
+  "version": "toy-1",
+  "taxonomyVersion": "1.0.0",
+  "entries": [
+    {
+      "id": "bench_press_barbell", "name": "Bench Press (Barbell)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "79D0BB3A", "title": "Bench Press (Barbell)", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "push_horizontal", "unilateral": false,
+      "equipment": { "class": "barbell", "requires": [["barbell"], ["flat_bench"], ["rack"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "bent_over_row_barbell", "name": "Bent Over Row (Barbell)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "55E6546F", "title": "Bent Over Row (Barbell)", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "pull_horizontal", "unilateral": false,
+      "equipment": { "class": "barbell", "requires": [["barbell"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "bicep_curl_dumbbell", "name": "Bicep Curl (Dumbbell)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "37FCC2BB", "title": "Bicep Curl (Dumbbell)", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "elbow_flexion", "unilateral": false,
+      "equipment": { "class": "dumbbell", "requires": [["dumbbells"]], "loadClass": null },
+      "implements": 2, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "bulgarian_split_squat_dumbbell", "name": "Bulgarian Split Squat (Dumbbell)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "B5D3A742", "title": "Bulgarian Split Squat (Dumbbell)", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "single_leg", "unilateral": true,
+      "equipment": { "class": "dumbbell", "requires": [["dumbbells"], ["flat_bench", "household_surface"]], "loadClass": null },
+      "implements": 2, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "chest_dip_weighted", "name": "Chest Dip (Weighted)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "29472BE1", "title": "Chest Dip (Weighted)", "type": "bodyweight_weighted", "aliases": [] },
+      "movementPattern": "push_horizontal", "unilateral": false,
+      "equipment": { "class": "bodyweight", "requires": [["dip_station"], ["dip_belt"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": 0.9, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "chest_press_machine", "name": "Chest Press (Machine)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "7EB3F7C3", "title": "Chest Press (Machine)", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "push_horizontal", "unilateral": false,
+      "equipment": { "class": "machine", "requires": [["chest_press_machine"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "crunch", "name": "Crunch", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "DCF3B31B", "title": "Crunch", "type": "reps_only", "aliases": [] },
+      "movementPattern": "trunk_flexion", "unilateral": false,
+      "equipment": { "class": "bodyweight", "requires": [["floor"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": 0.3, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "crunch_weighted", "name": "Crunch (Weighted)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "D928C232", "title": "Crunch (Weighted)", "type": "bodyweight_weighted", "aliases": [] },
+      "movementPattern": "trunk_flexion", "unilateral": false,
+      "equipment": { "class": "bodyweight", "requires": [["floor"], ["weight_plates", "dumbbells"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": 0.3, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "deadlift_barbell", "name": "Deadlift (Barbell)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "C6272009", "title": "Deadlift (Barbell)", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "hinge", "unilateral": false,
+      "equipment": { "class": "barbell", "requires": [["barbell"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "dumbbell_row", "name": "Dumbbell Row", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "F1E57334", "title": "Dumbbell Row", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "pull_horizontal", "unilateral": true,
+      "equipment": { "class": "dumbbell", "requires": [["dumbbells"], ["flat_bench", "household_surface"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "face_pull", "name": "Face Pull", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "BE640BA0", "title": "Face Pull", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "shoulder_horizontal_abduction", "unilateral": false,
+      "equipment": { "class": "cable", "requires": [["cable_station"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "farmers_walk", "name": "Farmers Walk", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "50C613D0", "title": "Farmers Walk", "type": "short_distance_weight", "aliases": [] },
+      "movementPattern": "carry", "unilateral": false,
+      "equipment": { "class": "other", "requires": [["dumbbells", "farmers_handles"]], "loadClass": "dumbbell" },
+      "implements": 2, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "goblet_squat", "name": "Goblet Squat", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "3D0C7C75", "title": "Goblet Squat", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "squat", "unilateral": false,
+      "equipment": { "class": "dumbbell", "requires": [["dumbbells", "kettlebells"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "hanging_leg_raise", "name": "Hanging Leg Raise", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "F8356514", "title": "Hanging Leg Raise", "type": "reps_only", "aliases": [] },
+      "movementPattern": "trunk_flexion", "unilateral": false,
+      "equipment": { "class": "bodyweight", "requires": [["pull_up_bar"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": 0.4, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "hip_thrust_barbell", "name": "Hip Thrust (Barbell)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "D57C2EC7", "title": "Hip Thrust (Barbell)", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "bridge", "unilateral": false,
+      "equipment": { "class": "barbell", "requires": [["barbell"], ["flat_bench", "household_surface"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "incline_bench_press_barbell", "name": "Incline Bench Press (Barbell)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "50DFDFAB", "title": "Incline Bench Press (Barbell)", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "push_horizontal", "unilateral": false,
+      "equipment": { "class": "barbell", "requires": [["barbell"], ["adjustable_bench"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null,
+      "proxies": [{ "entryId": "bench_press_barbell", "kind": "related", "ratio": 0.8, "confidence": "low", "sources": [] }]
+    },
+    {
+      "id": "incline_bench_press_dumbbell", "name": "Incline Bench Press (Dumbbell)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "07B38369", "title": "Incline Bench Press (Dumbbell)", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "push_horizontal", "unilateral": false,
+      "equipment": { "class": "dumbbell", "requires": [["dumbbells"], ["adjustable_bench"]], "loadClass": null },
+      "implements": 2, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "kettlebell_swing", "name": "Kettlebell Swing", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "F8A0FCCA", "title": "Kettlebell Swing", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "hinge", "unilateral": false,
+      "equipment": { "class": "kettlebell", "requires": [["kettlebells"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "lat_pulldown_cable", "name": "Lat Pulldown (Cable)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "6A6C31A5", "title": "Lat Pulldown (Cable)", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "pull_vertical", "unilateral": false,
+      "equipment": { "class": "cable", "requires": [["pulldown_row_station", "cable_station"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "lateral_raise_dumbbell", "name": "Lateral Raise (Dumbbell)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "422B08F1", "title": "Lateral Raise (Dumbbell)", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "shoulder_abduction", "unilateral": false,
+      "equipment": { "class": "dumbbell", "requires": [["dumbbells"]], "loadClass": null },
+      "implements": 2, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "leg_extension_machine", "name": "Leg Extension (Machine)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "75A4F6C4", "title": "Leg Extension (Machine)", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "knee_extension", "unilateral": false,
+      "equipment": { "class": "machine", "requires": [["leg_extension_machine"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "leg_press_machine", "name": "Leg Press (Machine)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "C7973E0E", "title": "Leg Press (Machine)", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "squat", "unilateral": false,
+      "equipment": { "class": "machine", "requires": [["leg_press"]], "loadClass": "plate_loaded" },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "lying_leg_curl_machine", "name": "Lying Leg Curl (Machine)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "B8127AD1", "title": "Lying Leg Curl (Machine)", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "knee_flexion", "unilateral": false,
+      "equipment": { "class": "machine", "requires": [["leg_curl_lying"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "overhead_press_barbell", "name": "Overhead Press (Barbell)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "7B8D84E8", "title": "Overhead Press (Barbell)", "type": "weight_reps", "aliases": ["0AB12C3D"] },
+      "movementPattern": "push_vertical", "unilateral": false,
+      "equipment": { "class": "barbell", "requires": [["barbell"], ["rack"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "plank", "name": "Plank", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "C6C9B8A0", "title": "Plank", "type": "duration", "aliases": [] },
+      "movementPattern": "trunk_bracing", "unilateral": false,
+      "equipment": { "class": "bodyweight", "requires": [["floor"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": "hold", "proxies": []
+    },
+    {
+      "id": "pull_up", "name": "Pull Up", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "1B2B1E7C", "title": "Pull Up", "type": "reps_only", "aliases": [] },
+      "movementPattern": "pull_vertical", "unilateral": false,
+      "equipment": { "class": "bodyweight", "requires": [["pull_up_bar"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": 1.0, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "pull_up_assisted", "name": "Pull Up (Assisted)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "2C37EC5E", "title": "Pull Up (Assisted)", "type": "bodyweight_assisted", "aliases": [] },
+      "movementPattern": "pull_vertical", "unilateral": false,
+      "equipment": { "class": "machine", "requires": [["assisted_pull_up_machine"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": 1.0, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "pull_up_weighted", "name": "Pull Up (Weighted)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "729237D1", "title": "Pull Up (Weighted)", "type": "bodyweight_weighted", "aliases": [] },
+      "movementPattern": "pull_vertical", "unilateral": false,
+      "equipment": { "class": "bodyweight", "requires": [["pull_up_bar"], ["dip_belt", "dumbbells"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": 1.0, "loadModel": "standard", "durationKind": null,
+      "proxies": [{ "entryId": "pull_up", "kind": "variant", "ratio": 1.0, "confidence": "moderate", "sources": [] }]
+    },
+    {
+      "id": "push_up", "name": "Push Up", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "392887AA", "title": "Push Up", "type": "reps_only", "aliases": [] },
+      "movementPattern": "push_horizontal", "unilateral": false,
+      "equipment": { "class": "bodyweight", "requires": [["floor"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": 0.64, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "romanian_deadlift_barbell", "name": "Romanian Deadlift (Barbell)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "2B4B7310", "title": "Romanian Deadlift (Barbell)", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "hinge", "unilateral": false,
+      "equipment": { "class": "barbell", "requires": [["barbell"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "seated_leg_curl_machine", "name": "Seated Leg Curl (Machine)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "11A123F3", "title": "Seated Leg Curl (Machine)", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "knee_flexion", "unilateral": false,
+      "equipment": { "class": "machine", "requires": [["leg_curl_seated"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "shoulder_press_dumbbell", "name": "Shoulder Press (Dumbbell)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "878CD1D0", "title": "Shoulder Press (Dumbbell)", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "push_vertical", "unilateral": false,
+      "equipment": { "class": "dumbbell", "requires": [["dumbbells"]], "loadClass": null },
+      "implements": 2, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "single_arm_cable_row", "name": "Single Arm Cable Row", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "D0C4A899", "title": "Single Arm Cable Row", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "pull_horizontal", "unilateral": true,
+      "equipment": { "class": "cable", "requires": [["cable_station"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "smith_machine_squat", "name": "Squat (Smith Machine)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "DDCC3821", "title": "Squat (Smith Machine)", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "squat", "unilateral": false,
+      "equipment": { "class": "smith", "requires": [["smith_machine"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "squat_barbell", "name": "Squat (Barbell)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "D04AC939", "title": "Squat (Barbell)", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "squat", "unilateral": false,
+      "equipment": { "class": "barbell", "requires": [["barbell"], ["rack"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "standing_calf_raise_machine", "name": "Standing Calf Raise (Machine)", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "E05C2C38", "title": "Standing Calf Raise (Machine)", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "plantar_flexion", "unilateral": false,
+      "equipment": { "class": "machine", "requires": [["calf_raise_standing_machine"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "triceps_rope_pushdown", "name": "Triceps Rope Pushdown", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "94B7239B", "title": "Triceps Rope Pushdown", "type": "weight_reps", "aliases": [] },
+      "movementPattern": "elbow_extension", "unilateral": false,
+      "equipment": { "class": "cable", "requires": [["cable_station"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": null, "loadModel": "standard", "durationKind": null, "proxies": []
+    },
+    {
+      "id": "walking_lunge", "name": "Walking Lunge", "status": "active",
+      "hevy": { "status": "resolved", "templateId": "32HKJ34K", "title": "Walking Lunge", "type": "reps_only", "aliases": [] },
+      "movementPattern": "single_leg", "unilateral": true,
+      "equipment": { "class": "bodyweight", "requires": [["floor"]], "loadClass": null },
+      "implements": 1, "bodyweightFraction": 0.7, "loadModel": "standard", "durationKind": null, "proxies": []
+    }
+  ]
+}

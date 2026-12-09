@@ -1,0 +1,108 @@
+{
+  "persona": "p5-returning",
+  "about": "DESIGN.md 13.3 P5 (BRIEF §11 persona 5): someone returning after a long layoff, 2 days a week, 60 minutes, mass, a commercial gym. History: the user-kg seed as recorded (training in July and August 2026, a 66-day break, then training from 12 October to 19 November 2026); the plan is built on 1 March 2027, 102 days after the last workout. Stated returning, confirmed intermediate. Synthetic. Weeks: re-entry build-back from the discounted loads, RETURN_TO_LEVEL once four weeks of training have passed (taken: the intermediate band), a stall on the conventional deadlift from week 2 (a main lift: its effort is a single RIR, so a lifter whose strength has stopped growing repeats the same reps and the stall shows whatever the seed draws; an accessory's two-RIR band lets noise make a new best on every one of the few exposures two days a week and the missed weeks leave), missed weeks 6 and 7 and the adherence proposal at week 8 (declined), and in-app edits: a reorder that moves A's leg press to the front (week 2), an Update Routine result that drops a set of B's second exercise (week 3: S2 \"mirror\", so the removal question, recommended \"Put them back\") and Hevy's automatic value update switched off from week 5.",
+  "fake": {
+    "seed": "user-kg",
+    "clock": "2026-11-21T09:00:00Z"
+  },
+  "sentinels": [
+    "Hollowbrook",
+    "Quenby"
+  ],
+  "buildAt": "2027-03-01T08:00:00Z",
+  "profile": {
+    "planName": "Comeback 2x",
+    "experience": {
+      "stated": "returning",
+      "confirmed": "intermediate",
+      "returning": true
+    },
+    "goals": [
+      "mass"
+    ],
+    "schedule": {
+      "days": 2,
+      "reliable": true
+    },
+    "sessionCapMin": 60,
+    "exercisesPerSession": "auto",
+    "planType": "balanced",
+    "equipment": {
+      "location": "commercial_gym",
+      "confirmed": [],
+      "dumbbellConvention": "per_dumbbell"
+    },
+    "bodyweightFromHevy": true,
+    "supersets": "if_needed",
+    "population": {
+      "ageRange": "40_64",
+      "ageYears": null
+    },
+    "lifestyle": {
+      "sleepStress": "ok",
+      "physicalJob": false,
+      "cardio": "none"
+    },
+    "anythingElse": "Hollowbrook break was a busy winter, Quenby"
+  },
+  "build": {
+    "decisions": "accept"
+  },
+  "weeks": {
+    "startDate": "2027-03-01",
+    "count": 8,
+    "seed": 5,
+    "behaviour": {
+      "adherence": 1,
+      "progressPerWeekBp": 150,
+      "rpe": "none",
+      "updateRoutineValues": true
+    },
+    "missWeeks": [
+      6,
+      7
+    ],
+    "stall": {
+      "entryId": "conventional_deadlift",
+      "fromWeek": 2,
+      "weeks": 7
+    },
+    "edits": [
+      {
+        "week": 2,
+        "op": {
+          "op": "moveExercise",
+          "session": "A",
+          "from": 2,
+          "to": 0
+        }
+      },
+      {
+        "week": 3,
+        "op": {
+          "op": "updateRoutine",
+          "session": "B",
+          "changes": [
+            {
+              "op": "removeSet",
+              "exercise": 1
+            }
+          ]
+        }
+      },
+      {
+        "week": 5,
+        "op": {
+          "op": "setUpdateRoutineValues",
+          "value": false
+        }
+      }
+    ],
+    "proposals": [
+      {
+        "kind": "RESTRUCTURE_FEWER_DAYS",
+        "action": "decline"
+      }
+    ]
+  }
+}

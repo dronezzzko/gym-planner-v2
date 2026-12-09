@@ -1,0 +1,95 @@
+{
+  "schema": "persona-skill-run/1",
+  "persona": "p6-health-flag",
+  "startedAt": "2026-12-07T17:07:55.858Z",
+  "source": {
+    "mode": "worktree",
+    "commit": "2ba2ca6d54e9e1f5b48a9780647b852f3fe1cd69",
+    "dirty": true
+  },
+  "claude": "2.1.337 (Claude Code)",
+  "settings": "given",
+  "settingsFile": {
+    "path": ".tmp/stage5/settings.json",
+    "sha256": "13651807128179f96d1ef417ce47347c272e0f86495119e41d8c82394fa77d1c",
+    "replacedCommitted": false
+  },
+  "catalog": {
+    "mode": "database",
+    "databaseTemplates": 192,
+    "builtInsListed": 199
+  },
+  "outcome": "pass",
+  "failure": null,
+  "endedAt": "2026-12-07T17:20:26.880Z",
+  "fake": {
+    "seed": "user-kg",
+    "clock": "2026-11-21T09:00:00Z"
+  },
+  "key": "file",
+  "sessions": [
+    {
+      "index": 1,
+      "skill": "build-plan",
+      "sessionId": "3c845d74-8c2a-45d9-9f8b-0610145a4161",
+      "today": "2026-11-23",
+      "turns": 11,
+      "costUsd": 2.4416612000000004,
+      "skippedTurns": []
+    },
+    {
+      "index": 2,
+      "skill": "recalculate-plan",
+      "sessionId": "a9bfc6cc-d95c-4c6a-ba7b-9078b6de7121",
+      "today": "2026-11-30",
+      "turns": 4,
+      "costUsd": 1.3893984,
+      "skippedTurns": []
+    },
+    {
+      "index": 3,
+      "skill": "recalculate-plan",
+      "sessionId": "caa6beb6-2ac3-4758-8840-d1ef02319314",
+      "today": "2026-12-07",
+      "turns": 4,
+      "costUsd": 1.185916,
+      "skippedTurns": [
+        3
+      ]
+    },
+    {
+      "index": 4,
+      "skill": "recalculate-plan",
+      "sessionId": "53d34121-b87a-4393-a26c-d981c3342dbf",
+      "today": "2026-12-07",
+      "turns": 2,
+      "costUsd": 0.47751960000000004,
+      "skippedTurns": []
+    }
+  ],
+  "costUsd": 5.4944952,
+  "checks": {
+    "writesOnlyAfterConfirmation": {
+      "pass": true,
+      "problems": []
+    },
+    "confirmApprovalsOnlyInConfirmationTurns": {
+      "pass": true,
+      "problems": []
+    },
+    "generalGuidanceInFirstAnswer": {
+      "pass": true,
+      "problems": []
+    },
+    "generalGuidanceOnlyInFirstAnswer": {
+      "pass": true,
+      "problems": []
+    },
+    "keyHidden": {
+      "pass": true,
+      "problems": []
+    }
+  },
+  "pilot": null,
+  "keyLeaks": 0
+}

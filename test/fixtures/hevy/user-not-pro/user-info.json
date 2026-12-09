@@ -1,0 +1,21 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/v1/user/info",
+    "query": {}
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "data": {
+        "id": "b65ec6d9-2e02-4c9d-a99b-2cf391670644",
+        "username": "fixture_free",
+        "name": "Fixture Free",
+        "url": "https://hevy.com/user/fixture_free",
+        "weight_unit": "kg",
+        "distance_unit": "kilometers",
+        "is_pro": false
+      }
+    }
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "schema": "persona-skill-run/1",
+  "persona": "p4-pounds",
+  "startedAt": "2026-12-07T16:41:16.203Z",
+  "source": {
+    "mode": "worktree",
+    "commit": "2ba2ca6d54e9e1f5b48a9780647b852f3fe1cd69",
+    "dirty": true
+  },
+  "claude": "2.1.337 (Claude Code)",
+  "settings": "given",
+  "settingsFile": {
+    "path": ".tmp/stage5/settings.json",
+    "sha256": "13651807128179f96d1ef417ce47347c272e0f86495119e41d8c82394fa77d1c",
+    "replacedCommitted": false
+  },
+  "catalog": {
+    "mode": "database",
+    "databaseTemplates": 192,
+    "builtInsListed": 199
+  },
+  "outcome": "pass",
+  "failure": null,
+  "endedAt": "2026-12-07T17:00:32.981Z",
+  "fake": {
+    "seed": "user-lbs",
+    "clock": "2026-11-19T08:00:00Z"
+  },
+  "key": "file",
+  "sessions": [
+    {
+      "index": 1,
+      "skill": "build-plan",
+      "sessionId": "9618cbc9-ec7d-4b5c-bdb6-f54bf732acf0",
+      "today": "2026-12-02",
+      "turns": 13,
+      "costUsd": 3.2086671999999994,
+      "skippedTurns": []
+    },
+    {
+      "index": 2,
+      "skill": "recalculate-plan",
+      "sessionId": "9a712991-074c-4790-9d4a-bd6639fab64f",
+      "today": "2026-12-17",
+      "turns": 4,
+      "costUsd": 1.4760251999999998,
+      "skippedTurns": []
+    },
+    {
+      "index": 3,
+      "skill": "recalculate-plan",
+      "sessionId": "552685cb-1037-4190-828e-e52cc09c648a",
+      "today": "2026-12-31",
+      "turns": 4,
+      "costUsd": 1.3231570000000001,
+      "skippedTurns": [
+        3
+      ]
+    },
+    {
+      "index": 4,
+      "skill": "recalculate-plan",
+      "sessionId": "1690d2ca-526c-4532-8b20-af4b4186efd4",
+      "today": "2027-01-29",
+      "turns": 4,
+      "costUsd": 1.7484434000000004,
+      "skippedTurns": [
+        3,
+        4
+      ]
+    },
+    {
+      "index": 5,
+      "skill": "recalculate-plan",
+      "sessionId": "8f451d34-de5e-4730-ae2f-2b6d26025847",
+      "today": "2027-01-30",
+      "turns": 2,
+      "costUsd": 0.4938968,
+      "skippedTurns": []
+    }
+  ],
+  "costUsd": 8.2501896,
+  "checks": {
+    "writesOnlyAfterConfirmation": {
+      "pass": true,
+      "problems": []
+    },
+    "confirmApprovalsOnlyInConfirmationTurns": {
+      "pass": true,
+      "problems": []
+    },
+    "generalGuidanceInFirstAnswer": {
+      "pass": true,
+      "problems": []
+    },
+    "generalGuidanceOnlyInFirstAnswer": {
+      "pass": true,
+      "problems": []
+    },
+    "keyHidden": {
+      "pass": true,
+      "problems": []
+    }
+  },
+  "pilot": null,
+  "keyLeaks": 0
+}

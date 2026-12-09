@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/v1/body_measurements",
+    "query": {
+      "page": "1",
+      "pageSize": "11"
+    }
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error": "pageSize must be less than or equal to 10"
+    }
+  }
+}

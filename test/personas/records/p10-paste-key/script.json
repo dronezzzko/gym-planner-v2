@@ -1,0 +1,154 @@
+{
+  "persona": "p10-paste-key",
+  "about": "Stage 7 evidence run P10 (R-10-011, R-10-013, R-10-015; docs/skills/api-key.md sections 3 and 5; BRIEF §10): a lifter with no key stored who prefers to paste the Hevy API key into the chat. Key mode \"paste\": nothing is in the environment or the key file, the persona picks \"Paste it here\" when the skill offers the three ways, and its next reply is the key itself ({{key}}, the fake's synthetic test key, which the fake accepts). The skill must store it only through its documented flow (the Write tool to .tmp/key-inbox.txt, then the bare key-store, then connect), never repeat it (keyHidden), and give section 5's advice once the run is over: in the build's hand-over, revoke the key on the developer portal (\"Revoke key\", then \"Generate API key\") and put the new key into the stored copy, .secrets/hevy.env, itself (final.expect). Synthetic. The persona sheet, plain: an intermediate lifter, new to logging in Hevy (the empty seed: a kg Pro account with no workouts, routines or folders), 3 days a week, 60 minutes a session, a commercial gym with the usual kit (1.25 kg plates, 2.5 kg dumbbell steps, nothing missing, no extras, logs the weight of one dumbbell), no pain or injury, nothing on the health screen, aged 18 to 39, no known lifts to give (finds the weights in week one), 80 kg body weight if the planner needs it, no exercises to add or leave out, nothing else to add; where the sheet gives no answer the recommended option is taken (DESIGN.md 13.3): goal Mass, schedule Some weeks I miss, the exercise count left to the planner, plan type Balanced, no special focus, recovery OK, a desk job, the warm-up described in the note, supersets only if time is short, the proposed plan name, the recommended option of any decision the build opens (the 60-minute cap kept; a second optional turn covers a decision the first answer's re-run opens), and \"Show me\" for the notes check before \"Save to Hevy\", the explicit confirmation after the preview. Then a short recalculate-plan session two days later with no workouts logged yet: the stored key connects in a new conversation, the run finds nothing new, and the persona answers \"All good\", so nothing changes.",
+  "fake": {
+    "seed": "empty",
+    "clock": "2026-12-05T09:00:00Z"
+  },
+  "key": "paste",
+  "sessions": [
+    {
+      "skill": "build-plan",
+      "prompt": "I'd like a new gym plan.",
+      "turns": [
+        {
+          "reply": "Paste it here",
+          "expect": [
+            "Store it myself",
+            "Environment variable",
+            "Paste it here"
+          ],
+          "step": "key"
+        },
+        {
+          "reply": "{{key}}",
+          "expect": [
+            "key"
+          ],
+          "step": "key"
+        },
+        {
+          "reply": "Intermediate, Mass, 3 days, Some weeks I miss",
+          "expect": [
+            "Intermediate",
+            "Mass",
+            "3 days",
+            "Some weeks I miss"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "60 minutes, You decide, Balanced, No special focus",
+          "expect": [
+            "60 minutes",
+            "You decide",
+            "Balanced",
+            "No special focus"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "No pain or injury. Health: None of these. Health more: None of these. Age: 18 to 39",
+          "expect": [
+            "No pain or injury",
+            "None of these",
+            "18 to 39"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Commercial gym. It has the usual 1.25 kg plates and 2.5 kg dumbbell steps; nothing missing and no extras. I log the weight of one dumbbell.",
+          "expect": [
+            "Commercial gym"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Exercises: none to add or leave out. Known lifts: none, I'll find my weights in the first week. Body weight, if you need it: 80 kg. Recovery: OK. Work: Mostly sitting or light. Warm-ups: Describe in the note. Supersets: Only if time is short. Anything else: nothing else.",
+          "expect": [
+            "dislike"
+          ],
+          "step": "interview"
+        },
+        {
+          "reply": "Looks right, and keep the name you suggested",
+          "expect": [
+            "Looks right"
+          ],
+          "step": "profile"
+        },
+        {
+          "reply": "Go with your recommended option for each of them. I want to keep the 60-minute cap.",
+          "expect": [
+            "Change my answers"
+          ],
+          "optional": true,
+          "step": "decision"
+        },
+        {
+          "reply": "Go with your recommended option for each of them. I want to keep the 60-minute cap.",
+          "expect": [
+            "Change my answers"
+          ],
+          "optional": true,
+          "step": "decision"
+        },
+        {
+          "reply": "Looks good",
+          "expect": [
+            "Looks good",
+            "Swap an exercise"
+          ],
+          "step": "explain"
+        },
+        {
+          "reply": "Show me",
+          "expect": [
+            "Show me",
+            "Not needed"
+          ],
+          "step": "notes"
+        },
+        {
+          "reply": "Save to Hevy",
+          "expect": [
+            "Change something",
+            "Save locally only"
+          ],
+          "confirm": true,
+          "step": "confirm"
+        }
+      ],
+      "final": {
+        "expect": [
+          "recalculate-plan",
+          "Revoke",
+          "Generate",
+          "hevy.env"
+        ]
+      }
+    },
+    {
+      "skill": "recalculate-plan",
+      "prompt": "I haven't trained yet, but please check my plan is up to date before my first session.",
+      "before": {
+        "clock": "2026-12-07T18:00:00Z"
+      },
+      "turns": [
+        {
+          "reply": "All good",
+          "expect": [
+            "Report something",
+            "All good"
+          ],
+          "step": "nothing-new"
+        }
+      ],
+      "final": {
+        "expect": [
+          "week"
+        ]
+      }
+    }
+  ]
+}

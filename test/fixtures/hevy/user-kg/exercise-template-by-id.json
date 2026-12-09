@@ -1,0 +1,23 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/v1/exercise_templates/b58f93c5-e752-4fa3-bb84-89e5dc516822",
+    "query": {}
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "b58f93c5-e752-4fa3-bb84-89e5dc516822",
+      "title": "Incline Cable Y Raise",
+      "type": "weight_reps",
+      "primary_muscle_group": "shoulders",
+      "secondary_muscle_groups": [
+        "upper_back",
+        "traps"
+      ],
+      "equipment": "machine",
+      "is_custom": true,
+      "thumbnail_url": null
+    }
+  }
+}

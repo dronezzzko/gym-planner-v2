@@ -1,0 +1,89 @@
+{
+  "persona": "p1-beginner",
+  "about": "DESIGN.md 13.3 P1 (BRIEF §11 persona 1): a beginner with no Hevy history, 3 days, 45 minutes, full body, commercial gym. Synthetic. The persona keeps the 45-minute cap (a hard constraint, BRIEF §1) and accepts the volume decisions instead of the recommended longer cap. Weeks: calibration, steady progress, a stall on the Romanian deadlift (in two sessions, so its exposures add up), one whole missed week (week 2: its run finds nothing new and stops, 11.4 step 3; the run after week 3 sees adherence 6/9 in the 21-day window, [PRO 2.13], and offers RESTRUCTURE_FEWER_DAYS, which the persona declines), a reorder in session A in week 4, and Hevy's automatic value update left on throughout.",
+  "fake": {
+    "seed": "empty",
+    "clock": "2026-11-23T07:00:00Z"
+  },
+  "sentinels": [
+    "Quillwort",
+    "Brambleton"
+  ],
+  "profile": {
+    "planName": "Full Body 3x",
+    "experience": {
+      "stated": "beginner",
+      "confirmed": "beginner",
+      "returning": false
+    },
+    "goals": [
+      "mass"
+    ],
+    "schedule": {
+      "days": 3,
+      "reliable": true
+    },
+    "sessionCapMin": 45,
+    "exercisesPerSession": "auto",
+    "planType": "full_body",
+    "equipment": {
+      "location": "commercial_gym",
+      "confirmed": [],
+      "dumbbellConvention": "per_dumbbell"
+    },
+    "supersets": "if_needed",
+    "population": {
+      "ageRange": "18_39",
+      "ageYears": null
+    },
+    "lifestyle": {
+      "sleepStress": "good",
+      "physicalJob": false,
+      "cardio": null
+    },
+    "preferences": {
+      "notes": "Quillwort likes machines more than barbells"
+    },
+    "anythingElse": "Brambleton gym opens at six"
+  },
+  "build": {
+    "decisions": "accept"
+  },
+  "weeks": {
+    "startDate": "2026-11-23",
+    "count": 8,
+    "seed": 1,
+    "behaviour": {
+      "adherence": 1,
+      "progressPerWeekBp": 150,
+      "rpe": "none",
+      "updateRoutineValues": true,
+      "minutesNoiseBp": 500
+    },
+    "missWeeks": [
+      2
+    ],
+    "stall": {
+      "entryId": "barbell_romanian_deadlift",
+      "fromWeek": 2,
+      "weeks": 7
+    },
+    "edits": [
+      {
+        "week": 4,
+        "op": {
+          "op": "moveExercise",
+          "session": "A",
+          "from": 1,
+          "to": 0
+        }
+      }
+    ],
+    "proposals": [
+      {
+        "kind": "RESTRUCTURE_FEWER_DAYS",
+        "action": "decline"
+      }
+    ]
+  }
+}

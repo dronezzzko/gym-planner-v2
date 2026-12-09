@@ -1,0 +1,10 @@
+{
+  "persona": "p9-app-edits",
+  "about": "In-app edits that break a plan rule (DESIGN.md section 9, [SYN 2.3.10] `validator` row, 13.3 \"ambiguous ones asked\"): each scenario builds P1's plan (a beginner, 3 days, 45 minutes, full body, no history), runs a calibration week, then makes one edit in the app before the second week. Every session sits near its time budget and the plan pairs exercises, so each edit fails a validator rule once adopted. The design asks a `validator` question for it, never fails the preview: (a) a reorder that splits a superset pair (C17 adjacency), (b) a set added in the editor that takes the session past its cap (C5), (c) an Update Routine result that adds a set to an exercise whose track another session shares (C5, and the shared track's other session must not change, 6c). Each is answered with the recommended option. Synthetic.",
+  "base": "p1-beginner",
+  "scenarios": {
+    "split-superset": { "week": 2, "op": { "op": "moveExercise", "session": "A", "from": 4, "to": 3 } },
+    "added-set-over-cap": { "week": 2, "op": { "op": "addSet", "session": "B", "exerciseEntry": "goblet_squat" } },
+    "update-routine-shared-track": { "week": 2, "op": { "op": "updateRoutine", "session": "A" } }
+  }
+}

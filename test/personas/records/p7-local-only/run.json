@@ -1,0 +1,84 @@
+{
+  "schema": "persona-skill-run/1",
+  "persona": "p7-local-only",
+  "startedAt": "2026-12-08T01:40:14.789Z",
+  "source": {
+    "mode": "worktree",
+    "commit": "671db3ef8c0744af3a0371f15ab194f8b25d5bd0",
+    "dirty": true
+  },
+  "claude": "2.1.337 (Claude Code)",
+  "settings": "given",
+  "settingsFile": {
+    "path": ".tmp/stage5/settings.json",
+    "sha256": "13651807128179f96d1ef417ce47347c272e0f86495119e41d8c82394fa77d1c",
+    "replacedCommitted": false
+  },
+  "catalog": {
+    "mode": "database",
+    "databaseTemplates": 192,
+    "builtInsListed": 199
+  },
+  "outcome": "pass",
+  "failure": null,
+  "endedAt": "2026-12-08T01:51:43.565Z",
+  "fake": {
+    "seed": "empty",
+    "clock": "2026-11-23T08:00:00Z"
+  },
+  "key": "none",
+  "sessions": [
+    {
+      "index": 1,
+      "skill": "build-plan",
+      "sessionId": "90d59d18-0a79-4c69-a791-402c57baf2e6",
+      "today": "2026-11-23",
+      "turns": 11,
+      "costUsd": 2.5308844,
+      "skippedTurns": []
+    },
+    {
+      "index": 2,
+      "skill": "recalculate-plan",
+      "sessionId": "06b7daee-aa6c-4c90-b71c-5e36a7bb312d",
+      "today": "2026-11-30",
+      "turns": 5,
+      "costUsd": 1.8018382,
+      "skippedTurns": []
+    },
+    {
+      "index": 3,
+      "skill": "recalculate-plan",
+      "sessionId": "facd62d9-ff74-4398-aff7-8e95539a6af2",
+      "today": "2026-11-30",
+      "turns": 2,
+      "costUsd": 0.5698532,
+      "skippedTurns": []
+    }
+  ],
+  "costUsd": 4.9025758,
+  "checks": {
+    "writesOnlyAfterConfirmation": {
+      "pass": true,
+      "problems": []
+    },
+    "confirmApprovalsOnlyInConfirmationTurns": {
+      "pass": true,
+      "problems": []
+    },
+    "generalGuidanceInFirstAnswer": {
+      "pass": true,
+      "problems": []
+    },
+    "generalGuidanceOnlyInFirstAnswer": {
+      "pass": true,
+      "problems": []
+    },
+    "keyHidden": {
+      "pass": true,
+      "problems": []
+    }
+  },
+  "pilot": null,
+  "keyLeaks": 0
+}

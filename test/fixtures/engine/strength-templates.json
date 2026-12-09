@@ -1,0 +1,140 @@
+{
+  "description": "Template rows for the S4-06 strength tests, in the shape of strength-and-starting-load.md 4.1: per test name, the template id, the synced catalog's read-side fields (`template`) and the database row keyed by template id (`database`; movementPattern uses the taxonomy's pattern ids, DESIGN.md 8.1 change 8). Ids and titles are Hevy's public built-ins (D-010) except the synthetic ids NOMINALB, CARRYDUR and SLEDPUSH; fractions, implements and proxy ratios are synthetic test values from section 6 of that design, not database decisions.",
+  "rows": {
+    "bench": {
+      "templateId": "79D0BB3A", "title": "Bench Press (Barbell)",
+      "template": { "type": "weight_reps", "equipment": "barbell", "is_custom": false },
+      "database": { "loadClass": "barbell", "implements": 1, "unilateral": false, "bodyweightFraction": null, "movementPattern": "push_horizontal", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "inclineBarbell": {
+      "templateId": "50DFDFAB", "title": "Incline Bench Press (Barbell)",
+      "template": { "type": "weight_reps", "equipment": "barbell", "is_custom": false },
+      "database": { "loadClass": "barbell", "implements": 1, "unilateral": false, "bodyweightFraction": null, "movementPattern": "push_horizontal", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [{ "templateId": "79D0BB3A", "ratio": 0.8, "kind": "related" }] }
+    },
+    "squat": {
+      "templateId": "D04AC939", "title": "Squat (Barbell)",
+      "template": { "type": "weight_reps", "equipment": "barbell", "is_custom": false },
+      "database": { "loadClass": "barbell", "implements": 1, "unilateral": false, "bodyweightFraction": null, "movementPattern": "squat", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "goblet": {
+      "templateId": "3D0C7C75", "title": "Goblet Squat",
+      "template": { "type": "weight_reps", "equipment": "dumbbell", "is_custom": false },
+      "database": { "loadClass": "dumbbell", "implements": 1, "unilateral": false, "bodyweightFraction": null, "movementPattern": "squat", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "deadlift": {
+      "templateId": "C6272009", "title": "Deadlift (Barbell)",
+      "template": { "type": "weight_reps", "equipment": "barbell", "is_custom": false },
+      "database": { "loadClass": "barbell", "implements": 1, "unilateral": false, "bodyweightFraction": null, "movementPattern": "hinge", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "ohp": {
+      "templateId": "7B8D84E8", "title": "Overhead Press (Barbell)",
+      "template": { "type": "weight_reps", "equipment": "barbell", "is_custom": false },
+      "database": { "loadClass": "barbell", "implements": 1, "unilateral": false, "bodyweightFraction": null, "movementPattern": "push_vertical", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "hipThrust": {
+      "templateId": "D57C2EC7", "title": "Hip Thrust (Barbell)",
+      "template": { "type": "weight_reps", "equipment": "barbell", "is_custom": false },
+      "database": { "loadClass": "barbell", "implements": 1, "unilateral": false, "bodyweightFraction": null, "movementPattern": "bridge", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "dbBench": {
+      "templateId": "3601968B", "title": "Bench Press (Dumbbell)",
+      "template": { "type": "weight_reps", "equipment": "dumbbell", "is_custom": false },
+      "database": { "loadClass": "dumbbell", "implements": 2, "unilateral": false, "bodyweightFraction": null, "movementPattern": "push_horizontal", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "inclineDb": {
+      "templateId": "07B38369", "title": "Incline Bench Press (Dumbbell)",
+      "template": { "type": "weight_reps", "equipment": "dumbbell", "is_custom": false },
+      "database": { "loadClass": "dumbbell", "implements": 2, "unilateral": false, "bodyweightFraction": null, "movementPattern": "push_horizontal", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "dbRow": {
+      "templateId": "F1E57334", "title": "Dumbbell Row",
+      "template": { "type": "weight_reps", "equipment": "dumbbell", "is_custom": false },
+      "database": { "loadClass": "dumbbell", "implements": 1, "unilateral": true, "bodyweightFraction": null, "movementPattern": "pull_horizontal", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "latPulldown": {
+      "templateId": "6A6C31A5", "title": "Lat Pulldown (Cable)",
+      "template": { "type": "weight_reps", "equipment": "machine", "is_custom": false },
+      "database": { "loadClass": "machine", "implements": 1, "unilateral": false, "bodyweightFraction": null, "movementPattern": "pull_vertical", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "pushdown": {
+      "templateId": "94B7239B", "title": "Triceps Rope Pushdown",
+      "template": { "type": "weight_reps", "equipment": "machine", "is_custom": false },
+      "database": { "loadClass": "machine", "implements": 1, "unilateral": false, "bodyweightFraction": null, "movementPattern": "elbow_extension", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "kbSwing": {
+      "templateId": "F8A0FCCA", "title": "Kettlebell Swing",
+      "template": { "type": "weight_reps", "equipment": "kettlebell", "is_custom": false },
+      "database": { "loadClass": "kettlebell", "implements": 1, "unilateral": false, "bodyweightFraction": null, "movementPattern": "hinge", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "pullUpWeighted": {
+      "templateId": "729237D1", "title": "Pull Up (Weighted)",
+      "template": { "type": "bodyweight_weighted", "equipment": "machine", "is_custom": false },
+      "database": { "loadClass": "added_load", "implements": 1, "unilateral": false, "bodyweightFraction": 1.0, "movementPattern": "pull_vertical", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "pullUpAssisted": {
+      "templateId": "2C37EC5E", "title": "Pull Up (Assisted)",
+      "template": { "type": "bodyweight_assisted", "equipment": "machine", "is_custom": false },
+      "database": { "loadClass": "assistance", "implements": 1, "unilateral": false, "bodyweightFraction": 1.0, "movementPattern": "pull_vertical", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "pullUp": {
+      "templateId": "1B2B1E7C", "title": "Pull Up",
+      "template": { "type": "reps_only", "equipment": "machine", "is_custom": false },
+      "database": { "loadClass": "none", "implements": 1, "unilateral": false, "bodyweightFraction": 1.0, "movementPattern": "pull_vertical", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "dipWeighted": {
+      "templateId": "29472BE1", "title": "Chest Dip (Weighted)",
+      "template": { "type": "bodyweight_weighted", "equipment": "other", "is_custom": false },
+      "database": { "loadClass": "added_load", "implements": 1, "unilateral": false, "bodyweightFraction": 0.955, "movementPattern": "push_horizontal", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "pushUp": {
+      "templateId": "392887AA", "title": "Push Up",
+      "template": { "type": "reps_only", "equipment": "none", "is_custom": false },
+      "database": { "loadClass": "none", "implements": 1, "unilateral": false, "bodyweightFraction": 0.64, "movementPattern": "push_horizontal", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "plank": {
+      "templateId": "C6C9B8A0", "title": "Plank",
+      "template": { "type": "duration", "equipment": "none", "is_custom": false },
+      "database": { "loadClass": "none", "implements": 1, "unilateral": false, "bodyweightFraction": null, "movementPattern": "trunk_bracing", "loadModel": "standard", "durationKind": "hold", "aliases": [], "proxies": [] }
+    },
+    "climbing": {
+      "templateId": "E23F1F2B", "title": "Climbing",
+      "template": { "type": "duration", "equipment": "none", "is_custom": false },
+      "database": { "loadClass": "none", "implements": 1, "unilateral": false, "bodyweightFraction": null, "movementPattern": "carry", "loadModel": "standard", "durationKind": "cardio", "aliases": [], "proxies": [] }
+    },
+    "running": {
+      "templateId": "AC1BB830", "title": "Running",
+      "template": { "type": "distance_duration", "equipment": "none", "is_custom": false },
+      "database": { "loadClass": "none", "implements": 1, "unilateral": false, "bodyweightFraction": null, "movementPattern": "carry", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "stairFloors": {
+      "templateId": "4377A52B", "title": "Stair Machine (Floors)",
+      "template": { "type": "floors_duration", "equipment": "machine", "is_custom": false },
+      "database": { "loadClass": "none", "implements": 1, "unilateral": false, "bodyweightFraction": null, "movementPattern": "carry", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "stairSteps": {
+      "templateId": "4377A52C", "title": "Stair Machine (Steps)",
+      "template": { "type": "steps_duration", "equipment": "machine", "is_custom": false },
+      "database": { "loadClass": "none", "implements": 1, "unilateral": false, "bodyweightFraction": null, "movementPattern": "carry", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "farmersWalk": {
+      "templateId": "50C613D0", "title": "Farmers Walk",
+      "template": { "type": "short_distance_weight", "equipment": "other", "is_custom": false },
+      "database": { "loadClass": "dumbbell", "implements": 2, "unilateral": false, "bodyweightFraction": null, "movementPattern": "carry", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "carryByTime": {
+      "templateId": "CARRYDUR", "title": "Suitcase Carry (timed, synthetic)",
+      "template": { "type": "weight_duration", "equipment": "dumbbell", "is_custom": false },
+      "database": { "loadClass": "dumbbell", "implements": 2, "unilateral": false, "bodyweightFraction": null, "movementPattern": "carry", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "sledPush": {
+      "templateId": "SLEDPUSH", "title": "Sled Push (plate-loaded, synthetic)",
+      "template": { "type": "short_distance_weight", "equipment": "other", "is_custom": false },
+      "database": { "loadClass": "plate_loaded", "implements": 1, "unilateral": false, "bodyweightFraction": null, "movementPattern": "carry", "loadModel": "standard", "durationKind": null, "aliases": [], "proxies": [] }
+    },
+    "bandPullUp": {
+      "templateId": "NOMINALB", "title": "Pull Up (Band, synthetic)",
+      "template": { "type": "bodyweight_assisted", "equipment": "resistance_band", "is_custom": false },
+      "database": { "loadClass": "assistance", "implements": 1, "unilateral": false, "bodyweightFraction": 1.0, "movementPattern": "pull_vertical", "loadModel": "nominal", "durationKind": null, "aliases": [], "proxies": [] }
+    }
+  }
+}
