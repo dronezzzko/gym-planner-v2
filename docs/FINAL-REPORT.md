@@ -33,41 +33,43 @@ are in [`PLATFORM-FACTS.md`](PLATFORM-FACTS.md).
 
 ## §12 definition of done, with evidence
 
-### 1. A fresh clone works by following the README, with two deviations
+### 1. A fresh clone works by following the README, with one deviation
 
-On 2026-12-08 commit cbdedb6 was cloned into a temporary folder and checked by following `README.md`'s setup steps in
-order, with no API key (`HEVY_API_KEY` unset, no `.secrets/`), on macOS 27.3 (arm64):
+On 2026-12-09 commit b64077a (the final code; later commits change documents only) was cloned into a temporary
+folder and checked by following `README.md`'s setup steps in order, with no API key (`HEVY_API_KEY` unset, no
+`.secrets/`), on macOS 27.3 (arm64):
 
 | README step | Command | Exit | Result |
 | --- | --- | --- | --- |
 | 1. Node.js | `node --version` | 0 | v26.14.0 |
-| 2. Claude Code | `claude --version` | 0 | 2.1.339 (Claude Code) |
-| 3. Download | `git clone` of the repository (see the deviation below) | 0 | a working copy of cbdedb6 |
+| 2. Claude Code | `claude --version` | 0 | 2.1.340 (Claude Code) |
+| 3. Download | `git clone` of the repository (see the deviation below) | 0 | a working copy of b64077a |
 | 4. Check that it runs | `node engine/cli.mjs doctor` | 0 | `{"ok":true,...}`; taxonomy 1.2.0, database 1.1.1 (194 entries) and rules 1.0.0 each `"ok":true`; key `"source":"none"` |
-| 5. Start Claude Code | `claude` in the project folder | 0 | the trust dialog listed the 48 pre-approved rules and the hook; after "Yes, I trust this folder" the session opened in auto mode |
+| 5. Start Claude Code | `claude` in the project folder | 0 | the trust dialog listed the 48 pre-approved rules and the hooks; after "Yes, I trust this folder" the session opened in auto mode |
 | 6. Connect Hevy, or skip it | skipped (local-only mode) | | `doctor` shows key source `none`, as "Try it without a Hevy account" step 1 expects |
 | Check the data | `npm run validate` | 0 | pass, release true, 0 errors, V1 to V12 pass |
 | Dry run of `build-plan` | `npm run demo:build` | 0 | tests 16, pass 16, fail 0, skipped 0 |
 | Dry run of `recalculate-plan` | `npm run demo:recalc` | 0 | tests 6, pass 6, fail 0, skipped 0 |
 | End-to-end runs, local-only mode among them | `npm run test:e2e` | 0 | tests 166, pass 166, fail 0, skipped 0 |
-| Every test | `npm test` | 0 | tests 10459, pass 10459, fail 0, skipped 0 |
+| Every test | `npm test` | 0 | tests 10462, pass 10462, fail 0, skipped 0 |
+| Try it without a Hevy account, steps 2 to 4 (the real skill) | `node test/personas/driver/run.mjs --persona p7-local-only --records <scratch>` | 0 | in the driver's own temporary clone of b64077a (`source: {mode: clone, dirty: false}`), Claude Code 2.1.340 ran `/build-plan` with p7's scripted answers and no key: outcome pass, 5 of 5 record checks, 0 key leaks, 0 requests to Hevy; after "Save locally only" it wrote `plan.json`, `plan.md` and `hevy-entry.md` and said "Nothing was sent to Hevy"; two `recalculate-plan` sessions followed (12 minutes, $5.20) |
 
-Two deviations, which leave R-01-038, R-12-003 and R-12-004 not met (see "Requirements not met"):
+The real-skill row answers the interview through the persona driver's scripted user, not by hand; the earlier p7
+record of item 4 is the coach-reviewed run of the same script.
 
-- **The clone's source.** README step 3 clones the project from GitHub, but `origin/main` holds only the initial
-  commit (three files), because the build never pushed (DECISIONS D-004); the clone above was made from the local
-  repository instead. The owner asked on 2026-12-09 for a pull request once everything is done (D-140, amending
-  D-138): after the final independent review the work is pushed as a branch with a pull request into `main`. Until
-  the owner merges it, README step 3 on GitHub gives the initial commit only.
-- **The real-skill local-only steps were not run in the clone.** README's local-only steps with the real skill (start
-  Claude Code, `/build-plan`, choose **Save locally only**) are what persona p7 ran through `claude -p` on 2026-12-08
-  (item 4), in the persona driver's own folder: it ended with `plan.json`, `plan.md` and `hevy-entry.md` written and
-  no request sent to Hevy.
+One deviation, which leaves R-01-038, R-12-003 and R-12-004 not met (see "Requirements not met"): README step 3
+clones the project from GitHub, but `origin/main` holds only the initial commit (three files), because the build never
+pushed (DECISIONS D-004); the clones above were made from the local repository instead. The owner asked on 2026-12-09
+for a pull request once everything is done (D-140, amending D-138): after the final independent review the work is
+pushed as a branch with a pull request into `main`. Until the owner merges it, README step 3 on GitHub gives the
+initial commit only.
 
 Linux (2026-12-08): in a `node:22` container (Docker Desktop 29.10.1; Debian 12, linux/aarch64, Node.js v22.23.5, git
 2.39.5), as a non-root user, in a git clone of commit 1ac6987 made inside the container: `npm test` printed tests
 10445, pass 10445, fail 0, skipped 0, exit 0; `npm run demo:build` 16 of 16 and `npm run demo:recalc` 6 of 6, each
-exit 0 (`PLATFORM-FACTS.md` 5.4). That run is also the first on Node.js 22 itself; the Mac has v26.14.0.
+exit 0 (`PLATFORM-FACTS.md` 5.4). That run is also the first on Node.js 22 itself; the Mac has v26.14.0. An
+independent auditor repeated it on 2026-12-09 on commit cbdedb6 in the same image (`--network none`): `npm test`
+10459 of 10459 with 0 skipped, `demo:build` 16 of 16, `demo:recalc` 6 of 6, `test:e2e` 166 of 166.
 
 ### 2. The database validates
 
@@ -233,9 +235,8 @@ check of item 1 cloned the local repository instead:
 
 - **R-01-038**: setup steps for non-developers, each with its expected result. Every step has one, but step 3 cannot
   be followed from GitHub yet.
-- **R-12-003**: the fresh-clone proof follows the README alone, from a temporary directory. The proof's clone came
-  from the local repository, and README's real-skill local-only steps were shown by persona p7's run, not in the
-  clone.
+- **R-12-003**: the fresh-clone proof follows the README alone, from a temporary directory. Every README step ran in
+  fresh clones (item 1), but the clones came from the local repository, not from GitHub.
 - **R-12-004**: the fresh-clone proof runs the README's setup steps with Node.js 22 or newer as the only
   prerequisite. Every step ran (item 1), and Node.js 22 itself in the Linux container, but step 3 as written needs
   the merge.
