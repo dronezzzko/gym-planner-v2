@@ -119,7 +119,7 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
     re-run with final coach reviews, bounded fix rounds (stage7-last, stage7-micro), re-audits merged.
   - [x] Finishing round (2026-12-08): PLATFORM-FACTS 5.4 local checks (all but CC-WIN-1) and the Linux container run;
     generator focus fixes for R-06-047 and R-06-048 (D-137); owner answers D-138 (R-06-009 accepted as disclosed,
-    R-06-004 lean focus kept at 0.75, D-018 kept, push to origin after the final review); final re-audit of 47 rows
+    R-06-004 lean focus kept at 0.75, D-018 kept, push after the final review, made a pull request by D-140); final re-audit of 47 rows
     merged, then a re-audit of the 19 rows this round touched; step-by-step fresh clone of cbdedb6 (FINAL-REPORT item 1).
     The Hevy Developer Terms question (R-02-045) stays with the owner (FINAL-REPORT, For the owner).
   - §12 item 7 key scan, 2026-12-02 (owner supplied the test key in chat; the lead wrote it to a scratch pattern file,
@@ -129,8 +129,8 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
 - [x] Stage 7: acceptance audit. Exit met: every requirement has a status and evidence in REQUIREMENTS.md, and
   FINAL-REPORT lists each row not met with its reason.
 - [~] Live check (gate 5): API part done 2026-12-07 with the owner's consent; app part waits for the owner.
-- [x] Finishing: `docs/FINAL-REPORT.md` (the §12 evidence); the push to origin (D-138) waits for the final independent
-  review.
+- [x] Finishing: `docs/FINAL-REPORT.md` (the §12 evidence); the pull request to origin (D-140) waits for the final
+  independent review.
 
 ## Running
 
