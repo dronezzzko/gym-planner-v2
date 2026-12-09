@@ -135,7 +135,7 @@ Every new preview, and so every new token, needs the user's new explicit confirm
   set: the back-off sets' own `sets`, `reps` and lighter `load`), `restSec`, `superset`, `because`, `alternatives`),
   `weekly` (per muscle `sets`, `floor`, `target`, `ceiling`, `class`), `sides`, `balance`, `findings[]` (`code`,
   `severity`, `scope`, `params`, `accepted`, `decision`), `options[]` (`label`, `change`, `status`, `decisions`,
-  `minutes`, `recommended`), `loads[]` (`slot`, `value`, `basis`, `basedOn`, `confidence`, `instruction`, `flags`,
+  `minutes`, `recommended`, and for the plan without the focus `restores`: `muscle`, `sets`, `withFocus`), `loads[]` (`slot`, `value`, `basis`, `basedOn`, `confidence`, `instruction`, `flags`,
   `setAside`, `possibleTypos`), `needsInput[]` (`need` `bodyweight` or `dumbbell_convention`, `slots`), `translation`
   (`lang`, `missing`), `validation` (`passed`, `blocking`), `draftHash`.
   - A load's `basis` is the kind of source (`own_history`, `variant`, `related`, `reported`, or the result's status

@@ -763,6 +763,23 @@ describe('the re-audit\'s focus residuals: a muscle focus keeps its volume and e
       assert.equal(without[0].recommended, false);
       assert.equal(without[0].status, plain.status);
       assert.deepEqual(without[0].decisions, plain.validation.blocking);
+      for (const m of taken) assert.deepEqual(without[0].restores.find((r) => r.muscle === m), { muscle: m, sets: weeklyOf(plain, m).sets, withFocus: weeklyOf(plan, m).sets });
     });
   }
+
+  // D-139 (the owner's answer): a muscle focus may deepen a shortfall the plan without the focus has too (the re-audit's
+  // intermediate mass full body 2 days at 60 minutes with a calves focus: chest 8 -> 6, said only as "cause time"); the
+  // options then price the plan without the focus, never recommended, and `restores` names what the focus costs.
+  test('D-139: intermediate mass full body 2 days at 60 minutes with a calves focus prices the plan without the focus and names each muscle below its floor that the focus costs sets', () => {
+    const o = { level: 'intermediate', goals: ['mass'], planType: 'full_body', days: 2, cap: 60 };
+    const plain = generateShipped(o).plan;
+    const { plan } = generateShipped({ ...o, focus: muscle('calves') });
+    const deepened = MAJORS.filter((m) => m !== 'calves' && !meets(plain, m) && weeklyOf(plan, m).sets < weeklyOf(plain, m).sets);
+    assert.ok(deepened.includes('chest'), `deepened: ${deepened}`);
+    const without = (plan.options ?? []).filter((x) => x.change.focus === null);
+    assert.equal(without.length, 1, `options ${(plan.options ?? []).map((x) => x.label)}`);
+    assert.equal(without[0].recommended, false);
+    for (const m of deepened) assert.deepEqual(without[0].restores.find((r) => r.muscle === m), { muscle: m, sets: weeklyOf(plain, m).sets, withFocus: weeklyOf(plan, m).sets });
+    for (const r of without[0].restores) assert.ok(r.sets > r.withFocus, JSON.stringify(r));
+  });
 });

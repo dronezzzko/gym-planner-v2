@@ -671,7 +671,9 @@ For each mode, on a fresh copy of the structure:
    gives up its freshest slot in that session rather than a floor or its own volume (§6 Focus asks for more volume and
    a better slot, Balance that a focus not crowd out the rest, and §1 puts the cap first), and `FOCUS_LIMITED`
    {muscle} `order` names the session (the validator's info `ORDER_FOCUS_LATE`, C24, names the exercise). A plan that
-   only deepens a shortfall the reference already has keeps every focus slot. A limited practice is disclosed by its
+   only deepens a shortfall the reference already has keeps every focus slot and its focus volume (D-139, the owner's
+   answer): the options price the plan without the focus and its `restores` names what the focus costs each such
+   muscle (2.12). A limited practice is disclosed by its
    `FOCUS_LIMITED` {entryId} (`exposures`, `wanted`, and `floors`: the floors the fuller practice would take and this
    one keeps).
    **`FOCUS_LIMITED` {muscle}** (trade-off; 2.11) reports, with the muscle's sets and target, each focus or assistance
@@ -880,9 +882,11 @@ accepting one muscle, session, anchor, balance check or must-include relaxes not
 
 Computed only when the status is not `ok`, each by one re-run with a changed input: allow supersets (when declined);
 the plan without the focus (`{focus: null}`) when a muscle is below its floor and that plan leaves fewer blocking
-findings or meets a floor this plan leaves short, whatever the count of decisions (the focus took it: a performance
-focus may, its own muscles included, D-101; a shortfall the profile has without the focus too is not the focus's to
-answer for), never recommended, since it drops a stated preference (R-06-047);
+findings or gives a muscle below its floor more sets, whatever the count of decisions (the focus took a floor that plan
+meets: a performance focus may, its own muscles included, D-101; or a muscle focus deepened a shortfall that plan has
+too, D-139), with `restores` `[{muscle, sets, withFocus}]` naming each such muscle's sets without the focus and in this
+plan, so the cost of the focus is shown; a shortfall the focus does not deepen is not the focus's to answer for; never
+recommended, since it drops a stated preference (R-06-047);
 for `COUNT_TOO_SMALL` the smallest count, plus either the four-pattern minimum with the gaps accepted (full body, when
 the request is below four) or keeping the request with the gaps accepted; otherwise one more exercise per session
 alone and with the cap +5 and +10 minutes; and the cap +5, +10 and +15 minutes (on the smallest count when the count

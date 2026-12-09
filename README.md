@@ -83,8 +83,9 @@ irm https://claude.ai/install.ps1 | iex
 
 If Claude Code is already installed, update it first: `claude update` (Homebrew: `brew upgrade claude-code`; WinGet:
 `winget upgrade Anthropic.ClaudeCode`). Then `claude --version` should print a version number. The skills were tested
-with Claude Code 2.1.336 (the test personas' runs through the real skills on 2026-12-03 and 2026-12-04, two of them
-on 2.1.335), so use 2.1.336 or later. Their platform facts were checked against 2.1.329.
+with Claude Code 2.1.337 (the test personas' final runs through the real skills on 2026-12-07 and 2026-12-08; earlier
+runs used 2.1.335 and 2.1.336), so use 2.1.337 or later. Their platform facts were checked against 2.1.329, and the
+project's permission rules against 2.1.337.
 
 ### 3. Download the project
 

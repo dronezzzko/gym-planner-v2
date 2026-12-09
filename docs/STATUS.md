@@ -1,6 +1,6 @@
 # Build status
 
-Updated: 2026-11-20. The product spec is `docs/BRIEF.md`; agent rules are `docs/BUILD-RULES.md`;
+Updated: 2026-12-08. The product spec is `docs/BRIEF.md`; agent rules are `docs/BUILD-RULES.md`;
 decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
 
 ## Stage checklist
@@ -115,16 +115,22 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
     and routine in the app.
   - [x] Fixes round 2 (wf_8e7d898a-5ef): D-091 to D-097 and D-088 wiring, focus volume, live facts in PLATFORM-FACTS;
     re-audit merged: 861 met, 50 not met, 1 unverifiable (committed 3a005bc). Decisions D-098 to D-100.
-  - [ ] Final round (wf_137333b4-9ed, task wffmi1h2c): P1S-01 safety wording and follow-ups, generator residuals, suite,
-    all 11 personas re-run with final coach reviews, bounded fix round, re-audit. Owner questions open: R-06-004 (focus
-    under lean, current 0.75), R-02-045 (Developer Terms before release).
+  - [x] Final round (wf_137333b4-9ed): P1S-01 safety wording and follow-ups, generator residuals, suite, all 11 personas
+    re-run with final coach reviews, bounded fix rounds (stage7-last, stage7-micro), re-audits merged.
+  - [x] Finishing round (2026-12-08): PLATFORM-FACTS 5.4 local checks (all but CC-WIN-1) and the Linux container run;
+    generator focus fixes for R-06-047 and R-06-048 (D-137); owner answers D-138 (R-06-009 accepted as disclosed,
+    R-06-004 lean focus kept at 0.75, D-018 kept, push to origin after the final review); final re-audit of 47 rows
+    merged, then a re-audit of the 19 rows this round touched; step-by-step fresh clone of cbdedb6 (FINAL-REPORT item 1).
+    The Hevy Developer Terms question (R-02-045) stays with the owner (FINAL-REPORT, For the owner).
   - §12 item 7 key scan, 2026-12-02 (owner supplied the test key in chat; the lead wrote it to a scratch pattern file,
     never on a command line, then deleted it): `git grep -F -f <pattern>` over the tracked tree, every one of 38
     commits and all commit messages, plus untracked non-ignored files: 0 matches; the only copy is the git-ignored
     `.secrets/hevy.env`. Re-run at the end of Stage 7.
-- [ ] Stage 7: acceptance audit. Exit: every requirement met or listed as not met with the reason.
+- [x] Stage 7: acceptance audit. Exit met: every requirement has a status and evidence in REQUIREMENTS.md, and
+  FINAL-REPORT lists each row not met with its reason.
 - [~] Live check (gate 5): API part done 2026-12-07 with the owner's consent; app part waits for the owner.
-- [ ] Finishing: cleanup, `docs/FINAL-REPORT.md`, final report in the conversation.
+- [x] Finishing: `docs/FINAL-REPORT.md` (the §12 evidence); the push to origin (D-138) waits for the final independent
+  review.
 
 ## Running
 

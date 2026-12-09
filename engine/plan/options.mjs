@@ -1,8 +1,8 @@
 /**
  * Options G9 of the plan generator (docs/design/generator.md 2.12): computed only when the status is not `ok`, each
  * by one re-run with a changed input. Allow supersets (when declined); the plan without the focus when a muscle is
- * below its floor and that plan settles a decision or meets a floor this plan leaves short (never recommended;
- * R-06-047, D-101); for `COUNT_TOO_SMALL` the smallest count, the kept request (the four-pattern minimum for a
+ * below its floor and that plan settles a decision or gives a muscle below its floor more sets (`restores`: what the
+ * focus costs it; never recommended; R-06-047, D-101, D-139); for `COUNT_TOO_SMALL` the smallest count, the kept request (the four-pattern minimum for a
  * full-body request below it) with the gaps accepted, offered only together with excluding the muscles the kept count
  * would zero, and the cap steps on the smallest count; otherwise one more exercise per session alone and with the
  * first two cap steps, and the cap steps alone. For `CAP_TOO_SHORT`
@@ -38,20 +38,23 @@ export function buildOptions(G, plan, rerun) {
     return option;
   };
   if (G.supersets === 'no') add('allow supersets', { supersets: 'if_needed' });
-  // A muscle focus takes no floor that the plan without it meets (allocate.mjs `allocate`, R-06-047), but a performance
-  // focus's practice exposures are part of the structure and may cost one, its own muscles' included, when the time
-  // cap or a session's direct-set cap cannot hold every floor (D-101); the user may weigh that against the muscles it
-  // leaves short (BRIEF §6 Balance and Focus), so the plan without the focus is priced when a muscle is below its
-  // floor, and kept when it settles a decision the plan leaves open (fewer blocking findings) or meets a floor the plan
-  // leaves short (the focus took it, whatever the count of decisions): a shortfall the profile has without the focus
-  // too is not the focus's to answer for. It is never recommended: it drops a stated preference (BRIEF §1 rank 3).
+  // A muscle focus takes no floor that the plan without it meets (allocate.mjs `allocate`, R-06-047), but it may deepen
+  // a shortfall that plan has too (D-139, the owner's answer), and a performance focus's practice exposures are part of
+  // the structure and may cost a floor, its own muscles' included, when the time cap or a session's direct-set cap
+  // cannot hold every floor (D-101). The user weighs that against the focus (BRIEF §6 Balance and Focus), so the plan
+  // without the focus is priced when a muscle is below its floor, and kept when it settles a decision the plan leaves
+  // open (fewer blocking findings) or gives a muscle below its floor more sets, whatever the count of decisions:
+  // `restores` names each such muscle with its sets without the focus (`sets`) and in this plan (`withFocus`), so the
+  // cost of the focus is shown, never silent. A shortfall the focus does not deepen is not the focus's to answer for.
+  // It is never recommended: it drops a stated preference (BRIEF §1 rank 3).
   const short = plan.findings.filter((f) => f.code === 'VOLUME_BELOW_FLOOR' && !f.accepted);
   if (G.profile.focus && short.length > 0) {
     const option = add('without the focus', { focus: null });
     if (option !== null) {
       option.keepsFocus = false;
-      const taken = short.some((f) => meetsFloor(option.weekly, f.scope.muscle));
-      if (option.decisions.length >= plan.validation.blocking.length && !taken) out.splice(out.indexOf(option), 1);
+      const restores = short.map((f) => restoredBy(plan.weekly, option.weekly, f.scope.muscle)).filter((r) => r !== null);
+      if (restores.length > 0) option.restores = restores;
+      else if (option.decisions.length >= plan.validation.blocking.length) out.splice(out.indexOf(option), 1);
     }
   }
   const tooSmall = plan.findings.find((f) => f.code === 'COUNT_TOO_SMALL');
@@ -92,10 +95,12 @@ export function buildOptions(G, plan, rerun) {
   return { options: out.map(({ cap: _cap, inputs: _inputs, id: _id, keepsFocus: _keepsFocus, weekly: _weekly, ...o }) => o), minimumCapMin };
 }
 
-// Whether a re-run's weekly metrics hold a muscle at or above its floor.
-function meetsFloor(weekly, m) {
-  const w = weekly?.muscles?.[m];
-  return w !== undefined && w.sets >= w.floor;
+// A muscle the re-run (the plan without the focus) gives more weekly sets than the plan does: `{muscle, sets, withFocus}`,
+// else null.
+function restoredBy(weekly, without, m) {
+  const now = weekly?.muscles?.[m]?.sets;
+  const then = without?.muscles?.[m]?.sets;
+  return typeof now === 'number' && typeof then === 'number' && then > now ? { muscle: m, sets: then, withFocus: now } : null;
 }
 
 /**

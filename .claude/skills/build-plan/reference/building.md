@@ -71,7 +71,11 @@ with only the user's answers; keep earlier answers when you add new ones.
 A `decision` finding blocks the save until the user decides; `tradeoff` and `info` findings are only explained
 (section 11). The engine's `options` are priced alternatives (`label`, `change`, `status`, `decisions`, `minutes`,
 `recommended`), each from one re-run with a changed input, for the plan as a whole: an option settles a finding only
-when its `decisions` no longer name that finding's code (with its muscle, session or exercise).
+when its `decisions` no longer name that finding's code (with its muscle, session or exercise). The plan without the
+focus (`change` `{focus: null}`, never recommended) may carry `restores`: each muscle below its minimum that the focus
+costs sets, with its weekly `sets` without the focus and `withFocus` in this plan. Say that cost plainly when you
+explain that muscle's `VOLUME_BELOW_FLOOR` ("the calves focus takes chest from 8 to 6 sets a week; without the focus
+chest gets 8"), so the user can weigh it against the focus.
 
 - **The draft first.** The user has not seen the draft yet: before the first decision, sketch it in two or three
   lines from the summary (the split, each session by its title with what it trains, its minutes against the cap).

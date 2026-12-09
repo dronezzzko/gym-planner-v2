@@ -414,6 +414,7 @@ export function planSummary(x) {
       decisions: o.decisions,
       minutes: o.minutes,
       recommended: o.recommended === true,
+      ...(Array.isArray(o.restores) ? { restores: o.restores } : {}),
     })),
     loads: listOf(draft.draft?.loads).map((l) => loadLine(l, results.get(l.slot), slots.get(l.slot), { db, R: x.R ?? null, resolution })),
     needsInput: needsInputOf(x.loads),

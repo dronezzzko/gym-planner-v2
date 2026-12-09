@@ -2575,8 +2575,9 @@ The hand-over mentions Hevy's Smart Superset Scrolling.
   `FOCUS_LIMITED` `order` names it [GEN 2.9]. A minor muscle named by a focus is promoted to major for the profile. At
   most 4 focus muscles (profile schema), and balance, ceilings and the floors of all other muscles still hold, so a
   focus cannot crowd out everything else (§6 Balance); when the cap cannot hold every floor, the focus muscles' floors
-  are filled first (Stage 6 P2-02) and the options price the plan without the focus when it meets a floor the focus
-  plan leaves short or settles a decision (never recommended) [GEN 2.12].
+  are filled first (Stage 6 P2-02); a muscle focus may deepen a shortfall the plan without the focus has too (D-139), and
+  the options price the plan without the focus when it gives a muscle below its floor more sets (its `restores` names
+  each, with its sets with and without the focus) or settles a decision (never recommended) [GEN 2.12].
 - **Performance focus** (`kind = "performance"`, a lift family's entry): its anchors become a heavy exposure (top set
   plus back-off), a volume exposure (double progression, a second track) and, from the third, a close variant of the
   same family; with two such anchors or fewer a close variant takes a focus slot, or the volume exposure's place when
