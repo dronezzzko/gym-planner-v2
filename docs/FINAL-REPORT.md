@@ -272,8 +272,8 @@ check of item 1 cloned the local repository instead:
   offered to the owner, who kept the current reading on 2026-12-08 (D-138).
 - **A muscle focus gives way to the rest of the plan where time is short (D-101, D-137, D-139; the owner's answers of
   2026-12-09).** It never takes a weekly minimum that the plan without the focus reaches: in 44 of 6,864 swept focus
-  plans one session does not open with the focus exercise (§6's "freshest slot"), and `FOCUS_LIMITED` `order` names
-  it. It may push a muscle that is short without the focus too still lower (a calves focus with two full-body days at
+  plans one session keeps the order of the plan without the focus, so in 32 sessions the focus exercise does not open
+  the session (§6's "freshest slot"), and `FOCUS_LIMITED` `order` names each. It may push a muscle that is short without the focus too still lower (a calves focus with two full-body days at
   60 minutes takes chest from 8 to 6 sets); the plan then prices the plan without the focus and its `restores` names
   the cost.
 - **Safety questions have no recommended default (D-051).** §7 asks for a recommended default on every question; the

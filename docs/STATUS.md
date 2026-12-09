@@ -1,6 +1,6 @@
 # Build status
 
-Updated: 2026-12-08. The product spec is `docs/BRIEF.md`; agent rules are `docs/BUILD-RULES.md`;
+Updated: 2026-12-09. The product spec is `docs/BRIEF.md`; agent rules are `docs/BUILD-RULES.md`;
 decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
 
 ## Stage checklist
@@ -31,7 +31,8 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   - [x] Close round (wf_0817b67f-962): push-horizontal clean; C2-NEW-5 (V8) fixed and F-6 tests added (test/db 552/554,
     the 2 being the shipped-database tests); whole-DB review 14 findings (4 slices fixed, 5 multi-slice unrouted);
     manifest release drafted, but full validation fails V4 (bodyweight_calf_raise lost its joint-friendlier swap).
-  - [ ] Remaining (`.tmp/db/open-after-3c.json`, `.tmp/db/whole-db-unrouted.json`): mostly engine and design gaps the
+  - [x] Remaining, superseded by the Stage 7 audit, which checked every requirement on the final tree (REQUIREMENTS.md;
+    what is not met is in FINAL-REPORT) (`.tmp/db/open-after-3c.json`, `.tmp/db/whole-db-unrouted.json`): mostly engine and design gaps the
     slice reviews surfaced (carries' rest, effort and injury reserve; lunge timing; Nordic and GHR rep ranges; band
     entries; bodyweightFraction schema floor 0.3 too high for one-leg, head and arm movements; joint-friendlier and
     easier swap rules; the machine-stability tier rule; held-weight grid; a registry EMG claim), plus V4 and the release.
@@ -57,13 +58,14 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   - [x] Close 2 (wf_2e1dde43-e1c, lead fixes): CSR-01, determinism (test clock frozen; root cause of P3 variance),
     CLI-08, BP-04, RP-06, NEW-1, NEW-2. Lead run 2026-12-02: `npm test` 8688/8701 (1 fail + 12 skipped = settings
     file, D-050); `node engine/cli.mjs db-validate` ok. Stage 4 exit met except the settings test.
-  - [ ] S4-16 CLI and write-gate hook; S4-19 end-to-end and persona tests; full-suite fix loop; follow-ups F-3 to F-5.
+  - [x] S4-16 CLI and write-gate hook; S4-19 end-to-end and persona tests; full-suite fix loop; follow-ups F-3 to F-5
+    (stage4e and Stage 6; `engine/cli.mjs`, `engine/guard/write-gate-hook.mjs`, `test/e2e/`, `test/personas/`).
 - [x] Stage 5: skills and docs. Exit: valid frontmatter, each SKILL.md under 500 lines, only existing files referenced, engine-only logic.
   - [x] Written (wf_8980d49a-26e): build-plan (138 lines + 3 reference files), recalculate-plan (224 + 3), docs/skills/
     (api-key, safety, local-only, engine), README, CLAUDE.md, settings draft `.tmp/stage5/settings.json`, test/skills/
     (159 tests: 138 pass, 9 fail, 12 skipped until settings are installed). Reviews: 48 then 41 findings; round-2
     fixes applied, not re-checked (`.tmp/stage5/result.json`).
-  - [ ] Close (wf_fff9fb30-b87): skills aligned with the real CLI, open findings re-checked and fixed (10 safety first),
+  - [x] Close (wf_fff9fb30-b87): skills aligned with the real CLI, open findings re-checked and fixed (10 safety first),
     skill tests green except the settings tests, which wait for the finishing step (D-050).
 - [x] Stage 6: persona validation. Exit: §12 item 4. Met 2026-12-04.
   - [x] Pilot (wf_b835ae49-92a, committed f107172): real build-plan via claude -p for P1 against the fake with the drafted
@@ -134,27 +136,12 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
 
 ## Running
 
-- Sessions ended again (2026-11-24, 2026-11-25). Resume is positional: a workflow whose agents run in dependency
-  order loses its cache after the first unfinished call, so engine work continues in a fresh continuation script
-  built from the journal instead of a resume; linear workflows are resumed.
-- Done: `wf_61583db5-8d2` stage2-close (see Stage 2 above).
-- Running: `wf_137333b4-9ed` stage7-final (task wffmi1h2c). The project `.claude/settings.json` is drafted in
-  `.tmp/stage5/settings.json` (validated against the hooks docs; hook pipe-tested) and installed in the finishing step (D-050). Next: stage4e (S4-16 CLI and hook, S4-19 e2e and persona
-  tests, full-suite loop) in parallel with Stage 5 (skills, settings, README, CLAUDE.md).
-- Done: `wf_af74c343-117` stage3b-slices. Running: `wf_0817b67f-962` stage3c-db-close (task wofia0uhz).
-- Done: `wf_4733d463-ef8` stage4b2-engine-continue (see Stage 4 above).
+- Nothing is running (2026-12-09). Every workflow of the build has finished; the stage list above records them.
 
 ## Next
 
-- Plan for Stages 3-4 (from DESIGN.md section 14): workflow A = waves 1-4 (S4-01, S3-01, S4-17, S3-02, S4-02, S4-18,
-  S4-08, S3-03, S4-07, S4-09, their test packages and reviews) plus the pilot slice push-horizontal; workflow B = the
-  other 7 slices and waves 5-8; workflow C = S4-16 CLI, S3-12 manifest, S4-19 e2e/persona tests, full-suite fix loop.
-  The rules file (`data/rules.json`, Stage 2B) runs alongside workflow A.
-- Done earlier: the lead spot-check of the registry (weighted toward named attributions), then Stage 2 track B:
-  the rules file drafted from the registry against `schemas/rules.schema.json`, reviewed independently; Stage 1 and
-  Stage 2 exit checks; commit; then Stages 3 and 4 (disjoint files, can overlap).
-- `tools/live-probe.mjs` is a build-time GET-only probe; Stage 4 rebuilds it on the engine client or removes it.
-- Remove `.tmp/design/`, `.tmp/evidence/` and `.tmp/requirements/` after their consumers finish.
+- The pull request into `main` (D-140) is opened once the final independent review has passed; the owner merges it
+  and follows FINAL-REPORT's "For the owner".
 
 ## Follow-ups handed back by agents
 
