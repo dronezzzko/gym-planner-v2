@@ -27,7 +27,7 @@ are in [`PLATFORM-FACTS.md`](PLATFORM-FACTS.md).
   `data/rules.json`; the evidence registry is `data/evidence/registry.json`.
 - **A permission layer** (`.claude/settings.json`): allow rules for read-only engine commands, ask rules and a
   PreToolUse write-gate hook for `apply` and `key-store --replace`, and deny rules for `.secrets/`.
-- **Tests**: 10,460 tests in 203 files (unit, client, database, end-to-end against a local fake of Hevy's
+- **Tests**: 10,462 tests in 203 files (unit, client, database, end-to-end against a local fake of Hevy's
   API with exact request payloads, persona harnesses, skill-text checks), plus 11 persona records of the real skills
   driven through `claude -p`.
 
@@ -83,7 +83,7 @@ exit 0 (`PLATFORM-FACTS.md` 5.4). That run is also the first on Node.js 22 itsel
 
 ### 3. Every test passes, including the end-to-end dry runs
 
-`npm test` on macOS (Node.js v26.14.0) on the final tree: tests 10460, pass 10460, fail 0, cancelled 0, skipped 0,
+`npm test` on macOS (Node.js v26.14.0) on the final tree: tests 10462, pass 10462, fail 0, cancelled 0, skipped 0,
 exit 0. The suite includes the end-to-end dry runs that assert the exact request payloads (`test/e2e/`). On Linux, see
 item 1.
 
@@ -126,8 +126,10 @@ persona run (so those records' transcripts and plan files still show the old beh
 | P7-S7-04 (p7) | local-only light-dumbbell rep-range lines without widening or step-back | ed8c018 | `test/unit/notes-double-local.test.mjs`, `test/e2e/build-local-only.test.mjs` (7 of 7); every stepped PROGRESS line now has its step-back |
 | P7-S7-05 (p7) | the chin-up named as the negative pull-up's first swap option | ed8c018 | `test/unit/generator-select.test.mjs:296`; the line now names only the chest-supported row |
 
-The generator's focus fixes of this last round (D-137, D-139) are covered by unit tests
-(`test/unit/generator-behaviour.test.mjs`, the focus-residuals block) rather than a fresh skill run.
+The generator's focus fixes of this last round (D-137, D-139), and the re-reading of each `COUNT_REDUCED` against the
+session's final count that the final independent review asked for, are covered by unit tests
+(`test/unit/generator-behaviour.test.mjs`, and the plan invariants of `test/unit/generator-harness.test.mjs`) rather
+than a fresh skill run.
 `npm run test:personas`, which replays each persona's engine flow with the plan validator: tests 166, pass 166,
 fail 0, skipped 0.
 

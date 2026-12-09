@@ -1068,6 +1068,17 @@ export function checkPlanInvariants(o, out, label = JSON.stringify(o)) {
     } else {
       assert.ok(s.exercises.length <= Math.max(R.get('generator.countAutoMax')[bandLevel], plan.exerciseCount.smallestCount), `${where}: "you decide" holds ${s.exercises.length} (C6)`);
     }
+    // Independent review, 2026-12-09: a COUNT_REDUCED states the session's final count, a session carries at most one,
+    // and a session that holds its count (the agreed one, or the engine's for "you decide") carries none unless it
+    // names a dropped pinned exercise.
+    const reduced = findingsWith(plan, 'COUNT_REDUCED', { session: s.key });
+    assert.ok(reduced.length <= 1, `${where}: ${reduced.length} COUNT_REDUCED`);
+    for (const f of reduced) {
+      assert.equal(paramOf(f, 'count'), s.exercises.length, `${where}: COUNT_REDUCED says ${paramOf(f, 'count')}, the session holds ${s.exercises.length}`);
+      const full = N !== null ? Math.max(N, plan.exerciseCount.smallestCount) : Math.max(R.get('generator.countAutoMax')[bandLevel], plan.exerciseCount.smallestCount);
+      const pinned = Array.isArray(paramOf(f, 'pinned')) && paramOf(f, 'pinned').length > 0;
+      if (!pinned) assert.ok(s.exercises.length < full, `${where}: COUNT_REDUCED on a session holding ${s.exercises.length} of ${full}`);
+    }
     const groups = s.exercises.map((x) => x.supersetGroup);
     const seen = [...new Set(groups.filter((g) => g !== null))];
     assert.deepEqual(seen, seen.map((_, i) => i), `${where}: superset numbering`);

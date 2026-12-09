@@ -783,3 +783,28 @@ describe('the re-audit\'s focus residuals: a muscle focus keeps its volume and e
     for (const r of without[0].restores) assert.ok(r.sets > r.withFocus, JSON.stringify(r));
   });
 });
+
+// Independent review, 2026-12-09: fit-the-minimum recorded COUNT_REDUCED when it dropped an exercise, and the fill or the
+// top-up then added exercises back, so a plan could ask the user to accept "fewer exercises than agreed" for a session
+// that holds the agreed count, or state a count the session does not have.
+describe('COUNT_REDUCED states the session\'s final count, and a session at its count carries none (shipped database)', () => {
+  const cases = [
+    [{ level: 'beginner', goals: ['strength'], planType: 'full_body', days: 3, cap: 45, count: 6 }, 'agreed count 6: session B held 6 under COUNT_REDUCED {count 5}'],
+    [{ level: 'intermediate', goals: ['strength'], planType: 'full_body', days: 4, cap: 45 }, '"you decide": session A held 7 under COUNT_REDUCED {count 6}'],
+  ];
+  for (const [o, before] of cases) {
+    test(`${o.level} ${o.goals.join('+')} ${o.planType} ${o.days} days at ${o.cap} min (${before})`, () => {
+      const { plan } = generateShipped(o);
+      const R = shippedContext().rules;
+      for (const s of plan.sessions) {
+        const reduced = findingsWith(plan, 'COUNT_REDUCED', { session: s.key });
+        assert.ok(reduced.length <= 1, `${s.key}: ${reduced.length} COUNT_REDUCED`);
+        const full = o.count !== undefined ? Math.max(o.count, plan.exerciseCount.smallestCount) : Math.max(R.get('generator.countAutoMax')[o.level], plan.exerciseCount.smallestCount);
+        for (const f of reduced) {
+          assert.equal(f.params.count, s.exercises.length, `${s.key}: COUNT_REDUCED says ${f.params.count}, the session holds ${s.exercises.length}`);
+          assert.ok(s.exercises.length < full || (f.params.pinned ?? []).length > 0, `${s.key}: COUNT_REDUCED on a session holding ${s.exercises.length} of ${full}`);
+        }
+      }
+    });
+  }
+});

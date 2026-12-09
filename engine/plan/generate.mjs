@@ -195,6 +195,32 @@ function generateCore(input, db, rules, taxonomy) {
   return { plan, G, count };
 }
 
+// Allocation records `COUNT_REDUCED` when fit-the-minimum drops an exercise or the top-up cannot fill a session
+// (allocate.mjs `fitMinimum`, `topUp`), but later steps (the fill, `openBeyondCount`, the top-up) may add exercises back.
+// So each is read again against the session's final count: a session that ends at its count cap (`st.caps`) carries
+// none, unless a pinned exercise was dropped (`params.pinned`, still the user's decision); one still short carries its
+// final count; and a session carries at most one (independent review, 2026-12-09: 171 stale findings, 74 plans whose
+// session held the agreed count).
+function finalCounts(st) {
+  const seen = new Set();
+  const out = [];
+  for (const f of st.findings) {
+    if (f.code !== 'COUNT_REDUCED') {
+      out.push(f);
+      continue;
+    }
+    const i = st.sessions.findIndex((s) => s.key === f.scope?.session);
+    if (i < 0 || seen.has(f.scope.session)) continue;
+    const n = st.sessions[i].slots.length;
+    const cap = Array.isArray(st.caps) ? st.caps[st.sessions[i].index ?? i] : undefined;
+    const pinned = Array.isArray(f.params?.pinned) && f.params.pinned.length > 0;
+    if (Number.isInteger(cap) && n >= cap && !pinned) continue;
+    seen.add(f.scope.session);
+    out.push({ ...f, scope: { ...f.scope }, params: { ...f.params, count: n } });
+  }
+  return out;
+}
+
 function planOf(G, input, split, base, count, st, structural) {
   const sessions = st.sessions.map((s, i) => layoutSession(G, s, st.pairs[i], G.P));
   const { weekly, report } = metricsOf(G, sessions);
@@ -211,7 +237,7 @@ function planOf(G, input, split, base, count, st, structural) {
     sessions,
     weekly,
     report,
-    structural: [...counted, ...st.findings],
+    structural: [...counted, ...finalCounts(st)],
     causes: st.causes,
     infeasible: !st.ok,
     shortened,

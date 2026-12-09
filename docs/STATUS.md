@@ -10,7 +10,7 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
 - [x] Stage 1: verify the platform. Exit met 2026-11-21: `docs/PLATFORM-FACTS.md` complete (68 facts: 43 confirmed-docs, 11 confirmed-live, 6 changed, 8 pending-live-check, 0 unverifiable); differences reported to the owner.
   - [x] 1a: docs verification workflow `wf_c43f725d-cc2` (68 facts: 54 confirmed from docs, 5 changed, 9 pending live; committed f843733).
   - [x] 1b: live profile (`node tools/live-probe.mjs`, 52 GETs, raw data only in `.cache/live/2026-11-20/`), live-confirmed rows, 42 synthetic fixtures in `test/fixtures/hevy/` (privacy check: 0 matches with real data, key not present).
-- [ ] Stage 2: evidence base (source registry, rules file draft), `docs/DESIGN.md`, `docs/REQUIREMENTS.md`, design review resolved.
+- [x] Stage 2: evidence base (source registry, rules file draft), `docs/DESIGN.md`, `docs/REQUIREMENTS.md`, design review resolved.
   - [x] Evidence registry `data/evidence/registry.json` (wf_5f981d22-a37): 416 sources, 1,208 claims (1,148 verified, 41 unverified, 19 refuted); named-expert claims 272 verified, 12 unverified, 5 refuted. Lead spot-check 2026-11-21 of 9 claims, all supported: SRC-helms-2015-pyramid#1 (all six part titles), SRC-nippard-2022-chest#1, SRC-nippard-2024-sets#5, SRC-cavaliere-2017-after-every-workout#1, SRC-norton-2016-phat#1, SRC-norton-2017-legion#2, SRC-ramos-campo-2024#1 (PMID 38595233), SRC-maeo-2023 (PMID 35819335); the ACSM 2026 anchor exists as SRC-currier-2026 (PMID 41843416).
   - [x] `docs/REQUIREMENTS.md`: 912 atomic requirements from two independent enumerations and a merge.
   - [x] Design: `docs/design/*.md` (5 judged), `docs/DESIGN.md`, `schemas/` (wf_ae13ebd9-21c, committed 8db09a9). Review: 81 findings, three fix rounds, 4 left open (closing round in wf_61583db5-8d2); 28 optional findings in `docs/REVIEW-LOG.md`; owner-flagged questions 11 and 12 settled as D-018 and D-019.
@@ -36,7 +36,7 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
     entries; bodyweightFraction schema floor 0.3 too high for one-leg, head and arm movements; joint-friendlier and
     easier swap rules; the machine-stability tier rule; held-weight grid; a registry EMG claim), plus V4 and the release.
     Scheduled after stage4c, because they touch DESIGN.md, schemas and engine packages that stage4c is editing.
-- [ ] Stage 4: engine. Exit: full test suite exits 0, including end-to-end dry runs asserting exact payloads.
+- [x] Stage 4: engine. Exit: full test suite exits 0, including end-to-end dry runs asserting exact payloads.
   - [x] Waves 1-8 implemented with independent tests and reviews (foundation 39b8b1f; waves 5-8 a6b931d, via the
     continuation wf_4733d463-ef8). Lead full-suite run: 6,476 tests, 6,321 pass, 154 fail: 151 in progress-*.test.mjs
     (the plan schema's new required slot field supersetSource, a design delta), 2 shipped-database (release and CLI
@@ -58,7 +58,7 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
     CLI-08, BP-04, RP-06, NEW-1, NEW-2. Lead run 2026-12-02: `npm test` 8688/8701 (1 fail + 12 skipped = settings
     file, D-050); `node engine/cli.mjs db-validate` ok. Stage 4 exit met except the settings test.
   - [ ] S4-16 CLI and write-gate hook; S4-19 end-to-end and persona tests; full-suite fix loop; follow-ups F-3 to F-5.
-- [ ] Stage 5: skills and docs. Exit: valid frontmatter, each SKILL.md under 500 lines, only existing files referenced, engine-only logic.
+- [x] Stage 5: skills and docs. Exit: valid frontmatter, each SKILL.md under 500 lines, only existing files referenced, engine-only logic.
   - [x] Written (wf_8980d49a-26e): build-plan (138 lines + 3 reference files), recalculate-plan (224 + 3), docs/skills/
     (api-key, safety, local-only, engine), README, CLAUDE.md, settings draft `.tmp/stage5/settings.json`, test/skills/
     (159 tests: 138 pass, 9 fail, 12 skipped until settings are installed). Reviews: 48 then 41 findings; round-2
@@ -102,7 +102,7 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
   - [x] Final check (wf_04fbecfa-233): p3, p4, p5 re-run on the final code (5b76ca7), first-run passes, no findings.
     Stage 6 exit met: all 9 persona records pass every record check and the critical-coach review with no open
     safety, requirement or correctness finding (committed a593fdf).
-- [ ] Stage 7: acceptance audit.
+- [x] Stage 7: acceptance audit (its rounds below; the exit line follows them).
   - [x] Audit (wf_8cf36773-d3d): all 912 requirements checked with evidence, every not-met row confirmed by a second
     auditor: 796 met, 116 not met (23 wait on the live check, 26 on finishing steps, 7 on owner decisions, 60 gaps);
     statuses merged into docs/REQUIREMENTS.md (c574c53). Scans: unfinished work, real data, live-status pass with
@@ -158,7 +158,7 @@ decisions are `docs/DECISIONS.md`. A fresh session resumes from this file.
 
 ## Follow-ups handed back by agents
 
-F-1 to F-7 are done (each checked against the tree on 2026-12-05); F-8 is open.
+F-1 to F-7 are done (each checked against the tree on 2026-12-05); F-8 was done on 2026-12-08 (below).
 
 - F-1 done (S4-09, S4-08, DESIGN 6b): the engineering rules key `time.carrySecPerMetre` (s/m, kind G, default 1) is in
   DESIGN 6b and 8.1 change 93, `schemas/rules.schema.json`, RULE_KEYS in `engine/rules/load.mjs`,

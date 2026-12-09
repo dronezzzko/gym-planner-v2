@@ -857,7 +857,7 @@ warm-ups.
 | `NEGLECTED_MISSING` | decision | a neglected area, not opted out, has fewer than `neglectedDirectMin` (2) direct sets (T10) |
 | `BALANCE_OUT_OF_TOLERANCE` | decision | a T9 check fails and its deficient side is not restricted; `cause` `no_exercise` when that side has no pool entry, else `limits` |
 | `BALANCE_WAIVED` | tradeoff | a T9 check fails and the injury handling restricts its deficient side (T9 "waived", with the reason) |
-| `COUNT_TOO_SMALL`, `COUNT_REDUCED`, `CAP_TOO_SHORT` | decision | 2.6, 2.9 |
+| `COUNT_TOO_SMALL`, `COUNT_REDUCED`, `CAP_TOO_SHORT` | decision | 2.6, 2.9; a `COUNT_REDUCED` that fit-the-minimum or the top-up recorded is read again against the session's final count when the plan is built (later steps may add exercises back): none at the session's count unless a pinned exercise was dropped, else its `count` is the final one, at most one per session |
 | `PATTERN_WAIVED` | decision (full body, slot not injury-restricted) or tradeoff | 2.4 step 5 |
 | `MUST_INCLUDE_UNAVAILABLE` (scope `{entryId}`), `MUST_INCLUDE_NO_SLOT` (`{entryId}`), `MUST_INCLUDE_OVER_COUNT` (`{session}`), `FOCUS_UNAVAILABLE`, `SPLIT_DOES_NOT_FIT`, `MUSCLE_NOT_SCHEDULED` (`{muscle}`) | decision | 2.2 to 2.6 |
 | `MUSCLE_ZERO` | block | a checked major muscle at zero in a skill-edited plan (`plan-evaluate`), or beside `MUSCLE_NOT_SCHEDULED` for a checked major that a custom layout cannot schedule and nothing else trains (the self-check excuses only that pair, and no decision relaxes it, `DESIGN.md` C7); otherwise the generator's guards never produce it |
