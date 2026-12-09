@@ -1815,3 +1815,63 @@ finding.**
   - cautious, explained starts calibrated in week 1;
   - steady top-set progress, a stall met with a short squat deload, and a planned easy week at 8 weeks;
   - app edits respected or put back as the user chose, and a re-run that changes nothing.
+
+### Open findings re-checked (2026-12-09)
+
+Re-check by an independent checker that wrote none of the fixes, the planner, the driver or the sections above, on
+HEAD d143cfa. It was checked on the code, the tests and a deterministic reproduction, not by a new persona run, so this
+record's transcript, previews and plan files still show the old behaviour.
+
+**Commands.**
+
+- `npm test`: 10460 tests, 10460 pass, 0 fail, 0 skipped (exit 0).
+- `npm run validate`: `pass: true`, V1 to V12 pass, 0 errors, 91 warnings.
+- `node --test ".tmp/recheck/*.test.mjs"`: 10 scratch scenarios, 10 pass (deleted afterwards). One drives this
+  persona's engine scenario (`test/fixtures/engine/e2e-personas-p2-intermediate.json`: the build, then 8 weekly
+  recalculations with the stall, the misses and the four in-app edits) through `test/personas/driver/harness.mjs` and
+  the local fake, once on HEAD and once on 671db3e, the last commit before the fix (exported with `git archive` into
+  `.tmp/recheck/old/`). At every weekly run it reads `notesOutdated`, previews the same run again with `REFRESH_NOTES`,
+  records the HOW and SWAP lines that refresh changes beyond the base preview, then re-runs the base preview, so the
+  scenario goes on as `test/personas/p2-intermediate.test.mjs` runs it.
+- `grep`, `sed`, `diff` and `python3 -I` reads of the code, the skill text and the outputs. No Hevy request; nothing
+  was applied outside the fake.
+
+- **P2X-01 (correctness): resolved.**
+  - Fix (9faa59f, unchanged since): `outdated()` (`engine/commands/recalc-preview.mjs` line 980) renders the
+    comparison note with the judged note's STOP placement (`placement`, line 851: `safetyLine` on the STOP holder,
+    `stopOutsideBudget` when `placed.mode` is `overBudget`), as a refresh writes it. recalculate-plan's
+    `reference/preview-apply.md` (the notes refresh, lines 496 to 502) asks with the bare count, forbids "older planner
+    text", "an older version of the planner's data" and any safety reason, and after "Refresh notes" reports only the
+    HOW and SWAP changes the new preview shows.
+  - Tests, all passing in the run above: `test/unit/cli-notes.test.mjs` "notesOutdated counts only lines a refresh
+    would change ..." (3 of 3), `test/e2e/recalc-notes-outdated.test.mjs` (3 of 3) and
+    `test/skills/coach-findings-wording.test.mjs` "the notes refresh is offered with the engine's meaning only ..."
+    (5 of 5).
+  - Reproduction. The engine scenario's build puts A's STOP line on the bench, whose HOW leaves out "Press up and
+    slightly back." (400 characters written; the cue fits without the STOP line): the case this finding names.
+    - `notesOutdated` in weeks 1 to 8 on 671db3e: 1, 1, 1, 1, 1, 1, 3, 3.
+    - On HEAD: 0, 0, 0, 0, 3, 2, 0, 1.
+    - Notes a refresh changes, the same on both trees: 0, 0, 0, 0, 3, 2, 0, 1. After a refresh the count is 0 in
+      every week, on both trees.
+    - So on 671db3e the count never matched what the refresh changed: in weeks 1 to 4 and 7 it offered a refresh that
+      changed nothing, as in this record. By the code and the note lengths, the note it counted in weeks 1 to 4 is A's
+      bench, the only STOP holder whose left-out cue fits without the STOP line; the probe records counts, not which
+      notes. On HEAD the count matches in every week, and weeks 1 to 4 and 7 offer nothing. The counts that remain
+      are real changes: in week 5 a refresh writes B's and D's squat and C's bench with one cue fewer, and in week 6
+      A's bench regains its cue while C's loses it.
+  - The plan versions v1 to v9 of the scenario are identical on both trees, apart from the database version line, so
+    nothing but the count changed.
+  - Not exercised here: an in-app edit of a HOW or SWAP line itself. This record's note edit, like the scenario's, is
+    an appended user line, which the budget does not count.
+- **The later generator changes (cbdedb6, 93ac5b4) and this record.**
+  - The focus's order fallback (`FOCUS_LIMITED` `order`) runs only for a muscle focus (`engine/plan/allocate.mjs`
+    line 342, `G.perf === null`). It does not apply to this bench performance focus.
+  - The engine build's plan, its findings and its recommended option ("cap 65 min") are unchanged. Its first
+    `plan-generate` round now also prices "without the focus", never recommended, with `restores` [biceps: 8 sets,
+    7 with the focus]. `building.md` line 75 tells the skill to present it. This is the option P2X-O3 (optional) found
+    missing; I did not check it in a skill run.
+  - Nothing else this record shows is affected.
+
+### Verdict of the re-check (2026-12-09)
+
+**No safety, requirement or correctness finding remains open in this record: P2X-01 is resolved.**

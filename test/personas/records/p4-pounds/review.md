@@ -2312,3 +2312,56 @@ finding.**
 - a planned easy week at eight weeks;
 - missed days met without scolding;
 - a nothing-new run that changes nothing.
+
+### Open findings re-checked (2026-12-09)
+
+Re-check by an independent checker that wrote none of the fixes, the planner, the driver or the sections above, on
+HEAD d143cfa. It was checked on the code, the tests and a deterministic reproduction, not by a new persona run, so this
+record's transcript, previews and plan files still show the old behaviour.
+
+**Commands.**
+
+- `npm test`: 10460 tests, 10460 pass, 0 fail, 0 skipped (exit 0).
+- `npm run validate`: `pass: true`, V1 to V12 pass, 0 errors, 91 warnings.
+- `node --test ".tmp/recheck/*.test.mjs"`: 10 scratch scenarios, 10 pass (deleted afterwards). One drives this
+  persona's engine scenario (`test/fixtures/engine/e2e-personas-p4-pounds.json`: the build, then 8 weekly
+  recalculations) through `test/personas/driver/harness.mjs` and the local fake, once on HEAD and once on 671db3e, the
+  last commit before the fix (exported with `git archive` into `.tmp/recheck/old/`). At every weekly run it reads
+  `notesOutdated`, previews the same run again with `REFRESH_NOTES`, records the HOW and SWAP lines that refresh
+  changes beyond the base preview, then re-runs the base preview, so the scenario goes on as
+  `test/personas/p4-pounds.test.mjs` runs it.
+- `grep`, `sed`, `diff` and `python3 -I` reads of the code, the skill text and the outputs. No Hevy request; nothing
+  was applied outside the fake.
+
+- **P4S7-01 (correctness): resolved.**
+  - Fix (9faa59f, unchanged since), as this finding asks: `outdated()` (`engine/commands/recalc-preview.mjs` line 980)
+    renders the comparison note with the judged note's STOP placement (`placement`, line 851: `safetyLine` on the STOP
+    holder, `stopOutsideBudget` when `placed.mode` is `overBudget`). recalculate-plan's
+    `reference/preview-apply.md` (the notes refresh, lines 496 to 502) no longer lets the skill call the lines older:
+    it asks with the bare count and forbids "an older version of the planner's data".
+  - Tests, all passing in the run above: `test/e2e/recalc-notes-outdated.test.mjs` (3 of 3: a plan whose STOP holders'
+    HOW left out a cue only for the STOP line counts 0, and a refresh changes no HOW or SWAP line),
+    `test/unit/cli-notes.test.mjs` "notesOutdated counts only lines a refresh would change ..." (3 of 3) and
+    `test/skills/coach-findings-wording.test.mjs` "the notes refresh is offered with the engine's meaning only ..."
+    (5 of 5).
+  - Reproduction. The engine scenario's STOP holders are A's and C's Bulgarian split squat, whose HOW leaves out
+    "Drive through front heel." (the cue this finding names), and B's goblet squat ("Drive through whole foot." left
+    out). Each cue fits without the STOP line.
+    - `notesOutdated` in weeks 1 to 8 on 671db3e: 2, 2, 2, 2, 2, 3, 2, 2.
+    - On HEAD: 0, 0, 0, 0, 0, 2, 0, 0.
+    - Notes a refresh changes, the same on both trees: 0, 0, 0, 0, 0, 2, 0, 0. In week 6, A's and C's split squat HOW
+      regain "Drive through front heel.". After a refresh the count is 0 in every week, on both trees.
+    - So this record's symptom is reproduced on 671db3e: a refresh offered every week, and changing nothing in 7 of
+      the 8 (in week 6 it changes 2 of the 3 notes counted). On HEAD the count is what a refresh changes, in every
+      week. This also answers this review's "Not verified" item on P4S7-01's cause: the symptom is reproduced on the
+      code before the fix and gone on HEAD, on the same scenario. The probe records counts, not which notes.
+  - The plan versions v1 to v9 of the scenario are identical on both trees, apart from the database version line.
+- **The later generator changes (cbdedb6, 93ac5b4) and this record.**
+  - The user chose "No special focus". The focus's order fallback and the priced plan without the focus run only with
+    a focus (`engine/plan/allocate.mjs` `focusing` and line 342, `engine/plan/options.mjs` `G.profile.focus`,
+    `engine/plan/layout.mjs` `plainOrder`).
+  - On the engine path the build and all nine versions are unchanged, so nothing this record shows is affected.
+
+### Verdict of the re-check (2026-12-09)
+
+**No safety, requirement or correctness finding remains open in this record: P4S7-01 is resolved.**

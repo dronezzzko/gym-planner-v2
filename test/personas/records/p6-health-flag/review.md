@@ -2135,3 +2135,59 @@ skill's wording about it. No safety or requirement finding.**
   - the missed day drew no scolding.
 
   What remains besides P6S-01 is optional polish.
+
+### Open findings re-checked (2026-12-09)
+
+Re-check by an independent checker that wrote none of the fixes, the planner, the driver or the sections above, on
+HEAD d143cfa. It was checked on the code, the tests and a deterministic reproduction, not by a new persona run, so this
+record's transcript, previews and plan files still show the old behaviour.
+
+**Commands.**
+
+- `npm test`: 10460 tests, 10460 pass, 0 fail, 0 skipped (exit 0).
+- `npm run validate`: `pass: true`, V1 to V12 pass, 0 errors, 91 warnings.
+- `node --test ".tmp/recheck/*.test.mjs"`: 10 scratch scenarios, 10 pass (deleted afterwards). One drives this
+  persona's engine scenario (`test/fixtures/engine/e2e-personas-p6-health-flag.json`: the build, then 2 weekly
+  recalculations) through `test/personas/driver/harness.mjs` and the local fake, once on HEAD and once on 671db3e, the
+  last commit before the fix (exported with `git archive` into `.tmp/recheck/old/`). At each weekly run it reads
+  `notesOutdated`, previews the same run again with `REFRESH_NOTES`, records the HOW and SWAP lines that refresh
+  changes beyond the base preview, then re-runs the base preview, so the scenario goes on as
+  `test/personas/p6-health-flag.test.mjs` runs it.
+- `grep`, `sed`, `diff` and `python3 -I` reads of the code, the skill text and the outputs. No Hevy request; nothing
+  was applied outside the fake.
+
+- **P6S-01 (correctness): resolved.**
+  - Engine fix (9faa59f, unchanged since), as this finding asks: `outdated()` (`engine/commands/recalc-preview.mjs`
+    line 980) renders the comparison note the way the note is written (`placement`, line 851: `safetyLine` on the STOP
+    holder, `stopOutsideBudget` when `placed.mode` is `overBudget`).
+  - Skill fix: recalculate-plan's `reference/preview-apply.md` (the notes refresh, lines 496 to 502) asks with the
+    bare count and no reason the engine does not name. After "Refresh notes" it reports only the HOW and SWAP changes
+    the new preview's `notes` show, and when it shows none, it says that no line changed, never that the lines were
+    refreshed. I checked this wording on the text and its guard test, not in a skill run.
+  - Tests, all passing in the run above: `test/e2e/recalc-notes-outdated.test.mjs` (3 of 3: a fresh build whose STOP
+    holders were compacted counts 0 at the first recalculation, and a refresh changes no HOW or SWAP line),
+    `test/unit/cli-notes.test.mjs` "notesOutdated counts only lines a refresh would change ..." (3 of 3) and
+    `test/skills/coach-findings-wording.test.mjs` "the notes refresh is offered with the engine's meaning only ..."
+    (5 of 5, including "after a refresh only the changes the new preview shows are reported").
+  - Reproduction. The engine scenario's three STOP holders are A's and C's bench, whose HOW leaves out "Press up and
+    slightly back." as C's bench does in this record, and B's overhead press. This record's skill run led A and B with
+    the Smith squat instead; the mechanism is the same.
+    - `notesOutdated` at the two recalculations on 671db3e: 3 and 3, with a refresh that changes no HOW or SWAP line.
+      That is this record's "3 of your exercise notes", flagged again after a refresh that changed nothing. It fits
+      this review's inference that the three were the STOP holders: the scenario has three, each with a left-out cue
+      that fits without the STOP line (the probe records counts, not which notes).
+    - On HEAD: 0 and 0, and a refresh changes no line. The count is what a refresh changes.
+  - The plan versions v1 to v3 of the scenario are identical on both trees, apart from the database version line.
+  - Left as it is (optional, as the 2026-12-08 note says): session 3's script reply still answers a refresh offer. On
+    the current code the offer comes only when a refresh would change a line.
+- **The later generator changes (cbdedb6, 93ac5b4) and this record.**
+  - The user chose "No special focus". The focus's order fallback and the priced plan without the focus run only with
+    a focus (`engine/plan/allocate.mjs` `focusing` and line 342, `engine/plan/options.mjs` `G.profile.focus`,
+    `engine/plan/layout.mjs` `plainOrder`).
+  - On the engine path the build and both recalculated versions are unchanged, so nothing this record shows is
+    affected, the medical prescription included.
+
+### Verdict of the re-check (2026-12-09)
+
+**No safety, requirement or correctness finding remains open in this record: P6S-01 is resolved, in the engine and in
+the skill's wording.**

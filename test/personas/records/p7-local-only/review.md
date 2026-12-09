@@ -2519,3 +2519,80 @@ No safety and no requirement finding. Two correctness findings.
   `validator.test.mjs` `carriedSwapSafe` test fail on the HEAD code and pass now. Comparing `noteSwapOptions` on HEAD
   and now over every shipped entry (alternatives: every entry of its pattern or primary muscle) changes one line: the
   machine reverse fly with its own swaps out of the pool loses the chest supported Y raise, which lists it as easier.
+
+### Open findings re-checked (2026-12-09)
+
+Re-check by an independent checker that wrote none of the fixes, the planner, the driver or the sections above, on
+HEAD d143cfa. It was checked on the code, the tests and a deterministic reproduction, not by a new persona run, so this
+record's transcript, previews and entry sheets still show the old lines.
+
+**Commands.**
+
+- `npm test`: 10460 tests, 10460 pass, 0 fail, 0 skipped (exit 0). That run also wrote this persona's engine scenario
+  to `.tmp/personas/p7-local-only/plans/`.
+- `npm run validate`: `pass: true`, V1 to V12 pass, 0 errors, 91 warnings.
+- `node --test ".tmp/recheck/*.test.mjs"`: 10 scratch scenarios, 10 pass (deleted afterwards). Two of them build this
+  persona's engine scenario (`test/fixtures/engine/e2e-personas-p7-local-only.json`: local-only, no key) through
+  `test/personas/driver/harness.mjs`, once on HEAD and once on 671db3e, before both fixes (exported with `git archive`
+  into `.tmp/recheck/old/`). The HEAD build's v1 entry sheet is byte-identical to the suite's.
+- `grep`, `sed`, `diff`, `cmp` and `python3 -I` reads of the code, the docs, the skill text and the entry sheets. No
+  Hevy request; nothing was applied.
+
+- **P7-S7-04 (correctness): resolved.**
+  - Fix (ed8c018). `doubleBody` (`engine/notes/render.mjs` line 954) gives every local-only double line with a load to
+    take back the down rule and the widening (`progress.doubleLocal`, `progress.doubleLocalDown` in
+    `data/notes/en.json`). It reads them from `progression.belowToReduce`, `progression.loadDownBp` and the entry's
+    `repsCap`.
+  - The skill text states the rule: build-plan `reference/saving.md` item 3 (lines 333 to 340) and
+    `docs/skills/local-only.md` "Stepping back and widening on a lift with a rep range" (lines 66 to 84). It includes
+    the swap to ask for at a check-in when a heavier weight still drops the lifter under the range.
+  - The breakage the 2026-12-08 note above left open is gone. The same commit taught the e2e oracle the clause
+    (`test/e2e/build-harness.test.mjs` `progressLine`, its own re-implementation, and its test "oracle: a local-only
+    double line says when to step back and to widen first ... (P7-S7-04)"). DESIGN.md now describes the form in 5.2
+    (line 1256), 10.1 (the PROGRESS row) and 10.2 (level 2).
+  - Tests, all passing in the run above:
+    - `test/e2e/build-local-only.test.mjs`, 7 of 7, including the two that failed then ("the stored generated notes
+      are the design's ..." and "hevy-entry.md gives the folder ...");
+    - `test/unit/notes-double-local.test.mjs`, 7 of 7;
+    - the `test/unit/notes-render.test.mjs` block "renderExerciseNote: a local-only double line says when to step back
+      and to widen first", 15 of 15.
+  - Reproduction, on HEAD, in the v1 and v2 entry sheets (the build and the knee check-in):
+    - every PROGRESS line with a step carries a step-back (14 of 14 in each);
+    - the chest-supported reverse fly and the lateral raise read "all sets at 20 -> add 2.5 kg per dumbbell, restart
+      at 12; under 12 twice -> drop 10%, up to 30 reps first.";
+    - the single-leg dumbbell calf raise reads "all sets at 20 -> add 2.5 kg, restart at 12; under 12 twice -> drop
+      10%, up to 25 reps first." (its `repsCap`).
+  - On 671db3e the same three lines end "restart at 12." with nothing after, as this record's v1 lines 71, 295 and 327
+    do.
+  - Optional, not a finding: on these three lifts the clause takes the room of the third cue and of the long effort
+    phrase, as 10.2 says. DO reads "2 reps short" in place of "stop 2 reps before failure", and HOW leaves out "Slow
+    lowering.", "Lower slowly." or "Dumbbell stays still.". This is the trade P6S-02 (optional, p6-health-flag) noted
+    for STOP holders.
+- **P7-S7-05 (correctness): resolved.**
+  - Fix (ed8c018). `isHarderSwap` (`engine/plan/select.mjs` line 579) ranks an exercise the entry does not list as
+    harder when it lists the entry as `easier` (with no reason but `joint_friendlier` besides), or along a chain of
+    such rankings. `noteSwapIds` (line 658), `noteSwapOptions` (line 709) and `carriedSwapSafe`
+    (`engine/plan/validate.mjs` line 458) all use it, so a stored "SWAP: Chin Up / ..." line is rendered again.
+  - Tests, all passing in the run above: the five `test/unit/generator-select.test.mjs` tests that name P7-S7-05 or
+    `isHarderSwap`, among them the shipped-database sweep and the rendered lines of shipped plans; and
+    `test/unit/validator.test.mjs` "carriedSwapSafe: a stored line naming an exercise the database ranks only as harder
+    ...".
+  - Reproduction:
+    - On HEAD the negative pull-up reads "SWAP: Chest Supported Incline Row (Dumbbell)" in v1 and v2; the row serves
+      both roles. "Chin Up" and "Weighted Pull Up" appear in neither entry sheet.
+    - On 671db3e it reads "SWAP: Chin Up / gentler: Chest Supported Incline Row (Dumbbell)", as in this record's v1
+      line 202.
+- **The later generator changes (cbdedb6, 93ac5b4) and this record.**
+  - The user chose "No special focus". The focus's order fallback and the priced plan without the focus run only with
+    a focus (`engine/plan/allocate.mjs` `focusing` and line 342, `engine/plan/options.mjs` `G.profile.focus`,
+    `engine/plan/layout.mjs` `plainOrder`).
+  - The HEAD and 671db3e builds have the same routines, exercises, sets, rests and pairs. The one exception is the
+    negative pull-up's 5-8 range on HEAD (D-102, 9faa59f), which this record already shows (P7-S7-02).
+  - The engine path leads B with Squat (Dumbbell) where this record's skill run has the Goblet Squat. It does so on
+    both trees, so the difference lies between the engine path and the skill run, not in a later change.
+  - Nothing this record shows is affected.
+
+### Verdict of the re-check (2026-12-09)
+
+**No safety, requirement or correctness finding remains open in this record: P7-S7-04 and P7-S7-05 are resolved, and
+the e2e breakage the 2026-12-08 note recorded is gone.**

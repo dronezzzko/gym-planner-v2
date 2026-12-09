@@ -286,3 +286,52 @@ items are open.**
   low-risk isolation work, and a recalculation that changes nothing when nothing has happened. The remaining items
   are a coarser step than the user's plates allow (P10F-01), hinge-only hamstring work (P10F-02), a weak busy-station
   swap for the Bulgarian split squat (P10F-03) and stale requirement citations (P10F-04).
+
+### Open findings re-checked (2026-12-09)
+
+Re-check by an independent checker that wrote none of the fix, the planner, the driver or the sections above, on HEAD
+d143cfa. It was checked on the data, the code, the tests and a deterministic reproduction, not by a new persona run, so
+this record's transcript and `plans/muscle-building-3x-v1.md` still show the old line.
+
+**Commands.**
+
+- `npm test`: 10460 tests, 10460 pass, 0 fail, 0 skipped (exit 0).
+- `npm run validate`: `pass: true`, V1 to V12 pass, 0 errors, 91 warnings, 194 entries.
+- `node --test ".tmp/recheck/*.test.mjs"`: 10 scratch scenarios, 10 pass (deleted afterwards). Two of them build this
+  persona sheet (intermediate, Mass, 3 days with some weeks missed, 60 minutes, Balanced, commercial gym with the
+  default plates and dumbbell steps, nothing on the health screen, 18 to 39, recovery OK, 80 kg if asked, decisions
+  accepted to keep the cap). Each runs on the engine path through `test/personas/driver/harness.mjs` and the fake with
+  the database catalog (`databaseTemplates`, as the skill run used), once on HEAD and once on 671db3e, before the fix
+  (exported with `git archive` into `.tmp/recheck/old/`).
+- `grep`, `diff`, a `node -e` read and `python3 -I` reads of `data/exercises/knee.json`, the manifest, the code and the
+  outputs. No Hevy request; nothing was applied outside the fake.
+
+- **P10F-01 (correctness): resolved for every plan built from database 1.1.1 on.**
+  - Fix (9faa59f, unchanged since). `single_leg_press` (`data/exercises/knee.json` line 6030) has `loadClass`
+    `plate_loaded` (line 6080) and `smallestStep` 2.5 kg or 5 lb, "Two of the smallest plates, one on each side of the
+    sled, as on the two-leg press it shares.". `data/exercises/manifest.json` is at database 1.1.1.
+  - Tests: `test/db/station-steps.test.mjs`, 4 of 4, in the run above. Every entry on a shared loading station has the
+    station's load class and step, and the user's plates set the single-leg press's grid as they set the leg press's.
+  - Reproduction:
+    - The 671db3e build's `plan.md` is byte-identical to this record's v1 (`diff` empty), so the scratch build is this
+      record's plan. Its Single Leg Press (B) has a 5 kg grid (`step` 500) and reads "PROGRESS: all sets at 10 -> add
+      5 kg, restart at 8.".
+    - The HEAD build differs from this record's v1 in exactly two lines. Line 114 reads "PROGRESS: all sets at 10 ->
+      add 2.5 kg, restart at 8." on a 2.5 kg grid (`step` 250), the step of the Leg Press on the same machine. Line
+      328 names database version 1.1.1.
+  - Remaining (optional, by code reading, not run; as the 2026-12-08 note says): a plan saved before database 1.1.1
+    keeps its 5 kg grid. `gridInputsChanged` (`engine/progress/recalculate.mjs` line 4748) refits a track's grid only
+    when the equipment answers or the rules change, not on a database release. A saved plan therefore keeps "add 5 kg"
+    until the lifter changes an equipment answer or swaps the exercise.
+- **The later generator changes (cbdedb6, 93ac5b4) and this record.**
+  - The user chose "No special focus". The focus's order fallback and the priced plan without the focus run only with
+    a focus (`engine/plan/allocate.mjs` `focusing` and line 342, `engine/plan/options.mjs` `G.profile.focus`,
+    `engine/plan/layout.mjs` `plainOrder`).
+  - Apart from the two lines above, the HEAD build equals this record's v1: sessions, exercises, sets, rests, pairs,
+    volume table, minutes, trade-offs and all 18 SWAP lines. So nothing this record shows is affected, and P10F-02 and
+    P10F-03 (optional) stand as written.
+
+### Verdict of the re-check (2026-12-09)
+
+**No safety, requirement or correctness finding remains open in this record: P10F-01 is resolved for every plan built
+from database 1.1.1 on.**
