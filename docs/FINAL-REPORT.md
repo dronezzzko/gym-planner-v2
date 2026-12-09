@@ -27,7 +27,7 @@ are in [`PLATFORM-FACTS.md`](PLATFORM-FACTS.md).
   `data/rules.json`; the evidence registry is `data/evidence/registry.json`.
 - **A permission layer** (`.claude/settings.json`): allow rules for read-only engine commands, ask rules and a
   PreToolUse write-gate hook for `apply` and `key-store --replace`, and deny rules for `.secrets/`.
-- **Tests**: 10,462 tests in 203 files (unit, client, database, end-to-end against a local fake of Hevy's
+- **Tests**: 10,472 tests in 203 files (unit, client, database, end-to-end against a local fake of Hevy's
   API with exact request payloads, persona harnesses, skill-text checks), plus 11 persona records of the real skills
   driven through `claude -p`.
 
@@ -85,7 +85,7 @@ independent auditor repeated it on 2026-12-09 on commit cbdedb6 in the same imag
 
 ### 3. Every test passes, including the end-to-end dry runs
 
-`npm test` on macOS (Node.js v26.14.0) on the final tree: tests 10462, pass 10462, fail 0, cancelled 0, skipped 0,
+`npm test` on macOS (Node.js v26.14.0) on the final tree: tests 10472, pass 10472, fail 0, cancelled 0, skipped 0,
 exit 0. The suite includes the end-to-end dry runs that assert the exact request payloads (`test/e2e/`). On Linux, see
 item 1.
 
@@ -137,12 +137,15 @@ fail 0, skipped 0.
 
 ### 5. Every requirement has a status and evidence
 
-903 of 912 met and 9 not met in `docs/REQUIREMENTS.md`, each row with its status and evidence; the rows not met are
+903 of 912 met, 9 not met and 0 unverified in `docs/REQUIREMENTS.md`, each row with its status and evidence; the rows not met are
 listed with their reasons under "Requirements not met" below.
 
 ### 6. Nothing is unfinished
 
-- `git grep -n -I -E '\b(TODO|FIXME|XXX|HACK)\b' -- .` prints nothing (0 matches in the tracked tree).
+- `git grep -n -I -w -E 'TODO|FIXME|XXX|HACK|TBD' -- .` (whole words; `\b` inside `git grep -E` matches nothing on
+  macOS, while the control `git grep -l -w -E function -- engine` lists 88 files) prints only lines that state the rule
+  itself: this line, and requirement rows R-02-040, R-02-041 and R-12-016 in `docs/REQUIREMENTS.md`. No code, data,
+  skill or other document holds such a marker.
 - `git grep -n -E '\{ *skip *:' -- test` finds only environment guards (Windows, running as root, no POSIX file
   modes, a settings file not installed or that does not parse, a hook that does not load); none fires on macOS or in
   the Linux container (0 skipped in both runs).
@@ -151,9 +154,10 @@ listed with their reasons under "Requirements not met" below.
 
 - **The API key** (read from `HEVY_API_KEY`, length 36, never printed and never in any command's arguments: the pattern
   reaches `grep` through a file descriptor, `kp() { printf '%s\n' "$HEVY_API_KEY"; }` with `-f <(kp)`, and the control
-  `grep -c -F -f <(kp) <(kp)` prints 1): `git grep -F -l -f <(kp) -- .` 0 files; the untracked files (this report among
-  them) 0; `git grep` over each of the 75 commits up to a564765 0 files; `git log --all --format=%B | grep -c -F -f
-  <(kp)` 0 lines; `grep -r -F -l -f <(kp) .tmp .cache plans` 0 files.
+  `grep -c -F -f <(kp) <(kp)` prints 1): `git grep -F -l -f <(kp) -- .` over the tracked files as they stand in the
+  working tree that the final commit holds 0 files; the untracked files 0; `git grep` over each of the 79 commits up to
+  854b82d 0 files; `git log --all --format=%B | grep -c -F -f <(kp)` 0 lines; `grep -r -F -l -f <(kp) .tmp .cache plans`
+  0 files.
 - **Ignored folders:** `git check-ignore -v` lists `plans/`, `.cache/`, `.secrets/` and `.tmp/` as ignored by
   `.gitignore`, and `git log --all --name-only` lists no file under any of them.
 - **The owner's training data:** `node .tmp/datascan/classify.mjs`, a git-ignored scratch script the lead ran (it reads
@@ -161,14 +165,14 @@ listed with their reasons under "Requirements not met" below.
   when the work is handed over), builds patterns from `.cache/live/2026-11-20/` (every `id`, `workout_id`, `routine_id`
   and `folder_id` value of 6 or more characters, and every `title`, `name`, `description`, `notes` and `username` of 12
   or more), runs `git grep -F -l -f` with them over the tracked tree and each commit, checks every commit message, and
-  prints counts, file names and per-match metadata, never a pattern. On 2026-12-09, with this report added to the
-  scanned tree, it printed: 454 patterns; 75 commits (up to a564765) scanned; 0 commit-message lines; 2,828 matches,
-  2,827 of them public Hevy exercise titles (built-in in the catalog synced on 2026-12-08, 451 titles), which the
-  fixtures share by design; 0 id matches; and one other text match: `{kind: text, key: title, source: routines.json,
-  length: 16, file: test/unit/catalog-search.test.mjs, lines: [87, 242], customTitle: true}`. Shown with that string
-  masked, it is a toy entry `copenhagen_plank` found by searching "copenhagen": the standard two-word name of a
-  well-known exercise, which is also the title of a custom exercise in the owner's account. It carries no personal or
-  training data, so nothing was changed. Fixtures and persona records are synthetic (D-010).
+  prints counts, file names and per-match metadata, never a pattern. On 2026-12-09, over the working tree that the final
+  commit holds and the 79 commits up to 854b82d, it printed: 454 patterns; 79 commits scanned; 0 commit-message lines;
+  2,828 matches, 2,827 of them public Hevy exercise titles (built-in in the catalog synced on 2026-12-08, 451 titles),
+  which the fixtures share by design; 0 id matches; and one other text match: `{kind: text, key: title, source:
+  routines.json, length: 16, file: test/unit/catalog-search.test.mjs, lines: [87, 242], customTitle: true}`. Shown with
+  that string masked, it is a toy entry `copenhagen_plank` found by searching "copenhagen": the standard two-word name
+  of a well-known exercise, which is also the title of a custom exercise in the owner's account. It carries no personal
+  or training data, so nothing was changed. Fixtures and persona records are synthetic (D-010).
 
 ### 8. Live status is reported honestly
 
@@ -210,7 +214,7 @@ This document.
 
 ## Requirements not met
 
-903 of the 912 requirements are met and 9 are not. Each row of `docs/REQUIREMENTS.md` has its status and evidence
+903 of the 912 requirements are met, 9 are not, and none is left unverified. Each row of `docs/REQUIREMENTS.md` has its status and evidence
 (`grep -c '| met |' docs/REQUIREMENTS.md`). The 9 rows not met, with their reasons:
 
 **Waiting for the owner's look at the test routine in the Hevy app** (the live check's app part, `PLATFORM-FACTS.md`

@@ -1274,7 +1274,7 @@ changes).
   superset: 0?, because, alternatives: [names]}]}], weekly: {<muscle>: {sets, floor, target, ceiling, class}}, sides:
   {push, pull, knee, hip}, balance: {pushPull, kneeHip}, findings: [{code, severity, scope, params, accepted,
   decision?}], options:
-  [{label, change, status, decisions, minutes, recommended}], loads: [{slot, value, basis, confidence, instruction?,
+  [{label, change, status, decisions, minutes, recommended, restores?}], loads: [{slot, value, basis, confidence, instruction?,
   flags, setAside?, possibleTypos?}], needsInput: [{need: "bodyweight" | "dumbbell_convention", slots}], translation:
   {lang, missing: n}, validation: {passed, blocking}}`. `setAside` and `possibleTypos` are the few sets the typo guard
   set aside or holds in dispute (4.6, `{workoutId, exerciseIndex, setIndex, date, weightKg, reps}` each, not raw
@@ -1283,10 +1283,12 @@ changes).
   excluded or opted out of (floor, target and ceiling null), `excused` for a major with no pool entry that lists it as
   primary (floor 0, target 0, ceiling null; `MUSCLE_EXCUSED`) and `minor` for a minor muscle no focus promotes (no band:
   null). An option's `change` holds whole profile fields that replace the stored ones if the user picks it: `supersets`,
-  `exercisesPerSession`, `sessionCapMin` and, for keeping a requested count, the `acceptedDecisions` list with the
+  `exercisesPerSession`, `sessionCapMin`, `focus` (null: the plan without the focus, never recommended, [GEN 2.12]) and,
+  for keeping a requested count, the `acceptedDecisions` list with the
   `COUNT_TOO_SMALL` keep record and, when the never-zero guard requires it, the `excludedMuscles` list, which the user
   confirms first ([GEN 2.6]); an option that sets `sessionCapMin` drops an accepted `CAP_OVERRIDE` from
-  `acceptedDecisions`; `decisions` lists the re-run's blocking findings. The skill writes a chosen change into the
+  `acceptedDecisions`; `decisions` lists the re-run's blocking findings; `restores`, on the plan without the focus only,
+  lists `{muscle, sets, withFocus}` for each muscle below its floor that the focus costs sets (D-139). The skill writes a chosen change into the
   profile and runs `plan-generate` again (4.11: the generator never sets `acceptedDecisions`). An open decision finding
   (`severity` `decision`, `accepted` false) carries `decision`, the accepted decision "Accept this" records, as section
   9's `decisionFor` gives it on the build's day: `{code, scope, choice: "accept", value?, at}`, with the amount the user

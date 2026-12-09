@@ -723,6 +723,24 @@ describe('the re-audit\'s focus residuals: a muscle focus keeps its volume and e
     });
   }
 
+  // Independent review, 2026-12-09: FOCUS_LIMITED `order` names only sessions in which, as laid out, the focus muscle's
+  // first exercise comes after work other than a strength main lift or a performance focus's heavy lift (the validator's
+  // ORDER_FOCUS_LATE rule), since the skill tells the user that the focus exercise does not go first there.
+  for (const [o, focus, finding] of muscleCases) {
+    test(`${label(o, focus)} (${finding}): every session FOCUS_LIMITED order names has its focus exercise after other work`, () => {
+      const { plan, db } = generateShipped({ ...o, focus });
+      for (const f of findingsOf(plan, 'FOCUS_LIMITED').filter((x) => Array.isArray(x.params?.order))) {
+        const m = scopeOf(f).muscle;
+        for (const key of f.params.order) {
+          const ex = sessionOf(plan, key).exercises;
+          const first = ex.findIndex((x) => db.entries.get(x.entryId).muscles.primary.includes(m));
+          assert.ok(first > 0, `${m} in ${key}: first at ${first}`);
+          assert.ok(ex.slice(0, first).some((x) => x.because !== 'lock'), `${m} in ${key}: only main lifts before it`);
+        }
+      }
+    });
+  }
+
   // R-06-048 (a): the triceps exercise put first in upper day A broke the pair that let the plan without the focus fit
   // 60 minutes, and the time came out of the triceps (9.5 sets, below their floor of 10). Day A now keeps the order of
   // the plan without the focus and says so; every other session with a triceps exercise still opens with it.
